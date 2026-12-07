@@ -13,6 +13,8 @@ env:
     value: production
   - variable: FIREBASE_PROJECT_ID
     value: brainwise-ai-marketing-engine
+  - variable: CASHFREE_ENV
+    value: production
   - variable: GEMINI_API_KEY
     secret: GEMINI_API_KEY
   - variable: CASHFREE_APP_ID
@@ -20,8 +22,30 @@ env:
   - variable: CASHFREE_SECRET_KEY
     secret: CASHFREE_SECRET_KEY
   - variable: CASHFREE_WEBHOOK_SECRET
-    secret: CASHFREE_WEBHOOK_SECRET
+    secret: CASHFREE_SECRET_KEY
+  - variable: GOOGLE_CLOUD_PROJECT
+    value: brainwise-ai-marketing-engine
   - variable: META_APP_SECRET
     secret: META_APP_SECRET
   - variable: META_TOKEN_ENCRYPTION_KEY
     secret: META_TOKEN_ENCRYPTION_KEY
+  - variable: CREDENTIAL_MASTER_KEY
+    secret: CREDENTIAL_MASTER_KEY
+  - variable: SESSION_SIGNING_SECRET
+    secret: SESSION_SIGNING_SECRET
+  - variable: INTERNAL_WORKER_SECRET
+    secret: INTERNAL_WORKER_SECRET
+  - variable: TAVILY_API_KEY
+    secret: TAVILY_API_KEY
+  - variable: GOOGLE_CLIENT_ID
+    secret: GOOGLE_CLIENT_ID
+  - variable: GOOGLE_CLIENT_SECRET
+    secret: GOOGLE_CLIENT_SECRET
+  - variable: RESEND_API_KEY
+    secret: RESEND_API_KEY
+  - variable: CLOUD_TASKS_LOCATION
+    value: asia-south1
+  - variable: CLOUD_TASKS_QUEUE
+    value: brainwise-ai-jobs
+  - variable: CLOUD_TASKS_HANDLER_URL
+    value: https://brainwise-ai-marketing-engine.web.app/api/v1/internal/tasks/execute

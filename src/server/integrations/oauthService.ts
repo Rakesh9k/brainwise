@@ -14,6 +14,7 @@ interface OAuthStateRecord {
   createdAt: number;
   expiresAt?: number;
   codeVerifier?: string;
+  reservationId?: string;
 }
 
 /**
@@ -31,7 +32,8 @@ export class OAuthService {
   public generateState(
     workspaceId: string,
     providerId: string,
-    redirectUri: string
+    redirectUri: string,
+    reservationId?: string
   ): { state: string; codeVerifier?: string } {
     this.cleanExpiredStates();
 
@@ -46,6 +48,7 @@ export class OAuthService {
       createdAt: now,
       expiresAt: now + this.STATE_TTL_MS,
       codeVerifier,
+      ...(reservationId ? { reservationId } : {}),
     };
 
     this.stateCache.set(state, record);

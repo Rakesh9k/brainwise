@@ -13,6 +13,7 @@ import { memberRepository } from '../../repositories/memberRepository';
 import { businessBrainService } from '../../services/businessBrainService';
 import { goalRepository } from '../../repositories/goalRepository';
 import { competitorRepository } from '../../repositories/competitorRepository';
+import { entitlementEngine } from '../../billing/entitlementEngine';
 import { taskRepository } from '../../repositories/taskRepository';
 import { auditService } from '../../services/auditService';
 import { creditService } from '../../services/creditService';
@@ -402,30 +403,42 @@ router.post(
       }
     }
 
-    // 3. Migrate Competitors
+    // 3. Migrate Competitors (with atomic entitlement enforcement)
     if (Array.isArray(legacyState.competitors)) {
       for (const c of legacyState.competitors) {
         if (c && c.name) {
           const competitorId =
             c.id || `comp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-          await competitorRepository.create({
-            competitorId,
-            workspaceId,
-            name: c.name,
-            website: c.website || '',
-            industry: c.industry || req.workspace!.industry,
-            location: c.location || '',
-            positioning: c.positioning || '',
-            marketShare: c.marketShare || '5%',
-            strengths: Array.isArray(c.strengths) ? c.strengths : [],
-            weaknesses: Array.isArray(c.weaknesses) ? c.weaknesses : [],
-            pricingRange: c.pricingRange || '',
-            monitoringFrequency: c.monitoringFrequency || 'Weekly',
-            isMonitored: Boolean(c.isMonitored),
-            lastResearched: c.lastResearched || new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
+          await entitlementEngine.withQuotaSlot(
+            {
+              workspaceId,
+              featureKey: 'competitorsMax',
+              resourceKey: competitorId,
+              getInitialCounts: async () => ({
+                competitors: (await competitorRepository.listByWorkspace(workspaceId)).length,
+              }),
+            },
+            async () => {
+              await competitorRepository.create({
+                competitorId,
+                workspaceId,
+                name: c.name,
+                website: c.website || '',
+                industry: c.industry || req.workspace!.industry,
+                location: c.location || '',
+                positioning: c.positioning || '',
+                marketShare: c.marketShare || '5%',
+                strengths: Array.isArray(c.strengths) ? c.strengths : [],
+                weaknesses: Array.isArray(c.weaknesses) ? c.weaknesses : [],
+                pricingRange: c.pricingRange || '',
+                monitoringFrequency: c.monitoringFrequency || 'Weekly',
+                isMonitored: Boolean(c.isMonitored),
+                lastResearched: c.lastResearched || new Date().toISOString(),
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              });
+            }
+          );
           recordsMigrated += 1;
         }
       }

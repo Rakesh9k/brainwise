@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 import { serverConfig } from '../config/index';
 import { competitorRepository } from '../repositories/competitorRepository';
+import { entitlementEngine } from '../billing/entitlementEngine';
 import { competitorTrackingService } from './competitorTrackingService';
 import { competitorExtractorService, type ExtractionStatus } from './competitorExtractor';
 import { validateSafeExternalUrl } from '../utils/ssrfValidator';
@@ -303,7 +304,19 @@ export class CompetitiveIntelligenceService {
           createdAt: now,
           updatedAt: now,
         };
-        await competitorRepository.create(legacyEntity);
+        await entitlementEngine.withQuotaSlot(
+          {
+            workspaceId,
+            featureKey: 'competitorsMax',
+            resourceKey: legacyEntity.competitorId,
+            getInitialCounts: async () => ({
+              competitors: (await competitorRepository.listByWorkspace(workspaceId)).length,
+            }),
+          },
+          async () => {
+            await competitorRepository.create(legacyEntity);
+          }
+        );
       }
 
       // 5. Module 8, 9, 11: Voice, SEO, Trends, Threats

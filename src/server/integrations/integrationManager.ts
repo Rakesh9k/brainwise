@@ -10,6 +10,7 @@ import { credentialManager } from './credentialManager';
 import { oauthService } from './oauthService';
 import { dataIngestionService } from './dataIngestionService';
 import { integrationAuditService } from './integrationAuditService';
+import { entitlementEngine } from '../billing/entitlementEngine';
 import type {
   IntegrationConnectionEntity,
   IntegrationCredentials,
@@ -66,6 +67,19 @@ export class IntegrationManager {
     return snap.exists && snap.data() ? snap.data()! : null;
   }
 
+  private async countConnectedIntegrations(workspaceId: string): Promise<number> {
+    const snap = await db
+      .collection<IntegrationConnectionEntity>(`workspaces/${workspaceId}/integrations`)
+      .get();
+    return snap.docs
+      .map((d) => d.data())
+      .filter(
+        (item) =>
+          Boolean(item) &&
+          (item!.status === 'connected' || item!.status === 'awaiting_approval')
+      ).length;
+  }
+
   /**
    * Initiates the connection workflow (generates OAuth URL or initializes API key connection).
    */
@@ -73,34 +87,62 @@ export class IntegrationManager {
     workspaceId: string,
     providerId: string,
     redirectUri: string,
-    actorId = 'system'
+    actorId = 'system',
+    idempotencyKey?: string
   ): Promise<{ authUrl?: string; state?: string; connectionId: string; instructions?: string }> {
     const provider = providerRegistry.getProvider(providerId);
     if (!provider) {
       throw new Error(`Provider '${providerId}' is not registered in BrainWise`);
     }
 
-    const { state } = oauthService.generateState(workspaceId, providerId, redirectUri);
-    const initResult = await provider.initializeConnection(workspaceId, { redirectUri, state });
-
-    await integrationAuditService.logEvent({
+    const reservation = await entitlementEngine.reserveQuotaSlot({
       workspaceId,
-      actorId,
-      integrationId: providerId,
-      action: 'INITIATE_CONNECTION',
-      category: 'A_READ_ONLY',
-      authorizationBasis: 'USER_INITIATED',
-      approvalStatus: 'NOT_REQUIRED',
-      result: 'SUCCESS',
-      metadata: { providerId },
+      featureKey: 'integrationsMax',
+      resourceKey: providerId,
+      idempotencyKey,
+      getInitialCounts: async () => ({
+        integrations: await this.countConnectedIntegrations(workspaceId),
+      }),
     });
 
-    return {
-      authUrl: initResult.authUrl,
-      state,
-      connectionId: initResult.connectionId,
-      instructions: initResult.instructions,
-    };
+    try {
+      const { state } = oauthService.generateState(
+        workspaceId,
+        providerId,
+        redirectUri,
+        reservation.reservationId
+      );
+      const initResult = await provider.initializeConnection(workspaceId, { redirectUri, state });
+
+      await integrationAuditService.logEvent({
+        workspaceId,
+        actorId,
+        integrationId: providerId,
+        action: 'INITIATE_CONNECTION',
+        category: 'A_READ_ONLY',
+        authorizationBasis: 'USER_INITIATED',
+        approvalStatus: 'NOT_REQUIRED',
+        result: 'SUCCESS',
+        metadata: { providerId },
+      });
+
+      return {
+        authUrl: initResult.authUrl,
+        state,
+        connectionId: initResult.connectionId,
+        instructions: initResult.instructions,
+      };
+    } catch (err) {
+      await entitlementEngine
+        .releaseQuotaSlot({
+          workspaceId,
+          featureKey: 'integrationsMax',
+          reservationId: reservation.reservationId,
+          reason: err instanceof Error ? err.message : 'OAuth initiation failed',
+        })
+        .catch(() => {});
+      throw err;
+    }
   }
 
   /**
@@ -113,8 +155,9 @@ export class IntegrationManager {
     state: string;
     redirectUri: string;
     actorId?: string;
+    idempotencyKey?: string;
   }): Promise<IntegrationConnectionEntity> {
-    const { workspaceId, providerId, code, state, redirectUri, actorId = 'system' } = params;
+    const { workspaceId, providerId, code, state, redirectUri, actorId = 'system', idempotencyKey } = params;
 
     // Verify state token (supports distributed multi-instance Cloud Run via Firestore)
     const stateRecord = await oauthService.validateStateAsync(state);
@@ -128,82 +171,134 @@ export class IntegrationManager {
       );
     }
 
+    const trustedWorkspaceId = stateRecord.workspaceId;
     const provider = providerRegistry.getProvider(providerId);
     if (!provider || !provider.handleOAuthCallback) {
+      if (stateRecord.reservationId) {
+        await entitlementEngine
+          .releaseQuotaSlot({
+            workspaceId: trustedWorkspaceId,
+            featureKey: 'integrationsMax',
+            reservationId: stateRecord.reservationId,
+            reason: 'Provider does not support OAuth callback',
+          })
+          .catch(() => {});
+      }
       throw new Error(`Provider '${providerId}' does not support OAuth callbacks`);
     }
 
-    // Exchange code for tokens
-    const tokenResult = await provider.handleOAuthCallback(workspaceId, code, state, redirectUri);
-    const credentials: IntegrationCredentials = {
-      accessToken: tokenResult.accessToken,
-      refreshToken: tokenResult.refreshToken,
-      tokenType: tokenResult.tokenType || 'Bearer',
-      scopes: tokenResult.scopes || provider.metadata.requiredScopes,
-      expiresAt: tokenResult.expiresIn
-        ? new Date(Date.now() + tokenResult.expiresIn * 1000).toISOString()
-        : undefined,
-      extra: tokenResult.extra,
-    };
+    // Revalidate entitlement using trusted OAuth state workspaceId (prevents callback quota bypass)
+    const quotaState = await entitlementEngine.getQuotaState(trustedWorkspaceId);
+    const hasActiveReservation =
+      Boolean(stateRecord.reservationId) &&
+      Boolean(quotaState?.reservations?.[stateRecord.reservationId!]) &&
+      quotaState!.reservations[stateRecord.reservationId!].expiresAtMs > Date.now();
 
-    // Store encrypted credentials in secure subcollection (never in plain connection entity)
-    const integrationId = providerId;
-    await credentialManager.storeCredentials(workspaceId, integrationId, credentials);
+    const reservationId = hasActiveReservation
+      ? stateRecord.reservationId!
+      : (
+          await entitlementEngine.reserveQuotaSlot({
+            workspaceId: trustedWorkspaceId,
+            featureKey: 'integrationsMax',
+            resourceKey: providerId,
+            idempotencyKey,
+            getInitialCounts: async () => ({
+              integrations: await this.countConnectedIntegrations(trustedWorkspaceId),
+            }),
+          })
+        ).reservationId;
 
-    // Retrieve account info & available resources
-    let accountInfo: ExternalAccountInfo | undefined;
-    let selectedResources: ExternalResource[] = [];
     try {
-      accountInfo = await provider.getAccountInfo(credentials);
-      const resources = await provider.getResources(credentials);
-      selectedResources = resources.filter((r) => r.selected);
+      // Exchange code for tokens
+      const tokenResult = await provider.handleOAuthCallback(trustedWorkspaceId, code, state, redirectUri);
+      const credentials: IntegrationCredentials = {
+        accessToken: tokenResult.accessToken,
+        refreshToken: tokenResult.refreshToken,
+        tokenType: tokenResult.tokenType || 'Bearer',
+        scopes: tokenResult.scopes || provider.metadata.requiredScopes,
+        expiresAt: tokenResult.expiresIn
+          ? new Date(Date.now() + tokenResult.expiresIn * 1000).toISOString()
+          : undefined,
+        extra: tokenResult.extra,
+      };
+
+      // Store encrypted credentials in secure subcollection (never in plain connection entity)
+      const integrationId = providerId;
+      await credentialManager.storeCredentials(trustedWorkspaceId, integrationId, credentials);
+
+      // Retrieve account info & available resources
+      let accountInfo: ExternalAccountInfo | undefined;
+      let selectedResources: ExternalResource[] = [];
+      try {
+        accountInfo = await provider.getAccountInfo(credentials);
+        const resources = await provider.getResources(credentials);
+        selectedResources = resources.filter((r) => r.selected);
+      } catch (err) {
+        console.warn(
+          `[INTEGRATION_METADATA_WARNING] Could not fetch remote resources for ${providerId}:`,
+          err
+        );
+      }
+
+      const now = new Date().toISOString();
+      const entity: IntegrationConnectionEntity = {
+        integrationId,
+        workspaceId: trustedWorkspaceId,
+        provider: providerId,
+        name: provider.metadata.name,
+        status: provider.metadata.isApprovalRequired ? 'awaiting_approval' : 'connected',
+        category: provider.metadata.category,
+        accountReference: accountInfo?.email || accountInfo?.accountName || 'Connected Account',
+        accountInfo,
+        selectedResources,
+        grantedScopes: credentials.scopes,
+        lastSyncAt: now,
+        lastSyncStatus: 'success',
+        syncFrequency: 'daily',
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      // Save connection metadata (WITHOUT credentials)
+      await db.doc(`workspaces/${trustedWorkspaceId}/integrations/${integrationId}`).set(entity);
+
+      await entitlementEngine.consumeQuotaSlot({
+        workspaceId: trustedWorkspaceId,
+        featureKey: 'integrationsMax',
+        reservationId,
+        resourceKey: integrationId,
+        idempotencyKey,
+      });
+
+      // Trigger initial data ingestion
+      await this.syncIntegration(trustedWorkspaceId, integrationId, actorId).catch((err) => {
+        console.warn(`[INITIAL_SYNC_WARNING] Background sync failed for ${integrationId}:`, err);
+      });
+
+      await integrationAuditService.logEvent({
+        workspaceId: trustedWorkspaceId,
+        actorId,
+        integrationId,
+        action: 'CONNECT_PROVIDER_SUCCESS',
+        category: 'A_READ_ONLY',
+        authorizationBasis: 'OAUTH_AUTHORIZATION_CODE',
+        approvalStatus: 'NOT_REQUIRED',
+        result: 'SUCCESS',
+        metadata: { accountReference: entity.accountReference },
+      });
+
+      return entity;
     } catch (err) {
-      console.warn(
-        `[INTEGRATION_METADATA_WARNING] Could not fetch remote resources for ${providerId}:`,
-        err
-      );
+      await entitlementEngine
+        .releaseQuotaSlot({
+          workspaceId: trustedWorkspaceId,
+          featureKey: 'integrationsMax',
+          reservationId,
+          reason: err instanceof Error ? err.message : 'OAuth callback failed',
+        })
+        .catch(() => {});
+      throw err;
     }
-
-    const now = new Date().toISOString();
-    const entity: IntegrationConnectionEntity = {
-      integrationId,
-      workspaceId,
-      provider: providerId,
-      name: provider.metadata.name,
-      status: provider.metadata.isApprovalRequired ? 'awaiting_approval' : 'connected',
-      category: provider.metadata.category,
-      accountReference: accountInfo?.email || accountInfo?.accountName || 'Connected Account',
-      accountInfo,
-      selectedResources,
-      grantedScopes: credentials.scopes,
-      lastSyncAt: now,
-      lastSyncStatus: 'success',
-      syncFrequency: 'daily',
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    // Save connection metadata (WITHOUT credentials)
-    await db.doc(`workspaces/${workspaceId}/integrations/${integrationId}`).set(entity);
-
-    // Trigger initial data ingestion
-    await this.syncIntegration(workspaceId, integrationId, actorId).catch((err) => {
-      console.warn(`[INITIAL_SYNC_WARNING] Background sync failed for ${integrationId}:`, err);
-    });
-
-    await integrationAuditService.logEvent({
-      workspaceId,
-      actorId,
-      integrationId,
-      action: 'CONNECT_PROVIDER_SUCCESS',
-      category: 'A_READ_ONLY',
-      authorizationBasis: 'OAUTH_AUTHORIZATION_CODE',
-      approvalStatus: 'NOT_REQUIRED',
-      result: 'SUCCESS',
-      metadata: { accountReference: entity.accountReference },
-    });
-
-    return entity;
   }
 
   /**
@@ -215,59 +310,73 @@ export class IntegrationManager {
     apiKey?: string;
     actorId?: string;
     extra?: Record<string, unknown>;
+    idempotencyKey?: string;
   }): Promise<IntegrationConnectionEntity> {
-    const { workspaceId, providerId, apiKey, actorId = 'system', extra } = params;
+    const { workspaceId, providerId, apiKey, actorId = 'system', extra, idempotencyKey } = params;
     const provider = providerRegistry.getProvider(providerId);
     if (!provider) {
       throw new Error(`Provider '${providerId}' not found`);
     }
 
-    const credentials: IntegrationCredentials = {
-      apiKey: apiKey || 'system_managed_key',
-      scopes: provider.metadata.requiredScopes,
-      extra,
-    };
+    return await entitlementEngine.withQuotaSlot(
+      {
+        workspaceId,
+        featureKey: 'integrationsMax',
+        resourceKey: providerId,
+        idempotencyKey,
+        getInitialCounts: async () => ({
+          integrations: await this.countConnectedIntegrations(workspaceId),
+        }),
+      },
+      async () => {
+        const credentials: IntegrationCredentials = {
+          apiKey: apiKey || 'system_managed_key',
+          scopes: provider.metadata.requiredScopes,
+          extra,
+        };
 
-    const integrationId = providerId;
-    await credentialManager.storeCredentials(workspaceId, integrationId, credentials);
+        const integrationId = providerId;
+        await credentialManager.storeCredentials(workspaceId, integrationId, credentials);
 
-    const accountInfo = await provider.getAccountInfo(credentials);
-    const resources = await provider.getResources(credentials);
+        const accountInfo = await provider.getAccountInfo(credentials);
+        const resources = await provider.getResources(credentials);
 
-    const now = new Date().toISOString();
-    const entity: IntegrationConnectionEntity = {
-      integrationId,
-      workspaceId,
-      provider: providerId,
-      name: provider.metadata.name,
-      status: 'connected',
-      category: provider.metadata.category,
-      accountReference: accountInfo?.accountName || 'Active Provider',
-      accountInfo,
-      selectedResources: resources,
-      grantedScopes: provider.metadata.requiredScopes,
-      lastSyncAt: now,
-      lastSyncStatus: 'success',
-      syncFrequency: 'daily',
-      createdAt: now,
-      updatedAt: now,
-    };
+        const now = new Date().toISOString();
+        const entity: IntegrationConnectionEntity = {
+          integrationId,
+          workspaceId,
+          provider: providerId,
+          name: provider.metadata.name,
+          status: 'connected',
+          category: provider.metadata.category,
+          accountReference: accountInfo?.accountName || 'Active Provider',
+          accountInfo,
+          selectedResources: resources,
+          grantedScopes: provider.metadata.requiredScopes,
+          lastSyncAt: now,
+          lastSyncStatus: 'success',
+          syncFrequency: 'daily',
+          createdAt: now,
+          updatedAt: now,
+        };
 
-    await db.doc(`workspaces/${workspaceId}/integrations/${integrationId}`).set(entity);
+        await db.doc(`workspaces/${workspaceId}/integrations/${integrationId}`).set(entity);
 
-    await integrationAuditService.logEvent({
-      workspaceId,
-      actorId,
-      integrationId,
-      action: 'CONNECT_API_KEY',
-      category: 'B_INTERNAL',
-      authorizationBasis: 'USER_CONFIGURATION',
-      approvalStatus: 'NOT_REQUIRED',
-      result: 'SUCCESS',
-      metadata: { providerId },
-    });
+        await integrationAuditService.logEvent({
+          workspaceId,
+          actorId,
+          integrationId,
+          action: 'CONNECT_API_KEY',
+          category: 'B_INTERNAL',
+          authorizationBasis: 'USER_CONFIGURATION',
+          approvalStatus: 'NOT_REQUIRED',
+          result: 'SUCCESS',
+          metadata: { providerId },
+        });
 
-    return entity;
+        return entity;
+      }
+    );
   }
 
   /**
@@ -464,6 +573,13 @@ export class IntegrationManager {
 
     // Mark connection record as disconnected or remove
     await db.doc(`workspaces/${workspaceId}/integrations/${integrationId}`).delete();
+
+    await entitlementEngine.decrementQuotaCount({
+      workspaceId,
+      featureKey: 'integrationsMax',
+      resourceKey: integrationId,
+      reason: 'Integration disconnected',
+    });
 
     // Purge cached data
     await dataIngestionService.purgeIntegrationData(workspaceId, integrationId);

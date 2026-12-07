@@ -357,12 +357,12 @@ export const AuthPages: React.FC<{
                       maxLength={6}
                       value={verifyCode}
                       onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="482910"
+                      placeholder="Enter 6-digit code"
                       className="w-full h-11 pl-9 pr-3 text-base font-mono-num tracking-[0.28em] border border-[#E6E6E2] rounded-[10px] focus:outline-none focus:border-[#FF7417] focus:ring-3 focus:ring-[#FF7417]/12 transition-all"
                     />
                   </div>
                   <div className="mt-2 flex items-center justify-between text-[11px] text-[#686864]">
-                    <span>Prototype tip: use 482910 (or 000000 for error)</span>
+                    <span>Check your inbox for the 6-digit verification code.</span>
                     <button
                       type="button"
                       disabled={resendCooldown > 0}
@@ -377,13 +377,6 @@ export const AuthPages: React.FC<{
                     </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setVerifyCode('482910')}
-                  className="text-xs font-medium text-[#5C5C58] hover:text-[#252525] underline decoration-dotted underline-offset-4 cursor-pointer"
-                >
-                  Auto-fill sample verification code (482910)
-                </button>
               </div>
             )}
 

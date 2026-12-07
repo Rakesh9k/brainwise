@@ -281,3 +281,45 @@ Post-audit inspection on 7 December 2026 identified four overlapping orchestrati
 2. **`AiOrchestrationService` and `CentralOrchestrationService` remain as compatibility wrappers** delegating execution and telemetry to `AiOrchestrator`.
 3. **Hybrid Historical Retrieval (`HybridRetrievalService`)** indexes past experiments, strategic decisions, and research dossiers into `ContextEngine` and `AskYourBusinessRetrievalService` with strict `workspaceId` isolation.
 4. **Evidence Honesty & Confidence Labels:** Hardcoded market sizing (`isVerified: true` with static NASSCOM/MOSPI citations) and static SaaS recommendation templates are prohibited. All intelligence outputs must carry explicit confidence classifications (`VERIFIED`, `ESTIMATED`, `HYPOTHESIS`, `UNCERTAIN`) and report `UNCERTAIN` / `INSUFFICIENT_EVIDENCE` when live evidence is absent.
+
+---
+
+## ADR-012: Evidence-Driven Market Sizing & Citation-to-Claim Entailment (Intelligence Foundation 1.0)
+
+### Decision Outcome
+1. `MarketIntelligenceService.generateMarketSizing()` eliminates all hardcoded static industry base constants (`80B INR` / `400B USD`). Top-down sizing derives strictly from extracted `EvidenceFinding` numeric values or transparently anchored parametric ranges, emitting `scenarioRanges` (`conservative`, `base`, `upside`), `inputProvenance`, and `calcVersion: '2.0.0-evidence-driven'`.
+2. `ValidationEngine.verifyCitationEntailment()` validates that `verifiedFacts` are entailed by Business Brain `confirmedFacts` or attached `sources` excerpts, flagging `UNSUPPORTED_CITATION_CLAIM` warnings otherwise.
+3. `EvidenceEngineService` enforces SHA-256 `contentHash`, structured numeric/currency/date/geo extraction, multi-factor `transparentConfidence`, and department-specific TTL expiration (`flagExpiredEvidence()`).
+
+---
+
+## ADR-013: Event-Driven Business Context Graph, Vector Indexing & Fact Lifecycle
+
+### Decision Outcome
+1. `KnowledgeGraphService.registerEventBusSync()` automatically maintains `knowledgeGraphEdges` on `departmentEventBus` events (`PRODUCT_CREATED/UPDATED/DELETED`, `COMPETITOR_DISCOVERED`, `EXPERIMENT_STARTED/COMPLETED`, `BRAND_IDENTITY_APPROVED`, `RESEARCH_GENERATED`, `IDEA_GRADUATED_TO_BRAIN`) with idempotency and indexed `sourceId`/`targetId` scalar fields.
+2. `HybridRetrievalService` queries `workspaces/{workspaceId}/knowledgeIndex` with `.limit(60)` and scores via `0.35*vector + 0.20*lexical + 0.20*affinity + 0.15*freshness + 0.10*quality` using `EmbeddingService` (`text-embedding-004` in live runtime; deterministic 128-dim L2-normalized vectors in offline/test mode).
+3. `BusinessBrainService` manages `CanonicalFactEntity` lifecycle states (`PROPOSED`, `CONFIRMED`, `VERIFIED`, `ESTIMATED`, `DISPUTED`, `EXPIRED`, `REJECTED`) with immutable snapshots in `businessFactHistory`, blocking unbacked `AI_INFERRED` claims from auto-promoting to `VERIFIED`.
+
+---
+
+## ADR-014: Scalable `collectionGroup('automations')` Scheduler & Causal Attribution
+
+### Decision Outcome
+1. `AutomationScheduler.tick()` replaces `O(W)` sequential workspace scanning with an indexed `db.collectionGroup('automations').where('status', '==', 'active')` query backed by `COLLECTION_GROUP` index `(status ASC, nextRunAt ASC)` in `firestore.indexes.json` and atomic Firestore transaction locks.
+2. `LearningEngineService` separates `CAUSAL_CONTROLLED_TEST` from `OBSERVED_CORRELATION` and `AMBIGUOUS_PENDING_REVIEW` (`requiresHumanConfirmation: true`), promoting validated `GrowthExperimentEngine` outcomes to `BusinessBrainService` and `MemoryService`.
+
+---
+
+## ADR-015: Fail-Closed OAuth Security & Normalized Operating Connectors
+
+### Decision Outcome
+1. All OAuth 2.0 providers delegate code exchange and token refresh to `oauthHelper.ts` (`exchangeOAuthCode`, `refreshOAuthToken`), failing closed (`OAUTH_CONFIG_MISSING`, `OAUTH_TOKEN_EXCHANGE_FAILED`, `OAUTH_REFRESH_FAILED`) outside explicit non-production `TEST_MODE`.
+2. `ProviderRegistry` includes Shopify, HubSpot CRM, Zoho Books, Slack, and Meta Ads (`operatingConnectors.ts`), with `IntegrationManager` handling pre-sync token refresh, bounded retries, HMAC-SHA256 webhook verification, and `DataIngestionService` enrichment into Business Brain and Outcome Events.
+
+---
+
+## ADR-016: DPDPA/GDPR Workspace Privacy Governance & Embedding Protection
+
+### Decision Outcome
+1. `WorkspacePrivacyService` manages explicit consent records (`CROSS_CUSTOMER_ANONYMIZED_BENCHMARKING` defaulting to `false`), immutable `dataAccessAudits`, JSON portability export (`exportWorkspaceData()`, excluding OAuth secrets and raw embeddings), and cascading Right-to-Erasure (`executeCascadingErasure()`).
+2. `firestore.rules` enforces `allow read, write: if false;` on `knowledgeIndex/{itemId}` so vector embeddings remain strictly server-side, and restricts `consentRecords` and `dataAccessAudits` reads to `owner`/`admin`.

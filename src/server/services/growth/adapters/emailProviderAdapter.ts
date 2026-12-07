@@ -4,6 +4,7 @@
  */
 
 import crypto from 'node:crypto';
+import { serverConfig } from '../../../config/index';
 import { credentialManager } from '../../../integrations/credentialManager';
 import type { ExecutionDispatchResult, VerifiedExecutionReceipt } from './executionTypes';
 
@@ -51,7 +52,7 @@ export class EmailProviderAdapter {
     const {
       workspaceId,
       to,
-      from = 'noreply@brainwise.pro',
+      from = process.env.RESEND_FROM_EMAIL?.trim() || 'noreply@brain-wise.com',
       subject,
       bodyText,
       executionContext = 'CUSTOMER_MARKETING',
@@ -61,7 +62,7 @@ export class EmailProviderAdapter {
     const resolvedApiKey = await this.resolveApiKey(workspaceId, executionContext);
 
     // 1. LIVE PROVIDER EXECUTION (If Resend API key is present & not in test mode)
-    if (resolvedApiKey && process.env.NODE_ENV !== 'test') {
+    if (resolvedApiKey && !serverConfig.isTest) {
       const recipients = Array.isArray(to) ? to : [to];
       let lastErr: string | undefined;
 

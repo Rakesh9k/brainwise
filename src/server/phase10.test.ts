@@ -945,6 +945,12 @@ test('Phase 10 — Suite 11: Production Acceptance: Complete 28-Step Customer Jo
   });
   const wsId = wsResult.workspace.workspaceId;
   assert.ok(wsId);
+  await subscriptionEngine.activateSubscription({
+    workspaceId: wsId,
+    planId: 'professional',
+    billingCycle: 'monthly',
+    currency: 'INR',
+  });
 
   // Step 8-10: Department access & Credit Reservation for Strategy
   const reservation = await creditEngine.holdCredits({

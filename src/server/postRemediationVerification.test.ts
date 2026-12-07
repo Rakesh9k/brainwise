@@ -88,6 +88,13 @@ test('POST-REMEDIATION VERIFICATION SUITE (PHASES A–E)', async (t) => {
 
   await t.test('E1 & E2. AutomationScheduler evaluates active scheduled automations with atomic lock', async () => {
     const wsId = `ws_sched_${Date.now()}`;
+    const { subscriptionEngine } = await import('./billing/subscriptionEngine');
+    await subscriptionEngine.activateSubscription({
+      workspaceId: wsId,
+      planId: 'professional',
+      billingCycle: 'monthly',
+      currency: 'INR',
+    });
     await db.doc(`workspaces/${wsId}`).set({
       workspaceId: wsId,
       workspaceName: 'Scheduler Test',

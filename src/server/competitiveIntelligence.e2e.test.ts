@@ -5,12 +5,13 @@
 
 process.env.NODE_ENV = 'test';
 
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { competitiveIntelligenceService } from './services/competitiveIntelligenceService';
 import { competitiveIntelligenceRepository } from './repositories/competitiveIntelligenceRepository';
 import { competitorTrackingService } from './services/competitorTrackingService';
 import { creditWalletRepository } from './repositories/creditWalletRepository';
+import { subscriptionEngine } from './billing/subscriptionEngine';
 import { validateSafeExternalUrl } from './utils/ssrfValidator';
 
 describe('COMPETITIVE INTELLIGENCE — COMPREHENSIVE END-TO-END SCENARIO SUITE', () => {
@@ -20,6 +21,17 @@ describe('COMPETITIVE INTELLIGENCE — COMPREHENSIVE END-TO-END SCENARIO SUITE',
   const wsSalon = `ws_ci_e2e_salon_${Date.now()}`;
   const wsAmbiguous = `ws_ci_e2e_ambiguous_${Date.now()}`;
   const wsIsolation = `ws_ci_e2e_isolation_${Date.now()}`;
+
+  before(async () => {
+    for (const ws of [wsChocolate, wsSaaS, wsKitchen, wsSalon, wsAmbiguous, wsIsolation]) {
+      await subscriptionEngine.activateSubscription({
+        workspaceId: ws,
+        planId: 'professional',
+        billingCycle: 'monthly',
+        currency: 'INR',
+      });
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // SCENARIO A: D2C Premium Chocolate Brand in India

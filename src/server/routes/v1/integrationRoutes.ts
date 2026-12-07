@@ -11,7 +11,7 @@ import { dataIngestionService } from '../../integrations/dataIngestionService';
 import { integrationAuditService } from '../../integrations/integrationAuditService';
 import { automationEngine } from '../../automation/automationEngine';
 import { AUTOMATION_TEMPLATES } from '../../automation/templates';
-import { entitlementEngine } from '../../billing/entitlementEngine';
+import { sendEntitlementErrorResponse } from '../../billing/entitlementEngine';
 
 const router = Router({ mergeParams: true });
 
@@ -74,10 +74,6 @@ router.get('/data-records', async (req: Request, res: Response): Promise<void> =
 router.post(
   '/initiate',
   requireWorkspaceRole(['owner', 'admin']),
-  entitlementEngine.createMiddleware('integrationsMax', async (_req, wsId) => {
-    const list = await integrationManager.getAvailableIntegrations(wsId);
-    return list.filter((i: any) => Boolean(i.connected || i.status === 'CONNECTED')).length;
-  }),
   async (req: Request, res: Response): Promise<void> => {
     const { providerId, redirectUri } = req.body;
     if (!providerId) {
@@ -93,7 +89,8 @@ router.post(
         req.workspace!.workspaceId,
         providerId,
         redirectUri || 'http://localhost:3000/api/v1/integrations/oauth/callback',
-        req.user?.uid
+        req.user?.uid,
+        req.headers['x-idempotency-key'] as string | undefined
       );
 
       res.json({
@@ -101,6 +98,7 @@ router.post(
         data: result,
       });
     } catch (err: any) {
+      if (sendEntitlementErrorResponse(res, err)) return;
       res.status(400).json({
         success: false,
         error: { code: 'INITIATE_FAILED', message: err.message },
@@ -137,6 +135,7 @@ router.post(
         state,
         redirectUri: redirectUri || 'http://localhost:3000/api/v1/integrations/oauth/callback',
         actorId: req.user?.uid,
+        idempotencyKey: req.headers['x-idempotency-key'] as string | undefined,
       });
 
       res.json({
@@ -144,6 +143,7 @@ router.post(
         data: connection,
       });
     } catch (err: any) {
+      if (sendEntitlementErrorResponse(res, err)) return;
       res.status(400).json({
         success: false,
         error: { code: 'OAUTH_EXCHANGE_FAILED', message: err.message },
@@ -176,6 +176,7 @@ router.post(
         apiKey,
         extra,
         actorId: req.user?.uid,
+        idempotencyKey: req.headers['x-idempotency-key'] as string | undefined,
       });
 
       res.json({
@@ -183,6 +184,7 @@ router.post(
         data: connection,
       });
     } catch (err: any) {
+      if (sendEntitlementErrorResponse(res, err)) return;
       res.status(400).json({
         success: false,
         error: { code: 'CONNECT_FAILED', message: err.message },
@@ -303,18 +305,19 @@ router.get('/automations/list', async (req: Request, res: Response): Promise<voi
 router.post(
   '/automations/create',
   requireWorkspaceRole(['owner', 'admin']),
-  entitlementEngine.createMiddleware('activeAutomationsMax', async (_req, wsId) => {
-    const existing = await automationEngine.listAutomations(wsId);
-    return existing.length;
-  }),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const created = await automationEngine.createAutomation(req.workspace!.workspaceId, req.body);
+      const created = await automationEngine.createAutomation(
+        req.workspace!.workspaceId,
+        req.body,
+        req.headers['x-idempotency-key'] as string | undefined
+      );
       res.status(201).json({
         success: true,
         data: created,
       });
     } catch (err: any) {
+      if (sendEntitlementErrorResponse(res, err)) return;
       res.status(400).json({
         success: false,
         error: { code: 'AUTOMATION_CREATE_FAILED', message: err.message },
@@ -329,10 +332,6 @@ router.post(
 router.post(
   '/automations/from-template',
   requireWorkspaceRole(['owner', 'admin']),
-  entitlementEngine.createMiddleware('activeAutomationsMax', async (_req, wsId) => {
-    const existing = await automationEngine.listAutomations(wsId);
-    return existing.length;
-  }),
   async (req: Request, res: Response): Promise<void> => {
     const { templateId } = req.body;
     if (!templateId) {
@@ -346,13 +345,15 @@ router.post(
     try {
       const created = await automationEngine.createFromTemplate(
         req.workspace!.workspaceId,
-        templateId
+        templateId,
+        req.headers['x-idempotency-key'] as string | undefined
       );
       res.status(201).json({
         success: true,
         data: created,
       });
     } catch (err: any) {
+      if (sendEntitlementErrorResponse(res, err)) return;
       res.status(400).json({
         success: false,
         error: { code: 'TEMPLATE_INSTANTIATION_FAILED', message: err.message },

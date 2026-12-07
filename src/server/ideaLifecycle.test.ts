@@ -43,6 +43,13 @@ describe('SINGLE-IDEA BUSINESS BRAIN LOCK & ABANDONMENT LIFECYCLE', () => {
       }>;
       const wsId = wsBody.data.workspace.workspaceId;
       await creditWalletRepository.initializeWallet(wsId, 800);
+      const { subscriptionEngine } = await import('./billing/subscriptionEngine');
+      await subscriptionEngine.activateSubscription({
+        workspaceId: wsId,
+        planId: 'professional',
+        billingCycle: 'monthly',
+        currency: 'INR',
+      });
 
       // 2. Validate two distinct ideas (Idea A and Idea B)
       const resA = await ideaIntelligenceService.orchestrateResearch({

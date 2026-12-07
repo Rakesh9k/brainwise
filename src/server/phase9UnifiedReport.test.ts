@@ -3,14 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { unifiedReportService } from './services/unifiedReportService';
+import { subscriptionEngine } from './billing/subscriptionEngine';
 import { db } from './db/firestore';
 
 describe('PHASE 9 — MASTER UNIFIED REPORT EXPERIENCE & 7-SECTION DOSSIER SUITE', () => {
   const workspaceA = `ws_report_phase9_test_a_${Date.now()}`;
   const workspaceB = `ws_report_phase9_test_b_${Date.now()}`;
+
+  before(async () => {
+    for (const ws of [workspaceA, workspaceB]) {
+      await subscriptionEngine.activateSubscription({
+        workspaceId: ws,
+        planId: 'professional',
+        billingCycle: 'monthly',
+        currency: 'INR',
+      });
+    }
+  });
 
   let createdDossierId = '';
 

@@ -214,6 +214,13 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
   // 8. Unified Executive Dossier End-to-End Integrity
   // ---------------------------------------------------------------------------
   it('8. Verifies end-to-end generation and retrieval of the 7-section Unified Executive Dossier', async () => {
+    const { subscriptionEngine } = await import('./billing/subscriptionEngine');
+    await subscriptionEngine.activateSubscription({
+      workspaceId: workspaceA,
+      planId: 'professional',
+      billingCycle: 'monthly',
+      currency: 'INR',
+    });
     const dossier = await unifiedReportService.generateUnifiedDossier({
       workspaceId: workspaceA,
       title: 'Production Verification Dossier',

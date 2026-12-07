@@ -1697,7 +1697,7 @@ export class BrainWiseApiClient {
     fullName: string;
     email: string;
     password: string;
-  }): Promise<{ user: any; token: string; verificationCode: string }> {
+  }): Promise<{ user: any; token: string; verificationCode?: string }> {
     return this.request('/api/v1/auth/register', 'POST', payload);
   }
 

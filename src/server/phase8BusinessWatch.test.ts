@@ -3,14 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { businessWatchService } from './services/businessWatchService';
 import { goalRepository } from './repositories/goalRepository';
+import { subscriptionEngine } from './billing/subscriptionEngine';
 
 describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () => {
   const workspaceA = `ws_watch_phase8_test_a_${Date.now()}`;
   const workspaceB = `ws_watch_phase8_test_b_${Date.now()}`;
+
+  before(async () => {
+    for (const ws of [workspaceA, workspaceB]) {
+      await subscriptionEngine.activateSubscription({
+        workspaceId: ws,
+        planId: 'professional',
+        billingCycle: 'monthly',
+        currency: 'INR',
+      });
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // 1. Operational Surveillance Cycle Execution

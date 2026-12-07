@@ -153,6 +153,13 @@ describe('PHASE 2 — COMPETITOR EXTRACTION, 5/5 HISTORICAL RETRIEVAL & REAL AUT
   it('4. AutomationEngine executes real monitoring, reporting, and persisted notifications (no hardcoded stubs)', async () => {
     db.resetForTesting();
     const wsId = `ws_p2_auto_${Date.now()}`;
+    const { subscriptionEngine } = await import('./billing/subscriptionEngine');
+    await subscriptionEngine.activateSubscription({
+      workspaceId: wsId,
+      planId: 'professional',
+      billingCycle: 'monthly',
+      currency: 'INR',
+    });
 
     const autoNotif = await automationEngine.createAutomation(wsId, {
       name: 'Test Notification Alert',

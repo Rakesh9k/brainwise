@@ -14,6 +14,7 @@ import { goalRepository } from '../repositories/goalRepository';
 import { businessBrainService } from './businessBrainService';
 import { creditEngine } from '../billing/creditEngine';
 import { auditService } from './auditService';
+import { emailProviderAdapter } from './growth/adapters/emailProviderAdapter';
 import { serverConfig } from '../config/index';
 import { signBwSessionToken } from '../middleware/auth';
 import {
@@ -142,6 +143,19 @@ export class AuthService {
       details: { email: cleanEmail },
     });
 
+    const emailDispatch = await emailProviderAdapter.dispatchEmail({
+      workspaceId: 'system',
+      to: cleanEmail,
+      subject: 'Verify your BrainWise account',
+      bodyText: `Your BrainWise email verification code is: ${verificationCode}\n\nThis code expires in 24 hours. If you did not create an account, you can safely ignore this email.`,
+      executionContext: 'SYSTEM_NOTIFICATION',
+    });
+    if (!emailDispatch.success) {
+      console.warn(
+        `[AUTH_EMAIL] Failed to dispatch verification email to ${cleanEmail}: ${emailDispatch.errorMessage}`
+      );
+    }
+
     return { user, token, verificationCode };
   }
 
@@ -222,6 +236,19 @@ export class AuthService {
       updatedAt: new Date().toISOString(),
     });
 
+    const emailDispatch = await emailProviderAdapter.dispatchEmail({
+      workspaceId: 'system',
+      to: cleanEmail,
+      subject: 'Your new BrainWise verification code',
+      bodyText: `Your BrainWise email verification code is: ${verificationCode}\n\nThis code expires in 24 hours.`,
+      executionContext: 'SYSTEM_NOTIFICATION',
+    });
+    if (!emailDispatch.success) {
+      console.warn(
+        `[AUTH_EMAIL] Failed to resend verification email to ${cleanEmail}: ${emailDispatch.errorMessage}`
+      );
+    }
+
     return { sent: true, cooldownSeconds: 60 };
   }
 
@@ -244,12 +271,13 @@ export class AuthService {
       throw new Error('ACCOUNT_SUSPENDED: This account has been suspended.');
     }
 
-    // If password hash exists, verify it
-    if (user.passwordHash) {
-      const match = verifyPassword(params.password, user.passwordHash);
-      if (!match) {
-        throw new Error('INVALID_CREDENTIALS: Incorrect email or password.');
-      }
+    if (!user.passwordHash) {
+      throw new Error('INVALID_CREDENTIALS: Account requires password setup or OAuth sign-in.');
+    }
+
+    const match = verifyPassword(params.password, user.passwordHash);
+    if (!match) {
+      throw new Error('INVALID_CREDENTIALS: Incorrect email or password.');
     }
 
     const token = signBwSessionToken(user.uid);
@@ -307,6 +335,19 @@ export class AuthService {
       passwordResetTokenExpiresAt: expiresAt,
       updatedAt: new Date().toISOString(),
     });
+
+    const emailDispatch = await emailProviderAdapter.dispatchEmail({
+      workspaceId: 'system',
+      to: cleanEmail,
+      subject: 'Reset your BrainWise password',
+      bodyText: `Use this password reset token to set a new password: ${resetToken}\n\nThis token expires in 1 hour.`,
+      executionContext: 'SYSTEM_NOTIFICATION',
+    });
+    if (!emailDispatch.success) {
+      console.warn(
+        `[AUTH_EMAIL] Failed to dispatch password reset email to ${cleanEmail}: ${emailDispatch.errorMessage}`
+      );
+    }
 
     return {
       sent: true,

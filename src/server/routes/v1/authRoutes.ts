@@ -6,11 +6,33 @@
 import { Router, type Request, type Response } from 'express';
 import { authenticateToken } from '../../middleware/auth';
 import { authService } from '../../services/authService';
+import { serverConfig } from '../../config/index';
 import { userRepository } from '../../repositories/userRepository';
 import { workspaceRepository } from '../../repositories/workspaceRepository';
-import type { StandardApiResponse } from '../../types/api';
+import type { StandardApiResponse, UserEntity } from '../../types/api';
 
 const router = Router();
+
+function sanitizeUserForApi(
+  user: UserEntity
+): Omit<
+  UserEntity,
+  | 'passwordHash'
+  | 'emailVerificationToken'
+  | 'emailVerificationTokenExpiresAt'
+  | 'passwordResetToken'
+  | 'passwordResetTokenExpiresAt'
+> {
+  const {
+    passwordHash: _ph,
+    emailVerificationToken: _evt,
+    emailVerificationTokenExpiresAt: _evte,
+    passwordResetToken: _prt,
+    passwordResetTokenExpiresAt: _prte,
+    ...safeUser
+  } = user;
+  return safeUser;
+}
 
 // ==========================================
 // Public Authentication Routes (No Token)
@@ -24,9 +46,18 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
   try {
     const { fullName, email, password } = req.body;
     const result = await authService.register({ fullName, email, password });
-    const response: StandardApiResponse<typeof result> = {
+    const sanitizedData: {
+      user: ReturnType<typeof sanitizeUserForApi>;
+      token: string;
+      verificationCode?: string;
+    } = {
+      user: sanitizeUserForApi(result.user),
+      token: result.token,
+      ...(serverConfig.isTest ? { verificationCode: result.verificationCode } : {}),
+    };
+    const response: StandardApiResponse<typeof sanitizedData> = {
       success: true,
-      data: result,
+      data: sanitizedData,
     };
     res.status(201).json(response);
   } catch (err) {
@@ -54,9 +85,13 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password } = req.body;
     const result = await authService.login({ email, password });
-    const response: StandardApiResponse<typeof result> = {
+    const sanitizedData = {
+      ...result,
+      user: sanitizeUserForApi(result.user),
+    };
+    const response: StandardApiResponse<typeof sanitizedData> = {
       success: true,
-      data: result,
+      data: sanitizedData,
     };
     res.json(response);
   } catch (err) {
@@ -86,9 +121,13 @@ router.post('/verify-email', async (req: Request, res: Response): Promise<void> 
     const { email, code, token } = req.body;
     const codeOrToken = code || token;
     const result = await authService.verifyEmail({ email, codeOrToken });
-    const response: StandardApiResponse<typeof result> = {
+    const sanitizedData = {
+      user: sanitizeUserForApi(result.user),
+      token: result.token,
+    };
+    const response: StandardApiResponse<typeof sanitizedData> = {
       success: true,
-      data: result,
+      data: sanitizedData,
     };
     res.json(response);
   } catch (err) {
@@ -141,9 +180,14 @@ router.post('/forgot-password', async (req: Request, res: Response): Promise<voi
   try {
     const { email } = req.body;
     const result = await authService.forgotPassword(email);
+    const sanitizedData: { sent: boolean; message: string; resetToken?: string } = {
+      sent: result.sent,
+      message: result.message,
+      ...(serverConfig.isTest && result.resetToken ? { resetToken: result.resetToken } : {}),
+    };
     res.json({
       success: true,
-      data: result,
+      data: sanitizedData,
     });
   } catch (err) {
     res.status(400).json({
@@ -197,9 +241,13 @@ router.post('/reset-password', async (req: Request, res: Response): Promise<void
  */
 router.get('/me', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   const result = await authService.getOrCreateUser(req.user!);
-  const response: StandardApiResponse<typeof result> = {
+  const sanitizedData = {
+    ...result,
+    user: sanitizeUserForApi(result.user),
+  };
+  const response: StandardApiResponse<typeof sanitizedData> = {
     success: true,
-    data: result,
+    data: sanitizedData,
   };
   res.json(response);
 });
@@ -224,9 +272,10 @@ router.patch('/me', authenticateToken, async (req: Request, res: Response): Prom
     updatedAt: new Date().toISOString(),
   });
 
-  const response: StandardApiResponse<typeof updated> = {
+  const sanitizedUser = sanitizeUserForApi(updated);
+  const response: StandardApiResponse<typeof sanitizedUser> = {
     success: true,
-    data: updated,
+    data: sanitizedUser,
   };
   res.json(response);
 });

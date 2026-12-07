@@ -12,6 +12,7 @@ import { marketWatchRepository } from '../repositories/marketWatchRepository';
 import { taskRepository } from '../repositories/taskRepository';
 import { validateSafeExternalUrl } from '../utils/ssrfValidator';
 import { departmentEventBus } from '../events/eventBus';
+import { entitlementEngine } from '../billing/entitlementEngine';
 
 export type WatchCategory =
   | 'COMPETITOR_MOVE'
@@ -274,6 +275,7 @@ export class BusinessWatchService {
    * Synthesizes an executive Weekly Business Digest summarizing surveillance, goal pace, and strategic priorities
    */
   public async generateWeeklyDigest(workspaceId: string): Promise<WeeklyBusinessDigest> {
+    await entitlementEngine.assertFeatureEntitlement(workspaceId, 'scheduledReports');
     const digestId = `wbd_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const now = new Date().toISOString();
 

@@ -398,6 +398,13 @@ test('PHASE 8 — SUITE 5: Centralized Data Ingestion, Storage & Deduplication',
 
 test('PHASE 8 — SUITE 6: Automation Engine, Triggers, Retries & Category C Approval Gate', async (t) => {
   const workspaceId = 'ws_auto_test_' + Date.now();
+  const { subscriptionEngine } = await import('./billing/subscriptionEngine');
+  await subscriptionEngine.activateSubscription({
+    workspaceId,
+    planId: 'professional',
+    billingCycle: 'monthly',
+    currency: 'INR',
+  });
 
   await t.test('Verifies 7 pre-built production automation templates are available', () => {
     assert.equal(AUTOMATION_TEMPLATES.length, 7, 'All 7 production templates must be available');

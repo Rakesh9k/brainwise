@@ -13,6 +13,7 @@ import { marketWatchRepository } from '../repositories/marketWatchRepository';
 import { auditService } from './auditService';
 import { departmentEventBus } from '../events/eventBus';
 import { ideaIntelligenceService } from './ideaIntelligenceService';
+import { entitlementEngine } from '../billing/entitlementEngine';
 import type {
   BusinessProfileEntity,
   CompetitorEntity,
@@ -232,7 +233,19 @@ export class IdeaLifecycleService {
           createdAt: now,
           updatedAt: now,
         };
-        await competitorRepository.create(comp);
+        await entitlementEngine.withQuotaSlot(
+          {
+            workspaceId,
+            featureKey: 'competitorsMax',
+            resourceKey: comp.competitorId,
+            getInitialCounts: async () => ({
+              competitors: (await competitorRepository.listByWorkspace(workspaceId)).length,
+            }),
+          },
+          async () => {
+            await competitorRepository.create(comp);
+          }
+        );
         createdComps.push(comp);
       }
       competitors = createdComps;

@@ -88,9 +88,9 @@ export class EmailProvider implements IIntegrationProvider {
     return {
       accountId: 'resend_org_primary',
       accountName: 'BrainWise Notification Gateway',
-      email: 'notifications@brainwise.app',
+      email: 'notifications@brain-wise.com',
       metadata: {
-        verifiedDomain: 'brainwise.app',
+        verifiedDomain: 'brain-wise.com',
         dailyQuotaRemaining: 4890,
       },
     };
@@ -129,7 +129,7 @@ export class EmailProvider implements IIntegrationProvider {
     credentials: IntegrationCredentials,
     options: FetchDataOptions
   ): Promise<ExternalDataPackage> {
-    const apiKey = credentials?.apiKey || process.env.RESEND_API_KEY;
+    const apiKey = credentials?.apiKey?.trim() || credentials?.accessToken?.trim();
     if (!apiKey) {
       return {
         records: [],
