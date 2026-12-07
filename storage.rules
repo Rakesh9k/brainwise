@@ -10,8 +10,22 @@ service firebase.storage {
     match /workspaces/{workspaceId}/{allPaths=**} {
       // Direct client upload is restricted; uploads & downloads are coordinated via Cloud Functions signed URLs
       // In authenticated client scenarios, only active workspace members may read assets
-      allow read: if request.auth != null && 
-        firestore.exists(/databases/(default)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+      allow read: if request.auth != null && (
+        (
+          firestore.exists(/databases/(default)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+          (
+            firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.get('membershipStatus', 'active') in ['active', 'Active'] &&
+            firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.get('status', 'active') in ['active', 'Active']
+          )
+        ) ||
+        (
+          firestore.exists(/databases/(default)/documents/workspaceMembers/$(request.auth.uid + '_' + workspaceId)) &&
+          (
+            firestore.get(/databases/(default)/documents/workspaceMembers/$(request.auth.uid + '_' + workspaceId)).data.get('membershipStatus', 'active') in ['active', 'Active'] &&
+            firestore.get(/databases/(default)/documents/workspaceMembers/$(request.auth.uid + '_' + workspaceId)).data.get('status', 'active') in ['active', 'Active']
+          )
+        )
+      );
       allow write: if false; // Only signed URLs or Admin SDK can write
     }
   }

@@ -28,7 +28,7 @@ rules_version = '2';
 //    - ownerId / ownerUserId: string (matches creator UID)
 //    - workspaceType: string (optional: 'individual' | 'startup' | 'enterprise')
 //    - industry, country, timezone, currency: string (optional, bounded)
-//    - planId: string ('starter' | 'growth' | 'scale' | 'Starter' | 'Growth Pro' | 'Venture Team')
+//    - planId: string ('free' | 'starter' | 'professional' | 'business' | 'growth' | 'scale')
 //    - workspaceStatus: string (optional: 'active' | 'suspended' | 'archived')
 //    - createdAt, updatedAt: timestamp or ISO string
 //
@@ -254,7 +254,7 @@ service cloud.firestore {
       isValidOptionalString('country', 1, 100) &&
       isValidOptionalString('timezone', 1, 64) &&
       isValidOptionalString('currency', 1, 10) &&
-      ('planId' in data && data.planId in ['starter', 'growth', 'scale', 'Starter', 'Growth Pro', 'Venture Team']) &&
+      ('planId' in data && data.planId in ['free', 'starter', 'professional', 'business', 'growth', 'scale']) &&
       (!( 'workspaceStatus' in data ) || data.workspaceStatus in ['active', 'suspended', 'archived']) &&
       isValidTimestampOrDate('createdAt') &&
       isValidTimestampOrDate('updatedAt');
@@ -604,10 +604,11 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
                        (('ownerId' in request.resource.data && request.resource.data.ownerId == request.auth.uid) ||
                         ('ownerUserId' in request.resource.data && request.resource.data.ownerUserId == request.auth.uid)) &&
-                       isValidWorkspace(request.resource.data);
+                       isValidWorkspace(request.resource.data) &&
+                       request.resource.data.planId in ['free', 'starter'];
       allow update: if isOwnerOrAdmin(workspaceId) &&
                        isValidWorkspace(request.resource.data) &&
-                       areImmutableFieldsUnchanged(['workspaceId', 'ownerId', 'ownerUserId', 'createdAt']);
+                       areImmutableFieldsUnchanged(['workspaceId', 'ownerId', 'ownerUserId', 'planId', 'workspaceStatus', 'createdAt']);
       allow delete: if isAuthenticated() && (
         ('ownerId' in resource.data && resource.data.ownerId == request.auth.uid) ||
         ('ownerUserId' in resource.data && resource.data.ownerUserId == request.auth.uid) ||
@@ -884,16 +885,11 @@ service cloud.firestore {
       // --- Subcollection: Competitors & Market Watch ---
       match /competitors/{competitorId} {
         allow read: if isWorkspaceMember(workspaceId);
-        allow create: if isNotViewer(workspaceId) && isValidCompetitor(request.resource.data);
-        allow update: if isNotViewer(workspaceId) &&
-                         isValidCompetitor(request.resource.data) &&
-                         areImmutableFieldsUnchanged(['id', 'competitorId', 'createdAt', 'workspaceId']);
-        allow delete: if isOwnerOrAdmin(workspaceId);
+        allow write: if false; // Server-side Express API + entitlementEngine only
 
         match /snapshots/{snapshotId} {
           allow read: if isWorkspaceMember(workspaceId);
-          allow create, update: if isNotViewer(workspaceId);
-          allow delete: if isOwnerOrAdmin(workspaceId);
+          allow write: if false; // Server-side Express API + entitlementEngine only
         }
       }
 
@@ -1002,6 +998,36 @@ service cloud.firestore {
         allow read: if isWorkspaceMember(workspaceId);
         allow create, update: if isNotViewer(workspaceId);
         allow delete: if isOwnerOrAdmin(workspaceId);
+      }
+
+      // --- Intelligence Foundation 1.0 Subcollections (Server-authoritative writes) ---
+      match /businessFacts/{factId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow write: if false; // Server-authoritative lifecycle
+      }
+
+      match /businessFactHistory/{histId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow write: if false; // Server-authoritative immutable fact history
+      }
+
+      match /knowledgeIndex/{itemId} {
+        allow read, write: if false; // Embeddings treated as sensitive server-side business data
+      }
+
+      match /outcomeEvents/{outcomeId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow write: if false; // Server-authoritative outcome telemetry
+      }
+
+      match /consentRecords/{consentId} {
+        allow read: if isOwnerOrAdmin(workspaceId);
+        allow write: if false; // Server-authoritative consent records
+      }
+
+      match /dataAccessAudits/{auditId} {
+        allow read: if isOwnerOrAdmin(workspaceId);
+        allow write: if false; // Immutable audit log
       }
 
       // --- Subcollection: Credit Wallet (Client read-only; writes strictly DENIED) ---
