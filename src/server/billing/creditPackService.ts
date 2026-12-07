@@ -179,14 +179,42 @@ export class CreditPackService {
 
     const pack = getCreditPack(payment.itemReferenceId);
     const now = new Date().toISOString();
+    const paymentRef = db.doc<PaymentRecord>(
+      `workspaces/${workspaceId}/payments/${payment.paymentId}`
+    );
 
-    payment.status = 'successful';
-    payment.providerReference = verification.providerReference;
-    payment.paymentMethod = verification.paymentMethod;
-    payment.completedAt = now;
-    await db
-      .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${payment.paymentId}`)
-      .set(payment);
+    // Atomically claim fulfillment inside a Firestore transaction so concurrent webhook + /verify calls cannot double-grant
+    const claim = await db.runTransaction(async (tx) => {
+      const freshSnap = await tx.get(paymentRef);
+      const current = freshSnap.exists && freshSnap.data() ? freshSnap.data()! : payment;
+      if (current.status === 'successful') {
+        return { alreadyFulfilled: true, claimedPayment: current };
+      }
+      const nextPayment: PaymentRecord = {
+        ...current,
+        status: 'successful',
+        providerReference: verification.providerReference,
+        paymentMethod: verification.paymentMethod,
+        completedAt: now,
+      };
+      tx.set(paymentRef, nextPayment);
+      return { alreadyFulfilled: false, claimedPayment: nextPayment };
+    });
+
+    if (claim.alreadyFulfilled) {
+      const account = await creditEngine.getAccount(workspaceId);
+      const invoices = await invoiceService.listInvoices(workspaceId);
+      const invoice = invoices.find((inv) => inv.paymentId === payment.paymentId)!;
+      return {
+        success: true,
+        creditsGranted: 0,
+        availableBalance: account.availableBalance,
+        invoice,
+        payment: claim.claimedPayment,
+      };
+    }
+
+    const claimedPayment = claim.claimedPayment;
 
     await orderRepository
       .update(workspaceId, orderId, {
@@ -203,16 +231,16 @@ export class CreditPackService {
       pool: 'purchased',
       amount: pack.creditQuantity,
       transactionType: 'PURCHASED_GRANT',
-      paymentId: payment.paymentId,
+      paymentId: claimedPayment.paymentId,
       notes: `Credit pack purchase: ${pack.name} (+${pack.creditQuantity} credits)`,
     });
 
     // Generate GST Tax Invoice
     const invoice = await invoiceService.generateInvoice({
-      payment,
-      customerName: payment.customerEmail.split('@')[0],
+      payment: claimedPayment,
+      customerName: claimedPayment.customerEmail.split('@')[0],
       customerBillingAddress,
-      customerGstin: payment.customerGstin,
+      customerGstin: claimedPayment.customerGstin,
     });
 
     return {
@@ -220,7 +248,7 @@ export class CreditPackService {
       creditsGranted: pack.creditQuantity,
       availableBalance: updatedAccount.availableBalance,
       invoice,
-      payment,
+      payment: claimedPayment,
     };
   }
 }

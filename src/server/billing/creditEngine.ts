@@ -103,7 +103,21 @@ export class CreditEngine {
       const accountRef = db.doc<MultiPoolCreditAccount>(
         `workspaces/${workspaceId}/creditAccount/root`
       );
-      const snap = await transaction.get(accountRef);
+      const idempRef = idempotencyKey
+        ? db.doc<CreditReservationRecord>(
+            `workspaces/${workspaceId}/creditAccount/root/reservations/${idempotencyKey}`
+          )
+        : null;
+
+      const [snap, existingSnap] = await Promise.all([
+        transaction.get(accountRef),
+        idempRef ? transaction.get(idempRef) : Promise.resolve(null),
+      ]);
+
+      // Check idempotency BEFORE balance check so retries return the existing reservation even if balance is now 0
+      if (existingSnap && existingSnap.exists && existingSnap.data()) {
+        return existingSnap.data()!;
+      }
 
       if (!snap.exists || !snap.data()) {
         throw new Error(`Credit account not found for workspace: ${workspaceId}`);
@@ -114,18 +128,6 @@ export class CreditEngine {
         throw new Error(
           `INSUFFICIENT_CREDITS: Required ${amount} credits, available balance is ${account.availableBalance} credits.`
         );
-      }
-
-      // Check idempotency if key provided
-      if (idempotencyKey) {
-        const existingSnap = await transaction.get(
-          db.doc<CreditReservationRecord>(
-            `workspaces/${workspaceId}/creditAccount/root/reservations/${idempotencyKey}`
-          )
-        );
-        if (existingSnap.exists && existingSnap.data()) {
-          return existingSnap.data()!;
-        }
       }
 
       const reservationId = `res_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
@@ -376,27 +378,20 @@ export class CreditEngine {
       throw new Error(`Credit grant amount must be positive: ${amount}`);
     }
 
-    // Idempotency: Prevent duplicate credit allocation for the same paymentId
-    if (paymentId) {
-      const existingLedger = await db
-        .collection<EnhancedCreditLedgerEntry>(`workspaces/${workspaceId}/creditAccount/root/ledger`)
-        .where('paymentId', '==', paymentId)
-        .limit(1)
-        .get();
-
-      if (!existingLedger.empty) {
-        console.info(
-          `[CREDIT_ENGINE] Credits already granted for paymentId '${paymentId}'. Skipping duplicate allocation.`
-        );
-        return await this.getAccount(workspaceId);
-      }
-    }
-
     return await db.runTransaction(async (transaction) => {
       const accountRef = db.doc<MultiPoolCreditAccount>(
         `workspaces/${workspaceId}/creditAccount/root`
       );
-      const snap = await transaction.get(accountRef);
+      const grantLockRef = paymentId
+        ? db.doc<{ paymentId: string; grantedAt: string; amount: number }>(
+            `workspaces/${workspaceId}/creditAccount/root/grants/${paymentId}`
+          )
+        : null;
+
+      const [snap, grantLockSnap] = await Promise.all([
+        transaction.get(accountRef),
+        grantLockRef ? transaction.get(grantLockRef) : Promise.resolve(null),
+      ]);
 
       const account =
         snap.exists && snap.data()
@@ -410,6 +405,14 @@ export class CreditEngine {
               lifetimeConsumed: 0,
               lastUpdated: new Date().toISOString(),
             };
+
+      // Transactional idempotency: Prevent duplicate credit allocation for the same paymentId under concurrency
+      if (grantLockSnap && grantLockSnap.exists) {
+        console.info(
+          `[CREDIT_ENGINE] Credits already granted for paymentId '${paymentId}'. Skipping duplicate allocation.`
+        );
+        return account;
+      }
 
       const balanceBefore = account.availableBalance;
       account.availableBalance += amount;
@@ -440,6 +443,9 @@ export class CreditEngine {
       };
 
       transaction.set(accountRef, account);
+      if (grantLockRef && paymentId) {
+        transaction.set(grantLockRef, { paymentId, grantedAt: now, amount });
+      }
       transaction.set(
         db.doc<EnhancedCreditLedgerEntry>(
           `workspaces/${workspaceId}/creditAccount/root/ledger/${txId}`

@@ -302,13 +302,45 @@ billingRouter.post(
     }
 
     const now = new Date().toISOString();
-    payment.status = 'successful';
-    payment.providerReference = verification.providerReference;
-    payment.paymentMethod = verification.paymentMethod;
-    payment.completedAt = now;
-    await db
-      .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${payment.paymentId}`)
-      .set(payment);
+    const paymentRef = db.doc<PaymentRecord>(
+      `workspaces/${workspaceId}/payments/${payment.paymentId}`
+    );
+
+    // Atomically claim subscription fulfillment inside a Firestore transaction
+    const claim = await db.runTransaction(async (tx) => {
+      const freshSnap = await tx.get(paymentRef);
+      const current = freshSnap.exists && freshSnap.data() ? freshSnap.data()! : payment;
+      if (current.status === 'successful') {
+        return { alreadyFulfilled: true, claimedPayment: current };
+      }
+      const nextPayment: PaymentRecord = {
+        ...current,
+        status: 'successful',
+        providerReference: verification.providerReference,
+        paymentMethod: verification.paymentMethod,
+        completedAt: now,
+      };
+      tx.set(paymentRef, nextPayment);
+      return { alreadyFulfilled: false, claimedPayment: nextPayment };
+    });
+
+    if (claim.alreadyFulfilled) {
+      const subscription = await subscriptionEngine.getSubscription(workspaceId);
+      const invoices = await invoiceService.listInvoices(workspaceId);
+      const invoice = invoices.find((inv) => inv.paymentId === payment.paymentId) || null;
+      res.status(200).json({
+        status: 'success',
+        data: {
+          subscription,
+          payment: claim.claimedPayment,
+          invoice,
+          alreadyFulfilled: true,
+        },
+      });
+      return;
+    }
+
+    const claimedPayment = claim.claimedPayment;
 
     await orderRepository
       .update(workspaceId, orderId, {
@@ -321,26 +353,26 @@ billingRouter.post(
 
     const subscription = await subscriptionEngine.activateSubscription({
       workspaceId,
-      planId: payment.itemReferenceId,
+      planId: claimedPayment.itemReferenceId,
       billingCycle: 'monthly', // default monthly unless stored in metadata
-      currency: payment.currency,
+      currency: claimedPayment.currency,
       providerSubscriptionId: orderId,
       paymentMethod: verification.paymentMethod,
-      paymentId: payment.paymentId,
+      paymentId: claimedPayment.paymentId,
     });
 
     const invoice = await invoiceService.generateInvoice({
-      payment,
-      customerName: payment.customerEmail.split('@')[0],
+      payment: claimedPayment,
+      customerName: claimedPayment.customerEmail.split('@')[0],
       customerBillingAddress,
-      customerGstin: payment.customerGstin,
+      customerGstin: claimedPayment.customerGstin,
     });
 
     res.status(200).json({
       status: 'success',
       data: {
         subscription,
-        payment,
+        payment: claimedPayment,
         invoice,
       },
     });
