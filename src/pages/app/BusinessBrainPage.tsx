@@ -63,6 +63,7 @@ import {
 import { Modal } from '../../components/ui/Overlay';
 import { GuidedActionEmptyCard, JourneyNextStep } from '../../components/ui/DepartmentCards';
 import { UniversalExecutiveLayer } from '../../components/ui/UniversalExecutiveLayer';
+import { IntelligenceFoundationPanel } from '../../components/intelligence/IntelligenceFoundationPanel';
 
 type BrainTab =
   | 'overview'
@@ -156,12 +157,16 @@ export const BusinessBrainPage: React.FC = () => {
     confirmFact,
     addExclusionRule,
     removeExclusionRule,
+    abandonActiveIdea,
     navigate,
     showToast,
     departmentResetNonce,
   } = useBrainWise();
 
   const [activeTab, setActiveTab] = useState<BrainTab>('overview');
+  const [abandonModalOpen, setAbandonModalOpen] = useState(false);
+  const [abandonReason, setAbandonReason] = useState('');
+  const [isAbandoning, setIsAbandoning] = useState(false);
 
   // Modals
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -176,88 +181,98 @@ export const BusinessBrainPage: React.FC = () => {
   const [decisionModalOpen, setDecisionModalOpen] = useState(false);
   const [verifyEditModalOpen, setVerifyEditModalOpen] = useState(false);
 
-  // Cross-Department Cascade Alerts State
-  const [regroundingAlerts, setRegroundingAlerts] = useState<DepartmentRegroundingAlert[]>([
-    {
-      taskId: 'task_draft_ad_copy_q4',
-      department: 'COPYWRITING',
-      objective: 'Draft Social Ad Copy for Q4 Campaign',
-      requestedAction: 'GENERATE_AD_COPY',
-      regroundingRequired: true,
-      regroundingReason:
-        'Core Business Brain pricing or positioning was updated. Active draft requires re-grounding before publication.',
-      regroundingFields: ['products', 'brandPositioning'],
-      flaggedAt: new Date().toISOString(),
-    },
-    {
-      taskId: 'task_ad_poster_banner',
-      department: 'ADVERTISING',
-      objective: 'Generate SVG Poster with pricing banner',
-      requestedAction: 'GENERATE_SVG_BANNER',
-      regroundingRequired: true,
-      regroundingReason:
-        'Core Business Brain pricing was updated. Active poster requires re-grounding before distribution.',
-      regroundingFields: ['products'],
-      flaggedAt: new Date().toISOString(),
-    },
-  ]);
+  // Cross-Department Cascade Alerts State (only pre-seeded in Sample Showcase)
+  const [regroundingAlerts, setRegroundingAlerts] = useState<DepartmentRegroundingAlert[]>(() =>
+    state.isExampleWorkspace
+      ? [
+          {
+            taskId: 'task_draft_ad_copy_q4',
+            department: 'COPYWRITING',
+            objective: 'Draft Social Ad Copy for Q4 Campaign',
+            requestedAction: 'GENERATE_AD_COPY',
+            regroundingRequired: true,
+            regroundingReason:
+              'Core Business Brain pricing or positioning was updated. Active draft requires re-grounding before publication.',
+            regroundingFields: ['products', 'brandPositioning'],
+            flaggedAt: new Date().toISOString(),
+          },
+          {
+            taskId: 'task_ad_poster_banner',
+            department: 'ADVERTISING',
+            objective: 'Generate SVG Poster with pricing banner',
+            requestedAction: 'GENERATE_SVG_BANNER',
+            regroundingRequired: true,
+            regroundingReason:
+              'Core Business Brain pricing was updated. Active poster requires re-grounding before distribution.',
+            regroundingFields: ['products'],
+            flaggedAt: new Date().toISOString(),
+          },
+        ]
+      : []
+  );
 
-  // Multi-Doc Discrepancy Matrix State
-  const [discrepancyMatrix, setDiscrepancyMatrix] = useState<MultiDocDiscrepancyItem[]>([
-    {
-      discrepancyId: 'disc_pricing_specialty_beans',
-      fieldKey: 'product:Solstice Signature Coffee Beans',
-      domain: 'pricing',
-      currentBrainValue: '$18 – $26 / month',
-      severity: 'CRITICAL',
-      recommendedSource: 'Pitch_Deck_v2_2026.pdf',
-      recommendedValue: '$22 – $28 / month',
-      recommendationRationale:
-        'Recommended from Pitch_Deck_v2_2026.pdf based on highest extraction confidence (94%) and recency (Nov 2026).',
-      status: 'UNRESOLVED',
-      sources: [
-        {
-          sourceDocument: 'Pitch_Deck_v2_2026.pdf',
-          value: '$22 – $28 / month',
-          confidence: 0.94,
-          extractedAt: '2026-11-20T10:00:00Z',
-        },
-        {
-          sourceDocument: 'Legacy_Wholesale_Catalog.pdf',
-          value: '$15 – $20 / month',
-          confidence: 0.76,
-          extractedAt: '2026-08-15T14:30:00Z',
-        },
-      ],
-    },
-    {
-      discrepancyId: 'disc_positioning_usp',
-      fieldKey: 'brandPositioning',
-      domain: 'positioning',
-      currentBrainValue: 'Subscription-first craft coffee roastery for remote knowledge workers',
-      severity: 'HIGH',
-      recommendedSource: 'Founder_Strategy_Deck.pdf',
-      recommendedValue:
-        'Direct farm-to-cup single-origin craft roast subscription with 48h dispatch',
-      recommendationRationale:
-        'Founder_Strategy_Deck.pdf has 91% confidence and explicit founder alignment.',
-      status: 'UNRESOLVED',
-      sources: [
-        {
-          sourceDocument: 'Founder_Strategy_Deck.pdf',
-          value: 'Direct farm-to-cup single-origin craft roast subscription with 48h dispatch',
-          confidence: 0.91,
-          extractedAt: '2026-11-18T09:15:00Z',
-        },
-        {
-          sourceDocument: 'Website_Landing_Scrape',
-          value: 'Artisan micro-batch coffee roasters offering weekly bean delivery',
-          confidence: 0.82,
-          extractedAt: '2026-11-10T12:00:00Z',
-        },
-      ],
-    },
-  ]);
+  // Multi-Doc Discrepancy Matrix State (from real workspace state, or Sample Showcase)
+  const [discrepancyMatrix, setDiscrepancyMatrix] = useState<MultiDocDiscrepancyItem[]>(() =>
+    state.brain.multiDocDiscrepancies?.length
+      ? state.brain.multiDocDiscrepancies
+      : state.isExampleWorkspace
+        ? [
+            {
+              discrepancyId: 'disc_pricing_specialty_beans',
+              fieldKey: 'product:Solstice Signature Coffee Beans',
+              domain: 'pricing',
+              currentBrainValue: '$18 – $26 / month',
+              severity: 'CRITICAL',
+              recommendedSource: 'Pitch_Deck_v2_2026.pdf',
+              recommendedValue: '$22 – $28 / month',
+              recommendationRationale:
+                'Recommended from Pitch_Deck_v2_2026.pdf based on highest extraction confidence (94%) and recency (Nov 2026).',
+              status: 'UNRESOLVED',
+              sources: [
+                {
+                  sourceDocument: 'Pitch_Deck_v2_2026.pdf',
+                  value: '$22 – $28 / month',
+                  confidence: 0.94,
+                  extractedAt: '2026-11-20T10:00:00Z',
+                },
+                {
+                  sourceDocument: 'Legacy_Wholesale_Catalog.pdf',
+                  value: '$15 – $20 / month',
+                  confidence: 0.76,
+                  extractedAt: '2026-08-15T14:30:00Z',
+                },
+              ],
+            },
+            {
+              discrepancyId: 'disc_positioning_usp',
+              fieldKey: 'brandPositioning',
+              domain: 'positioning',
+              currentBrainValue: 'Subscription-first craft coffee roastery for remote knowledge workers',
+              severity: 'HIGH',
+              recommendedSource: 'Founder_Strategy_Deck.pdf',
+              recommendedValue:
+                'Direct farm-to-cup single-origin craft roast subscription with 48h dispatch',
+              recommendationRationale:
+                'Founder_Strategy_Deck.pdf has 91% confidence and explicit founder alignment.',
+              status: 'UNRESOLVED',
+              sources: [
+                {
+                  sourceDocument: 'Founder_Strategy_Deck.pdf',
+                  value: 'Direct farm-to-cup single-origin craft roast subscription with 48h dispatch',
+                  confidence: 0.91,
+                  extractedAt: '2026-11-18T09:15:00Z',
+                },
+                {
+                  sourceDocument: 'Website_Landing_Scrape',
+                  value: 'Artisan micro-batch coffee roasters offering weekly bean delivery',
+                  confidence: 0.82,
+                  extractedAt: '2026-11-10T12:00:00Z',
+                },
+              ],
+            },
+          ]
+        : []
+  );
 
   const handleAcknowledgeAllRegrounding = () => {
     setRegroundingAlerts([]);
@@ -322,6 +337,12 @@ export const BusinessBrainPage: React.FC = () => {
   const [formIndustry, setFormIndustry] = useState(state.brain.industry);
   const [formSubIndustry, setFormSubIndustry] = useState(state.brain.subIndustry || '');
   const [formStage, setFormStage] = useState<BusinessBrainData['stage']>(state.brain.stage);
+  const [formBudget, setFormBudget] = useState<BusinessBrainData['monthlyMarketingBudget']>(
+    state.brain.monthlyMarketingBudget || '₹0–₹5k'
+  );
+  const [formRevenueStage, setFormRevenueStage] = useState<BusinessBrainData['currentRevenueStage']>(
+    state.brain.currentRevenueStage || 'Pre-revenue'
+  );
   const [formSize, setFormSize] = useState<BusinessBrainData['businessSize']>(
     state.brain.businessSize || 'Solo Founder'
   );
@@ -480,41 +501,45 @@ export const BusinessBrainPage: React.FC = () => {
   const [selectedVerifyItem, setSelectedVerifyItem] = useState<VerificationQueueItem | null>(null);
   const [verifyEditText, setVerifyEditText] = useState('');
 
-  // Local Verification Queue
-  const [verificationQueue, setVerificationQueue] = useState<VerificationQueueItem[]>(
-    state.brain.verificationQueue || [
-      {
-        itemId: 'vq-1',
-        domain: 'products',
-        fieldKey: 'Single Origin Cold Brew Kegs',
-        proposedValue: {
-          name: 'Single Origin Cold Brew Kegs',
-          price: 120,
-          category: 'Beverages',
-          currency: 'USD',
-          description: 'Nitro cold brew blend kegs for wholesale cafe partners.',
-        },
-        confidence: 0.94,
-        sourceDocument: 'Wholesale_Catalog_2026.pdf',
-        status: 'pending',
-        createdAt: new Date().toISOString().slice(0, 10),
-      },
-      {
-        itemId: 'vq-2',
-        domain: 'audience',
-        fieldKey: 'Boutique Coffee Roasters & Cafes',
-        proposedValue: {
-          name: 'Boutique Coffee Roasters & Specialty Cafes',
-          segment: 'Commercial Wholesale Buyer',
-          painPoints: ['Inconsistent roast profiles', 'High MOQ from industrial suppliers'],
-          buyingTriggers: ['Flexible bi-weekly deliveries', 'Sample roaster flights'],
-        },
-        confidence: 0.88,
-        sourceDocument: 'PitchDeck_V3.pdf',
-        status: 'pending',
-        createdAt: new Date().toISOString().slice(0, 10),
-      },
-    ]
+  // Local Verification Queue (only pre-seeded in Sample Showcase)
+  const [verificationQueue, setVerificationQueue] = useState<VerificationQueueItem[]>(() =>
+    state.brain.verificationQueue?.length
+      ? state.brain.verificationQueue
+      : state.isExampleWorkspace
+        ? [
+            {
+              itemId: 'vq-1',
+              domain: 'products',
+              fieldKey: 'Single Origin Cold Brew Kegs',
+              proposedValue: {
+                name: 'Single Origin Cold Brew Kegs',
+                price: 120,
+                category: 'Beverages',
+                currency: 'USD',
+                description: 'Nitro cold brew blend kegs for wholesale cafe partners.',
+              },
+              confidence: 0.94,
+              sourceDocument: 'Wholesale_Catalog_2026.pdf',
+              status: 'pending',
+              createdAt: new Date().toISOString().slice(0, 10),
+            },
+            {
+              itemId: 'vq-2',
+              domain: 'audience',
+              fieldKey: 'Boutique Coffee Roasters & Cafes',
+              proposedValue: {
+                name: 'Boutique Coffee Roasters & Specialty Cafes',
+                segment: 'Commercial Wholesale Buyer',
+                painPoints: ['Inconsistent roast profiles', 'High MOQ from industrial suppliers'],
+                buyingTriggers: ['Flexible bi-weekly deliveries', 'Sample roaster flights'],
+              },
+              confidence: 0.88,
+              sourceDocument: 'PitchDeck_V3.pdf',
+              status: 'pending',
+              createdAt: new Date().toISOString().slice(0, 10),
+            },
+          ]
+        : []
   );
 
   const completeness = calculateBrainCompleteness(state.brain);
@@ -575,7 +600,12 @@ export const BusinessBrainPage: React.FC = () => {
   const handleRecalculateScore = async () => {
     setIsRecalculatingScore(true);
     try {
-      if (state.activeWorkspaceId) {
+      if (
+        state.activeWorkspaceId &&
+        !state.isDemoWorkspace &&
+        !state.isExampleWorkspace &&
+        apiClient.getAuthTokenSync()
+      ) {
         const fresh = await apiClient.recalculateIntelligenceScore(
           state.activeWorkspaceId,
           undefined,
@@ -625,6 +655,8 @@ export const BusinessBrainPage: React.FC = () => {
       industry: formIndustry.trim() || state.brain.industry,
       subIndustry: formSubIndustry.trim(),
       stage: formStage,
+      monthlyMarketingBudget: formBudget,
+      currentRevenueStage: formRevenueStage,
       businessSize: formSize,
       operationType: formOperationType,
       location: formLocation.trim(),
@@ -943,24 +975,28 @@ export const BusinessBrainPage: React.FC = () => {
     const newDocId = `doc-${Date.now()}`;
     const today = new Date().toISOString().slice(0, 10);
 
-    // Add document to list
+    const contentBytes = docContentText.trim().length;
     updateBrain({
       documents: [
         {
           id: newDocId,
           name: docTitle.trim(),
           type: docType,
-          size: `${(Math.random() * 2 + 0.4).toFixed(1)} MB`,
+          size: `${Math.max(0.1, contentBytes / 1024).toFixed(1)} KB`,
           uploadedAt: today,
           usedByAI: true,
-          confidenceScore: 0.92,
         },
         ...state.brain.documents,
       ],
     });
 
-    // If workspace is active, call backend extraction
-    if (state.activeWorkspaceId) {
+    // If workspace is active and authenticated (non-demo), call backend extraction
+    if (
+      state.activeWorkspaceId &&
+      !state.isDemoWorkspace &&
+      !state.isExampleWorkspace &&
+      apiClient.getAuthTokenSync()
+    ) {
       try {
         const res = await apiClient.extractDocument(state.activeWorkspaceId, {
           documentName: docTitle.trim(),
@@ -988,7 +1024,12 @@ export const BusinessBrainPage: React.FC = () => {
     setIsExtractingUrl(true);
     const today = new Date().toISOString().slice(0, 10);
 
-    if (state.activeWorkspaceId) {
+    if (
+      state.activeWorkspaceId &&
+      !state.isDemoWorkspace &&
+      !state.isExampleWorkspace &&
+      apiClient.getAuthTokenSync()
+    ) {
       try {
         const res = await apiClient.extractUrl(state.activeWorkspaceId, urlInput.trim());
         if (res?.data?.verificationItems) {
@@ -1000,26 +1041,27 @@ export const BusinessBrainPage: React.FC = () => {
               id: `doc-url-${Date.now()}`,
               name: `Web Scrape: ${new URL(urlInput.trim()).hostname}`,
               type: 'Research',
-              size: '0.4 MB',
+              size: 'Live URL',
               uploadedAt: today,
               usedByAI: true,
-              confidenceScore: res?.data?.confidence || 0.89,
+              ...(typeof res?.data?.confidence === 'number'
+                ? { confidenceScore: res.data.confidence }
+                : {}),
             },
             ...state.brain.documents,
           ],
         });
       } catch {
-        // Fallback simulated web ingestion
+        // Fallback metadata entry without fabricated size or confidence
         updateBrain({
           documents: [
             {
               id: `doc-url-${Date.now()}`,
               name: `Web Scrape: ${urlInput.trim()}`,
               type: 'Research',
-              size: '0.3 MB',
+              size: 'Live URL',
               uploadedAt: today,
               usedByAI: true,
-              confidenceScore: 0.85,
             },
             ...state.brain.documents,
           ],
@@ -1134,6 +1176,8 @@ export const BusinessBrainPage: React.FC = () => {
                 setFormIndustry(state.brain.industry);
                 setFormSubIndustry(state.brain.subIndustry || '');
                 setFormStage(state.brain.stage);
+                setFormBudget(state.brain.monthlyMarketingBudget || '₹0–₹5k');
+                setFormRevenueStage(state.brain.currentRevenueStage || 'Pre-revenue');
                 setFormSize(state.brain.businessSize || 'Solo Founder');
                 setFormOperationType(state.brain.operationType || 'hybrid');
                 setFormLocation(state.brain.location);
@@ -1158,28 +1202,62 @@ export const BusinessBrainPage: React.FC = () => {
         departmentCode="DEP-03"
         sectionTitle="Persistent Business Brain"
         oneLiner="Your company's digital memory: teaching the AI your exact facts, prices, and rules so it never makes things up."
-        statusPills={[
-          {
-            label: `${state.brain.factProvenance?.filter((f) => f.sourceType === 'USER_CONFIRMED').length || 18} Verified Truths`,
-            tone: 'emerald',
-            icon: <ShieldCheck className="w-3 h-3 text-[#10B981]" />,
-          },
-          {
-            label: `${state.brain.verificationQueue?.length || 0} Needing Approval`,
-            tone: (state.brain.verificationQueue?.length || 0) > 0 ? 'amber' : 'neutral',
-          },
-          {
-            label: `${(state.brain.multiDocDiscrepancies || []).length} Conflicting Facts`,
-            tone: (state.brain.multiDocDiscrepancies || []).length === 0 ? 'emerald' : 'amber',
-          },
-        ]}
+        statusPills={(() => {
+          const verifiedTruthCount = Object.values(state.brain.provenance || {}).filter(
+            (f) => f.source === 'USER_CONFIRMED'
+          ).length;
+          const pendingApprovalCount = state.brain.verificationQueue?.length || 0;
+          const conflictCount = discrepancyMatrix.length;
+          const isDormant = state.brain.activationState === 'DORMANT_SANDBOX';
+
+          return [
+            isDormant
+              ? {
+                  label: 'Idea Not Approved Yet · Sandbox Mode (Click to Validate)',
+                  tone: 'amber' as const,
+                  icon: <ShieldCheck className="w-3 h-3 text-[#C44D00]" />,
+                  onClick: () => navigate('idea-intelligence'),
+                }
+              : {
+                  label:
+                    verifiedTruthCount === 0
+                      ? '0 Verified Truths · Confirm Facts Below'
+                      : `${verifiedTruthCount} Verified Truths`,
+                  tone: verifiedTruthCount === 0 ? ('amber' as const) : ('emerald' as const),
+                  icon: (
+                    <ShieldCheck
+                      className={`w-3 h-3 ${
+                        verifiedTruthCount === 0 ? 'text-[#C44D00]' : 'text-[#10B981]'
+                      }`}
+                    />
+                  ),
+                },
+            {
+              label: `${pendingApprovalCount} Needing Approval`,
+              tone: pendingApprovalCount > 0 ? ('amber' as const) : ('neutral' as const),
+            },
+            {
+              label: `${conflictCount} Conflicting Facts`,
+              tone: conflictCount === 0 ? ('neutral' as const) : ('amber' as const),
+            },
+          ];
+        })()}
         primaryAction={{
-          label: (state.brain.verificationQueue?.length || 0) > 0 ? 'Verify Inferred Facts' : 'Upload New Document',
+          label:
+            state.brain.activationState === 'DORMANT_SANDBOX'
+              ? 'Validate & Approve Idea First'
+              : (state.brain.verificationQueue?.length || 0) > 0
+                ? 'Verify Inferred Facts'
+                : 'Upload New Document',
           onClick: () => {
+            if (state.brain.activationState === 'DORMANT_SANDBOX') {
+              navigate('idea-intelligence');
+              return;
+            }
             if ((state.brain.verificationQueue?.length || 0) > 0) {
               const firstItem = state.brain.verificationQueue![0];
               setSelectedVerifyItem(firstItem);
-              setVerifyEditText(firstItem.proposedValue);
+              setVerifyEditText(String(firstItem.proposedValue ?? ''));
               setVerifyEditModalOpen(true);
             } else {
               setDocModalOpen(true);
@@ -1193,12 +1271,14 @@ export const BusinessBrainPage: React.FC = () => {
           icon: <Upload className="w-3.5 h-3.5 text-[#71717A]" />,
         }}
         proofTelemetry={(() => {
-          const verifiedTruths = (state.brain.factProvenance || []).filter(
-            (f) => f.sourceType === 'USER_CONFIRMED'
+          const provenanceEntries = Object.entries(state.brain.provenance || {});
+          const verifiedTruths = provenanceEntries.filter(
+            ([, f]) => f.source === 'USER_CONFIRMED'
           ).length;
           const catalogCount = Array.isArray(state.brain.products)
             ? state.brain.products.length
-            : (state.brain.productsServices?.length ?? 0);
+            : 0;
+          const discrepanciesCount = discrepancyMatrix.length;
           const isBrainStandby = completeness.percentage === 0 && verifiedTruths === 0;
 
           return {
@@ -1233,21 +1313,24 @@ export const BusinessBrainPage: React.FC = () => {
               },
               {
                 label: 'Cross-Doc Discrepancies',
-                value: (state.brain.multiDocDiscrepancies || []).length,
-                subtext: 'Zero conflicts',
-                status: 'optimal',
+                value: discrepanciesCount,
+                subtext: discrepanciesCount === 0 ? 'Zero conflicts' : `${discrepanciesCount} conflicts`,
+                status: discrepanciesCount === 0 ? 'optimal' : 'warning',
               },
             ],
-            lineageItems: [
-              ...(state.brain.factProvenance || []).slice(0, 4).map((f) => ({
-                title: f.claim,
-                source: f.sourceDocument || 'Direct Founder Confirmation',
-                timestamp: f.verifiedAt || 'Verified',
-                confidence: f.confidence || 0.98,
-                type: (f.sourceType === 'USER_CONFIRMED' ? 'GROUND_TRUTH' : 'AI_INFERRED') as any,
-                details: f.contextSnippet,
-              })),
-            ],
+            lineageItems: provenanceEntries.slice(0, 4).map(([fieldKey, f]) => ({
+              title: fieldKey,
+              source: f.lastConfirmedBy || 'Direct Founder Confirmation',
+              timestamp: f.verifiedAt || 'Verified',
+              confidence:
+                typeof f.confidence === 'number'
+                  ? f.confidence
+                  : f.source === 'USER_CONFIRMED'
+                    ? 0.95
+                    : 0.7,
+              type: (f.source === 'USER_CONFIRMED' ? 'GROUND_TRUTH' : 'AI_INFERRED') as any,
+              details: f.notes,
+            })),
             guardrails: {
               truthCheckStatus: 'PASSED',
               antiFatigueScore: 'Ground Truth Locked',
@@ -1260,9 +1343,9 @@ export const BusinessBrainPage: React.FC = () => {
               industry: state.brain.industry || 'Unspecified',
               completenessScore: completeness.percentage,
               productsCount: catalogCount,
-              personasCount: state.brain.customerPersonas?.length || 0,
+              personasCount: state.brain.personas?.length || 0,
               verifiedGroundTruths: verifiedTruths,
-              activeDiscrepancies: (state.brain.multiDocDiscrepancies || []).length,
+              activeDiscrepancies: discrepanciesCount,
               timestamp: new Date().toISOString(),
             },
           };
@@ -1310,6 +1393,96 @@ export const BusinessBrainPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {state.brain.activationState === 'ACTIVE_ESTABLISHED' &&
+        state.brain.graduatedFromReportId && (
+          <div
+            data-tour="brain-lifecycle-banner"
+            className="rounded-[14px] border border-[#CEE8DA] bg-[#ECF7F1]/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+          >
+            <div className="flex items-start sm:items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#24724E] shrink-0 mt-0.5 sm:mt-0" />
+              <span className="text-[#52524E]">
+                <strong className="text-[#171717]">
+                  Active Approved Venture: {state.brain.businessName}
+                </strong>{' '}
+                — BrainWise commits one validated idea per Business Brain. To pursue a different
+                idea, abandon this one first.
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  navigate('idea-intelligence', { reportId: state.brain.graduatedFromReportId })
+                }
+              >
+                View Dossier
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAbandonReason('');
+                  setAbandonModalOpen(true);
+                }}
+                className="px-3 py-1.5 rounded-[8px] border border-[#E5B8B8] bg-white hover:bg-[#FFF5F5] text-[#BC3E3E] font-semibold cursor-pointer"
+              >
+                Abandon Idea &amp; Pivot
+              </button>
+            </div>
+          </div>
+        )}
+
+      <Modal
+        open={abandonModalOpen}
+        onClose={() => setAbandonModalOpen(false)}
+        title="Abandon Current Idea & Reset Business Brain"
+        size="md"
+      >
+        <div className="space-y-4 text-xs text-[#52524E]">
+          <p className="leading-relaxed">
+            BrainWise supports <strong>one active Business Brain at a time</strong>. Abandoning{' '}
+            <strong className="text-[#171717]">{state.brain.businessName}</strong> will mark its
+            validated report as <strong>Abandoned</strong> and reset your Business Brain,
+            competitors, brand identity, tasks, goals, and experiments back to Exploration Mode.
+          </p>
+          <div>
+            <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+              Reason for abandoning (optional)
+            </label>
+            <input
+              type="text"
+              value={abandonReason}
+              onChange={(e) => setAbandonReason(e.target.value)}
+              placeholder="e.g. Switching focus to a new market opportunity..."
+              className="w-full px-3 py-2 rounded-[8px] border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#E6E6E2]">
+            <Button variant="secondary" size="sm" onClick={() => setAbandonModalOpen(false)}>
+              Keep Active Idea
+            </Button>
+            <button
+              type="button"
+              disabled={isAbandoning}
+              onClick={async () => {
+                setIsAbandoning(true);
+                try {
+                  await abandonActiveIdea(abandonReason.trim() || undefined);
+                  setAbandonModalOpen(false);
+                  navigate('idea-intelligence');
+                } finally {
+                  setIsAbandoning(false);
+                }
+              }}
+              className="px-4 py-2 rounded-[8px] bg-[#BC3E3E] hover:bg-[#991B1B] text-white font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {isAbandoning ? 'Resetting...' : 'Abandon Idea & Reset Brain'}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Interactive Knowledge Constellation & Completeness Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2832,6 +3005,11 @@ export const BusinessBrainPage: React.FC = () => {
                 ))}
               </div>
             )}
+
+            <IntelligenceFoundationPanel
+              workspaceId={state.activeWorkspaceId || 'default'}
+              isDemoMode={Boolean(state.isDemoWorkspace || state.isExampleWorkspace)}
+            />
           </div>
         )}
 
@@ -2990,6 +3168,33 @@ export const BusinessBrainPage: React.FC = () => {
                 <option value="11-50 Employees">11-50 Employees</option>
                 <option value="51-200 Employees">51-200 Employees</option>
                 <option value="200+ Employees">200+ Employees</option>
+              </Select>
+            </Field>
+            <Field label="Monthly Marketing Budget (Guardrail)" htmlFor="bb-edit-budget">
+              <Select
+                id="bb-edit-budget"
+                value={formBudget}
+                onChange={(e) =>
+                  setFormBudget(e.target.value as BusinessBrainData['monthlyMarketingBudget'])
+                }
+              >
+                <option value="₹0–₹5k">₹0–₹5k (Organic Only)</option>
+                <option value="₹5k–₹25k">₹5k–₹25k / mo</option>
+                <option value="₹25k–₹1L">₹25k–₹1L / mo</option>
+                <option value="₹1L+">₹1L+ / mo</option>
+              </Select>
+            </Field>
+            <Field label="Current Revenue Stage" htmlFor="bb-edit-rev-stage">
+              <Select
+                id="bb-edit-rev-stage"
+                value={formRevenueStage}
+                onChange={(e) =>
+                  setFormRevenueStage(e.target.value as BusinessBrainData['currentRevenueStage'])
+                }
+              >
+                <option value="Pre-revenue">Pre-revenue</option>
+                <option value="First 100 customers">First 100 customers</option>
+                <option value="Scaling">Scaling</option>
               </Select>
             </Field>
             <Field label="Operation Type" htmlFor="bb-edit-op">

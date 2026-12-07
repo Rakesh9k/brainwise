@@ -70,7 +70,13 @@ test('PHASE 04 - 3. Competitor Discovery Engine: Returns empty list for unknown 
     targetGeography: 'India',
     intendedBusinessModel: ['B2B Infrastructure'],
     customerSegments: ['Metropolitan Transit Authorities'],
-    keyKeywords: ['maglev', 'hyperloop', 'pod'],
+    pricePositioning: 'Ultra-Premium',
+    distributionModel: ['Direct Enterprise'],
+    businessStage: 'Concept',
+    potentialMarketSegments: ['Urban Mass Transit'],
+    relevantAdjacentIndustries: ['High-Speed Rail'],
+    dynamicResearchPlan: [],
+    analyzedAt: new Date().toISOString(),
   });
 
   // Must return empty list instead of fabricating fake domains

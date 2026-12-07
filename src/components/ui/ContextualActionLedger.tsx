@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Check,
   Copy,
-  Download,
   FileSpreadsheet,
   FileText,
   MoreHorizontal,
@@ -27,7 +26,6 @@ import {
   exportExecutivePdf,
   exportExecutiveSlides,
   formatCardDataAsCsv,
-  formatCardDataAsJson,
   triggerFileDownload,
 } from './contextualLedgerUtils';
 
@@ -133,15 +131,6 @@ export const ContextualActionLedgerProvider: React.FC<{ children: React.ReactNod
       state.brain.businessName || 'BrainWise'
     );
     showToast(`Generated Presentation Deck for "${activeCard.title}".`);
-    closeLedger();
-  };
-
-  const handleExportJson = () => {
-    if (!activeCard) return;
-    const jsonStr = formatCardDataAsJson(activeCard.title, activeCard.data ?? activeCard.details);
-    const slug = activeCard.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    triggerFileDownload(`${slug}-telemetry.json`, jsonStr, 'application/json');
-    showToast(`Exported "${activeCard.title}" dataset as JSON.`);
     closeLedger();
   };
 

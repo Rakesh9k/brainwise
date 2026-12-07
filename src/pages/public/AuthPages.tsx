@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Mail, ShieldCheck, User } from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
-import { BrandLogoMark, FluidTransition } from '../../components/ui/DesignSystem';
+import { FluidTransition } from '../../components/ui/DesignSystem';
 import { typeClass } from '../../theme/typography';
 
 export const AuthPages: React.FC<{
@@ -17,6 +17,7 @@ export const AuthPages: React.FC<{
     resendUserVerification,
     forgotUserPassword,
     resetUserPassword,
+    pendingValidationPreview,
   } = useBrainWise();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -64,9 +65,14 @@ export const AuthPages: React.FC<{
       const res = await verifyUserEmail(digits, email);
       setIsSubmitting(false);
       if (res.success) {
-        setSuccessMsg('Email verified. Initializing Business Brain onboarding…');
+        const targetRoute = (res.nextRoute as any) || 'onboarding';
+        setSuccessMsg(
+          targetRoute === 'idea-intelligence'
+            ? 'Email verified! Unlocking your idea validation report…'
+            : 'Email verified. Initializing Business Brain onboarding…'
+        );
         window.setTimeout(() => {
-          navigate('onboarding');
+          navigate(targetRoute);
         }, 350);
       } else {
         setError(res.error || 'Verification code is invalid or expired.');
@@ -224,6 +230,19 @@ export const AuthPages: React.FC<{
         <div className="flex items-center mb-6">
           <img src="/brainwise-logo.png" alt="BrainWise" className="h-8 w-auto object-contain" />
         </div>
+
+        {pendingValidationPreview && (mode === 'login' || mode === 'signup' || mode === 'verify-email') && (
+          <div className="mb-5 p-3 rounded-[10px] border border-[#FFD6BA] bg-[#FFF8F3] text-xs space-y-1">
+            <div className="flex items-center gap-1.5 font-bold text-[#C44D00]">
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>Validation Report Ready to Unlock</span>
+            </div>
+            <p className="text-[#5C5C58] leading-snug">
+              <strong className="text-[#171717]">{pendingValidationPreview.teaser.title}</strong> ({pendingValidationPreview.teaser.viabilityScore}/100 · {pendingValidationPreview.teaser.tamLabel} TAM).{' '}
+              {mode === 'login' ? 'Sign in' : 'Finish signup'} to check the full 15-section dossier.
+            </p>
+          </div>
+        )}
 
         {mode === 'signup' && (
           <>
@@ -383,7 +402,7 @@ export const AuthPages: React.FC<{
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Vishesh"
+                    placeholder="Alex"
                     className="w-full h-10 pl-9 pr-3 text-sm border border-[#E6E6E2] rounded-[10px] focus:outline-none focus:border-[#FF7417] focus:ring-3 focus:ring-[#FF7417]/12 transition-all"
                   />
                 </div>

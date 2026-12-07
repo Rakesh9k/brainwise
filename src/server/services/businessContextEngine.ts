@@ -3,29 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { GoogleGenAI } from '@google/genai';
 import { serverConfig } from '../config/index';
+import { aiOrchestrator } from '../ai/orchestrator';
 import type {
   BusinessContextAnalysis,
   DynamicResearchPlanItem,
 } from '../types/competitiveIntelligence';
 
-function getGeminiClient(): GoogleGenAI | null {
-  if (
-    process.env.NODE_ENV === 'test' ||
-    serverConfig.isTest ||
-    !serverConfig.geminiApiKey
-  ) {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey: serverConfig.geminiApiKey,
-    httpOptions: {
-      timeout: 25000,
-      headers: { 'User-Agent': 'brainwise-backend' },
-    },
-  });
-}
+const isOfflineOrTest = (): boolean =>
+  process.env.NODE_ENV === 'test' ||
+  serverConfig.isTest ||
+  !serverConfig.geminiApiKey;
 
 export class BusinessContextEngine {
   /**
@@ -40,18 +28,9 @@ export class BusinessContextEngine {
       throw new Error('Business idea prompt cannot be empty');
     }
 
-    const client = getGeminiClient();
-    if (client) {
+    if (!isOfflineOrTest()) {
       try {
-        const response = await client.models.generateContent({
-          model: serverConfig.geminiModel || 'gemini-2.5-flash',
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: `You are the Principal Business Architect for BrainWise.
-Analyze the following user business idea and extract structured intelligence in JSON:
+        const promptText = `Analyze the following user business idea and extract structured intelligence in JSON:
 "${trimmed}"
 
 Return ONLY valid JSON matching this exact structure:
@@ -67,22 +46,22 @@ Return ONLY valid JSON matching this exact structure:
   "businessStage": "One of: Concept, Pre-Launch, Early Traction, Scaling, Established",
   "potentialMarketSegments": ["3-5 specific segment opportunities"],
   "relevantAdjacentIndustries": ["2-3 adjacent categories"]
-}`,
-                },
-              ],
-            },
-          ],
+}`;
+
+        const managed = await aiOrchestrator.executeManagedPrompt({
+          workspaceId: 'system_business_context',
+          department: 'BUSINESS_STRATEGY',
+          workflow: 'onboarding_brain_synthesis',
+          complexity: 'MEDIUM',
+          prompt: promptText,
         });
 
-        const rawText = response.text || '';
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          return this.constructContextFromParsed(trimmed, parsed);
+        if (managed.data && !managed.fallbackUsed) {
+          return this.constructContextFromParsed(trimmed, managed.data);
         }
       } catch (err) {
         console.warn(
-          'Gemini context extraction failed, falling back to deterministic extraction:',
+          'Managed AI context extraction failed, falling back to deterministic extraction:',
           err
         );
       }

@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { useBrainWise, useWorkspaceBreadcrumbs } from '../../context/BrainWiseContext';
 import { apiClient } from '../../services/apiClient';
+import { triggerFileDownload } from '../../components/ui/contextualLedgerUtils';
 import {
   buildAssetSvgMarkup,
   buildCarouselSlideSvgMarkup,
@@ -471,7 +472,11 @@ export const AssetLibraryPage: React.FC = () => {
       printWin.document.write(catalogHtml);
       printWin.document.close();
       setTimeout(() => {
-        try { printWin.print(); } catch {}
+        try {
+          printWin.print();
+        } catch {
+          // ignore print dialog errors
+        }
       }, 350);
     } else {
       triggerFileDownload(`brainwise-assets-catalog-${Date.now()}.html`, catalogHtml, 'text/html');
@@ -529,7 +534,11 @@ export const AssetLibraryPage: React.FC = () => {
       printWin.document.write(specHtml);
       printWin.document.close();
       setTimeout(() => {
-        try { printWin.print(); } catch {}
+        try {
+          printWin.print();
+        } catch {
+          // ignore print dialog errors
+        }
       }, 350);
     } else {
       triggerFileDownload(`${slug}-spec.html`, specHtml, 'text/html');
@@ -734,9 +743,9 @@ export const AssetLibraryPage: React.FC = () => {
     try {
       const channelCategoryMap: Record<typeof recommendChannel, BrandAsset['category']> = {
         Packaging: 'Packaging',
-        Instagram: 'Social Post',
+        Instagram: 'Instagram Post',
         Print: 'Flyer',
-        Web: 'Pitch Slide',
+        Web: 'Presentation',
       };
       const targetCategory = channelCategoryMap[recommendChannel] || 'Packaging';
       const brandName =
@@ -775,7 +784,7 @@ export const AssetLibraryPage: React.FC = () => {
               positioningStatement:
                 state.brand?.positioningStatement || state.brain?.brandPositioning,
               visualDirection: state.brand?.visualDirection,
-              voice: state.brand?.brandVoice,
+              voice: state.brand?.guidelines?.brandVoice,
             },
             brain: {
               industry: state.brain?.industry,
@@ -873,7 +882,7 @@ export const AssetLibraryPage: React.FC = () => {
           content:
             `**Brand Compliance Audit (${state.brain.businessName || 'Workspace'}):**\n` +
             `• **Total Assets:** ${allAssets.length} (${approvedCount} Approved, ${draftCount} Draft)\n` +
-            `• **Brand Voice:** ${state.brand.brandVoice || 'Not locked yet'}\n` +
+            `• **Brand Voice:** ${state.brand.guidelines?.brandVoice || 'Not locked yet'}\n` +
             `• **Visual Direction:** ${state.brand.visualDirection || 'Default'}\n` +
             (draftCount > 0 ? `\nRecommendation: Review and approve your ${draftCount} draft asset(s) to lock brand consistency.` : '\nAll saved assets are aligned and approved.'),
           explainability: {
@@ -1066,7 +1075,7 @@ export const AssetLibraryPage: React.FC = () => {
         title="Operating System"
         subtitle="Manage authoritative brand identity, packaging dielines, multi-slide carousels, vector assets, and production collateral."
         actions={
-          <div className="flex items-center gap-2">
+          <div data-tour="asset-library-actions" className="flex items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -1444,7 +1453,7 @@ export const AssetLibraryPage: React.FC = () => {
                     {authoritativeIdentity?.brandName || state.brand.brandName} · Authoritative Brand System
                   </h2>
                   <span className="px-2 py-0.5 rounded-full bg-[#EBF7ED] text-[#1E7E34] text-[11px] font-semibold">
-                    {authoritativeIdentity?.versionLabel || 'v1.0.0 Active'}
+                    {authoritativeIdentity?.versionLabel || 'Draft · Not Locked'}
                   </span>
                 </div>
                 <p className="text-xs text-[#686864]">
@@ -2403,8 +2412,8 @@ export const AssetLibraryPage: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2 text-[11px]">
                         <div><strong className="text-[#686864]">MRP:</strong> {activeContentReport.extractedContent.mrp ? `₹${activeContentReport.extractedContent.mrp}` : 'Not detected'}</div>
                         <div><strong className="text-[#686864]">Net Wt:</strong> {activeContentReport.extractedContent.netQuantity || 'Not detected'}</div>
-                        <div><strong className="text-[#686864]">Batch:</strong> {activeContentReport.extractedContent.batchInfo || 'Placeholder verified'}</div>
-                        <div><strong className="text-[#686864]">Barcode:</strong> {activeContentReport.extractedContent.barcodeText || 'Standard EAN-13 verified'}</div>
+                        <div><strong className="text-[#686864]">Batch:</strong> {activeContentReport.extractedContent.batchInfo || 'Not detected'}</div>
+                        <div><strong className="text-[#686864]">Barcode:</strong> {activeContentReport.extractedContent.barcodeText || 'Not detected'}</div>
                       </div>
                     </div>
 
@@ -2978,18 +2987,18 @@ export const AssetLibraryPage: React.FC = () => {
                     '#FF7417';
                   const channelCat: BrandAsset['category'] =
                     recommendChannel === 'Instagram'
-                      ? 'Social Post'
+                      ? 'Instagram Post'
                       : recommendChannel === 'Print'
                         ? 'Flyer'
                         : recommendChannel === 'Web'
-                          ? 'Pitch Slide'
+                          ? 'Presentation'
                           : 'Packaging';
                   const svgPreview = buildAssetSvgMarkup(
                     {
                       id: design.id,
                       title: design.title,
                       category: channelCat,
-                      folder: recommendChannel === 'Instagram' ? 'Social' : 'Print',
+                      folder: recommendChannel === 'Instagram' ? 'Social Media' : 'Print & Packaging',
                       format: 'Scalable Vector (.svg)',
                       status: 'Draft',
                       headlineText: design.headlineText || design.title,
@@ -3032,12 +3041,11 @@ export const AssetLibraryPage: React.FC = () => {
                               addBrandAsset({
                                 title: design.title,
                                 category: channelCat,
-                                folder: recommendChannel === 'Instagram' ? 'Social' : 'Print',
+                                folder: recommendChannel === 'Instagram' ? 'Social Media' : 'Print & Packaging',
                                 format: 'Scalable Vector (.svg)',
                                 status: 'Draft',
                                 headlineText: design.headlineText,
                                 subtext: design.subtext,
-                                footerNote: design.footerNote,
                                 accentHex,
                                 darkVariant: design.darkVariant,
                                 aiGenerated: true,

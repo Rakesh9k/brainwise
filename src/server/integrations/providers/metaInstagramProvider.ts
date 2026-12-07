@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { exchangeOAuthCode } from '../oauthHelper';
 import type {
   IIntegrationProvider,
   ProviderMetadata,
@@ -82,18 +83,20 @@ export class MetaInstagramProvider implements IIntegrationProvider {
 
   public async handleOAuthCallback(
     _workspaceId: string,
-    _code: string,
+    code: string,
     _state: string,
-    _redirectUri: string
+    redirectUri: string
   ): Promise<OAuthTokenResult> {
-    return {
-      accessToken: `EAA_mock_${Date.now()}`,
-      refreshToken: `EAA_refresh_${Date.now()}`,
-      expiresIn: 5184000, // 60 days
-      tokenType: 'Bearer',
-      scopes: this.metadata.requiredScopes,
+    return exchangeOAuthCode({
+      providerId: this.id,
+      tokenUrl: 'https://graph.facebook.com/v19.0/oauth/access_token',
+      code,
+      redirectUri,
+      clientId: process.env.META_APP_ID,
+      clientSecret: process.env.META_APP_SECRET,
+      defaultScopes: this.metadata.requiredScopes,
       extra: { approvalState: 'awaiting_meta_app_review' },
-    };
+    });
   }
 
   public async getAccountInfo(credentials: IntegrationCredentials): Promise<ExternalAccountInfo> {

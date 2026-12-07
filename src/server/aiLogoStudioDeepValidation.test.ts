@@ -5,7 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { logoDesignEngine, createTransparentPngBuffer, calculateContrastRatio } from './services/logoDesignEngine';
+import { logoDesignEngine, createTransparentPngBuffer } from './services/logoDesignEngine';
 import { brandStudioRepository } from './repositories/brandStudioRepository';
 import { creditService } from './services/creditService';
 import { db } from './db/firestore';

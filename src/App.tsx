@@ -11,6 +11,7 @@ import { ApplicationShell } from './components/shell/ApplicationShell';
 import { DepartmentTransition } from './components/motion/LiquidMotion';
 import { LandingPage } from './pages/public/LandingPage';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { StageLockCurtain } from './components/ui/StageLockCurtain';
 
 // Lazy-loaded routes for code splitting and initial load performance
 const AuthPages = React.lazy(() => import('./pages/public/AuthPages').then((m) => ({ default: m.AuthPages })));
@@ -100,7 +101,7 @@ const BrainWiseRouter: React.FC = () => {
         <DepartmentTransition key={route} routeKey={route}>
           <ErrorBoundary>
             <Suspense fallback={<RouteLoadingFallback />}>
-              {renderAppRoute()}
+              <StageLockCurtain>{renderAppRoute()}</StageLockCurtain>
             </Suspense>
           </ErrorBoundary>
         </DepartmentTransition>

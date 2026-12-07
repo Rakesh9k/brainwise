@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import {
-  BarChart3,
   Brain,
   Compass,
   FolderKanban,
@@ -15,9 +14,12 @@ import {
   X,
   Sparkles,
   ArrowRight,
+  Lock,
 } from 'lucide-react';
 import type { AppRoute } from '../../types/brainwise';
 import { typeClass } from '../../theme/typography';
+import { useBrainWise } from '../../context/BrainWiseContext';
+import { getFeatureLockState } from '../../utils/logic';
 
 interface AllToolsDirectoryModalProps {
   isOpen: boolean;
@@ -94,19 +96,11 @@ const ALL_TOOLS: ToolDefinition[] = [
   },
   {
     id: 'growth-director',
-    label: 'Growth Planner & Tasks',
+    label: 'Weekly Growth Planner',
     category: 'Execution',
-    description: '30/60/90-Day growth roadmaps, weekly focus sprints, and growth hypothesis experiment tracker.',
+    description: 'Prioritized 7-day sprints, 30/60/90-day roadmaps, and 1-click Ready-to-Ship Launch Kits.',
     icon: <Compass className="w-5 h-5 text-[#2563EB]" />,
-    stageBadge: 'Stage 2 & 3',
-  },
-  {
-    id: 'business-performance',
-    label: 'Analytics & Reports',
-    category: 'Performance',
-    description: 'Execution pulse metrics, conversion telemetry, CAC sensitivity heatmaps, and executive decks.',
-    icon: <BarChart3 className="w-5 h-5 text-[#0891B2]" />,
-    stageBadge: 'Stage 3: Growth',
+    stageBadge: 'Core Pillar 4',
   },
   {
     id: 'settings',
@@ -124,6 +118,7 @@ export const AllToolsDirectoryModal: React.FC<AllToolsDirectoryModalProps> = ({
   onNavigate,
   currentRoute,
 }) => {
+  const { state } = useBrainWise();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
@@ -219,6 +214,7 @@ export const AllToolsDirectoryModal: React.FC<AllToolsDirectoryModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {filteredTools.map((tool) => {
               const isCurrent = currentRoute === tool.id;
+              const lockInfo = getFeatureLockState(tool.id, state);
               return (
                 <div
                   key={tool.id}
@@ -229,24 +225,35 @@ export const AllToolsDirectoryModal: React.FC<AllToolsDirectoryModalProps> = ({
                   className={`p-4 rounded-[14px] border transition-all cursor-pointer flex items-start gap-3.5 hover:shadow-md ${
                     isCurrent
                       ? 'border-[#FF7417] bg-[#FFF8F3] shadow-xs'
-                      : 'border-[#E6E6E2] bg-white hover:border-[#CCCCCC]'
+                      : lockInfo.locked
+                        ? 'border-[#E6E6E2] bg-[#FAF9F7]/80 opacity-70 hover:opacity-100 hover:border-[#FED7AA]'
+                        : 'border-[#E6E6E2] bg-white hover:border-[#CCCCCC]'
                   }`}
                 >
-                  <div className="p-2.5 rounded-[10px] bg-[#FAF9F8] border border-[#E6E6E2] shrink-0">
+                  <div className="p-2.5 rounded-[10px] bg-[#FAF9F8] border border-[#E6E6E2] shrink-0 relative">
                     {tool.icon}
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-sm font-bold text-[#171717] truncate">
-                        {tool.label}
+                      <h4 className="text-sm font-bold text-[#171717] truncate flex items-center gap-1.5">
+                        <span>{tool.label}</span>
+                        {lockInfo.locked && (
+                          <Lock className="w-3 h-3 text-[#C44D00] shrink-0" />
+                        )}
                       </h4>
-                      <span className="text-[10px] font-mono-num font-semibold px-2 py-0.5 rounded-full bg-[#F5F5F4] text-[#686864] shrink-0 border border-[#E6E6E2]">
-                        {tool.stageBadge}
+                      <span
+                        className={`text-[10px] font-mono-num font-semibold px-2 py-0.5 rounded-full shrink-0 border ${
+                          lockInfo.locked
+                            ? 'bg-[#FFF0E5] text-[#C44D00] border-[#FED7AA]'
+                            : 'bg-[#F5F5F4] text-[#686864] border-[#E6E6E2]'
+                        }`}
+                      >
+                        {lockInfo.locked ? 'Locked' : tool.stageBadge}
                       </span>
                     </div>
                     <p className="text-xs text-[#686864] line-clamp-2 leading-relaxed">
-                      {tool.description}
+                      {lockInfo.locked ? lockInfo.reason : tool.description}
                     </p>
                   </div>
 

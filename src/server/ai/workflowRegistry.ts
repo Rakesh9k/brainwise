@@ -18,6 +18,21 @@ export interface WorkflowDefinition {
   requiresApproval: boolean;
   requiredContextKeys: string[];
   outputType: 'STRATEGY' | 'RESEARCH' | 'ANALYSIS' | 'ACTION';
+  methodology?: string;
+  evidenceRequirements?: {
+    minSources: number;
+    requirePrimaryOrCorroborated: boolean;
+  };
+  validationRules?: string[];
+  costLimits?: {
+    maxCredits: number;
+    maxSubQueries: number;
+  };
+  failureBehavior?: 'REFUND_AND_FAIL' | 'DEGRADE_WITH_HYPOTHESES';
+  qualityBenchmarks?: {
+    minTruthScore: number;
+    maxLatencyMs: number;
+  };
 }
 
 export class WorkflowRegistry {
@@ -243,7 +258,76 @@ export class WorkflowRegistry {
       outputType: 'ANALYSIS',
     });
 
-    // 7. Consequential Action Execution Workflow (HIGH RISK - Requires Human Approval)
+    // 7. Financial Intelligence
+    this.register({
+      department: 'FINANCIAL_INTELLIGENCE',
+      workflow: 'unit_economics_model',
+      name: 'Unit Economics & Profitability Scenario Model',
+      description:
+        'Deterministic LTV, CAC, payback, gross margin, and sensitivity modeling grounded in verified product pricing.',
+      complexity: 'STANDARD',
+      creditCost: 5,
+      creditFeatureId: 'FEAT-RES-001',
+      requiredTools: ['financial_calculator', 'business_brain_lookup'],
+      riskCategory: 'LOW',
+      requiresApproval: false,
+      requiredContextKeys: ['businessName', 'productsAndServices', 'revenueModel'],
+      outputType: 'ANALYSIS',
+      methodology: 'Bottom-up unit economics + 3-tier sensitivity bands',
+      evidenceRequirements: { minSources: 1, requirePrimaryOrCorroborated: false },
+      validationRules: ['truth_check_price_grounding', 'no_guaranteed_roi'],
+      costLimits: { maxCredits: 5, maxSubQueries: 2 },
+      failureBehavior: 'REFUND_AND_FAIL',
+      qualityBenchmarks: { minTruthScore: 85, maxLatencyMs: 15000 },
+    });
+
+    // 8. Opportunity Intelligence
+    this.register({
+      department: 'OPPORTUNITY_INTELLIGENCE',
+      workflow: 'opportunity_discovery',
+      name: 'Underserved Segment & White-Space Discovery',
+      description:
+        'Identifies underserved segments, competitor gaps, and geographic expansion opportunities backed by evidence.',
+      complexity: 'RESEARCH_HEAVY',
+      creditCost: 8,
+      creditFeatureId: 'FEAT-RES-001',
+      requiredTools: ['web_research', 'competitor_lookup', 'business_brain_lookup'],
+      riskCategory: 'LOW',
+      requiresApproval: false,
+      requiredContextKeys: ['businessName', 'industry', 'location', 'targetAudience'],
+      outputType: 'RESEARCH',
+      methodology: 'Adaptive multi-stage gap analysis across competitor reviews and market demand',
+      evidenceRequirements: { minSources: 2, requirePrimaryOrCorroborated: false },
+      validationRules: ['citation_entailment', 'contradiction_detection'],
+      costLimits: { maxCredits: 8, maxSubQueries: 4 },
+      failureBehavior: 'DEGRADE_WITH_HYPOTHESES',
+      qualityBenchmarks: { minTruthScore: 80, maxLatencyMs: 25000 },
+    });
+
+    // 9. Growth Intelligence
+    this.register({
+      department: 'GROWTH_INTELLIGENCE',
+      workflow: 'experiment_prioritization',
+      name: 'Growth Channel & Experiment Prioritization',
+      description:
+        'Ranks acquisition channels and designs hypothesis-driven experiments using historical workspace learnings.',
+      complexity: 'COMPLEX',
+      creditCost: 8,
+      creditFeatureId: 'FEAT-STR-001',
+      requiredTools: ['business_brain_lookup'],
+      riskCategory: 'LOW',
+      requiresApproval: false,
+      requiredContextKeys: ['businessName', 'stage', 'primaryGoals', 'targetAudience'],
+      outputType: 'STRATEGY',
+      methodology: 'ICE/RICE scoring weighted by historical workspace channel ROAS & constraints',
+      evidenceRequirements: { minSources: 1, requirePrimaryOrCorroborated: false },
+      validationRules: ['truth_check_constraints', 'anti_fatigue_check'],
+      costLimits: { maxCredits: 8, maxSubQueries: 2 },
+      failureBehavior: 'REFUND_AND_FAIL',
+      qualityBenchmarks: { minTruthScore: 85, maxLatencyMs: 20000 },
+    });
+
+    // 10. Consequential Action Execution Workflow (HIGH RISK - Requires Human Approval)
     this.register({
       department: 'BUSINESS_STRATEGY',
       workflow: 'create_sprint_task',

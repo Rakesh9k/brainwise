@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 import { providerRegistry } from './providerRegistry';
 import { credentialManager } from './credentialManager';
@@ -115,8 +116,8 @@ export class IntegrationManager {
   }): Promise<IntegrationConnectionEntity> {
     const { workspaceId, providerId, code, state, redirectUri, actorId = 'system' } = params;
 
-    // Verify state token
-    const stateRecord = oauthService.validateState(state);
+    // Verify state token (supports distributed multi-instance Cloud Run via Firestore)
+    const stateRecord = await oauthService.validateStateAsync(state);
     if (
       !stateRecord ||
       stateRecord.workspaceId !== workspaceId ||
@@ -287,7 +288,26 @@ export class IntegrationManager {
       throw new Error(`Provider '${connection.provider}' is not available`);
     }
 
-    const credentials = (await credentialManager.loadCredentials(workspaceId, integrationId)) || {};
+    let credentials = (await credentialManager.loadCredentials(workspaceId, integrationId)) || {};
+
+    // Auto-refresh expired OAuth access tokens when refreshToken is available
+    if (
+      credentials.expiresAt &&
+      Date.now() >= new Date(credentials.expiresAt).getTime() - 60_000 &&
+      credentials.refreshToken &&
+      provider.refreshAccessToken
+    ) {
+      const refreshed = await provider.refreshAccessToken(workspaceId, credentials.refreshToken);
+      credentials = {
+        ...credentials,
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken || credentials.refreshToken,
+        expiresAt: refreshed.expiresIn
+          ? new Date(Date.now() + refreshed.expiresIn * 1000).toISOString()
+          : undefined,
+      };
+      await credentialManager.storeCredentials(workspaceId, integrationId, credentials);
+    }
 
     // Update connection status to syncing
     await db.doc(`workspaces/${workspaceId}/integrations/${integrationId}`).update({
@@ -296,10 +316,21 @@ export class IntegrationManager {
     });
 
     try {
-      const dataPackage = await provider.fetchData(credentials, {
-        params: { workspaceId },
-        limit: 10,
-      });
+      let dataPackage: Awaited<ReturnType<typeof provider.fetchData>> | null = null;
+      let lastFetchErr: unknown;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          dataPackage = await provider.fetchData(credentials, {
+            params: { workspaceId },
+            limit: 10,
+          });
+          break;
+        } catch (err) {
+          lastFetchErr = err;
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 150));
+        }
+      }
+      if (!dataPackage) throw lastFetchErr;
 
       const { ingestedCount } = await dataIngestionService.ingestRecords(
         workspaceId,
@@ -308,11 +339,23 @@ export class IntegrationManager {
       );
 
       const now = new Date().toISOString();
+      const nextStatus =
+        dataPackage.state === 'PERMISSION_REQUIRED'
+          ? 'action_required'
+          : dataPackage.state === 'UNCONNECTED'
+            ? 'disconnected'
+            : provider.metadata.isApprovalRequired
+              ? 'awaiting_approval'
+              : 'connected';
+
       await db.doc(`workspaces/${workspaceId}/integrations/${integrationId}`).update({
-        status: provider.metadata.isApprovalRequired ? 'awaiting_approval' : 'connected',
+        status: nextStatus,
         lastSyncAt: now,
-        lastSyncStatus: 'success',
-        lastSyncError: null,
+        lastSyncStatus: dataPackage.state === 'PROVIDER_UNAVAILABLE' ? 'failed' : 'success',
+        lastSyncError:
+          dataPackage.state === 'PROVIDER_UNAVAILABLE'
+            ? dataPackage.stateReason || 'Provider unavailable'
+            : null,
         updatedAt: now,
       });
 
@@ -436,6 +479,46 @@ export class IntegrationManager {
       approvedBy: actorId,
       result: 'SUCCESS',
     });
+  }
+
+  /**
+   * Verifies HMAC-SHA256 webhook signature (timing-safe) and deduplicates webhook events.
+   */
+  public async verifyAndProcessWebhook(params: {
+    workspaceId: string;
+    providerId: string;
+    eventId: string;
+    rawBody: string;
+    signature: string;
+    secret: string;
+  }): Promise<{ accepted: boolean; duplicate: boolean }> {
+    const { workspaceId, providerId, eventId, rawBody, signature, secret } = params;
+    if (!secret || !signature) {
+      throw new Error('WEBHOOK_SIGNATURE_MISSING: Webhook secret and signature are required.');
+    }
+
+    const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+    const cleanSig = signature.replace(/^sha256=/i, '').trim();
+    const a = Buffer.from(cleanSig, 'hex');
+    const b = Buffer.from(expected, 'hex');
+    if (a.length === 0 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      throw new Error('WEBHOOK_SIGNATURE_INVALID: Invalid HMAC-SHA256 webhook signature.');
+    }
+
+    const eventRef = db.doc(`workspaces/${workspaceId}/webhookEvents/${providerId}_${eventId}`);
+    const existing = await eventRef.get();
+    if (existing.exists) {
+      return { accepted: true, duplicate: true };
+    }
+
+    await eventRef.set({
+      eventId,
+      providerId,
+      workspaceId,
+      receivedAt: new Date().toISOString(),
+    });
+
+    return { accepted: true, duplicate: false };
   }
 }
 

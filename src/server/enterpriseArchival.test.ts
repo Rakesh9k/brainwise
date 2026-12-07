@@ -7,7 +7,6 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandAssetRepository } from './repositories/brandAssetRepository';
 import { enterpriseArchivalService } from './services/enterpriseArchivalService';
-import type { RetentionScheduleType, CloudStorageClass } from './types/enterpriseArchival';
 
 const TEST_WORKSPACE = 'ws_enterprise_archival_test';
 const TEST_USER = 'user_legal_compliance_officer';

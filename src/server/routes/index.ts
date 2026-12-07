@@ -18,6 +18,7 @@ import { assetRoutes } from './v1/assetRoutes';
 import { integrationRoutes } from './v1/integrationRoutes';
 import { billingRoutes, adminBillingRouter } from './v1/billingRoutes';
 import { billingWebhookRouter } from './v1/billingWebhookRoutes';
+import { internalWorkerRouter } from './v1/internalWorkerRoutes';
 import { supportRoutes } from './v1/supportRoutes';
 import { jobRoutes } from './v1/jobRoutes';
 import { aiRoutes } from './v1/aiRoutes';
@@ -35,6 +36,7 @@ import { evidenceRoutes } from './v1/evidenceRoutes';
 import { analyticsRoutes } from './v1/analyticsRoutes';
 import { serverConfig } from '../config/index';
 import { db } from '../db/firestore';
+import { rateLimiter } from '../middleware/rateLimit';
 
 export function createApiRouter(): Router {
   const router = Router();
@@ -72,19 +74,49 @@ export function createApiRouter(): Router {
   v1.use('/users', authRoutes);
   v1.use('/onboarding', onboardingRoutes);
 
-  // Top-level public idea understanding route (zero mutations/credits)
-  v1.post('/research/understand-idea', async (req: Request, res: Response): Promise<void> => {
+  const publicAiLimiter = rateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    prefix: 'public_ai',
+    failClosed: process.env.NODE_ENV === 'production',
+  });
+  const publicReadLimiter = rateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    prefix: 'public_read',
+    failClosed: process.env.NODE_ENV === 'production',
+  });
+
+  // Top-level public idea understanding route (rate-limited, input-bounded, zero mutations/credits)
+  v1.post('/research/understand-idea', publicAiLimiter, async (req: Request, res: Response): Promise<void> => {
     try {
-      const { ideaPrompt } = req.body;
-      if (!ideaPrompt || !ideaPrompt.trim()) {
+      const { ideaPrompt, targetGeography, geography } = req.body || {};
+      if (!ideaPrompt || typeof ideaPrompt !== 'string' || !ideaPrompt.trim()) {
         res.status(400).json({
           success: false,
           error: { code: 'MISSING_PROMPT', message: 'ideaPrompt is required.' },
         });
         return;
       }
+      if (ideaPrompt.trim().length > 1000) {
+        res.status(400).json({
+          success: false,
+          error: { code: 'PROMPT_TOO_LONG', message: 'ideaPrompt must be 1000 characters or fewer.' },
+        });
+        return;
+      }
       const { ideaIntelligenceService } = await import('../services/ideaIntelligenceService');
-      const understanding = await ideaIntelligenceService.understandIdea(ideaPrompt);
+      const resolvedTargetGeo =
+        typeof targetGeography === 'string' && targetGeography.trim()
+          ? targetGeography.trim()
+          : typeof geography === 'string' && geography.trim()
+            ? geography.trim()
+            : undefined;
+      const understanding = await ideaIntelligenceService.understandIdea(
+        ideaPrompt.trim(),
+        undefined,
+        resolvedTargetGeo
+      );
       res.json({
         success: true,
         data: understanding,
@@ -96,6 +128,114 @@ export function createApiRouter(): Router {
       });
     }
   });
+
+  // Top-level public trending startup ideas from forums (rate-limited, zero mutations/credits)
+  v1.get('/research/trending-ideas', publicReadLimiter, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const isAuthenticatedCaller = Boolean(req.headers.authorization?.startsWith('Bearer '));
+      const forceRefresh =
+        isAuthenticatedCaller && (req.query.refresh === 'true' || req.query.refresh === '1');
+      const { trendingIdeasService } = await import('../services/trendingIdeasService');
+      const result = await trendingIdeasService.getTrendingStartupIdeas({ forceRefresh });
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: { code: 'TRENDING_IDEAS_FETCH_FAILED', message: err.message },
+      });
+    }
+  });
+
+  // Top-level public pre-login idea validation generator (returns gated teaser + claimToken; full report unlocks on login)
+  v1.post('/research/public-validate', publicAiLimiter, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { ideaSummary, geography, targetAudience, budgetConstraint } = req.body || {};
+      if (!ideaSummary || typeof ideaSummary !== 'string' || !ideaSummary.trim()) {
+        res.status(400).json({
+          success: false,
+          error: { code: 'MISSING_IDEA_SUMMARY', message: 'ideaSummary is required.' },
+        });
+        return;
+      }
+      if (ideaSummary.trim().length > 1000) {
+        res.status(400).json({
+          success: false,
+          error: { code: 'IDEA_TOO_LONG', message: 'ideaSummary must be 1000 characters or fewer.' },
+        });
+        return;
+      }
+
+      const { publicValidationService } = await import('../services/publicValidationService');
+      const preview = await publicValidationService.generatePublicPreview({
+        ideaSummary: ideaSummary.trim(),
+        geography: typeof geography === 'string' ? geography : undefined,
+        targetAudience: typeof targetAudience === 'string' ? targetAudience : undefined,
+        budgetConstraint: typeof budgetConstraint === 'string' ? budgetConstraint : undefined,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: preview,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: { code: 'PUBLIC_VALIDATION_FAILED', message: err.message },
+      });
+    }
+  });
+
+  // Top-level demo/ephemeral full-dossier AI research route (rate-limited, zero DB/credit mutations)
+  v1.post('/research/demo-validate', publicAiLimiter, async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { ideaSummary, industry, targetMarket, geography, depth, budgetConstraint } =
+        req.body || {};
+      if (!ideaSummary || typeof ideaSummary !== 'string' || !ideaSummary.trim()) {
+        res.status(400).json({
+          success: false,
+          error: { code: 'MISSING_IDEA_SUMMARY', message: 'ideaSummary is required.' },
+        });
+        return;
+      }
+
+      const { ideaIntelligenceService } = await import('../services/ideaIntelligenceService');
+      const result = await ideaIntelligenceService.orchestrateDemoResearch({
+        ideaSummary: ideaSummary.trim().slice(0, 1000),
+        industry: typeof industry === 'string' ? industry : undefined,
+        targetMarket: typeof targetMarket === 'string' ? targetMarket : undefined,
+        geography: typeof geography === 'string' ? geography : undefined,
+        depth:
+          depth === 'Rapid Pulse' ||
+          depth === 'Standard Validation' ||
+          depth === 'Deep Market Dossier'
+            ? depth
+            : 'Deep Market Dossier',
+        budgetConstraint: typeof budgetConstraint === 'string' ? budgetConstraint : undefined,
+      });
+
+      res.json({
+        success: true,
+        data: result.report,
+        meta: {
+          modelUsed: result.modelUsed,
+          truthScore: result.truthScore,
+          liveSourcesCount: result.liveSourcesCount,
+        },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: { code: 'DEMO_VALIDATION_FAILED', message: err.message },
+      });
+    }
+  });
+
+  v1.use('/billing/webhook', billingWebhookRouter);
+  v1.use('/admin/billing', adminBillingRouter);
+  v1.use('/internal', internalWorkerRouter);
 
   // Specific workspace sub-resources MUST be mounted BEFORE generic /workspaces router
   v1.use('/workspaces/:workspaceId/research', researchRoutes);

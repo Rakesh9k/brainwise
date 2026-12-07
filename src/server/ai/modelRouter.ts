@@ -20,8 +20,11 @@ export class GeminiProviderAdapter implements AiProvider {
   private client: GoogleGenAI | null = null;
   private consecutiveFailures = 0;
   private lastFailureTimestamp = 0;
+  private lastErrorMessage: string | null = null;
+  private cachedHealthCheck: { ok: boolean; details: string; checkedAt: number } | null = null;
   private readonly circuitBreakerThreshold = 5;
   private readonly circuitResetTimeMs = 60000;
+  private readonly defaultFallbackModel = 'gemini-3.5-flash-lite';
 
   constructor() {
     this.initClient();
@@ -41,8 +44,54 @@ export class GeminiProviderAdapter implements AiProvider {
         },
       });
     } catch (err) {
-      console.warn('Failed to initialize GoogleGenAI client:', err);
+      console.warn('[GeminiProviderAdapter] Failed to initialize GoogleGenAI client:', err);
       this.client = null;
+    }
+  }
+
+  public getLastErrorMessage(): string | null {
+    return this.lastErrorMessage;
+  }
+
+  private isModelFallbackEligibleError(err: unknown): boolean {
+    const msg = err instanceof Error ? err.message : String(err);
+    const status = (err as { status?: number })?.status;
+    return (
+      status === 404 ||
+      status === 429 ||
+      status === 503 ||
+      /not found|is not supported for generateContent|model.*invalid|quota|rate.?limit|overloaded/i.test(msg)
+    );
+  }
+
+  private async generateContentWithFallback(
+    primaryModel: string,
+    contents: unknown,
+    config: Record<string, unknown>
+  ): Promise<{ response: any; actualModel: string }> {
+    try {
+      const response = await this.client!.models.generateContent({
+        model: primaryModel,
+        contents: contents as any,
+        config,
+      });
+      return { response, actualModel: primaryModel };
+    } catch (err) {
+      const standardFallback = serverConfig.geminiModel || 'gemini-3.8-flash';
+      const nextModel =
+        primaryModel !== standardFallback ? standardFallback : this.defaultFallbackModel;
+      if (primaryModel !== nextModel && this.isModelFallbackEligibleError(err)) {
+        console.warn(
+          `[GeminiProviderAdapter] Model "${primaryModel}" failed/unavailable; retrying with "${nextModel}".`
+        );
+        const response = await this.client!.models.generateContent({
+          model: nextModel,
+          contents: contents as any,
+          config,
+        });
+        return { response, actualModel: nextModel };
+      }
+      throw err;
     }
   }
 
@@ -68,7 +117,11 @@ export class GeminiProviderAdapter implements AiProvider {
         generateConfig.tools = [{ googleSearch: {} }];
       }
 
-      let contents: unknown = req.prompt;
+      if (req.maxTokens) {
+        generateConfig.maxOutputTokens = req.maxTokens;
+      }
+
+      let contents: unknown = req.contents ?? req.prompt;
       const refDataUrl = (req as unknown as { referenceImageDataUrl?: string }).referenceImageDataUrl;
       if (typeof refDataUrl === 'string') {
         const match = refDataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,(.+)$/i);
@@ -80,11 +133,12 @@ export class GeminiProviderAdapter implements AiProvider {
         }
       }
 
-      const response = await this.client.models.generateContent({
-        model: req.model || serverConfig.geminiModel,
-        contents: contents as any,
-        config: generateConfig,
-      });
+      const primaryModel = req.model || serverConfig.geminiModel || this.defaultFallbackModel;
+      const { response, actualModel } = await this.generateContentWithFallback(
+        primaryModel,
+        contents,
+        generateConfig
+      );
 
       this.consecutiveFailures = 0;
       const text = response.text || '';
@@ -118,17 +172,17 @@ export class GeminiProviderAdapter implements AiProvider {
         text,
         inputTokens: Math.round(req.prompt.length / 4),
         outputTokens: Math.round(text.length / 4),
-        model: req.model || serverConfig.geminiModel,
+        model: actualModel,
         provider: this.name,
         latencyMs,
         groundingMetadata,
       };
     } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Upstream generation failure';
+      this.lastErrorMessage = errMsg;
       this.recordFailure();
-      return this.generateDeterministicFallback(
-        req,
-        err instanceof Error ? err.message : 'Upstream generation failure'
-      );
+      console.warn(`[GeminiProviderAdapter] generate() failed, using fallback: ${errMsg}`);
+      return this.generateDeterministicFallback(req, errMsg);
     }
   }
 
@@ -153,15 +207,20 @@ export class GeminiProviderAdapter implements AiProvider {
     }
 
     try {
-      const response = await this.client.models.generateContent({
-        model: req.model || serverConfig.geminiModel,
-        contents: req.prompt,
-        config: {
-          systemInstruction: req.systemInstruction,
-          responseMimeType: 'application/json',
-          temperature: req.temperature ?? 0.2,
-        },
-      });
+      const primaryModel = req.model || serverConfig.geminiModel || this.defaultFallbackModel;
+      const structConfig: Record<string, unknown> = {
+        systemInstruction: req.systemInstruction,
+        responseMimeType: 'application/json',
+        temperature: req.temperature ?? 0.2,
+      };
+      if (req.maxTokens) structConfig.maxOutputTokens = req.maxTokens;
+      if (req.enableGoogleSearch) structConfig.tools = [{ googleSearch: {} }];
+
+      const { response, actualModel } = await this.generateContentWithFallback(
+        primaryModel,
+        req.contents ?? req.prompt,
+        structConfig
+      );
 
       this.consecutiveFailures = 0;
       const text = response.text || '{}';
@@ -175,13 +234,16 @@ export class GeminiProviderAdapter implements AiProvider {
           structuredJson: parsed as any,
           inputTokens: Math.round(req.prompt.length / 4),
           outputTokens: Math.round(text.length / 4),
-          model: req.model || serverConfig.geminiModel,
+          model: actualModel,
           provider: this.name,
           latencyMs,
         },
       };
-    } catch {
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Upstream structured generation failure';
+      this.lastErrorMessage = errMsg;
       this.recordFailure();
+      console.warn(`[GeminiProviderAdapter] generateStructured() failed, using fallback: ${errMsg}`);
       const fallback = this.generateDeterministicStructuredFallback<T>(req);
       return {
         data: fallback.data,
@@ -203,16 +265,38 @@ export class GeminiProviderAdapter implements AiProvider {
 
   public async healthCheck(): Promise<{ ok: boolean; latencyMs: number; details?: string }> {
     if (!this.client) {
-      return { ok: true, latencyMs: 1, details: 'Offline deterministic mode active' };
+      return {
+        ok: true,
+        latencyMs: 1,
+        details: 'Offline deterministic mode active (GEMINI_API_KEY not configured)',
+      };
+    }
+    const now = Date.now();
+    if (this.cachedHealthCheck && now - this.cachedHealthCheck.checkedAt < 60000) {
+      return {
+        ok: this.cachedHealthCheck.ok,
+        latencyMs: 1,
+        details: this.cachedHealthCheck.details,
+      };
     }
     const start = Date.now();
     try {
-      return { ok: true, latencyMs: Date.now() - start, details: 'Gemini API online' };
+      const primaryModel = serverConfig.geminiModel || this.defaultFallbackModel;
+      const { actualModel } = await this.generateContentWithFallback(primaryModel, 'ping', {
+        maxOutputTokens: 4,
+        temperature: 0,
+      });
+      const details = `Gemini API online (${actualModel})`;
+      this.cachedHealthCheck = { ok: true, details, checkedAt: Date.now() };
+      return { ok: true, latencyMs: Date.now() - start, details };
     } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unhealthy';
+      const details = `Gemini API error: ${msg}`;
+      this.cachedHealthCheck = { ok: false, details, checkedAt: Date.now() };
       return {
         ok: false,
         latencyMs: Date.now() - start,
-        details: err instanceof Error ? err.message : 'Unhealthy',
+        details,
       };
     }
   }
@@ -289,7 +373,7 @@ export class ModelRouter {
       case 'SIMPLE':
         return {
           taskComplexity: 'SIMPLE',
-          preferredModel: 'gemini-2.5-flash',
+          preferredModel: serverConfig.geminiLiteModel || 'gemini-3.5-flash-lite',
           fallbackModel: 'deterministic-intelligence-engine',
           maxTokens: 1024,
           temperature: 0.2,
@@ -299,7 +383,7 @@ export class ModelRouter {
       case 'STANDARD':
         return {
           taskComplexity: 'STANDARD',
-          preferredModel: serverConfig.geminiModel || 'gemini-2.5-flash',
+          preferredModel: serverConfig.geminiModel || 'gemini-3.8-flash',
           fallbackModel: 'deterministic-intelligence-engine',
           maxTokens: 2048,
           temperature: 0.3,
@@ -309,7 +393,7 @@ export class ModelRouter {
       case 'RESEARCH_HEAVY':
         return {
           taskComplexity: 'RESEARCH_HEAVY',
-          preferredModel: serverConfig.geminiModel || 'gemini-2.5-pro',
+          preferredModel: serverConfig.geminiProModel || 'gemini-pro-latest',
           fallbackModel: 'deterministic-intelligence-engine',
           maxTokens: 4096,
           temperature: 0.3,
@@ -320,7 +404,7 @@ export class ModelRouter {
       default:
         return {
           taskComplexity: 'COMPLEX',
-          preferredModel: serverConfig.geminiModel || 'gemini-2.5-pro',
+          preferredModel: serverConfig.geminiProModel || 'gemini-pro-latest',
           fallbackModel: 'deterministic-intelligence-engine',
           maxTokens: 4096,
           temperature: 0.4,

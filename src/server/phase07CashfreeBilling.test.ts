@@ -9,7 +9,10 @@ process.env.TEST_MODE = 'true';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CashfreeProvider } from './billing/providers/cashfreeProvider';
+import { billingManager } from './billing/billingManager';
 import { orderRepository, type BillingOrderEntity } from './repositories/orderRepository';
+import { workspaceRepository } from './repositories/workspaceRepository';
+import { memberRepository } from './repositories/memberRepository';
 import { subscriptionEngine } from './billing/subscriptionEngine';
 import { creditEngine } from './billing/creditEngine';
 import { createApp } from './app';
@@ -24,6 +27,28 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
   // Initialize accounts with default 150 welcome credits
   await creditEngine.initializeAccount(ws1, 150);
   await creditEngine.initializeAccount(ws2, 150);
+
+  await workspaceRepository.create({
+    workspaceId: ws1,
+    workspaceName: 'Billing Tenant 1',
+    workspaceSlug: `billing-t1-${Date.now()}`,
+    workspaceType: 'startup',
+    ownerUserId: 'founder',
+    industry: 'Coffee',
+    country: 'IN',
+    timezone: 'Asia/Kolkata',
+    currency: 'INR',
+    planId: 'starter',
+    workspaceStatus: 'active',
+  });
+  await memberRepository.addMember({
+    membershipId: `mem_${ws1}_founder`,
+    workspaceId: ws1,
+    userId: 'founder',
+    role: 'owner',
+    membershipStatus: 'active',
+    joinedAt: new Date().toISOString(),
+  });
 
   const testApp = createApp();
   const server = testApp.listen(0);
@@ -165,6 +190,9 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
       const retrieved = await orderRepository.findById(ws1, orderId);
       assert.ok(retrieved);
       assert.equal(retrieved.status, 'CREATED');
+      const retrievedFromGlobalIndex = await orderRepository.findByOrderId(orderId);
+      assert.equal(retrievedFromGlobalIndex?.workspaceId, ws1);
+      assert.equal(retrievedFromGlobalIndex?.orderId, orderId);
 
       // Valid transition: CREATED -> PENDING
       const pendingOrder = await orderRepository.update(ws1, orderId, { status: 'PENDING' });
@@ -275,9 +303,8 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
 
       const rawBody = JSON.stringify(webhookPayload);
       const timestamp = String(Math.floor(Date.now() / 1000));
-      // Using app default secret
-      const defaultProvider = new CashfreeProvider();
-      const signature = defaultProvider.generateWebhookSignature(rawBody, timestamp);
+      const activeProvider = billingManager.getProvider() as CashfreeProvider;
+      const signature = activeProvider.generateWebhookSignature(rawBody, timestamp);
 
       // First webhook delivery
       const res1 = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
@@ -300,8 +327,8 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
       assert.equal(subAfter1.status, 'active');
 
       const accountAfter1 = await creditEngine.getAccount(ws1);
-      // Professional plan gives 3000 monthly credits
-      assert.equal(accountAfter1.availableBalance, balanceBefore + 3000);
+      // Growth OS (professional) plan gives 1500 monthly credits
+      assert.equal(accountAfter1.availableBalance, balanceBefore + 1500);
 
       // Second identical webhook delivery (replay/retry from Cashfree)
       const res2 = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
@@ -320,7 +347,7 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
 
       // Verify balance did NOT increment a second time
       const accountAfter2 = await creditEngine.getAccount(ws1);
-      assert.equal(accountAfter2.availableBalance, balanceBefore + 3000);
+      assert.equal(accountAfter2.availableBalance, balanceBefore + 1500);
     });
 
     // =========================================================================
@@ -369,8 +396,8 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
 
       const rawBody = JSON.stringify(failPayload);
       const timestamp = String(Math.floor(Date.now() / 1000));
-      const defaultProvider = new CashfreeProvider();
-      const signature = defaultProvider.generateWebhookSignature(rawBody, timestamp);
+      const activeProvider = billingManager.getProvider() as CashfreeProvider;
+      const signature = activeProvider.generateWebhookSignature(rawBody, timestamp);
 
       const res = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
         method: 'POST',

@@ -5,14 +5,8 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { metricRegistry } from './services/analytics/metricRegistry';
 import { metricCalculator } from './services/analytics/metricCalculator';
 import { dataReconciliationEngine } from './services/analytics/dataReconciliationEngine';
-import { dataHealthService } from './services/analytics/dataHealthService';
-import { financialIntelligenceEngine } from './services/analytics/financialIntelligenceEngine';
-import { marketingAttributionEngine } from './services/analytics/marketingAttributionEngine';
-import { statisticalIntelligenceEngine } from './services/analytics/statisticalIntelligenceEngine';
-import { performanceCorrelationEngine } from './services/analytics/performanceCorrelationEngine';
 import { predictiveAnalyticsEngine } from './services/analytics/predictiveAnalyticsEngine';
 import { rootCauseAnalysisEngine } from './services/analytics/rootCauseAnalysisEngine';
 import { customerCohortEngine } from './services/analytics/customerCohortEngine';
@@ -20,7 +14,6 @@ import { reportValidator } from './services/analytics/reportValidator';
 import { executiveReportingEngine } from './services/analytics/executiveReportingEngine';
 import { decisionIntelligenceEngine } from './services/analytics/decisionIntelligenceEngine';
 import { creditEngine } from './billing/creditEngine';
-import { db } from './db/firestore';
 
 describe('PHASE 13 & 14 — SECURITY, FINANCIAL INTEGRITY & END-TO-END VALIDATION', () => {
   const wsA = 'ws_tenant_alpha_secure';

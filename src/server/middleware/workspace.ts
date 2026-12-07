@@ -73,19 +73,25 @@ export async function requireWorkspaceMember(
     return;
   }
 
-  // Handle Demo / Showcase virtual workspace context
-  if (workspaceId === 'default' || workspaceId === 'solstice-demo' || workspaceId.startsWith('demo-')) {
+  const allowVirtualFallback = !serverConfig.isProduction || serverConfig.isTest;
+
+  // Handle Demo / Showcase virtual workspace context (non-production/test only)
+  if (
+    allowVirtualFallback &&
+    (workspaceId === 'default' || workspaceId === 'solstice-demo' || workspaceId.startsWith('demo-'))
+  ) {
     req.workspace = {
       workspaceId,
-      orgId: 'org_demo',
       ownerUserId: user.uid,
       workspaceName: 'Solstice Showcase & Demo Workspace',
-      slug: workspaceId,
+      workspaceSlug: workspaceId,
+      workspaceType: 'startup',
       industry: 'Specialty Food & Confectionery',
       country: 'India',
+      timezone: 'Asia/Kolkata',
       currency: 'INR',
       workspaceStatus: 'active',
-      planTier: 'growth',
+      planId: 'growth',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -106,30 +112,28 @@ export async function requireWorkspaceMember(
   // 1. Fetch Workspace Record
   const wsDoc = await db.doc<WorkspaceEntity>(`workspaces/${workspaceId}`).get();
   if (!wsDoc.exists || !wsDoc.data()) {
-    // If user is guest/demo session, or workspace was created in client-only/showcase state:
+    // If user is guest/demo session, or workspace was created in client-only/showcase state (non-production/test only):
     if (
-      user.uid.startsWith('guest_') ||
-      user.uid.startsWith('demo_') ||
-      user.uid.startsWith('test_') ||
-      user.uid.startsWith('usr_demo') ||
-      workspaceId === 'default' ||
-      workspaceId === 'solstice-demo' ||
-      workspaceId.startsWith('demo-') ||
-      workspaceId.startsWith('ws_') ||
-      workspaceId.startsWith('ws-') ||
-      !serverConfig.isProduction
+      allowVirtualFallback &&
+      (user.uid.startsWith('guest_') ||
+        user.uid.startsWith('demo_') ||
+        user.uid.startsWith('usr_demo') ||
+        workspaceId === 'default' ||
+        workspaceId === 'solstice-demo' ||
+        workspaceId.startsWith('demo-'))
     ) {
       req.workspace = {
         workspaceId,
-        orgId: 'org_virtual',
         ownerUserId: user.uid,
         workspaceName: workspaceId.replace(/^ws_/, '').replace(/[-_]/g, ' '),
-        slug: workspaceId,
+        workspaceSlug: workspaceId,
+        workspaceType: 'startup',
         industry: 'Specialty Food & Confectionery',
         country: 'India',
+        timezone: 'Asia/Kolkata',
         currency: 'INR',
         workspaceStatus: 'active',
-        planTier: 'growth',
+        planId: 'growth',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };

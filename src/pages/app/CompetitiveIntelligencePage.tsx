@@ -186,7 +186,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
   // Deduplicated, named competitors so Strategy Blueprint & Gap Analysis never render ", , " or "undefined"
   const cleanCompetitors = useMemo(() => {
     const seen = new Set<string>();
-    const out: Competitor[] = [];
+    const out: CompetitorProfileData[] = [];
     for (const c of state.competitors) {
       const domain = (c.website || '')
         .replace(/^https?:\/\/(www\.)?/i, '')
@@ -216,11 +216,11 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     const topPeers = cleanCompetitors.slice(0, 4);
     const peerNames = topPeers.map((c) => c.name).filter(Boolean).join(', ') || 'category incumbents';
     const allWeaknesses = cleanCompetitors
-      .flatMap((c) => (c.weaknesses || []).map((w) => ({ comp: c.name, text: w })))
+      .flatMap((c) => (c.weaknesses || []).map((w: string) => ({ comp: c.name, text: w })))
       .slice(0, 3);
     const allComplaints = cleanCompetitors
       .flatMap((c) =>
-        (c.customerReviews?.complaints || []).map((q) => ({ comp: c.name, text: q }))
+        (c.customerReviews?.complaints || []).map((q: string) => ({ comp: c.name, text: q }))
       )
       .slice(0, 2);
 
@@ -353,7 +353,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     let successfullyLoaded = false;
     try {
       if (!apiClient.getAuthTokenSync()) {
-        apiClient.setAuthToken('demo-token');
+        throw new Error('Authentication required. Please sign in to continue.');
       }
       const res = await apiClient.discoverCompetitors(state.activeWorkspaceId || 'default', promptToUse);
       if (res && res.data) {
@@ -440,10 +440,10 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
       const synthesized = synthesizeCompetitorProfiles(promptToUse, state.brain);
       for (const p of synthesized) {
         addCompetitor({
-          name: p.companyName,
+          name: p.name,
           website: p.website,
-          category: p.classification === 'DIRECT' ? 'Direct Peer' : p.classification === 'INDIRECT' ? 'Indirect / Substitute' : 'Benchmark',
-          geography: p.geographyServed || state.brain.location || 'India',
+          category: p.category || 'Direct Peer',
+          geography: p.geography || state.brain.location || 'India',
           discoveryMethod: 'AI Market Scan',
           positioning: p.positioning,
           priceRange: p.priceRange,
@@ -454,24 +454,20 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
           xValueScore: p.xValueScore || 60,
           yDiffScore: p.yDiffScore || 65,
           overview: p.positioning,
-          productsAndServices: p.productsAndServices.map((prod: any) => ({
-            name: prod.name,
-            price: prod.price,
-            notes: prod.description || '',
-          })),
-          pricingModel: {
+          productsAndServices: p.productsAndServices || [],
+          pricingModel: p.pricingModel || {
             summary: p.priceRange,
-            entryPrice: p.pricingTiers?.[0]?.tierName ? `${p.pricingTiers[0].tierName} (₹${p.pricingTiers[0].price})` : 'Entry tier',
-            flagshipPrice: p.pricingTiers?.[p.pricingTiers.length - 1]?.tierName ? `${p.pricingTiers[p.pricingTiers.length - 1].tierName} (₹${p.pricingTiers[p.pricingTiers.length - 1].price})` : 'Flagship tier',
+            entryPrice: 'Entry tier',
+            flagshipPrice: 'Flagship tier',
             discounts: 'Volume and festive corporate discounts',
           },
-          brandPositioningDetail: {
+          brandPositioningDetail: p.brandPositioningDetail || {
             archetype: 'Category Specialist',
-            tagline: p.uniqueValueProposition,
-            targetBuyer: p.targetSegments?.[0] || 'Target buyers',
+            tagline: p.positioning,
+            targetBuyer: state.brain.targetAudience || 'Target buyers',
             visualTone: 'Craft premium brand aesthetic',
           },
-          websiteAnalysis: {
+          websiteAnalysis: p.websiteAnalysis || {
             clarityScore: '8.8 / 10',
             primaryCTA: 'Shop Collection / Inquire Now',
             speedNote: 'Fast responsive storefront',
@@ -515,7 +511,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     setIsAdvisorReplying(true);
     try {
       if (!apiClient.getAuthTokenSync()) {
-        apiClient.setAuthToken('demo-token');
+        throw new Error('Authentication required. Please sign in to continue.');
       }
       const resp = await apiClient.askCompetitiveAdvisor(state.activeWorkspaceId || 'default', q);
       if (resp && resp.data) {
@@ -600,7 +596,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         (isBareDomain ? 0 : 200) +
         (c.strengths?.length || 0) * 10 +
         (c.weaknesses?.length || 0) * 10 +
-        (c.reviews?.complaintClusters?.length || 0) * 8 +
+        (c.customerReviews?.complaints?.length || 0) * 8 +
         (c.positioning?.length || 0) * 0.2
       );
     };
@@ -718,7 +714,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         platform: comp ? inferPlatform(comp, idx) : 'Verified Reviews',
         topic,
         complaint: complaintText,
-        averageRating: r.averageRating,
+        averageRating: Number(r.averageRating) || 0,
         counterPlay: buildCounterPlay(topic),
       });
     });
@@ -827,7 +823,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
             <button
               type="button"
               onClick={async () => {
-                if (!fullReportData) {
+                if (!fullReportData && !state.isDemoWorkspace && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
                   try {
                     const r = await apiClient.getLatestCompetitiveReport(state.activeWorkspaceId || 'default');
                     if (r && r.data) setFullReportData(r.data);
@@ -867,30 +863,52 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         departmentCode="DEP-08"
         sectionTitle="Competitive Intelligence & Moat Defense"
         oneLiner="Radar surveillance on your rivals: pricing changes, customer complaints, and gaps you can exploit."
-        statusPills={[
-          {
-            label: `Radar Active · ${state.competitors.length} Rivals Monitored`,
-            tone: 'emerald',
-            icon: <Target className="w-3 h-3 text-[#10B981]" />,
-          },
-          {
-            label: `${unreadAlertsCount} Unread Shift Signals`,
-            tone: unreadAlertsCount > 0 ? 'amber' : 'neutral',
-          },
-          {
-            label: 'Weakness Radar: 12 Gaps Exploitable',
-            tone: 'blue',
-          },
-        ]}
+        statusPills={
+          uniqueCompetitors.length === 0
+            ? [
+                {
+                  label: 'No Competitors Tracked Yet · Click to Add or Auto-Discover',
+                  tone: 'amber',
+                  icon: <Target className="w-3 h-3 text-[#C44D00]" />,
+                  onClick: () => setAddOpen(true),
+                },
+                {
+                  label: '0 Shift Signals Captured',
+                  tone: 'neutral',
+                },
+                {
+                  label: 'Weakness Radar: Awaiting Rivals',
+                  tone: 'neutral',
+                },
+              ]
+            : [
+                {
+                  label: `Radar Active · ${uniqueCompetitors.length} Rival${uniqueCompetitors.length === 1 ? '' : 's'} Monitored`,
+                  tone: 'emerald',
+                  icon: <Target className="w-3 h-3 text-[#10B981]" />,
+                },
+                {
+                  label: `${unreadAlertsCount} Unread Shift Signals`,
+                  tone: unreadAlertsCount > 0 ? 'amber' : 'neutral',
+                },
+                {
+                  label: `Weakness Radar: ${Math.min(12, uniqueCompetitors.length * 3)} Gaps Exploitable`,
+                  tone: 'blue',
+                },
+              ]
+        }
         primaryAction={{
-          label: 'Add Competitor to Radar',
+          label:
+            uniqueCompetitors.length === 0
+              ? 'Discover First Competitor'
+              : 'Add Competitor to Radar',
           onClick: () => setAddOpen(true),
           icon: <Plus className="w-3.5 h-3.5 text-[#FFFFFF]" />,
         }}
         secondaryAction={{
           label: '24-Section Intelligence Dossier',
           onClick: async () => {
-            if (!fullReportData) {
+            if (!fullReportData && !state.isDemoWorkspace && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
               try {
                 const r = await apiClient.getLatestCompetitiveReport(state.activeWorkspaceId || 'default');
                 if (r && r.data) setFullReportData(r.data);
@@ -946,8 +964,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
               return {
                 title: `${label} (${tier})`,
                 source: c.website || 'Verified Web Scraping Pipeline',
-                timestamp: c.lastResearched || (c as any).lastUpdated || 'Recent Crawl',
-                confidence: 0.96,
+                timestamp: c.lastResearched || (c as any).lastUpdated || 'Scanned',
+                confidence: c.website ? 0.85 : 0.65,
                 type: 'SURVEILLANCE' as any,
                 details: `Strengths: ${(c.strengths || []).slice(0, 2).join(', ') || 'Verified market presence'} · Vulnerabilities: ${(c.weaknesses || []).slice(0, 2).join(', ') || 'Positioning gap'}`,
               };
@@ -1891,8 +1909,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                         whereToDifferentiate: `Maintain ${proximity.whiteSpaceClearance} pts white-space separation from ${proximity.nearest[0]?.competitor.name || 'incumbents'}`,
                         whatToAvoid: 'Head-on price discounting in crowded category tiers',
                         targetSegment: state.brain.targetAudience || 'Underserved craft & value buyers',
-                        defensibleMoat:
-                          state.competitiveStrategy?.defensibleMoat ||
+                        potentialMoat:
+                          state.competitiveStrategy?.potentialMoat ||
                           'Transparent provenance, faster fulfillment, and community trust',
                       });
                       showToast('Saved white-space coordinates into Competitive Strategy!');
@@ -2005,7 +2023,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                     </td>
                     {uniqueCompetitors.slice(0, 3).map((c) => (
                       <td key={c.id} className="py-4 px-4 text-[#5C5C58] leading-relaxed">
-                        {c.products?.[0]?.name || c.positioning || c.category || 'Category Offer'}
+                        {c.productsAndServices?.[0]?.name || c.positioning || c.category || 'Category Offer'}
                       </td>
                     ))}
                   </tr>
@@ -2022,7 +2040,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                           {c.websiteAnalysis?.clarityScore ? `${c.websiteAnalysis.clarityScore}/10` : '7.5/10'}
                         </span>
                         <span className="text-[#858585] ml-1.5">
-                          · {c.websiteAnalysis?.primaryCta || c.category || 'Storefront'}
+                          · {c.websiteAnalysis?.primaryCTA || c.category || 'Storefront'}
                         </span>
                       </td>
                     ))}
@@ -2161,7 +2179,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
               title="Discover competitors to unlock Strategic Gap Analysis"
               description="Run Autonomous Competitor Discovery or add a competitor manually so BrainWise can extract pricing gaps, review complaints, and positioning wedges."
               actionLabel="Discover Competitors"
-              onAction={() => setSectionTab('discovery')}
+              onAction={() => setSectionTab('overview')}
               secondaryLabel="Add Manually"
               onSecondaryAction={() => setAddOpen(true)}
             />

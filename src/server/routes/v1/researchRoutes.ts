@@ -13,9 +13,32 @@ import { experimentRepository } from '../../repositories/experimentRepository';
 import { departmentEventBus } from '../../events/eventBus';
 import { ideaIntelligenceService } from '../../services/ideaIntelligenceService';
 import { marketIntelligenceService } from '../../services/marketIntelligenceService';
+import { trendingIdeasService } from '../../services/trendingIdeasService';
+import { publicValidationService } from '../../services/publicValidationService';
+import { ideaLifecycleService } from '../../services/ideaLifecycleService';
 import type { GrowthTaskEntity, GrowthExperimentEntity } from '../../types/api';
 
 const router = Router({ mergeParams: true });
+
+/**
+ * GET /api/v1/workspaces/:workspaceId/research/trending-ideas
+ * Dynamically fetches trending startup ideas currently discussed on forums like Reddit & Quora (zero mutations/credits).
+ */
+router.get('/trending-ideas', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const forceRefresh = req.query.refresh === 'true' || req.query.refresh === '1';
+    const result = await trendingIdeasService.getTrendingStartupIdeas({ forceRefresh });
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'TRENDING_IDEAS_FETCH_FAILED', message: err.message },
+    });
+  }
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/research/understand-idea
@@ -90,6 +113,120 @@ router.post(
         modelUsed: result.modelUsed,
       },
     });
+  }
+);
+
+/**
+ * POST /api/v1/workspaces/:workspaceId/research/claim-preview
+ * Claims a pre-login generated validation preview after authentication and saves it to the workspace.
+ */
+router.post(
+  '/claim-preview',
+  requireWorkspaceRole(['owner', 'admin', 'member']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { previewId, claimToken, fallbackReport } = req.body || {};
+      const claimed = await publicValidationService.claimPublicPreview({
+        workspaceId: req.workspace!.workspaceId,
+        userId: req.user!.uid,
+        previewId: typeof previewId === 'string' ? previewId : undefined,
+        claimToken: typeof claimToken === 'string' ? claimToken : undefined,
+        fallbackReport,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: claimed.report,
+        meta: {
+          source: claimed.source,
+        },
+      });
+    } catch (err: any) {
+      const msg = err instanceof Error ? err.message : 'Failed to claim validation preview.';
+      const status = msg.includes('INVALID_CLAIM_TOKEN')
+        ? 403
+        : msg.includes('PREVIEW_NOT_FOUND')
+          ? 404
+          : 500;
+      res.status(status).json({
+        success: false,
+        error: { code: 'CLAIM_PREVIEW_FAILED', message: msg },
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/v1/workspaces/:workspaceId/research/abandon-active-idea
+ * Abandons the current active idea, archives a snapshot, clears dependent venture state,
+ * and resets Business Brain back to DORMANT_SANDBOX.
+ */
+router.post(
+  '/abandon-active-idea',
+  requireWorkspaceRole(['owner', 'admin', 'member']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { reason } = req.body || {};
+      const result = await ideaLifecycleService.abandonActiveIdea({
+        workspaceId: req.workspace!.workspaceId,
+        userId: req.user!.uid,
+        reason: typeof reason === 'string' ? reason : undefined,
+      });
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: {
+          code: 'ABANDON_IDEA_FAILED',
+          message: err instanceof Error ? err.message : 'Failed to abandon active idea.',
+        },
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/v1/workspaces/:workspaceId/research/:reportId/approve-idea
+ * Approves and locks one validated report into the workspace's Business Brain.
+ * Enforces single-idea exclusivity (409 ACTIVE_IDEA_EXISTS if another idea is active unless forceAbandonPrevious is true).
+ */
+router.post(
+  '/:reportId/approve-idea',
+  requireWorkspaceRole(['owner', 'admin', 'member']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { forceAbandonPrevious, abandonReason } = req.body || {};
+      const result = await ideaLifecycleService.approveIdeaForBusinessBrain({
+        workspaceId: req.workspace!.workspaceId,
+        reportId: req.params.reportId,
+        userId: req.user!.uid,
+        forceAbandonPrevious: Boolean(forceAbandonPrevious),
+        abandonReason: typeof abandonReason === 'string' ? abandonReason : undefined,
+      });
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (err: any) {
+      const msg = err instanceof Error ? err.message : 'Failed to approve idea.';
+      const status = msg.includes('ACTIVE_IDEA_EXISTS')
+        ? 409
+        : msg.includes('REPORT_NOT_FOUND')
+          ? 404
+          : 500;
+      const code = msg.includes('ACTIVE_IDEA_EXISTS')
+        ? 'ACTIVE_IDEA_EXISTS'
+        : msg.includes('REPORT_NOT_FOUND')
+          ? 'REPORT_NOT_FOUND'
+          : 'APPROVE_IDEA_FAILED';
+      res.status(status).json({
+        success: false,
+        error: { code, message: msg },
+      });
+    }
   }
 );
 

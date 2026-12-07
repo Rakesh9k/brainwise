@@ -232,7 +232,7 @@ test('PHASE 06 — CORE MODULE FUNCTIONAL COMPLETION SUITE', async (t) => {
       workspaceId: wsId,
       title: 'Launch Office Coffee Tasting Kit Outreach',
       strategicRationale: 'Target tech companies in Indiranagar & Koramangala for recurring subscriptions.',
-      department: 'Growth Director',
+      department: 'Marketing',
       targetAudience: 'Office Managers & Tech Founders',
       timeHorizon: '30_DAYS',
       priority: 'HIGH',
@@ -266,7 +266,7 @@ test('PHASE 06 — CORE MODULE FUNCTIONAL COMPLETION SUITE', async (t) => {
     const idempotencyKey = `idemp_test_outreach_${Date.now()}`;
     const job1 = await growthExecutionQueueService.enqueueJob({
       workspaceId: wsId,
-      actionType: 'SEND_DISPATCH',
+      actionType: 'DISPATCH_OUTREACH_EMAIL',
       level: 2,
       payload: { channel: 'Email', recipient: 'offices@techstartups.com' },
       idempotencyKey,
@@ -278,7 +278,7 @@ test('PHASE 06 — CORE MODULE FUNCTIONAL COMPLETION SUITE', async (t) => {
     // Enqueue with identical idempotencyKey returns existing job
     const job2 = await growthExecutionQueueService.enqueueJob({
       workspaceId: wsId,
-      actionType: 'SEND_DISPATCH',
+      actionType: 'DISPATCH_OUTREACH_EMAIL',
       level: 2,
       payload: { channel: 'Email', recipient: 'offices@techstartups.com' },
       idempotencyKey,

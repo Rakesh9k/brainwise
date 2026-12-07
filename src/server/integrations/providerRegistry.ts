@@ -9,11 +9,16 @@ import { googleAnalytics4Provider } from './providers/googleAnalytics4Provider';
 import { googleSearchConsoleProvider } from './providers/googleSearchConsoleProvider';
 import { googleBusinessProfileProvider } from './providers/googleBusinessProfileProvider';
 import { emailProvider } from './providers/emailProvider';
-import { metaInstagramProvider } from './providers/metaInstagramProvider';
-import { linkedinProvider } from './providers/linkedinProvider';
 import { youtubeProvider } from './providers/youtubeProvider';
 import { googleDriveProvider } from './providers/googleDriveProvider';
 import { cashfreePaymentProvider } from './providers/cashfreePaymentProvider';
+import {
+  shopifyProvider,
+  hubspotProvider,
+  zohoBooksProvider,
+  slackProvider,
+  metaAdsProvider,
+} from './providers/operatingConnectors';
 
 /**
  * Enterprise Provider Registry
@@ -28,11 +33,14 @@ export class ProviderRegistry {
     this.registerProvider(googleSearchConsoleProvider);
     this.registerProvider(googleBusinessProfileProvider);
     this.registerProvider(emailProvider);
-    this.registerProvider(metaInstagramProvider);
-    this.registerProvider(linkedinProvider);
     this.registerProvider(youtubeProvider);
     this.registerProvider(googleDriveProvider);
     this.registerProvider(cashfreePaymentProvider);
+    this.registerProvider(shopifyProvider);
+    this.registerProvider(hubspotProvider);
+    this.registerProvider(zohoBooksProvider);
+    this.registerProvider(slackProvider);
+    this.registerProvider(metaAdsProvider);
   }
 
   public registerProvider(provider: IIntegrationProvider): void {

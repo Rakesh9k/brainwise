@@ -59,7 +59,7 @@ export class OrderRepository {
     // Also index in global index for webhook lookup if workspaceId is not in tags
     await db
       .doc<{ workspaceId: string; orderId: string; createdAt: string }>(
-        `system/billing_orders_index/${order.orderId}`
+        `system_billing_orders_index/${order.orderId}`
       )
       .set({
         workspaceId: order.workspaceId,
@@ -83,7 +83,7 @@ export class OrderRepository {
   public async findByOrderId(orderId: string): Promise<BillingOrderEntity | null> {
     // Check global index first
     const indexSnap = await db
-      .doc<{ workspaceId: string; orderId: string }>(`system/billing_orders_index/${orderId}`)
+      .doc<{ workspaceId: string; orderId: string }>(`system_billing_orders_index/${orderId}`)
       .get();
 
     if (indexSnap.exists && indexSnap.data()) {

@@ -633,3 +633,37 @@ learningRoutes.get('/scheduled/reports', async (req: Request, res: Response): Pr
     });
   }
 });
+
+/**
+ * GET /api/v1/workspaces/:workspaceId/learning/summary
+ * Unified "What BrainWise Learned" & outcome summary endpoint
+ */
+learningRoutes.get('/summary', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const patterns = await learningEngineService.analyzePatterns(workspaceId);
+    const winningChannels = patterns
+      .filter((p) => p.category === 'CHANNEL_EFFECTIVENESS' || /High Conversion/i.test(p.title))
+      .map((p) => p.title);
+    const underperformingChannels = patterns
+      .filter((p) => p.category === 'UNDERPERFORMING_STRATEGY')
+      .map((p) => p.title);
+
+    res.json({
+      success: true,
+      data: {
+        workspaceId,
+        patternsCount: patterns.length,
+        winningChannels,
+        underperformingChannels,
+        patterns,
+        evaluatedAt: new Date().toISOString(),
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'LEARNING_SUMMARY_FAILED', message: err.message, retryable: true },
+    });
+  }
+});

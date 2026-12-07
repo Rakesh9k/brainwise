@@ -10,6 +10,8 @@ import type {
   StrategyRecommendation,
   IdeaUnderstandingResult,
   FinalizedBusinessBlueprint,
+  TrendingStartupIdeasResponse,
+  PublicValidationPreviewResponse,
 } from '../types/brainwise';
 import type { JournalArticle } from './logic';
 import { apiClient, getStoredAuthToken } from '../services/apiClient';
@@ -216,14 +218,17 @@ export async function generateAiRecommendations(
 
 export async function understandIdeaApi(
   ideaPrompt: string,
-  workspaceId?: string
+  workspaceId?: string,
+  targetGeography?: string
 ): Promise<IdeaUnderstandingResult> {
   const wsId = validateWorkspaceId(workspaceId || apiClient.getActiveWorkspaceId() || 'default');
+  const cleanGeo = targetGeography?.trim() || undefined;
   try {
     const res = await postJson<{ success: boolean; data: IdeaUnderstandingResult }>(
       `/api/v1/workspaces/${wsId}/research/understand-idea`,
       {
         ideaPrompt,
+        ...(cleanGeo ? { targetGeography: cleanGeo } : {}),
       },
       wsId
     );
@@ -236,9 +241,140 @@ export async function understandIdeaApi(
     `/api/v1/research/understand-idea`,
     {
       ideaPrompt,
+      ...(cleanGeo ? { targetGeography: cleanGeo } : {}),
     }
   );
   return fallbackRes.data;
+}
+
+export async function fetchTrendingStartupIdeasApi(options?: {
+  workspaceId?: string;
+  refresh?: boolean;
+}): Promise<TrendingStartupIdeasResponse> {
+  const wsId = options?.workspaceId || apiClient.getActiveWorkspaceId();
+  const query = options?.refresh ? '?refresh=true' : '';
+  const headers: Record<string, string> = {};
+
+  try {
+    const token = getStoredAuthToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+  } catch {
+    // ignore token access error
+  }
+
+  const urls: string[] = [];
+  if (wsId && wsId.trim() && wsId.trim().toLowerCase() !== 'null' && wsId.trim().toLowerCase() !== 'undefined') {
+    headers['X-Workspace-Id'] = wsId.trim();
+    urls.push(`/api/v1/workspaces/${encodeURIComponent(wsId.trim())}/research/trending-ideas${query}`);
+  }
+  urls.push(`/api/v1/research/trending-ideas${query}`);
+
+  let lastError: Error | null = null;
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { method: 'GET', headers });
+      if (!response.ok) {
+        lastError = new Error(`Request failed with status ${response.status}`);
+        continue;
+      }
+      const payload = (await response.json()) as {
+        success?: boolean;
+        data?: TrendingStartupIdeasResponse;
+      };
+      if (payload?.data && Array.isArray(payload.data.ideas)) {
+        return payload.data;
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+    }
+  }
+
+  throw lastError || new Error('Failed to fetch trending startup ideas.');
+}
+
+export async function publicValidateIdeaApi(params: {
+  ideaSummary: string;
+  geography?: string;
+  targetAudience?: string;
+  budgetConstraint?: string;
+}): Promise<PublicValidationPreviewResponse> {
+  const response = await fetch('/api/v1/research/public-validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+
+  let payload: any = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Non-JSON response
+  }
+
+  if (!response.ok || !payload?.data) {
+    const msg =
+      payload?.error?.message ||
+      (typeof payload?.error === 'string' ? payload.error : null) ||
+      `Public validation failed with status ${response.status}`;
+    throw new Error(msg);
+  }
+
+  return payload.data as PublicValidationPreviewResponse;
+}
+
+export async function demoValidateIdeaApi(params: {
+  ideaSummary: string;
+  industry?: string;
+  targetMarket?: string;
+  geography?: string;
+  depth?: ResearchReport['depth'];
+  budgetConstraint?: string;
+}): Promise<{ report: ResearchReport; model: string; liveSourcesCount: number }> {
+  const response = await fetch('/api/v1/research/demo-validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+
+  let payload: any = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Non-JSON response
+  }
+
+  if (!response.ok || !payload?.data) {
+    const msg =
+      payload?.error?.message ||
+      (typeof payload?.error === 'string' ? payload.error : null) ||
+      `Demo AI research failed with status ${response.status}`;
+    throw new Error(msg);
+  }
+
+  return {
+    report: payload.data as ResearchReport,
+    model: payload?.meta?.modelUsed || 'gemini-3.8-flash',
+    liveSourcesCount: payload?.meta?.liveSourcesCount ?? 0,
+  };
+}
+
+export async function claimPublicValidationPreviewApi(
+  workspaceId: string,
+  payload: {
+    previewId?: string;
+    claimToken?: string;
+    fallbackReport?: ResearchReport;
+  }
+): Promise<ResearchReport> {
+  const wsId = validateWorkspaceId(workspaceId);
+  const res = await postJson<{ success: boolean; data: ResearchReport }>(
+    `/api/v1/workspaces/${wsId}/research/claim-preview`,
+    payload,
+    wsId
+  );
+  return res.data;
 }
 
 export async function sendConversationalResearchApi(params: {
@@ -378,7 +514,7 @@ export async function generateAiWeeklyPlan(
             title: activeReport.title,
             ideaSummary: activeReport.ideaSummary,
             targetMarket: activeReport.targetMarket,
-            opportunities: activeReport.opportunities?.slice(0, 3),
+            opportunities: activeReport.structuredOpportunities?.slice(0, 3),
           }
         : null,
       detectedLocation,

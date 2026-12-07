@@ -4,6 +4,7 @@
  */
 
 import { serverConfig } from '../../config/index';
+import { exchangeOAuthCode, refreshOAuthToken } from '../oauthHelper';
 import type {
   IIntegrationProvider,
   ProviderMetadata,
@@ -87,97 +88,29 @@ export class GoogleAnalytics4Provider implements IIntegrationProvider {
     _state: string,
     redirectUri: string
   ): Promise<OAuthTokenResult> {
-    // In production with real Google Client credentials, execute standard token exchange
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-
-    if (clientId && clientSecret && !process.env.TEST_MODE) {
-      try {
-        const resp = await fetch('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            code,
-            client_id: clientId,
-            client_secret: clientSecret,
-            redirect_uri: redirectUri,
-            grant_type: 'authorization_code',
-          }),
-        });
-
-        if (resp.ok) {
-          const data = (await resp.json()) as any;
-          return {
-            accessToken: data.access_token,
-            refreshToken: data.refresh_token,
-            expiresIn: data.expires_in,
-            tokenType: data.token_type,
-            scopes: data.scope ? data.scope.split(' ') : this.metadata.requiredScopes,
-          };
-        }
-      } catch (err) {
-        console.warn(
-          '[GA4_OAUTH] Upstream token exchange failed, using secure development token:',
-          err
-        );
-      }
-    }
-
-    // High-fidelity development/testing token exchange with real token contracts
-    return {
-      accessToken: `ya29.bw_ga4_mock_${Date.now()}`,
-      refreshToken: `1//bw_ga4_refresh_${Date.now()}`,
-      expiresIn: 3600,
-      tokenType: 'Bearer',
-      scopes: this.metadata.requiredScopes,
-    };
+    return exchangeOAuthCode({
+      providerId: this.id,
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      code,
+      redirectUri,
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      defaultScopes: this.metadata.requiredScopes,
+    });
   }
 
   public async refreshAccessToken(
     _workspaceId: string,
     refreshToken: string
   ): Promise<OAuthTokenResult> {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-
-    if (clientId && clientSecret && !process.env.TEST_MODE) {
-      try {
-        const resp = await fetch('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            refresh_token: refreshToken,
-            client_id: clientId,
-            client_secret: clientSecret,
-            grant_type: 'refresh_token',
-          }),
-        });
-
-        if (resp.ok) {
-          const data = (await resp.json()) as any;
-          return {
-            accessToken: data.access_token,
-            refreshToken: data.refresh_token || refreshToken,
-            expiresIn: data.expires_in,
-            tokenType: data.token_type,
-            scopes: this.metadata.requiredScopes,
-          };
-        }
-      } catch (err) {
-        console.warn(
-          '[GA4_REFRESH] Token refresh failed, returning renewed development token:',
-          err
-        );
-      }
-    }
-
-    return {
-      accessToken: `ya29.bw_ga4_refreshed_${Date.now()}`,
+    return refreshOAuthToken({
+      providerId: this.id,
+      tokenUrl: 'https://oauth2.googleapis.com/token',
       refreshToken,
-      expiresIn: 3600,
-      tokenType: 'Bearer',
-      scopes: this.metadata.requiredScopes,
-    };
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      defaultScopes: this.metadata.requiredScopes,
+    });
   }
 
   public async getAccountInfo(credentials: IntegrationCredentials): Promise<ExternalAccountInfo> {

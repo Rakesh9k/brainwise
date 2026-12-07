@@ -77,7 +77,7 @@ describe('PHASE 7 — MASTER GROWTH DIRECTOR & EXECUTION MANAGEMENT SUITE', () =
     assert.equal(firstTask.workspaceId, workspaceA);
     assert.ok(firstTask.title);
     assert.ok(firstTask.description);
-    assert.ok(firstTask.estimatedMinutes > 0);
+    assert.ok((firstTask.estimatedMinutes ?? 0) > 0);
   });
 
   // ---------------------------------------------------------------------------
@@ -111,8 +111,8 @@ describe('PHASE 7 — MASTER GROWTH DIRECTOR & EXECUTION MANAGEMENT SUITE', () =
       .where('provenance', '==', 'USER_CONFIRMED')
       .get();
     assert.ok(factSnap.docs.length > 0, 'Business fact must be persisted from validated outcome');
-    const factData = factSnap.docs[0]!.data();
-    assert.ok(factData.value.includes('4.8'));
+    const factData = factSnap.docs[0]!.data()!;
+    assert.ok(String(factData.value).includes('4.8'));
   });
 
   // ---------------------------------------------------------------------------

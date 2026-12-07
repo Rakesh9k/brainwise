@@ -88,7 +88,7 @@ export class ValidationEngine {
       }
     }
 
-    // 3. LAYER C: Evidence Validation
+    // 3. LAYER C: Evidence & Citation-to-Claim Entailment Validation
     if (sources.length > 0) {
       for (const s of sources) {
         if (!s.url || !s.url.startsWith('http')) {
@@ -100,6 +100,18 @@ export class ValidationEngine {
           });
         }
       }
+    }
+
+    const rawVerifiedFacts = Array.isArray((rawOutput as any).verifiedFacts)
+      ? ((rawOutput as any).verifiedFacts as string[])
+      : [];
+    if (rawVerifiedFacts.length > 0) {
+      const entailmentWarnings = this.verifyCitationEntailment(
+        rawVerifiedFacts,
+        context.confirmedFacts,
+        sources
+      );
+      warnings.push(...entailmentWarnings);
     }
 
     // 4. LAYER D: Logical & Consistency Validation
@@ -242,6 +254,53 @@ export class ValidationEngine {
     }
 
     return claims;
+  }
+
+  /**
+   * Verifies that claims labeled as verifiedFacts are entailed by either
+   * Business Brain confirmedFacts or attached external source excerpts.
+   */
+  public verifyCitationEntailment(
+    claimedFacts: string[],
+    confirmedFacts: string[],
+    sources: AiSource[]
+  ): ValidationIssue[] {
+    const issues: ValidationIssue[] = [];
+    const corpus = [
+      ...confirmedFacts,
+      ...sources.map((s) => `${s.title || ''} ${s.evidenceExcerpt || ''}`),
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    for (const fact of claimedFacts) {
+      if (typeof fact !== 'string' || fact.trim().length < 8) continue;
+      const tokens = fact
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 3);
+      if (tokens.length === 0) continue;
+
+      const matched = tokens.filter((t) => corpus.includes(t)).length;
+      const overlapRatio = matched / tokens.length;
+
+      // Also verify any numeric figures in the fact appear in the supporting corpus
+      const nums = fact.match(/\d+(?:\.\d+)?/g) || [];
+      const missingNums = nums.filter((n) => !corpus.includes(n));
+
+      if (overlapRatio < 0.25 || (nums.length > 0 && missingNums.length === nums.length)) {
+        issues.push({
+          layer: 'EVIDENCE',
+          severity: 'WARNING',
+          code: 'UNSUPPORTED_CITATION_CLAIM',
+          message: `Claimed verified fact lacks entailment in attached sources or Business Brain: "${fact.slice(0, 120)}"`,
+          field: 'verifiedFacts',
+        });
+      }
+    }
+
+    return issues;
   }
 }
 

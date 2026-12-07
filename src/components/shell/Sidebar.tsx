@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  BarChart3,
   Brain,
   ChevronDown,
   ChevronLeft,
@@ -10,17 +9,17 @@ import {
   FolderKanban,
   Globe,
   LayoutDashboard,
-  Layers,
   Lightbulb,
+  Lock,
   Palette,
   Radar,
   Settings,
-  Sparkles,
   Swords,
   X,
 } from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
 import type { AppRoute, BusinessBrainData } from '../../types/brainwise';
+import { getFeatureLockState } from '../../utils/logic';
 import { BrandLogoMark } from '../ui/DesignSystem';
 import { BW_EASE } from '../motion/LiquidMotion';
 import { AllToolsDirectoryModal } from './AllToolsDirectoryModal';
@@ -34,26 +33,26 @@ interface NavItemDef {
 
 const STAGE_1_ITEMS: NavItemDef[] = [
   { id: 'dashboard', label: 'Home Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-  { id: 'idea-intelligence', label: 'Idea Validation Hub', icon: <Lightbulb className="w-4 h-4" /> },
-  { id: 'competitive-intelligence', label: 'Competitor Research', icon: <Swords className="w-4 h-4" /> },
   { id: 'business-brain', label: 'Business Brain', icon: <Brain className="w-4 h-4" /> },
+  { id: 'competitive-intelligence', aliases: ['idea-intelligence', 'market-watch'], label: 'Competitor & Market Radar', icon: <Swords className="w-4 h-4" /> },
+  { id: 'brand-studio', aliases: ['asset-library'], label: 'Brand & Campaign Studio', icon: <Palette className="w-4 h-4" /> },
+  { id: 'growth-director', aliases: ['tasks-experiments'], label: 'Weekly Growth Planner', icon: <Compass className="w-4 h-4" /> },
 ];
 
 const STAGE_2_ITEMS: NavItemDef[] = [
   { id: 'dashboard', label: 'Home Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-  { id: 'brand-studio', label: 'AI Brand Studio', icon: <Palette className="w-4 h-4" /> },
-  { id: 'asset-library', label: 'Packaging & Collateral', icon: <FolderKanban className="w-4 h-4" /> },
-  { id: 'growth-director', aliases: ['tasks-experiments'], label: '30-Day Launch Roadmap', icon: <Compass className="w-4 h-4" /> },
   { id: 'business-brain', label: 'Business Brain', icon: <Brain className="w-4 h-4" /> },
+  { id: 'competitive-intelligence', aliases: ['idea-intelligence', 'market-watch'], label: 'Competitor & Market Radar', icon: <Swords className="w-4 h-4" /> },
+  { id: 'brand-studio', aliases: ['asset-library'], label: 'Brand & Campaign Studio', icon: <Palette className="w-4 h-4" /> },
+  { id: 'growth-director', aliases: ['tasks-experiments'], label: 'Weekly Growth Planner', icon: <Compass className="w-4 h-4" /> },
 ];
 
 const STAGE_3_ITEMS: NavItemDef[] = [
-  { id: 'dashboard', label: 'Daily Briefing (Home)', icon: <LayoutDashboard className="w-4 h-4" /> },
-  { id: 'market-watch', label: 'Market Watch Radar', icon: <Radar className="w-4 h-4" /> },
-  { id: 'brand-studio', label: 'Content & Brand Studio', icon: <Palette className="w-4 h-4" /> },
-  { id: 'growth-director', aliases: ['tasks-experiments'], label: 'Growth Planner & Tasks', icon: <Compass className="w-4 h-4" /> },
-  { id: 'business-performance', aliases: ['reports'], label: 'Analytics & Reports', icon: <BarChart3 className="w-4 h-4" /> },
+  { id: 'dashboard', label: 'Home Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
   { id: 'business-brain', label: 'Business Brain', icon: <Brain className="w-4 h-4" /> },
+  { id: 'competitive-intelligence', aliases: ['idea-intelligence', 'market-watch'], label: 'Competitor & Market Radar', icon: <Swords className="w-4 h-4" /> },
+  { id: 'brand-studio', aliases: ['asset-library'], label: 'Brand & Campaign Studio', icon: <Palette className="w-4 h-4" /> },
+  { id: 'growth-director', aliases: ['tasks-experiments'], label: 'Weekly Growth Planner', icon: <Compass className="w-4 h-4" /> },
 ];
 
 const NAV_GROUPS: {
@@ -63,62 +62,50 @@ const NAV_GROUPS: {
 }[] = [
   {
     id: 'core',
-    label: 'Core',
+    label: 'Core Workspace',
     items: [
       { id: 'dashboard', label: 'Home Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-      { id: 'business-brain', label: 'Business Brain', icon: <Brain className="w-4 h-4" /> },
+      { id: 'business-brain', label: '1. Business Brain', icon: <Brain className="w-4 h-4" /> },
     ],
   },
   {
-    id: 'intelligence',
-    label: 'Intelligence',
+    id: 'radar',
+    label: '2. Competitor & Market Radar',
     items: [
       {
-        id: 'idea-intelligence',
-        label: 'Idea Intelligence',
-        icon: <Lightbulb className="w-4 h-4" />,
-      },
-      {
         id: 'competitive-intelligence',
-        label: 'Competitive Intelligence',
+        label: 'Competitor Radar',
         icon: <Swords className="w-4 h-4" />,
       },
       {
         id: 'market-watch',
-        label: 'Market Watch',
+        label: 'Market Watch Alerts',
         icon: <Radar className="w-4 h-4" />,
+      },
+      {
+        id: 'idea-intelligence',
+        label: 'Idea & Market Validator',
+        icon: <Lightbulb className="w-4 h-4" />,
       },
     ],
   },
   {
     id: 'brand',
-    label: 'Brand & Assets',
+    label: '3. Brand & Campaign Studio',
     items: [
       { id: 'brand-studio', label: 'Brand Studio', icon: <Palette className="w-4 h-4" /> },
-      { id: 'asset-library', label: 'Asset Library', icon: <FolderKanban className="w-4 h-4" /> },
+      { id: 'asset-library', label: 'Launch Kits & Assets', icon: <FolderKanban className="w-4 h-4" /> },
     ],
   },
   {
-    id: 'execution',
-    label: 'Execution',
+    id: 'planner',
+    label: '4. Weekly Growth Planner',
     items: [
       {
         id: 'growth-director',
         aliases: ['tasks-experiments'],
-        label: 'Growth Planner',
+        label: 'Weekly Growth Planner',
         icon: <Compass className="w-4 h-4" />,
-      },
-    ],
-  },
-  {
-    id: 'measure',
-    label: 'Measure',
-    items: [
-      {
-        id: 'business-performance',
-        aliases: ['reports'],
-        label: 'Analytics & Reports',
-        icon: <BarChart3 className="w-4 h-4" />,
       },
     ],
   },
@@ -387,6 +374,7 @@ export const Sidebar: React.FC<{
 
         {/* Calm Minimalist Navigation Rail */}
         <nav
+          data-tour="sidebar-nav"
           aria-label="Main workspace navigation"
           className="flex-1 overflow-y-auto px-3 py-4 space-y-4"
         >
@@ -404,19 +392,22 @@ export const Sidebar: React.FC<{
                 const active =
                   state.currentRoute === item.id ||
                   Boolean(item.aliases?.includes(state.currentRoute as AppRoute));
+                const lockInfo = getFeatureLockState(item.id, state);
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleNav(item.id)}
-                    title={isCompact ? item.label : undefined}
+                    title={lockInfo.locked ? lockInfo.title : isCompact ? item.label : undefined}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-full text-[13px] transition-colors cursor-pointer focus-ring ${
+                    className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-full text-[13px] transition-all cursor-pointer focus-ring ${
                       isCompact ? 'justify-center px-2' : ''
                     } ${
                       active
                         ? 'text-[#171717] font-semibold'
-                        : 'text-[#686864] font-medium hover:text-[#171717] hover:bg-[#FFFFFF]/65'
+                        : lockInfo.locked
+                          ? 'text-[#858585] opacity-60 hover:opacity-90 hover:bg-[#FFFFFF]/55 font-medium'
+                          : 'text-[#686864] font-medium hover:text-[#171717] hover:bg-[#FFFFFF]/65'
                     }`}
                   >
                     {active && (
@@ -432,8 +423,17 @@ export const Sidebar: React.FC<{
                       {item.icon}
                     </span>
                     {!isCompact && (
-                      <span className="relative z-10 truncate whitespace-nowrap flex-1 text-left flex items-center justify-between">
-                        <span>{item.label}</span>
+                      <span className="relative z-10 truncate whitespace-nowrap flex-1 text-left flex items-center justify-between gap-1.5">
+                        <span className="truncate">{item.label}</span>
+                        {lockInfo.locked && (
+                          <span
+                            title={lockInfo.title}
+                            className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#C44D00] bg-[#FFF0E5] px-1.5 py-0.5 rounded-full border border-[#FED7AA] shrink-0"
+                          >
+                            <Lock className="w-2.5 h-2.5" />
+                            <span>Locked</span>
+                          </span>
+                        )}
                       </span>
                     )}
                   </button>
@@ -469,19 +469,22 @@ export const Sidebar: React.FC<{
                   const active =
                     state.currentRoute === item.id ||
                     Boolean(item.aliases?.includes(state.currentRoute as AppRoute));
+                  const lockInfo = getFeatureLockState(item.id, state);
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => handleNav(item.id)}
-                      title={isCompact ? item.label : undefined}
+                      title={lockInfo.locked ? lockInfo.title : isCompact ? item.label : undefined}
                       aria-current={active ? 'page' : undefined}
-                      className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-full text-[13px] transition-colors cursor-pointer focus-ring ${
+                      className={`relative w-full flex items-center gap-3 px-3 py-2 rounded-full text-[13px] transition-all cursor-pointer focus-ring ${
                         isCompact ? 'justify-center px-2' : ''
                       } ${
                         active
                           ? 'text-[#171717] font-semibold'
-                          : 'text-[#686864] font-medium hover:text-[#171717] hover:bg-[#FFFFFF]/65'
+                          : lockInfo.locked
+                            ? 'text-[#858585] opacity-60 hover:opacity-90 hover:bg-[#FFFFFF]/55 font-medium'
+                            : 'text-[#686864] font-medium hover:text-[#171717] hover:bg-[#FFFFFF]/65'
                       }`}
                     >
                       {active && (
@@ -497,14 +500,17 @@ export const Sidebar: React.FC<{
                         {item.icon}
                       </span>
                       {!isCompact && (
-                        <span className="relative z-10 truncate whitespace-nowrap flex-1 text-left flex items-center justify-between">
-                          <span>{item.label}</span>
-                          {item.id === 'business-brain' &&
-                            state.brain.activationState === 'DORMANT_SANDBOX' && (
-                              <span className="text-[9px] font-bold uppercase tracking-wider text-[#C44D00] bg-[#FFF0E5] px-1.5 py-0.5 rounded-full border border-[#FED7AA] ml-1.5">
-                                Idea Mode
-                              </span>
-                            )}
+                        <span className="relative z-10 truncate whitespace-nowrap flex-1 text-left flex items-center justify-between gap-1.5">
+                          <span className="truncate">{item.label}</span>
+                          {lockInfo.locked && (
+                            <span
+                              title={lockInfo.title}
+                              className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#C44D00] bg-[#FFF0E5] px-1.5 py-0.5 rounded-full border border-[#FED7AA] shrink-0"
+                            >
+                              <Lock className="w-2.5 h-2.5" />
+                              <span>Locked</span>
+                            </span>
+                          )}
                         </span>
                       )}
                     </button>

@@ -7,8 +7,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandIntelligenceEngine } from './services/brandIntelligenceEngine';
 import { brandStudioRepository } from './repositories/brandStudioRepository';
-import { db } from './db/firestore';
-import type { CreativeRefinementDirective } from './types/brandStudio';
 
 describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', () => {
   const testUserId = `user_bi_tester_${Date.now()}`;

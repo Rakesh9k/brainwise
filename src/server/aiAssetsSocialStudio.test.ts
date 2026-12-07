@@ -75,7 +75,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     const initialWallet = await creditService.getWallet(ws);
@@ -86,18 +86,18 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       workspaceId: ws,
       userId: testUserId,
       category: 'STANDUP_POUCH',
-      material: 'KRAFT_PAPER',
+      materialAppearance: 'KRAFT_PAPER',
       finish: 'MATTE',
       lightingPreset: 'NORDIC_DIFFUSED',
       cameraAngle: 'FRONT_ELEVATION',
       customHeadline: 'Micro-Lot Single Origin',
-    });
+    } as any);
 
     assert.ok(coffeePouch.id);
     assert.equal(coffeePouch.category, 'STANDUP_POUCH');
     assert.ok(coffeePouch.svgContent.includes('<svg'));
     assert.ok(coffeePouch.svgContent.includes('Degassing Valve'));
-    assert.ok(coffeePouch.disclaimer.includes('Artistic vector visualization'));
+    assert.ok(coffeePouch.disclaimer!.includes('Artistic vector visualization'));
     assert.equal(coffeePouch.creditsDeducted, 5);
 
     // Verify 5 credits deducted
@@ -110,12 +110,12 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       workspaceId: ws,
       userId: testUserId,
       category: 'BOXY_TEE',
-      material: 'HEAVYWEIGHT_COTTON',
+      materialAppearance: 'HEAVYWEIGHT_COTTON',
       finish: 'TEXTURED',
       lightingPreset: 'DRAMATIC_CHIAROSCURO',
       cameraAngle: 'FRONT_ELEVATION',
       customHeadline: 'Oversized 280 GSM',
-    });
+    } as any);
 
     assert.ok(streetwearTee.svgContent.includes('Woven Neck Label'));
     assert.ok(streetwearTee.svgContent.includes('280 GSM'));
@@ -125,11 +125,11 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       workspaceId: ws,
       userId: testUserId,
       category: 'DROPPER_BOTTLE',
-      material: 'AMBER_GLASS',
+      materialAppearance: 'AMBER_GLASS',
       finish: 'GLOSS',
       lightingPreset: 'STUDIO_CLEAN',
       cameraAngle: 'THREE_QUARTER_LEFT',
-    });
+    } as any);
 
     assert.ok(dropper.svgContent.includes('Dropper Pipette'));
     assert.ok(dropper.svgContent.includes('Calibrated Pipette'));
@@ -155,7 +155,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     // Tier 1: Concept Preview
@@ -165,7 +165,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       tier: 'CONCEPT_PREVIEW',
       packagingType: 'CAN_SLEEVE',
       substrate: 'ALUMINIUM',
-    });
+    } as any);
 
     assert.equal(concept.tier, 'CONCEPT_PREVIEW');
     assert.ok(concept.svgFront.includes('<svg'));
@@ -178,7 +178,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       tier: 'EDITABLE_ARTWORK',
       packagingType: 'RIGID_BOX',
       substrate: 'GREYBOARD',
-    });
+    } as any);
 
     assert.equal(editable.tier, 'EDITABLE_ARTWORK');
     assert.ok(editable.svgBack);
@@ -199,7 +199,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
         batchExpiryCoordinates: 'Bottom flap, laser printed',
         barcodePlacement: 'EAN-13, 30mm x 20mm with 5mm white quiet zone',
       },
-    });
+    } as any);
 
     assert.equal(production.tier, 'PRODUCTION_READY');
     assert.equal(production.isProductionReady, true);
@@ -208,12 +208,12 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
     assert.equal(production.dielineSpec.dpi, 300);
 
     // Check SVG contains dielines and regulatory markings
-    assert.ok(production.svgDielineComplete.includes('CUT LINE (SOLID)'));
-    assert.ok(production.svgDielineComplete.includes('CREASE LINE (DASHED)'));
-    assert.ok(production.svgDielineComplete.includes('Lic No. 10022021000845'));
-    assert.ok(production.svgDielineComplete.includes('Net Wt. 250 g'));
-    assert.ok(production.svgDielineComplete.includes('Contains tree nuts'));
-    assert.ok(production.svgDielineComplete.includes('EAN-13 Barcode Safe Area'));
+    assert.ok(production.svgDielineComplete!.includes('CUT LINE (SOLID)'));
+    assert.ok(production.svgDielineComplete!.includes('CREASE LINE (DASHED)'));
+    assert.ok(production.svgDielineComplete!.includes('Lic No. 10022021000845'));
+    assert.ok(production.svgDielineComplete!.includes('Net Wt. 250 g'));
+    assert.ok(production.svgDielineComplete!.includes('Contains tree nuts'));
+    assert.ok(production.svgDielineComplete!.includes('EAN-13 Barcode Safe Area'));
 
     // Verify 6 credits deducted for production tier
     assert.equal(production.creditsDeducted, 6);
@@ -235,28 +235,28 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     const visual = await creativeAssetsEngine.generateCampaignVisual({
       workspaceId: ws,
       userId: testUserId,
-      style: 'EDITORIAL',
+      visualStyle: 'EDITORIAL',
       campaignTheme: 'Autumn Solstice 2026',
       headline: 'Form Follows Subconscious',
       subheadline: 'Hand-woven organic silhouettes engineered for silent luxury.',
       targetPlatform: 'LOOKBOOK_HERO',
-    });
+    } as any);
 
     assert.ok(visual.id);
     assert.equal(visual.style, 'EDITORIAL');
-    assert.ok(visual.svgContent.includes('Form Follows Subconscious'));
-    assert.ok(visual.svgContent.includes('<svg'));
+    assert.ok(visual.svgContent!.includes('Form Follows Subconscious'));
+    assert.ok(visual.svgContent!.includes('<svg'));
     assert.equal(visual.creditsDeducted, 4);
 
     // Verify STRICT VIDEO EXCLUSION
-    assert.ok(!visual.svgContent.includes('<video'));
-    assert.ok(!visual.svgContent.includes('ffmpeg'));
+    assert.ok(!visual.svgContent!.includes('<video'));
+    assert.ok(!visual.svgContent!.includes('ffmpeg'));
   });
 
   // ===========================================================================
@@ -275,7 +275,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     const formats = [
@@ -295,18 +295,18 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
         headline: 'Automate 80% of Repetitive Ops',
         subheadline: 'Deterministic AI agents grounded in your real business memory.',
         callToAction: 'Book Private Demo',
-      });
+      } as any);
 
       assert.equal(post.format, f.format);
       assert.equal(post.aspectRatio, `${f.w}:${f.h}`);
-      assert.ok(post.svgContent.includes(`viewBox="0 0 ${f.w} ${f.h}"`));
-      assert.ok(post.svgContent.includes('Automate 80% of Repetitive Ops'));
-      assert.ok(post.svgContent.includes('Book Private Demo'));
+      assert.ok(post.svgContent!.includes(`viewBox="0 0 ${f.w} ${f.h}"`));
+      assert.ok(post.svgContent!.includes('Automate 80% of Repetitive Ops'));
+      assert.ok(post.svgContent!.includes('Book Private Demo'));
 
       // If Story / Reel still, safe margins must be respected (no clipped UI)
       if (f.format === 'STORY_REEL_STILL') {
-        assert.ok(post.svgContent.includes('Safe Header / Top Inset'));
-        assert.ok(post.svgContent.includes('Safe Footer / Bottom Inset'));
+        assert.ok(post.svgContent!.includes('Safe Header / Top Inset'));
+        assert.ok(post.svgContent!.includes('Safe Footer / Bottom Inset'));
       }
     }
   });
@@ -327,7 +327,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     const structures = [
@@ -343,9 +343,9 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
         workspaceId: ws,
         userId: testUserId,
         topicPrompt: '5 Signs Your Matcha Has Been Cut With Low Grade Dust',
-        storytellingStructure: st,
+        storyStructure: st,
         slideCount: 5,
-        targetPlatform: 'INSTAGRAM_CAROUSEL',
+        platform: 'INSTAGRAM_CAROUSEL',
       });
 
       assert.ok(carousel.projectId);
@@ -353,7 +353,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       assert.equal(carousel.slides.length, 5);
       assert.equal(carousel.creditsDeducted, 4);
 
-      carousel.slides.forEach((slide, idx) => {
+      carousel.slides.forEach((slide: any, idx: number) => {
         assert.equal(slide.slideIndex, idx);
         assert.ok(slide.headline);
         assert.ok(slide.body);
@@ -379,7 +379,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     // Generate initial 4-slide carousel
@@ -387,7 +387,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       workspaceId: ws,
       userId: testUserId,
       topicPrompt: 'The Future of Real-Time Temperature Monitoring',
-      storytellingStructure: 'Educational',
+      storyStructure: 'Educational',
       slideCount: 4,
     });
 
@@ -396,32 +396,29 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
     // 1. Edit Slide Text
     const edited = await creativeAssetsEngine.editSlideText({
       workspaceId: ws,
-      userId: testUserId,
       projectId: project.projectId,
       slideIndex: 1,
       newHeadline: 'Cryogenic Precision Under -70°C',
       newBody: 'Dual-sensor telemetry with zero latency dry ice drift alerts.',
     });
     assert.equal(edited.slides[1].headline, 'Cryogenic Precision Under -70°C');
-    assert.ok(edited.slides[1].svgContent.includes('Cryogenic Precision Under -70°C'));
+    assert.ok((edited.slides[1] as any).svgContent.includes('Cryogenic Precision Under -70°C'));
 
     // 2. Reorder Slides: [0, 2, 1, 3]
     const reordered = await creativeAssetsEngine.reorderSlides({
       workspaceId: ws,
-      userId: testUserId,
       projectId: project.projectId,
       newOrder: [0, 2, 1, 3],
     });
     assert.equal(reordered.slides[2].headline, 'Cryogenic Precision Under -70°C');
-    assert.equal(reordered.slides[0].slideIndex, 0);
-    assert.equal(reordered.slides[1].slideIndex, 1);
-    assert.equal(reordered.slides[2].slideIndex, 2);
-    assert.equal(reordered.slides[3].slideIndex, 3);
+    assert.equal((reordered.slides[0] as any).slideIndex, 0);
+    assert.equal((reordered.slides[1] as any).slideIndex, 1);
+    assert.equal((reordered.slides[2] as any).slideIndex, 2);
+    assert.equal((reordered.slides[3] as any).slideIndex, 3);
 
     // 3. Duplicate Slide 2
     const duplicated = await creativeAssetsEngine.duplicateSlide({
       workspaceId: ws,
-      userId: testUserId,
       projectId: project.projectId,
       slideIndex: 2,
     });
@@ -431,7 +428,6 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
     // 4. Delete Slide 3
     const deleted = await creativeAssetsEngine.deleteSlide({
       workspaceId: ws,
-      userId: testUserId,
       projectId: project.projectId,
       slideIndex: 3,
     });
@@ -454,14 +450,14 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     const project = await creativeAssetsEngine.generateMultiSlideCarousel({
       workspaceId: ws,
       userId: testUserId,
       topicPrompt: 'The Ancient Chemistry of Kumkumadi Tailam',
-      storytellingStructure: 'Storytelling',
+      storyStructure: 'Storytelling',
       slideCount: 4,
     });
 
@@ -513,7 +509,6 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     const updated = await creativeAssetsEngine.updateDocumentLayer({
       workspaceId: ws,
-      userId: testUserId,
       docId: doc.id,
       layerId: textLayer.id,
       updates: {
@@ -546,7 +541,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     const walletBefore = await creditService.getWallet(ws);
@@ -560,7 +555,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       productFocus: 'Custom Beryllium Drivers with Planar Magnetic Tweeters',
       targetAudience: 'Audiophiles, sound engineers, and creative directors',
       objective: 'Drives high-intent pre-orders with technical fidelity proof.',
-    });
+    } as any);
 
     assert.ok(campaign.id);
     assert.equal(campaign.campaignName, 'Aura Pro Flagship Drop');
@@ -622,7 +617,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
-      userId: testUserId,
+      createdBy: testUserId,
     });
 
     // Request mockup with unapproved neon pink (#FF007F)
@@ -633,12 +628,12 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       tokenOverrides: {
         'color.primary': '#FF007F', // Unapproved Neon Pink!
       },
-    });
+    } as any);
 
     assert.ok(mockup.consistencyReport);
     // Should flag unapproved color and auto-remediate
     assert.ok(
-      mockup.consistencyReport.issues.some(i => i.issue.includes('Unapproved color') || i.issue.includes('#FF007F')),
+      mockup.consistencyReport.issues.some((i: any) => i.issue.includes('Unapproved color') || i.issue.includes('#FF007F')),
       'Should detect unapproved color #FF007F'
     );
     assert.ok(mockup.consistencyReport.autoRemediated);
@@ -664,10 +659,10 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
         await creativeAssetsEngine.generateCampaignVisual({
           workspaceId: ws,
           userId: testUserId,
-          style: 'EDITORIAL',
+          visualStyle: 'EDITORIAL',
           campaignTheme: 'Generate an MP4 reel video with 60fps Remotion ffmpeg pipeline',
           headline: 'Forbidden Video',
-        });
+        } as any);
       },
       (err: any) => {
         assert.ok(err.message.includes('STRICT VIDEO EXCLUSION'));
@@ -682,7 +677,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
           workspaceId: ws,
           userId: testUserId,
           topicPrompt: 'Convert these slides into an animated video export',
-          storytellingStructure: 'Educational',
+          storyStructure: 'Educational',
           slideCount: 4,
         });
       },
@@ -713,7 +708,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     const mockupsA = await brandStudioRepository.listMockups(wsA);
     assert.equal(mockupsA.length, 1);
-    assert.equal(mockupsA[0].id, mockupA.id);
+    assert.equal(mockupsA[0].mockupId, mockupA.id);
 
     // Direct cross-tenant lookup must return null
     const crossLookup = await brandStudioRepository.getMockup(wsB, mockupA.id);

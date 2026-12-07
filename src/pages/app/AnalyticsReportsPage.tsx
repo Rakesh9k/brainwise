@@ -90,6 +90,47 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
       };
     }
 
+    if (!state.isExampleWorkspace) {
+      return {
+        '7d': [
+          { label: 'Prior Period', value: 0, baseline: 0 },
+          {
+            label: 'Current Verified',
+            value: currentRev,
+            baseline: 0,
+            detail: `Live verified revenue: $${currentRev.toLocaleString()}`,
+          },
+        ],
+        '30d': [
+          { label: 'Period Start', value: 0, baseline: 0 },
+          {
+            label: 'Current Month',
+            value: currentRev,
+            baseline: 0,
+            detail: `Live verified revenue: $${currentRev.toLocaleString()}`,
+          },
+        ],
+        '90d': [
+          { label: 'Quarter Start', value: 0, baseline: 0 },
+          {
+            label: 'Current Quarter',
+            value: currentRev,
+            baseline: 0,
+            detail: `Live verified revenue: $${currentRev.toLocaleString()}`,
+          },
+        ],
+        ytd: [
+          { label: 'YTD Start', value: 0, baseline: 0 },
+          {
+            label: 'Current YTD',
+            value: currentRev,
+            baseline: 0,
+            detail: `Live verified trajectory: $${currentRev.toLocaleString()}`,
+          },
+        ],
+      };
+    }
+
     return {
       '7d': [
         { label: 'Prior Baseline', value: Math.round(currentRev * 0.95), baseline: Math.round(currentRev * 0.9), detail: 'Prior billing period baseline' },
@@ -214,20 +255,48 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
         sectionTitle="Analytics & Business Performance"
         oneLiner="Proof of what's working: see your revenue, leads, and marketing ROI without spreadsheets."
         statusPills={(() => {
+          const isDormant = state.brain.activationState === 'DORMANT_SANDBOX';
           const hasAnalyticsData = !dashboardMetrics.isFreshWorkspace;
-          if (!hasAnalyticsData) {
+          const hasLiveAttribution =
+            state.isExampleWorkspace ||
+            Boolean(liveAnalytics?.dataHealth?.isProductionTelemetryReady);
+          if (isDormant) {
             return [
               {
-                label: `Sprint Velocity: ${taskStats.completionRate}%`,
-                tone: 'neutral',
+                label: 'Idea Not Validated Yet · Click to Start',
+                tone: 'amber' as const,
+                onClick: () => navigate('idea-intelligence'),
+              },
+              {
+                label: 'Attribution: Standby (Awaiting Idea & Launch)',
+                tone: 'neutral' as const,
+                onClick: () => navigate('settings', { settingsTab: 'integrations' }),
+              },
+              {
+                label: 'Executive Templates Ready',
+                tone: 'neutral' as const,
+              },
+            ];
+          }
+          if (!hasAnalyticsData || !hasLiveAttribution) {
+            return [
+              {
+                label:
+                  taskStats.total === 0
+                    ? 'No Sprint Started · Click to Plan'
+                    : `Sprint Velocity: ${taskStats.completionRate}%`,
+                tone: 'neutral' as const,
+                onClick: () => navigate('growth-director'),
               },
               {
                 label: 'Executive Reports: Ready to Generate',
-                tone: 'blue',
+                tone: 'blue' as const,
+                onClick: () => setTab('reports'),
               },
               {
-                label: 'Attribution: Standby (Awaiting Launch)',
-                tone: 'neutral',
+                label: 'Attribution: Standby · Connect Integrations',
+                tone: 'amber' as const,
+                onClick: () => navigate('settings', { settingsTab: 'integrations' }),
               },
             ];
           }
@@ -262,6 +331,9 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
         }}
         proofTelemetry={(() => {
           const hasAnalyticsData = !dashboardMetrics.isFreshWorkspace;
+          const hasLiveAttribution =
+            state.isExampleWorkspace ||
+            Boolean(liveAnalytics?.dataHealth?.isProductionTelemetryReady);
           const analyticsConfidence = hasAnalyticsData
             ? Math.round(
                 brainComp.percentage * 0.4 +
@@ -271,28 +343,38 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
             : 0;
 
           return {
-            confidenceScore: analyticsConfidence,
-            confidenceLabel: hasAnalyticsData
+            confidenceScore: hasLiveAttribution ? analyticsConfidence : 0,
+            confidenceLabel: hasLiveAttribution
               ? 'Attribution & Performance Calibration'
-              : 'Analytics Lake Standby',
-            statusBadge: hasAnalyticsData
+              : hasAnalyticsData
+                ? 'Workspace Telemetry Active · Storefront Attribution Standby'
+                : 'Analytics Lake Standby',
+            statusBadge: hasLiveAttribution
               ? analyticsConfidence >= 50
                 ? 'PASS'
                 : 'CALIBRATING'
               : 'STANDBY',
-            isStandby: !hasAnalyticsData,
+            isStandby: !hasAnalyticsData || !hasLiveAttribution,
             metrics: [
               {
                 label: 'Customer Acquisition Cost',
-                value: hasAnalyticsData ? '$24.00' : 'Standby',
-                subtext: hasAnalyticsData ? 'Estimated unit CAC' : 'Awaiting marketing live data',
-                status: hasAnalyticsData ? 'optimal' : 'inferred',
+                value: state.isExampleWorkspace
+                  ? '$24.00'
+                  : hasLiveAttribution
+                    ? `${liveAnalytics?.metrics?.find((m) => m.metricId === 'MKT_CAC' || m.metricId === 'CAC')?.calculatedValue ?? 'Connected'}`
+                    : 'Standby',
+                subtext: hasLiveAttribution ? 'Live verified unit CAC' : 'Connect Ads/GA4 in Settings',
+                status: hasLiveAttribution ? 'optimal' : 'inferred',
               },
               {
                 label: 'Marketing ROI',
-                value: hasAnalyticsData ? '3.8x' : 'Standby',
-                subtext: hasAnalyticsData ? 'Across active channels' : 'Awaiting attribution events',
-                status: hasAnalyticsData ? 'optimal' : 'inferred',
+                value: state.isExampleWorkspace
+                  ? '3.8x'
+                  : hasLiveAttribution
+                    ? `${liveAnalytics?.metrics?.find((m) => m.metricId === 'MKT_ROAS' || m.metricId === 'MKT_ROI' || m.metricId === 'ROI')?.calculatedValue ?? 'Connected'}`
+                    : 'Standby',
+                subtext: hasLiveAttribution ? 'Across active channels' : 'Awaiting attribution events',
+                status: hasLiveAttribution ? 'optimal' : 'inferred',
               },
               {
                 label: 'Goal Progress Metric',
@@ -310,13 +392,15 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
             lineageItems: [
               {
                 title: 'Multi-Touch Marketing Attribution',
-                source: 'Unified Growth Telemetry Lake',
-                timestamp: hasAnalyticsData ? 'Live Feed' : 'Standby',
-                confidence: hasAnalyticsData ? 0.98 : 0.0,
-                type: 'GROUND_TRUTH' as any,
-                details: hasAnalyticsData
+                source: hasLiveAttribution ? 'Connected Telemetry Connectors' : 'Unified Growth Telemetry Lake',
+                timestamp: hasLiveAttribution ? 'Live Feed' : 'Standby',
+                confidence: hasLiveAttribution ? 0.95 : 0.0,
+                type: (hasLiveAttribution ? 'GROUND_TRUTH' : 'AI_INFERRED') as any,
+                details: state.isExampleWorkspace
                   ? 'Carousels and static vector flyers account for 64% of first-touch conversions.'
-                  : 'Attribution engine standing by for marketing channel traffic.',
+                  : hasLiveAttribution
+                    ? 'Multi-touch storefront & ads attribution connectors streaming live.'
+                    : 'Attribution engine standing by — connect Meta Ads, GA4, or Cashfree in Settings.',
               },
               {
                 title: 'Unit Economics Calibration',
@@ -777,7 +861,7 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                           {
                             series: [
                               { label: 'Sprint Metric', value: 100, detail: narrative.metricsLine },
-                              { label: 'Strategic Pacing', value: 92, detail: narrative.recommendation },
+                              { label: 'Strategic Pacing', value: 92, detail: narrative.priorityAdjustment },
                             ],
                             completionRate: 100,
                           },

@@ -7,9 +7,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandLaunchService } from './services/brandLaunchService';
 import { brandStudioRepository } from './repositories/brandStudioRepository';
-import { brandGuidelinesEngine } from './services/brandGuidelinesEngine';
 import { creditService } from './services/creditService';
-import { db } from './db/firestore';
 
 describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', () => {
   const testUserId = `user_launch_master_${Date.now()}`;
@@ -139,11 +137,11 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     const guidelines = result.launchKit.deliverables.guidelines;
     assert.ok(guidelines, 'Expected guidelines in deliverables');
     assert.ok(guidelines.brandBookId, 'Expected brandBookId');
-    assert.ok(guidelines.typographyHierarchy.headingFont, 'Expected headingFont in hierarchy');
-    assert.ok(guidelines.typographyHierarchy.bodyFont, 'Expected bodyFont in hierarchy');
-    assert.ok(guidelines.colorRatios['60_dominant'], 'Expected 60% dominant color');
-    assert.ok(guidelines.colorRatios['30_secondary'], 'Expected 30% secondary color');
-    assert.ok(guidelines.colorRatios['10_accent'], 'Expected 10% accent color');
+    assert.ok(guidelines.typographyHierarchy!.headingFont, 'Expected headingFont in hierarchy');
+    assert.ok(guidelines.typographyHierarchy!.bodyFont, 'Expected bodyFont in hierarchy');
+    assert.ok(guidelines.colorRatios!['60_dominant'], 'Expected 60% dominant color');
+    assert.ok(guidelines.colorRatios!['30_secondary'], 'Expected 30% secondary color');
+    assert.ok(guidelines.colorRatios!['10_accent'], 'Expected 10% accent color');
 
     // Verify W3C Design Tokens JSON
     const tokens = guidelines.w3cDesignTokens;
@@ -173,19 +171,19 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
 
     const packaging = result.launchKit.deliverables.packagingAndMockups;
     assert.ok(packaging, 'Expected packagingAndMockups deliverable');
-    assert.ok(packaging.dielineSvg.includes('<svg'), 'Dieline must be clean SVG');
+    assert.ok(packaging.dielineSvg!.includes('<svg'), 'Dieline must be clean SVG');
     assert.strictEqual(packaging.printBleedMm, 3, 'Print bleed must be 3mm');
     assert.strictEqual(packaging.safeMarginMm, 5, 'Safe area must be 5mm');
     assert.strictEqual(packaging.printResolutionDpi, 300, 'Print resolution must be 300 DPI');
 
     // Dieline must include statutory labelling and cut/fold lines
-    assert.ok(packaging.dielineSvg.includes('CUT LINE') || packaging.dielineSvg.includes('stroke-dasharray'), 'Dieline must include cut/fold indicators');
+    assert.ok(packaging.dielineSvg!.includes('CUT LINE') || packaging.dielineSvg!.includes('stroke-dasharray'), 'Dieline must include cut/fold indicators');
 
     // Product Mockup
-    assert.ok(packaging.mockupSvg.includes('<svg'), 'Mockup must be clean SVG');
-    assert.ok(packaging.mockupSvg.includes('radialGradient') || packaging.mockupSvg.includes('linearGradient'), 'Mockup must have photorealistic gradient shading');
+    assert.ok(packaging.mockupSvg!.includes('<svg'), 'Mockup must be clean SVG');
+    assert.ok(packaging.mockupSvg!.includes('radialGradient') || packaging.mockupSvg!.includes('linearGradient'), 'Mockup must have photorealistic gradient shading');
     assert.ok(
-      /presentation|marketing|mockup|validation/i.test(packaging.mockupDisclaimer),
+      /presentation|marketing|mockup|validation/i.test(packaging.mockupDisclaimer!),
       'Mockup must contain standard disclaimer'
     );
   });
@@ -204,12 +202,12 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
 
     const campaign = result.launchKit.deliverables.campaignVisuals;
     assert.ok(campaign, 'Expected campaignVisuals deliverable');
-    assert.strictEqual(campaign.heroVisual.aspectRatio, '16:9');
-    assert.ok(campaign.heroVisual.svgContent.includes('<svg'), 'Hero visual must be valid SVG');
-    assert.strictEqual(campaign.heroVisual.videoExcluded, true, 'Zero-video guarantee must be true');
+    assert.strictEqual(campaign.heroVisual!.aspectRatio, '16:9');
+    assert.ok(campaign.heroVisual!.svgContent.includes('<svg'), 'Hero visual must be valid SVG');
+    assert.strictEqual(campaign.heroVisual!.videoExcluded, true, 'Zero-video guarantee must be true');
 
-    assert.ok(campaign.editorialStills.length >= 2, 'Expected at least 2 editorial stills');
-    for (const still of campaign.editorialStills) {
+    assert.ok(campaign.editorialStills!.length >= 2, 'Expected at least 2 editorial stills');
+    for (const still of campaign.editorialStills!) {
       assert.ok(still.svgContent.includes('<svg'), 'Editorial still must be valid SVG');
       assert.strictEqual(still.videoExcluded, true, 'Editorial still must exclude video');
       assert.ok(!still.svgContent.toLowerCase().includes('video'), 'SVG must not contain video tags');
@@ -271,19 +269,19 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     assert.ok(webAndAds, 'Expected webAndAdvertising deliverable');
 
     // Web Hero Banner (1920x1080)
-    assert.strictEqual(webAndAds.webHeroBanner.width, 1920);
-    assert.strictEqual(webAndAds.webHeroBanner.height, 1080);
-    assert.ok(webAndAds.webHeroBanner.svgContent.includes('viewBox="0 0 1920 1080"'));
+    assert.strictEqual(webAndAds.webHeroBanner!.width, 1920);
+    assert.strictEqual(webAndAds.webHeroBanner!.height, 1080);
+    assert.ok(webAndAds.webHeroBanner!.svgContent.includes('viewBox="0 0 1920 1080"'));
 
     // LinkedIn Banner (1200x627)
-    assert.strictEqual(webAndAds.linkedInBanner.width, 1200);
-    assert.strictEqual(webAndAds.linkedInBanner.height, 627);
-    assert.ok(webAndAds.linkedInBanner.svgContent.includes('viewBox="0 0 1200 627"'));
+    assert.strictEqual(webAndAds.linkedInBanner!.width, 1200);
+    assert.strictEqual(webAndAds.linkedInBanner!.height, 627);
+    assert.ok(webAndAds.linkedInBanner!.svgContent.includes('viewBox="0 0 1200 627"'));
 
     // Display Ad (1080x1080)
-    assert.strictEqual(webAndAds.displayAdSquare.width, 1080);
-    assert.strictEqual(webAndAds.displayAdSquare.height, 1080);
-    assert.ok(webAndAds.displayAdSquare.svgContent.includes('viewBox="0 0 1080 1080"'));
+    assert.strictEqual(webAndAds.displayAdSquare!.width, 1080);
+    assert.strictEqual(webAndAds.displayAdSquare!.height, 1080);
+    assert.ok(webAndAds.displayAdSquare!.svgContent.includes('viewBox="0 0 1080 1080"'));
   });
 
   // ===========================================================================
@@ -300,7 +298,7 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
 
     const manifest = result.launchKit.manifest;
     assert.ok(manifest, 'Expected manifest');
-    assert.ok(manifest.totalItemCount >= 15, `Expected at least 15 manifest items, got ${manifest.totalItemCount}`);
+    assert.ok(manifest.totalItemCount! >= 15, `Expected at least 15 manifest items, got ${manifest.totalItemCount}`);
     assert.ok(manifest.totalSizeBytes > 0, 'Total size must be greater than zero');
     assert.ok(manifest.generatedAt, 'Expected generatedAt timestamp');
 
@@ -320,7 +318,7 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
       assert.strictEqual(item.sha256Checksum.length, 64, `Item ${item.fileName} checksum must be 64-char SHA-256`);
       assert.ok(item.sizeBytes > 0, `Item ${item.fileName} size must be > 0`);
       assert.ok(item.mimeType, `Item ${item.fileName} must have mimeType`);
-      assert.ok(item.path.startsWith('/'), `Item ${item.fileName} path must be relative starting with /`);
+      assert.ok(item.path!.startsWith('/'), `Item ${item.fileName} path must be relative starting with /`);
     }
 
     // Verify Export Bundle
@@ -393,16 +391,16 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     const qa = result.launchKit.consistencyReport;
     assert.ok(qa, 'Expected consistencyReport');
     assert.ok(qa.overallScore >= 80, `Expected consistency score >= 80, got ${qa.overallScore}`);
-    assert.ok(['READY_FOR_LAUNCH', 'READY_WITH_RESERVATIONS'].includes(qa.launchReadiness));
-    assert.ok(qa.checks.length >= 4, 'Expected at least 4 automated consistency checks');
+    assert.ok(['READY_FOR_LAUNCH', 'READY_WITH_RESERVATIONS'].includes(qa.launchReadiness!));
+    assert.ok(qa.checks!.length >= 4, 'Expected at least 4 automated consistency checks');
 
-    const checkNames = qa.checks.map((c) => c.name);
+    const checkNames = qa.checks!.map((c) => c.name);
     assert.ok(checkNames.some((n) => n.includes('Contrast')));
     assert.ok(checkNames.some((n) => n.includes('Typography')));
     assert.ok(checkNames.some((n) => n.includes('Logo Clear Space')));
     assert.ok(checkNames.some((n) => n.includes('Color Gamut')));
 
-    for (const chk of qa.checks) {
+    for (const chk of qa.checks!) {
       assert.ok(['PASS', 'WARN', 'FAIL'].includes(chk.status));
       assert.ok(chk.details, `Check ${chk.name} missing details`);
     }

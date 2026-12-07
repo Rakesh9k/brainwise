@@ -5,6 +5,8 @@
 
 import { Router, Request, Response } from 'express';
 import { db } from '../../db/firestore';
+import { authenticateToken } from '../../middleware/auth';
+import { requireWorkspaceMember, requireWorkspaceRole } from '../../middleware/workspace';
 import {
   getAllPlans,
   getAllCreditPacks,
@@ -43,11 +45,17 @@ billingRouter.get('/credit-packs', (_req: Request, res: Response) => {
 });
 
 // -------------------------------------------------------------
-// 2. WORKSPACE CHECKOUT & PAYMENT VERIFICATION
+// 2. WORKSPACE CHECKOUT & PAYMENT VERIFICATION (AUTHENTICATED + WORKSPACE SCOPED)
 // -------------------------------------------------------------
-billingRouter.post('/checkout', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const workspaceId = req.params.workspaceId || req.body.workspaceId;
+billingRouter.use(authenticateToken);
+billingRouter.use(requireWorkspaceMember);
+
+billingRouter.post(
+  '/checkout',
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const workspaceId = req.workspace!.workspaceId;
     const {
       type,
       planId,
@@ -181,9 +189,12 @@ billingRouter.post('/checkout', async (req: Request, res: Response): Promise<voi
   }
 });
 
-billingRouter.post('/verify', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const workspaceId = req.params.workspaceId || req.body.workspaceId;
+billingRouter.post(
+  '/verify',
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const workspaceId = req.workspace!.workspaceId;
     const { orderId, customerBillingAddress } = req.body;
 
     if (!workspaceId || !orderId) {
@@ -341,7 +352,7 @@ billingRouter.post('/verify', async (req: Request, res: Response): Promise<void>
 
 billingRouter.get('/orders', async (req: Request, res: Response): Promise<void> => {
   try {
-    const workspaceId = req.params.workspaceId || (req.query.workspaceId as string);
+    const workspaceId = req.workspace!.workspaceId;
     if (!workspaceId) {
       res.status(400).json({ status: 'error', error: { message: 'workspaceId required' } });
       return;
@@ -372,9 +383,12 @@ billingRouter.get('/subscription', async (req: Request, res: Response): Promise<
   }
 });
 
-billingRouter.post('/subscription/upgrade', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const workspaceId = req.params.workspaceId;
+billingRouter.post(
+  '/subscription/upgrade',
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const workspaceId = req.workspace!.workspaceId;
     const { newPlanId, billingCycle } = req.body;
     const result = await subscriptionEngine.upgradeSubscription({
       workspaceId,
@@ -390,9 +404,10 @@ billingRouter.post('/subscription/upgrade', async (req: Request, res: Response):
 
 billingRouter.post(
   '/subscription/downgrade',
+  requireWorkspaceRole(['owner', 'admin']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const workspaceId = req.params.workspaceId;
+      const workspaceId = req.workspace!.workspaceId;
       const { targetPlanId } = req.body;
       const subscription = await subscriptionEngine.scheduleDowngrade({
         workspaceId,
@@ -406,9 +421,12 @@ billingRouter.post(
   }
 );
 
-billingRouter.post('/subscription/cancel', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const workspaceId = req.params.workspaceId;
+billingRouter.post(
+  '/subscription/cancel',
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const workspaceId = req.workspace!.workspaceId;
     const { immediately, reason } = req.body;
     const subscription = await subscriptionEngine.cancelSubscription({
       workspaceId,
@@ -424,9 +442,10 @@ billingRouter.post('/subscription/cancel', async (req: Request, res: Response): 
 
 billingRouter.post(
   '/subscription/reactivate',
+  requireWorkspaceRole(['owner', 'admin']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const workspaceId = req.params.workspaceId;
+      const workspaceId = req.workspace!.workspaceId;
       const subscription = await subscriptionEngine.reactivateSubscription(workspaceId);
       res.json({ status: 'success', data: { subscription } });
     } catch (err: unknown) {
@@ -548,6 +567,22 @@ billingRouter.get(
 // 7. ADMINISTRATIVE BILLING CONTROLS
 // -------------------------------------------------------------
 export const adminBillingRouter = Router();
+
+adminBillingRouter.use(authenticateToken);
+adminBillingRouter.use((req: Request, res: Response, next) => {
+  if (!req.user?.isSuperAdmin) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'FORBIDDEN_ADMIN_ACCESS',
+        message: 'Super-admin privileges required for administrative billing operations.',
+        category: 'AUTHORIZATION_ERROR',
+      },
+    });
+    return;
+  }
+  next();
+});
 
 adminBillingRouter.post('/adjust-credits', async (req: Request, res: Response): Promise<void> => {
   try {

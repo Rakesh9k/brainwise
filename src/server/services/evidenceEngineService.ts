@@ -7,15 +7,123 @@ import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 import { evidenceLakeRepository } from '../repositories/evidenceLakeRepository';
 import { contradictionDetectionEngine } from './contradictionService';
+import { knowledgeGraphService } from './knowledgeGraphService';
 import type {
   EvidenceClassification,
   EvidenceDepartment,
   EvidenceFinding,
   EvidenceGraphEdge,
   ContradictionReport,
+  TransparentConfidenceScore,
 } from '../types/evidence';
 
 export class EvidenceEngineService {
+  private static readonly SOURCE_AUTHORITY_SCORES: Record<string, number> = {
+    GOVERNMENT_PUBLICATION: 95,
+    REGULATORY_SOURCE: 95,
+    OFFICIAL_WEBSITE: 90,
+    INDUSTRY_REPORT: 85,
+    PUBLIC_MARKET_DATA: 80,
+    PRODUCT_DOCUMENTATION: 80,
+    NEWS_PUBLICATION: 70,
+    PUBLIC_DIRECTORY: 60,
+    CUSTOMER_REVIEWS: 55,
+    COMMUNITY_DISCUSSION: 50,
+    SEARCH_RESULTS: 50,
+  };
+
+  /**
+   * Extracts structured numerical values, currencies, dates, and geographic scope from raw evidence text.
+   */
+  public extractStructuredClaims(text: string, geographicRelevance = 'GLOBAL'): {
+    numericValues: number[];
+    currencies: string[];
+    dates: string[];
+    geographicScope: string;
+  } {
+    const clean = (text || '').replace(/,/g, '');
+    const numericValues: number[] = [];
+    const currencies = new Set<string>();
+    const dates = new Set<string>();
+
+    const currencyMatches = clean.match(/\b(INR|USD|EUR|GBP)\b|[₹$€£]/gi) || [];
+    for (const c of currencyMatches) {
+      if (c === '₹' || c.toUpperCase() === 'INR') currencies.add('INR');
+      else if (c === '$' || c.toUpperCase() === 'USD') currencies.add('USD');
+      else if (c === '€' || c.toUpperCase() === 'EUR') currencies.add('EUR');
+      else if (c === '£' || c.toUpperCase() === 'GBP') currencies.add('GBP');
+    }
+
+    const numMatches = clean.match(/\d+(?:\.\d+)?/g) || [];
+    for (const n of numMatches.slice(0, 20)) {
+      const val = parseFloat(n);
+      if (Number.isFinite(val)) numericValues.push(val);
+    }
+
+    const dateMatches = clean.match(/\b(?:20\d{2}(?:-\d{2}-\d{2})?|Q[1-4]\s*20\d{2}|FY\d{2,4})\b/gi) || [];
+    for (const d of dateMatches) dates.add(d.toUpperCase());
+
+    return {
+      numericValues,
+      currencies: Array.from(currencies),
+      dates: Array.from(dates),
+      geographicScope: geographicRelevance,
+    };
+  }
+
+  /**
+   * Transparent multi-factor confidence methodology (never arbitrary AI percentages).
+   */
+  public computeTransparentConfidence(
+    finding: Omit<EvidenceFinding, 'classification'>,
+    classification: EvidenceClassification,
+    corroboratingSourcesCount = 1
+  ): TransparentConfidenceScore {
+    const sourceQualityScore =
+      EvidenceEngineService.SOURCE_AUTHORITY_SCORES[finding.sourceType] ?? 55;
+    const corroborationScore = Math.min(100, 40 + corroboratingSourcesCount * 20);
+    const refDate = finding.publicationDate || finding.retrievalDate;
+    const ageDays = Math.max(
+      0,
+      (Date.now() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24)
+    );
+    const freshnessScore = Math.max(20, Math.round(100 - (ageDays / 365) * 60));
+    const geographicRelevanceScore =
+      finding.geographicRelevance && finding.geographicRelevance !== 'GLOBAL' ? 90 : 75;
+
+    const score = Number(
+      (
+        (sourceQualityScore * 0.4 +
+          corroborationScore * 0.25 +
+          freshnessScore * 0.2 +
+          geographicRelevanceScore * 0.15) /
+        100
+      ).toFixed(2)
+    );
+
+    const limitations: string[] = [];
+    if (corroboratingSourcesCount < 2) {
+      limitations.push('Single-source claim; independent corroboration recommended.');
+    }
+    if (ageDays > 180) {
+      limitations.push(`Source age is ${Math.round(ageDays)} days; revalidation recommended.`);
+    }
+
+    return {
+      score,
+      classification,
+      methodology:
+        'Weighted Confidence = 40% Source Authority + 25% Corroboration + 20% Freshness + 15% Geo Relevance',
+      factors: {
+        sourceQualityScore,
+        corroborationScore,
+        freshnessScore,
+        geographicRelevanceScore,
+      },
+      limitations,
+    };
+  }
+
   /**
    * Evaluates raw findings and applies the strict 4-Tier classification:
    * 1. VERIFIED: Primary authoritative source (Gov, Reg, Official) with confidence >= 0.85
@@ -108,9 +216,35 @@ export class EvidenceEngineService {
     };
 
     const classification = this.classifyFinding(partialFinding, corroboratingSourcesCount);
+    const contentHash = crypto
+      .createHash('sha256')
+      .update(`${sourceUrl}|${extractedEvidence}|${quoteOrSummary}`)
+      .digest('hex')
+      .slice(0, 24);
+    const ttlDays =
+      relatedDepartment === 'COMPETITIVE' || relatedDepartment === 'WATCH' || relatedDepartment === 'FINANCIAL'
+        ? 90
+        : 180;
+    const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000).toISOString();
+    const structuredClaims = this.extractStructuredClaims(
+      `${extractedEvidence} ${quoteOrSummary}`,
+      geographicRelevance
+    );
+    const transparentConfidence = this.computeTransparentConfidence(
+      partialFinding,
+      classification,
+      corroboratingSourcesCount
+    );
+
     const completeFinding: EvidenceFinding = {
       ...partialFinding,
       classification,
+      contentHash,
+      version: 1,
+      expiresAt,
+      revalidationStatus: 'FRESH',
+      structuredClaims,
+      transparentConfidence,
     };
 
     // Store in Firestore under workspace evidence findings subcollection
@@ -227,7 +361,56 @@ export class EvidenceEngineService {
     const docRef = db.doc<EvidenceGraphEdge>(`workspaces/${workspaceId}/evidence_graph_edges/${edgeId}`);
     await docRef.set(edge);
 
+    // Consolidate into canonical Knowledge Graph so unified retrieval traverses evidence edges
+    await knowledgeGraphService
+      .createRelationship({
+        workspaceId,
+        source: { id: sourceNodeId, type: sourceNodeType, name: description.slice(0, 80) },
+        target: { id: targetNodeId, type: targetNodeType, name: targetNodeId },
+        relationshipType,
+        confidence,
+        provenance: 'AI_INFERRED',
+        verificationStatus: 'INFERRED',
+        properties: { legacyEdgeId: edgeId, description },
+      })
+      .catch(() => {});
+
     return edge;
+  }
+
+  /**
+   * Scans workspace evidence findings and flags expired or expiring-soon records.
+   */
+  public async flagExpiredEvidence(workspaceId: string): Promise<{
+    checked: number;
+    expiredCount: number;
+    expiringSoonCount: number;
+  }> {
+    const findings = await this.getFindings(workspaceId);
+    const nowMs = Date.now();
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    let expiredCount = 0;
+    let expiringSoonCount = 0;
+
+    for (const f of findings) {
+      if (!f.expiresAt) continue;
+      const expMs = new Date(f.expiresAt).getTime();
+      let nextStatus: EvidenceFinding['revalidationStatus'] = 'FRESH';
+      if (nowMs >= expMs) {
+        nextStatus = 'EXPIRED';
+        expiredCount++;
+      } else if (expMs - nowMs <= sevenDaysMs) {
+        nextStatus = 'EXPIRING_SOON';
+        expiringSoonCount++;
+      }
+      if (nextStatus !== f.revalidationStatus) {
+        await db
+          .doc<EvidenceFinding>(`workspaces/${workspaceId}/evidence_findings/${f.findingId}`)
+          .update({ revalidationStatus: nextStatus });
+      }
+    }
+
+    return { checked: findings.length, expiredCount, expiringSoonCount };
   }
 
   /**

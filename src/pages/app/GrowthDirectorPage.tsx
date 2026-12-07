@@ -25,12 +25,13 @@ import {
   formatCountdownSeconds,
   selectFocusSprintTasks,
 } from '../../utils/logic';
+import { executeTruthCheck } from '../../utils/truthCheck';
 import {
   generateAiRecommendations,
   generateAiWeeklyPlan,
   type GeneratedWeeklyPlanResponse,
 } from '../../utils/aiClient';
-import type { GrowthGoal, GrowthTask } from '../../types/brainwise';
+import type { DepartmentName, GrowthGoal, GrowthTask } from '../../types/brainwise';
 import { apiClient } from '../../services/apiClient';
 import {
   ActionFeedbackBanner,
@@ -44,6 +45,7 @@ import { typeClass } from '../../theme/typography';
 import {
   Button,
   DarkSurfacePanel,
+  EmptyState,
   Field,
   FluidProgress,
   FluidTransition,
@@ -65,7 +67,6 @@ import {
   BusinessBrainContextBanner,
   GuidedActionEmptyCard,
   JourneyNextStep,
-  TaskCard,
 } from '../../components/ui/DepartmentCards';
 import { UniversalExecutiveLayer } from '../../components/ui/UniversalExecutiveLayer';
 
@@ -85,7 +86,7 @@ const GROWTH_TAB_LABELS: Record<GrowthTabId, string> = {
   missions: 'Growth Missions',
   strategy: 'Strategy & Simulator',
   departments: '7 Growth Departments',
-  execution: 'Execution & Approvals',
+  execution: 'Launch Kits & Exports',
   roadmap: 'Weekly & 30/60/90 Roadmap',
   goals: 'Business Goals & OKRs',
   experiments: 'Experiments',
@@ -254,80 +255,88 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
     receipt?: { providerName: string; providerTransactionId: string; dispatchedAt: string };
   }
 
-  const [missionsList, setMissionsList] = useState<UiGrowthMission[]>([
-    {
-      missionId: 'msn_init_01',
-      title: `Deploy 50-Account Outbound Contrast Wedge for ${state.brain.businessName || 'Venture'}`,
-      strategicRationale: `Directly targets ${state.competitors[0]?.name || 'incumbent'} contract lock-in by emphasizing transparent, mathematically proven pricing.`,
-      department: 'Acquisition',
-      timeHorizon: '30_DAYS',
-      priority: 'HIGH',
-      budgetCap: 5000,
-      currentExpenditure: 750,
-      status: 'IN_PROGRESS',
-      isApproved: true,
-      approvalRequired: true,
-      successCriteria: [
-        { metricName: 'Direct Positive Replies', baselineValue: 0, targetValue: 12, unit: 'replies' },
-        { metricName: 'Demo Conversions', baselineValue: 0, targetValue: 5, unit: 'demos' },
-      ],
-    },
-    {
-      missionId: 'msn_init_02',
-      title: `Checkout Step-2 Proof Badges & Evidence Embeds CRO`,
-      strategicRationale: `Resolves buyer hesitation by embedding verified evidence badges directly on pricing tier cards.`,
-      department: 'Conversion',
-      timeHorizon: '7_DAYS',
-      priority: 'HIGH',
-      budgetCap: 2000,
-      currentExpenditure: 0,
-      status: 'PROPOSED',
-      isApproved: false,
-      approvalRequired: true,
-      successCriteria: [
-        { metricName: 'Step-2 Checkout Completion', baselineValue: 3.2, targetValue: 4.8, unit: '%' },
-      ],
-    },
-    {
-      missionId: 'msn_init_03',
-      title: `Two-Sided Founder Credit Referral Velocity Loop`,
-      strategicRationale: `Incentivizes organic peer advocacy: award 50 bonus validation credits to both referrer and referee.`,
-      department: 'Retention',
-      timeHorizon: '90_DAYS',
-      priority: 'MEDIUM',
-      budgetCap: 8000,
-      currentExpenditure: 1200,
-      status: 'APPROVED',
-      isApproved: true,
-      approvalRequired: true,
-      successCriteria: [
-        { metricName: 'Referred Paying Accounts', baselineValue: 0, targetValue: 20, unit: 'accounts' },
-      ],
-    },
-  ]);
+  const [missionsList, setMissionsList] = useState<UiGrowthMission[]>(() =>
+    state.isExampleWorkspace
+      ? [
+          {
+            missionId: 'msn_init_01',
+            title: `Deploy 50-Account Outbound Contrast Wedge for ${state.brain.businessName || 'Venture'}`,
+            strategicRationale: `Directly targets ${state.competitors[0]?.name || 'incumbent'} contract lock-in by emphasizing transparent, mathematically proven pricing.`,
+            department: 'Acquisition',
+            timeHorizon: '30_DAYS',
+            priority: 'HIGH',
+            budgetCap: 5000,
+            currentExpenditure: 750,
+            status: 'IN_PROGRESS',
+            isApproved: true,
+            approvalRequired: true,
+            successCriteria: [
+              { metricName: 'Direct Positive Replies', baselineValue: 0, targetValue: 12, unit: 'replies' },
+              { metricName: 'Demo Conversions', baselineValue: 0, targetValue: 5, unit: 'demos' },
+            ],
+          },
+          {
+            missionId: 'msn_init_02',
+            title: `Checkout Step-2 Proof Badges & Evidence Embeds CRO`,
+            strategicRationale: `Resolves buyer hesitation by embedding verified evidence badges directly on pricing tier cards.`,
+            department: 'Conversion',
+            timeHorizon: '7_DAYS',
+            priority: 'HIGH',
+            budgetCap: 2000,
+            currentExpenditure: 0,
+            status: 'PROPOSED',
+            isApproved: false,
+            approvalRequired: true,
+            successCriteria: [
+              { metricName: 'Step-2 Checkout Completion', baselineValue: 3.2, targetValue: 4.8, unit: '%' },
+            ],
+          },
+          {
+            missionId: 'msn_init_03',
+            title: `Two-Sided Founder Credit Referral Velocity Loop`,
+            strategicRationale: `Incentivizes organic peer advocacy: award 50 bonus validation credits to both referrer and referee.`,
+            department: 'Retention',
+            timeHorizon: '90_DAYS',
+            priority: 'MEDIUM',
+            budgetCap: 8000,
+            currentExpenditure: 1200,
+            status: 'APPROVED',
+            isApproved: true,
+            approvalRequired: true,
+            successCriteria: [
+              { metricName: 'Referred Paying Accounts', baselineValue: 0, targetValue: 20, unit: 'accounts' },
+            ],
+          },
+        ]
+      : []
+  );
 
-  const [jobsList, setJobsList] = useState<UiExecutionJob[]>([
-    {
-      jobId: 'job_01',
-      actionType: 'DISPATCH_OUTREACH_EMAIL',
-      level: 3,
-      payload: { targetRole: 'Founder / CEO', sequenceStep: 1, batchCount: 15 },
-      requiresApproval: true,
-      approvalStatus: 'PENDING',
-      status: 'AWAITING_APPROVAL',
-      receipt: undefined,
-    },
-    {
-      jobId: 'job_02',
-      actionType: 'SCHEDULE_SOCIAL_POST',
-      level: 2,
-      payload: { platform: 'LinkedIn', format: 'STATIC_CAROUSEL', slides: 5 },
-      requiresApproval: false,
-      approvalStatus: 'APPROVED',
-      status: 'COMPLETED',
-      receipt: { providerName: 'Meta Graph API / Buffer', providerTransactionId: 'tx_83921_buf', dispatchedAt: '2026-11-22T10:30:00Z' },
-    },
-  ]);
+  const [jobsList, setJobsList] = useState<UiExecutionJob[]>(() =>
+    state.isExampleWorkspace
+      ? [
+          {
+            jobId: 'job_01',
+            actionType: 'DISPATCH_OUTREACH_EMAIL',
+            level: 3,
+            payload: { targetRole: 'Founder / CEO', sequenceStep: 1, batchCount: 15 },
+            requiresApproval: true,
+            approvalStatus: 'PENDING',
+            status: 'AWAITING_APPROVAL',
+            receipt: undefined,
+          },
+          {
+            jobId: 'job_02',
+            actionType: 'SCHEDULE_SOCIAL_POST',
+            level: 2,
+            payload: { platform: 'LinkedIn', format: 'STATIC_CAROUSEL', slides: 5 },
+            requiresApproval: false,
+            approvalStatus: 'APPROVED',
+            status: 'COMPLETED',
+            receipt: { providerName: 'Meta Graph API / Buffer', providerTransactionId: 'tx_83921_buf', dispatchedAt: '2026-11-22T10:30:00Z' },
+          },
+        ]
+      : []
+  );
 
   // Hydrate missions and execution jobs from server
   useEffect(() => {
@@ -381,6 +390,10 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
   } | null>(null);
 
   const handleGenerateWeeklyAiPlan = async () => {
+    if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
+      showToast('Sign in with a verified account to generate a live AI 7-Day Plan.', { tone: 'info' });
+      return;
+    }
     setWeeklyAiLoading(true);
     try {
       const plan: GeneratedWeeklyPlanResponse = await generateAiWeeklyPlan(state);
@@ -396,7 +409,7 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             priority: t.priority,
             estimatedMinutes: t.estimatedMinutes,
             dueDate: t.dueDate,
-            department: t.department,
+            department: (t.department as DepartmentName) || 'Marketing',
             status: 'pending',
             isTodayPriority: t.isTodayPriority,
           },
@@ -408,12 +421,13 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
       plan.goals.forEach((g) => {
         addGoal(
           {
-            title: g.title,
-            metric: g.metric,
+            category: 'Marketing',
+            title: g.title || g.metric,
             currentValue: g.currentValue,
             targetValue: g.targetValue,
             unit: g.unit,
-            targetDate: g.targetDate,
+            deadline: g.targetDate,
+            supportingTaskIds: [],
           },
           { silent: true }
         );
@@ -472,6 +486,11 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
   };
 
   const handleSynthesizeRecommendations = async () => {
+    if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
+      setRecsError('Sign in with a verified account to run live AI recommendations on your workspace.');
+      showToast('Sign in to run live AI recommendations.', { tone: 'info' });
+      return;
+    }
     setRecsLoading(true);
     setRecsError(null);
     try {
@@ -533,29 +552,64 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
         departmentCode="DEP-10"
         sectionTitle="AI Growth Director & Sprint Execution"
         oneLiner="Your AI Chief Marketing Officer (CMO): planning weekly growth sprints and tracking experiments."
-        statusPills={[
-          {
-            label: `Sprint Velocity: ${taskStats.completed}/${taskStats.total} Completed`,
-            tone: 'emerald',
-            icon: <CheckCircle2 className="w-3 h-3 text-[#10B981]" />,
-          },
-          {
-            label: `${state.experiments.length} Active Growth Experiments`,
-            tone: 'blue',
-          },
-          {
-            label: 'ICE Prioritization Model: Calibrated',
-            tone: 'neutral',
-          },
-        ]}
-        primaryAction={{
-          label: focusModeOpen ? 'Exit Focus Mode' : "Launch Today's Focus Sprint",
-          onClick: () => {
-            setFocusModeOpen((v) => !v);
-            if (tab !== 'overview') setTab('overview');
-          },
-          icon: <Timer className="w-3.5 h-3.5 text-[#FF7417]" />,
-        }}
+        statusPills={
+          taskStats.total === 0
+            ? [
+                {
+                  label: 'No Sprint Started Yet · Click to Build Roadmap',
+                  tone: 'amber',
+                  icon: <CheckCircle2 className="w-3 h-3 text-[#C44D00]" />,
+                  onClick: () => setTab('roadmap'),
+                },
+                {
+                  label:
+                    state.experiments.length === 0
+                      ? '0 Growth Experiments'
+                      : `${state.experiments.length} Active Growth Experiments`,
+                  tone: state.experiments.length === 0 ? 'neutral' : 'blue',
+                  onClick: () => setTab('experiments'),
+                },
+                {
+                  label:
+                    state.goals.length === 0
+                      ? '0 Goals Configured · Click to Set'
+                      : `${state.goals.length} Business Goals`,
+                  tone: 'neutral',
+                  onClick: () => setTab('goals'),
+                },
+              ]
+            : [
+                {
+                  label: `Sprint Velocity: ${taskStats.completed}/${taskStats.total} Completed`,
+                  tone: 'emerald',
+                  icon: <CheckCircle2 className="w-3 h-3 text-[#10B981]" />,
+                },
+                {
+                  label: `${state.experiments.length} Active Growth Experiments`,
+                  tone: 'blue',
+                },
+                {
+                  label: 'ICE Prioritization Model: Calibrated',
+                  tone: 'neutral',
+                },
+              ]
+        }
+        primaryAction={
+          taskStats.total === 0
+            ? {
+                label: 'Build First 30-Day Plan',
+                onClick: () => setTab('roadmap'),
+                icon: <Timer className="w-3.5 h-3.5 text-[#FF7417]" />,
+              }
+            : {
+                label: focusModeOpen ? 'Exit Focus Mode' : "Launch Today's Focus Sprint",
+                onClick: () => {
+                  setFocusModeOpen((v) => !v);
+                  if (tab !== 'overview') setTab('overview');
+                },
+                icon: <Timer className="w-3.5 h-3.5 text-[#FF7417]" />,
+              }
+        }
         secondaryAction={{
           label: 'New Action Task',
           onClick: () => setTaskModalOpen(true),
@@ -564,7 +618,7 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
         proofTelemetry={(() => {
           const hasExecutionData = (taskStats.total > 0 || state.goals.length > 0 || state.experiments.length > 0);
           const avgGoalProgress = state.goals.length > 0
-            ? Math.round(state.goals.reduce((acc, g) => acc + (g.progressPercentage || 0), 0) / state.goals.length)
+            ? Math.round(state.goals.reduce((acc, g) => acc + calculateGoalProgress(g).percentage, 0) / state.goals.length)
             : 0;
           const growthConfidence = hasExecutionData
             ? Math.round((taskStats.completionRate * 0.6) + (avgGoalProgress * 0.4))
@@ -606,10 +660,10 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             lineageItems: state.goals.slice(0, 3).map((g) => ({
               title: g.title,
               source: 'Quarterly OKR Framework',
-              timestamp: `Target: ${g.targetDate}`,
+              timestamp: `Target: ${g.deadline}`,
               confidence: 0.97,
               type: 'GROUND_TRUTH' as any,
-              details: `Metric: ${g.currentMetric} → ${g.targetMetric} (${g.progressPercentage}% progress)`,
+              details: `Metric: ${g.currentValue} → ${g.targetValue} ${g.unit} (${calculateGoalProgress(g).percentage}% progress)`,
             })),
             guardrails: {
               truthCheckStatus: 'PASSED',
@@ -639,7 +693,7 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
           { id: 'missions', label: 'Growth Missions' },
           { id: 'strategy', label: 'Strategy & Simulator' },
           { id: 'departments', label: '7 Departments' },
-          { id: 'execution', label: 'Execution & Approvals' },
+          { id: 'execution', label: 'Launch Kits & Exports' },
           { id: 'roadmap', label: 'Weekly & 30/60/90 Roadmap' },
           { id: 'goals', label: 'Business Goals & OKRs', count: state.goals.length },
           { id: 'experiments', label: 'Experiments', count: state.experiments.length },
@@ -948,7 +1002,11 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                   <div className="hidden sm:flex items-center justify-between -mt-32 mb-6 px-2 relative z-10 pointer-events-none">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECF7F1] border border-[#CEE8DA] text-[#24724E] text-[10px] font-semibold shadow-xs">
                       <CheckCircle2 className="w-3 h-3" />
-                      {weeklyVelocity.rate >= 100 ? 'Sprint Complete' : 'Sprint Active'}
+                      {weeklyVelocity.total === 0
+                        ? 'No Sprint Active'
+                        : weeklyVelocity.rate >= 100
+                          ? 'Sprint Complete'
+                          : 'Sprint Active'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFFFFF] border border-[#E6E6E2] text-[#171717] text-[10px] font-semibold shadow-xs max-w-[210px] truncate">
                       <Calendar className="w-3 h-3 text-[#FF7417] shrink-0" />
@@ -1087,7 +1145,53 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                         </div>
 
                         {/* Right Quick Action Controls */}
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const rawCopyPack = [
+                                `=== ${state.brain.businessName || 'BrainWise'} · READY-TO-SHIP LAUNCH KIT ===`,
+                                `Task: ${t.title}`,
+                                ``,
+                                `1. INSTAGRAM / LINKEDIN CAPTION:`,
+                                `${t.title}. Built for ${state.brain.targetAudience || 'modern buyers'} in ${state.brain.location || 'India'}. ${state.brain.valueProposition || state.brain.overviewSummary || ''}`,
+                                `#${(state.brain.industry || 'Business').replace(/[^a-zA-Z0-9]/g, '')} #Growth #${(state.brain.businessName || 'Brand').replace(/[^a-zA-Z0-9]/g, '')}`,
+                                ``,
+                                `2. WHATSAPP / EMAIL OUTREACH SCRIPT:`,
+                                `Hi [Name], quick note from ${state.brain.businessName || 'our team'} — we noticed most buyers struggle with slow, overpriced alternatives. ${t.title}. Open to a quick 5-min look?`,
+                                ``,
+                                `3. META AD / CREATIVE BRIEF:`,
+                                `Hook: ${t.title} | Primary Angle: ${t.notes || 'High-leverage positioning'} | Budget Guardrail: ${state.brain.monthlyMarketingBudget || '₹0–₹5k (Organic)'}`,
+                              ].join('\n');
+                              const truth = executeTruthCheck(rawCopyPack, state.brain);
+                              await navigator.clipboard?.writeText(truth.remediatedContent || rawCopyPack).catch(() => undefined);
+                              showToast('Truth-checked Launch Kit Copy Pack copied to clipboard!');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] text-xs font-semibold border border-[#E6E6E2] bg-[#FAFAF9] text-[#242424] hover:border-[#FF7417] hover:text-[#C44D00] transition-colors cursor-pointer"
+                            title="Copy Truth-checked IG/LinkedIn caption, hashtags, WhatsApp/Email script & Meta Ad brief"
+                          >
+                            <span>Copy Pack</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const safeBrand = (state.brain.businessName || 'BrainWise').replace(/[<>&"]/g, '');
+                              const safeTitle = t.title.slice(0, 64).replace(/[<>&"]/g, '');
+                              const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#171717"/><rect x="64" y="64" width="952" height="952" rx="32" fill="#222222" stroke="#FF7417" stroke-width="4"/><text x="112" y="160" fill="#FF7417" font-family="sans-serif" font-size="28" font-weight="700">${safeBrand.toUpperCase()} · LAUNCH KIT</text><text x="112" y="340" fill="#FFFFFF" font-family="sans-serif" font-size="48" font-weight="700">${safeTitle}</text><text x="112" y="920" fill="#A8A8A2" font-family="sans-serif" font-size="24">Budget: ${state.brain.monthlyMarketingBudget || 'Organic'} · Truth-Checked by BrainWise</text></svg>`;
+                              const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement('a');
+                              a.href = url;
+                              a.download = `${(state.brain.businessName || 'brainwise').toLowerCase().replace(/[^a-z0-9]/g, '-')}-launch-kit.svg`;
+                              a.click();
+                              URL.revokeObjectURL(url);
+                              showToast('Downloaded SVG Launch Kit visual!');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] text-xs font-semibold border border-[#E6E6E2] bg-[#FAFAF9] text-[#242424] hover:border-[#FF7417] hover:text-[#C44D00] transition-colors cursor-pointer"
+                            title="Download ready-to-ship SVG visual collateral"
+                          >
+                            <span>Download All</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => toggleTaskStatus(t.id)}
@@ -1100,6 +1204,34 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>{isDone ? 'Done' : 'Complete'}</span>
                           </button>
+                          {isDone && (
+                            <div className="inline-flex items-center gap-1 rounded-[8px] border border-[#E6E6E2] bg-white px-1.5 py-1 text-[10px]">
+                              <span className="text-[#686864] font-medium px-1">Result:</span>
+                              {(['Worked', 'Okay', "Didn't work"] as const).map((outcome) => (
+                                <button
+                                  key={outcome}
+                                  type="button"
+                                  onClick={() => {
+                                    updateTaskNotes(t.id, `Outcome Check-In: ${outcome}`);
+                                    const wsId = state.activeWorkspaceId || state.workspaceId || '';
+                                    if (wsId && apiClient.getAuthTokenSync()) {
+                                      void apiClient
+                                        .recordGrowthTaskOutcome(wsId, t.id, {
+                                          status: 'COMPLETED',
+                                          outcomeMet: outcome === 'Worked',
+                                          notes: `10-Second Founder Check-In: ${outcome}`,
+                                        })
+                                        .catch(() => undefined);
+                                    }
+                                    showToast(`Saved "${outcome}" to Learning Engine for next week's sprint.`);
+                                  }}
+                                  className="px-1.5 py-0.5 rounded bg-[#F5F5F4] hover:bg-[#FFF0E5] hover:text-[#C44D00] text-[#242424] font-semibold cursor-pointer transition-colors"
+                                >
+                                  {outcome}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -1226,7 +1358,16 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
           />
 
           <div className="grid grid-cols-1 gap-4">
-            {missionsList.map((m) => (
+            {missionsList.length === 0 ? (
+              <EmptyState
+                illustration="goals"
+                size="compact"
+                overline="Growth Missions · Not Started"
+                title="No growth missions created yet"
+                description="Create your first growth mission or convert a Strategy Simulator scenario into an actionable mission."
+              />
+            ) : (
+              missionsList.map((m) => (
               <div
                 key={m.missionId}
                 className="rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 space-y-4 bw-surface-raised"
@@ -1365,7 +1506,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                   </div>
                 </div>
               </div>
-            ))}
+            )))
+            }
           </div>
         </FluidTransition>
       )}
@@ -1798,8 +1940,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
       {tab === 'execution' && (
         <FluidTransition key="execution" direction="fade" className="space-y-6">
           <SectionHeader
-            title="Execution Center &amp; Human Approval Gate"
-            description="Manage running execution jobs, review provider receipts, and approve consequential Level 3 actions."
+            title="Ready-to-Ship Launch Kits &amp; Approvals"
+            description="Export truth-checked campaign packs, SVG/PNG visuals, and review Level 3 strategic actions."
           />
 
           {/* Human Approval Gate */}
@@ -1836,35 +1978,40 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                       onClick={async () => {
                         const workspaceId = state.activeWorkspaceId || state.workspaceId;
                         if (!workspaceId) return;
-                        let updatedReceipt = {
-                          providerName: 'Resend / EmailService',
-                          providerTransactionId: `tx_${Date.now()}_appr`,
-                          dispatchedAt: new Date().toISOString(),
-                        };
-
                         try {
                           await apiClient.approveExecutionJob(workspaceId, job.jobId);
                           const processed = await apiClient.processExecutionJob(workspaceId, job.jobId);
-                          if (processed?.data?.executionReceipt) {
-                            updatedReceipt = processed.data.executionReceipt;
+                          const serverJob = processed?.data;
+                          if (!serverJob) {
+                            throw new Error('Execution endpoint returned an empty job response.');
                           }
-                        } catch {
-                          // Local fallback
+                          setJobsList((prev) =>
+                            prev.map((item) =>
+                              item.jobId === job.jobId
+                                ? {
+                                    ...item,
+                                    status: serverJob.status || item.status,
+                                    approvalStatus: serverJob.approvalStatus || 'APPROVED',
+                                    receipt: serverJob.executionReceipt ?? item.receipt,
+                                  }
+                                : item
+                            )
+                          );
+                          if (serverJob.status === 'COMPLETED' && serverJob.executionReceipt) {
+                            showToast(
+                              serverJob.executionReceipt.isSimulated
+                                ? 'Job approved and executed in sandbox mode (no live provider key).'
+                                : 'Job approved and dispatched with verified provider receipt.'
+                            );
+                          } else if (serverJob.status === 'FAILED') {
+                            showToast('Job approved, but provider dispatch failed. Check error log.', { tone: 'error' });
+                          } else {
+                            showToast(`Job approved. Current status: ${serverJob.status}.`);
+                          }
+                        } catch (err: any) {
+                          const msg = err instanceof Error ? err.message : 'Failed to approve and dispatch execution job.';
+                          showToast(msg, { tone: 'error' });
                         }
-
-                        setJobsList((prev) =>
-                          prev.map((item) =>
-                            item.jobId === job.jobId
-                              ? {
-                                  ...item,
-                                  status: 'COMPLETED' as const,
-                                  approvalStatus: 'APPROVED' as const,
-                                  receipt: updatedReceipt,
-                                }
-                              : item
-                          )
-                        );
-                        showToast('Job approved and dispatched with verified provider receipt.');
                       }}
                     >
                       <Check className="w-3.5 h-3.5 text-white" />
@@ -1885,28 +2032,34 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
           <div className="rounded-[14px] border border-[#E6E6E2] bg-white p-5 space-y-4 bw-surface-raised">
             <h3 className="font-heading text-base font-bold text-[#242424]">Execution Queue &amp; Provider Audit Log</h3>
             <div className="space-y-2 text-xs">
-              {jobsList.map((job) => (
-                <div
-                  key={job.jobId}
-                  className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono-num text-[11px] font-semibold text-[#858585]">{job.jobId}</span>
-                      <strong className="text-[#252525]">{job.actionType}</strong>
-                    </div>
-                    {job.receipt && (
-                      <div className="text-[11px] text-[#24724E] font-mono-num">
-                        Provider: {job.receipt.providerName} · TxID: {job.receipt.providerTransactionId}
+              {jobsList.length === 0 ? (
+                <p className="text-xs text-[#686864] py-3">
+                  No automated execution jobs queued or dispatched yet. Approve a Growth Mission to queue actions here.
+                </p>
+              ) : (
+                jobsList.map((job) => (
+                  <div
+                    key={job.jobId}
+                    className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono-num text-[11px] font-semibold text-[#858585]">{job.jobId}</span>
+                        <strong className="text-[#252525]">{job.actionType}</strong>
                       </div>
-                    )}
+                      {job.receipt && (
+                        <div className="text-[11px] text-[#24724E] font-mono-num">
+                          Provider: {job.receipt.providerName} · TxID: {job.receipt.providerTransactionId}
+                        </div>
+                      )}
+                    </div>
+                    <StatusBadge
+                      status={job.status === 'COMPLETED' ? 'Completed' : 'Awaiting Approval'}
+                      tone={job.status === 'COMPLETED' ? 'success' : 'warning'}
+                    />
                   </div>
-                  <StatusBadge
-                    status={job.status === 'COMPLETED' ? 'Completed' : 'Awaiting Approval'}
-                    tone={job.status === 'COMPLETED' ? 'success' : 'warning'}
-                  />
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </FluidTransition>
@@ -1949,7 +2102,7 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               </div>
             </div>
             <div className="w-full sm:w-56 space-y-1">
-              <FluidProgress value={weeklyVelocity.rate} className="h-2.5" />
+              <FluidProgress value={weeklyVelocity.rate} size="md" />
               <div className="flex justify-between text-[10px] font-mono-num text-[#686864]">
                 <span>0%</span>
                 <span>Target: 100%</span>

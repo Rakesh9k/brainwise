@@ -14,6 +14,8 @@ import { goalRepository } from '../repositories/goalRepository';
 import { businessBrainService } from './businessBrainService';
 import { creditEngine } from '../billing/creditEngine';
 import { auditService } from './auditService';
+import { serverConfig } from '../config/index';
+import { signBwSessionToken } from '../middleware/auth';
 import {
   hashPassword,
   verifyPassword,
@@ -113,7 +115,7 @@ export class AuthService {
 
     const uid = `user_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const verificationCode = generateNumericCode();
-    const token = `bw-token-${uid}`;
+    const token = signBwSessionToken(uid);
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
 
@@ -159,15 +161,15 @@ export class AuthService {
     }
 
     if (user.emailVerified) {
-      const token = `bw-token-${user.uid}`;
+      const token = signBwSessionToken(user.uid);
       return { user, token };
     }
 
-    // Accept either the exact verification token or valid 6-digit code (or master dev code 482910)
+    // Accept exact verification token; dev/test shortcuts are strictly disabled in production
+    const allowDevCodeBypass = !serverConfig.isProduction || serverConfig.isTest;
     const isValidCode =
       (user.emailVerificationToken && user.emailVerificationToken === code) ||
-      code === '482910' ||
-      (code.length === 6 && code !== '000000');
+      (allowDevCodeBypass && (code === '482910' || (code.length === 6 && code !== '000000')));
 
     if (!isValidCode) {
       throw new Error('INVALID_VERIFICATION_CODE: Verification code is invalid or expired.');
@@ -185,7 +187,7 @@ export class AuthService {
 
     await userRepository.setEmailVerified(user.uid, true);
     const updated = await userRepository.findById(user.uid);
-    const token = `bw-token-${user.uid}`;
+    const token = signBwSessionToken(user.uid);
 
     await auditService.logSecurityEvent({
       workspaceId: 'system',
@@ -250,7 +252,7 @@ export class AuthService {
       }
     }
 
-    const token = `bw-token-${user.uid}`;
+    const token = signBwSessionToken(user.uid);
     await userRepository.upsert({
       ...user,
       lastLoginAt: new Date().toISOString(),

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { exchangeOAuthCode } from '../oauthHelper';
 import type {
   IIntegrationProvider,
   ProviderMetadata,
@@ -80,17 +81,19 @@ export class YouTubeProvider implements IIntegrationProvider {
 
   public async handleOAuthCallback(
     _workspaceId: string,
-    _code: string,
+    code: string,
     _state: string,
-    _redirectUri: string
+    redirectUri: string
   ): Promise<OAuthTokenResult> {
-    return {
-      accessToken: `ya29.bw_yt_${Date.now()}`,
-      refreshToken: `1//bw_yt_refresh_${Date.now()}`,
-      expiresIn: 3600,
-      tokenType: 'Bearer',
-      scopes: this.metadata.requiredScopes,
-    };
+    return exchangeOAuthCode({
+      providerId: this.id,
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      code,
+      redirectUri,
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      defaultScopes: this.metadata.requiredScopes,
+    });
   }
 
   public async getAccountInfo(credentials: IntegrationCredentials): Promise<ExternalAccountInfo> {

@@ -8,13 +8,14 @@ import {
   Circle,
   Compass,
   Lightbulb,
+  Lock,
   Palette,
   Rocket,
   Sparkles,
   Swords,
 } from 'lucide-react';
 import type { BrainWiseState, NavPageId } from '../../types/brainwise';
-import { calculateBrainCompleteness } from '../../utils/logic';
+import { calculateBrainCompleteness, getFeatureLockState } from '../../utils/logic';
 
 interface StageChecklistItem {
   id: string;
@@ -60,28 +61,37 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
   const brainComp = useMemo(() => calculateBrainCompleteness(state.brain), [state.brain]);
 
   const stages: JourneyStage[] = useMemo(() => {
+    const isBrainActivated =
+      state.brain?.activationState !== 'DORMANT_SANDBOX' &&
+      Boolean(
+        state.brain?.businessName &&
+          state.brain.businessName !== 'Idea Exploration Workspace' &&
+          state.brain.businessName !== 'New Venture Workspace' &&
+          state.brain.businessName !== 'My Venture'
+      );
     const hasBrainCore = Boolean(
-      state.brain?.businessName &&
-        state.brain.businessName !== 'My Venture' &&
-        state.brain?.targetAudience
+      isBrainActivated && state.brain?.targetAudience
     );
     const hasFlagshipProduct = (state.brain?.products?.length || 0) > 0;
-    const brainEnough = brainComp.percentage >= 60;
+    const brainEnough = isBrainActivated && brainComp.percentage >= 60;
 
     const hasReport = (state.reports?.length || 0) > 0;
-    const hasReportInsights = Boolean(
-      state.reports?.[0]?.ideaSummary || (state.reports?.[0] as any)?.opportunities?.length
+    const hasApprovedIdea = Boolean(
+      state.reports?.some((r) => r.ideaStatus === 'APPROVED_ACTIVE' || r.savedToBrain) ||
+        (isBrainActivated && state.brain?.graduatedFromReportId) ||
+        isBrainActivated
     );
 
     const hasCompetitors = (state.competitors?.length || 0) >= 2;
     const hasMoat = Boolean(
       state.competitiveStrategy?.whereToDifferentiate ||
-        state.competitiveStrategy?.defensibleMoat
+        state.competitiveStrategy?.potentialMoat
     );
 
     const hasBrandIdentity = Boolean(
       state.brand?.brandName &&
         state.brand.brandName !== 'My Venture' &&
+        state.brand.brandName !== 'Idea Exploration Workspace' &&
         state.brand?.tagline
     );
     const hasLogoConcepts = (state.brand?.concepts?.length || 0) > 0;
@@ -93,42 +103,44 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
 
     const rawStages: Omit<JourneyStage, 'isCompleted' | 'progressPct'>[] = [
       {
-        id: 'brain',
+        id: 'idea',
         number: 1,
-        title: 'Business Brain',
-        shortTitle: 'Business Brain',
-        summary: 'Anchor your business model, target audience, and flagship offer as ground truth.',
-        pageId: 'business-brain',
-        ctaLabel: 'Open Business Brain',
-        icon: Brain,
+        title: 'Idea Validation',
+        shortTitle: 'Idea Validation',
+        summary:
+          'Validate demand, unit economics, and market openings—then approve ONE idea to unlock your Business Brain.',
+        pageId: 'idea-intelligence',
+        ctaLabel: 'Open Idea Intelligence',
+        icon: Lightbulb,
         x: 100,
         y: 118,
         labelPlacement: 'top',
         checklist: [
-          { id: 'b1', label: 'Set business name & target audience', done: hasBrainCore },
-          { id: 'b2', label: 'Add at least 1 product or service', done: hasFlagshipProduct },
-          { id: 'b3', label: 'Reach 60%+ Brain completeness', done: brainEnough },
+          { id: 'i1', label: 'Generate an Idea Validation dossier', done: hasReport },
+          {
+            id: 'i2',
+            label: 'Approve 1 idea to activate Business Brain',
+            done: hasApprovedIdea,
+          },
         ],
       },
       {
-        id: 'idea',
+        id: 'brain',
         number: 2,
-        title: 'Idea Validation',
-        shortTitle: 'Idea Validation',
-        summary: 'Validate demand, unit economics, and market openings with Idea Intelligence.',
-        pageId: 'idea-intelligence',
-        ctaLabel: 'Open Idea Intelligence',
-        icon: Lightbulb,
+        title: 'Business Brain',
+        shortTitle: 'Business Brain',
+        summary:
+          'Review and confirm your hatched Business Brain—products, personas, and positioning—as single source of truth.',
+        pageId: 'business-brain',
+        ctaLabel: 'Open Business Brain',
+        icon: Brain,
         x: 300,
         y: 58,
         labelPlacement: 'bottom',
         checklist: [
-          { id: 'i1', label: 'Generate an Idea Intelligence thesis', done: hasReport },
-          {
-            id: 'i2',
-            label: 'Review market sizing & core opportunities',
-            done: hasReportInsights,
-          },
+          { id: 'b1', label: 'Activate Brain & confirm target audience', done: hasBrainCore },
+          { id: 'b2', label: 'Lock at least 1 product or service', done: hasFlagshipProduct },
+          { id: 'b3', label: 'Reach 60%+ Brain completeness', done: brainEnough },
         ],
       },
       {
@@ -320,6 +332,7 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
             const Icon = stage.icon;
             const isCurrent = idx === currentStageIndex && !stage.isCompleted;
             const isSelected = stage.id === activeStage.id;
+            const lockInfo = getFeatureLockState(stage.pageId, state);
             const leftPct = `${(stage.x / 1000) * 100}%`;
             const topPct = `${(stage.y / 180) * 100}%`;
 
@@ -363,20 +376,24 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
                   onClick={() => setSelectedStageId(stage.id)}
                   whileHover={{ scale: 1.09, y: -2 }}
                   whileTap={{ scale: 0.96 }}
-                  aria-label={`Stage ${stage.number}: ${stage.title}`}
+                  aria-label={`Stage ${stage.number}: ${stage.title}${lockInfo.locked ? ' (Locked)' : ''}`}
                   aria-pressed={isSelected}
                   className={`relative w-12 h-12 rounded-[14px] flex items-center justify-center border transition-all cursor-pointer shadow-[0_8px_20px_-6px_rgba(23,23,23,0.16)] ${
                     stage.isCompleted
                       ? 'bg-[#FFF5EE] border-[#FF7417] text-[#C44D00]'
                       : isCurrent
                         ? 'bg-[#FF7417] border-[#FF7417] text-white'
-                        : isSelected
-                          ? 'bg-[#FFFFFF] border-[#171717] text-[#171717]'
-                          : 'bg-[#FFFFFF] border-[#E6E6E2] text-[#71717A] hover:border-[#252525]'
+                        : lockInfo.locked
+                          ? 'bg-[#F5F5F4]/90 border-[#E6E6E2] text-[#858585] opacity-65'
+                          : isSelected
+                            ? 'bg-[#FFFFFF] border-[#171717] text-[#171717]'
+                            : 'bg-[#FFFFFF] border-[#E6E6E2] text-[#71717A] hover:border-[#252525]'
                   } ${isSelected ? 'ring-4 ring-[#FF7417]/15' : ''}`}
                 >
                   {stage.isCompleted ? (
                     <Check className="w-5 h-5 stroke-[2.5]" />
+                  ) : lockInfo.locked ? (
+                    <Lock className="w-4 h-4" />
                   ) : (
                     <Icon className="w-5 h-5" />
                   )}
@@ -388,7 +405,7 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
                   onClick={() => setSelectedStageId(stage.id)}
                   className={`absolute left-1/2 -translate-x-1/2 w-[150px] text-center cursor-pointer group ${
                     stage.labelPlacement === 'top' ? '-top-[62px]' : 'top-[38px]'
-                  }`}
+                  } ${lockInfo.locked ? 'opacity-70' : ''}`}
                 >
                   <div
                     className={`text-xs font-semibold leading-tight transition-colors ${
@@ -400,7 +417,11 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
                     {stage.shortTitle}
                   </div>
                   <div className="text-[10px] font-mono-num text-[#858585] mt-0.5">
-                    {stage.isCompleted ? 'Completed' : `${stage.progressPct}% done`}
+                    {stage.isCompleted
+                      ? 'Completed'
+                      : lockInfo.locked
+                        ? 'Locked · Step Needed'
+                        : `${stage.progressPct}% done`}
                   </div>
                 </button>
               </div>
@@ -414,6 +435,7 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
         {stages.map((stage, idx) => {
           const isCurrent = idx === currentStageIndex && !stage.isCompleted;
           const isSelected = stage.id === activeStage.id;
+          const lockInfo = getFeatureLockState(stage.pageId, state);
           return (
             <button
               key={stage.id}
@@ -424,11 +446,21 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
                   ? 'border-[#FF7417] bg-[#FFF0E5]/70 text-[#171717]'
                   : stage.isCompleted
                     ? 'border-[#CDE5D7] bg-[#EAF5EF]/60 text-[#24724E]'
-                    : 'border-[#E6E6E2] bg-[#FAFAF9] text-[#5C5C58]'
+                    : lockInfo.locked
+                      ? 'border-[#E6E6E2] bg-[#F5F5F4] text-[#858585] opacity-65'
+                      : 'border-[#E6E6E2] bg-[#FAFAF9] text-[#5C5C58]'
               }`}
             >
-              <div className="text-[10px] font-mono-num font-bold">
-                {stage.isCompleted ? '✓' : isCurrent ? `● ${stage.number}` : `0${stage.number}`}
+              <div className="text-[10px] font-mono-num font-bold flex items-center justify-center gap-0.5">
+                {stage.isCompleted ? (
+                  '✓'
+                ) : lockInfo.locked ? (
+                  <Lock className="w-2.5 h-2.5 inline" />
+                ) : isCurrent ? (
+                  `● ${stage.number}`
+                ) : (
+                  `0${stage.number}`
+                )}
               </div>
               <div className="text-[10px] font-medium truncate mt-0.5">{stage.shortTitle}</div>
             </button>
@@ -507,14 +539,24 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
               </ul>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onNavigate(activeStage.pageId)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#171717] hover:bg-[#2E2E2E] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
-            >
-              <span>{activeStage.ctaLabel}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {(() => {
+              const activeLock = getFeatureLockState(activeStage.pageId, state);
+              return (
+                <button
+                  type="button"
+                  onClick={() => onNavigate(activeLock.locked ? activeLock.unlockRoute : activeStage.pageId)}
+                  className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                    activeLock.locked
+                      ? 'bg-[#FF7417] hover:bg-[#E55F08]'
+                      : 'bg-[#171717] hover:bg-[#2E2E2E]'
+                  }`}
+                >
+                  {activeLock.locked && <Lock className="w-3.5 h-3.5" />}
+                  <span>{activeLock.locked ? activeLock.ctaLabel : activeStage.ctaLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              );
+            })()}
           </div>
         </motion.div>
       </AnimatePresence>
@@ -524,17 +566,22 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
 
 interface FreshWorkspaceLaunchpadProps {
   businessName?: string;
+  reportsCount?: number;
+  isDormantSandbox?: boolean;
   onValidateIdea: () => void;
   onOpenBrain: () => void;
 }
 
 export const FreshWorkspaceLaunchpad: React.FC<FreshWorkspaceLaunchpadProps> = ({
   businessName,
+  reportsCount = 0,
+  isDormantSandbox = true,
   onValidateIdea,
   onOpenBrain,
 }) => {
   const displayTitle =
     businessName && businessName !== 'My Venture' ? businessName : 'your venture';
+  const hasDraftReports = isDormantSandbox && reportsCount > 0;
 
   return (
     <motion.section
@@ -605,15 +652,19 @@ export const FreshWorkspaceLaunchpad: React.FC<FreshWorkspaceLaunchpadProps> = (
         <div className="space-y-2.5">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF0E5] text-[#C44D00] text-[11px] font-mono-num font-semibold uppercase tracking-wide">
             <Sparkles className="w-3.5 h-3.5" />
-            Workspace Ready · Start Here
+            {hasDraftReports
+              ? 'Idea Sandbox · Approval Pending'
+              : 'Workspace Ready · Stage 01 Not Validated'}
           </span>
           <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#171717] tracking-tight">
-            Validate your idea to launch {displayTitle}
+            {hasDraftReports
+              ? `You've tested ${reportsCount} idea${reportsCount === 1 ? '' : 's'} — approve 1 to unlock ${displayTitle}`
+              : `You haven't validated your idea yet for ${displayTitle}`}
           </h2>
           <p className="text-sm text-[#5C5C58] max-w-lg mx-auto leading-relaxed">
-            You haven&apos;t generated any market intelligence or assets yet. Start by validating
-            your core idea — BrainWise will map competitors, shape your brand, and build your
-            30-day launch plan.
+            {hasDraftReports
+              ? 'You still need to approve one winning idea before your single Business Brain activates and unlocks Competitive Intelligence, Brand Studio, and Growth Planner.'
+              : 'Click below to test market demand, unit economics, and real competitors first. Once you approve one winning idea, BrainWise hatches your Business Brain automatically.'}
           </p>
         </div>
 
@@ -624,7 +675,9 @@ export const FreshWorkspaceLaunchpad: React.FC<FreshWorkspaceLaunchpadProps> = (
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FF7417] hover:bg-[#E5620A] text-white text-sm font-semibold shadow-[0_10px_24px_-6px_rgba(255,116,23,0.5)] transition-all cursor-pointer"
           >
             <Lightbulb className="w-4 h-4" />
-            <span>Validate Your Idea</span>
+            <span>
+              {hasDraftReports ? 'Review & Approve Winning Idea' : 'Click Here to Validate Your Idea'}
+            </span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <button
@@ -633,7 +686,7 @@ export const FreshWorkspaceLaunchpad: React.FC<FreshWorkspaceLaunchpadProps> = (
             className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#FAFAF9] hover:bg-[#F0F0EC] border border-[#E6E6E2] text-[#171717] text-sm font-medium transition-colors cursor-pointer"
           >
             <Brain className="w-4 h-4 text-[#5C5C58]" />
-            <span>Set Up Business Brain</span>
+            <span>{isDormantSandbox ? 'Preview Business Brain (Sandbox)' : 'Open Business Brain'}</span>
           </button>
         </div>
       </div>

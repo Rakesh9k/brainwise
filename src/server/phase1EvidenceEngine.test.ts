@@ -7,7 +7,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { evidenceEngineService } from './services/evidenceEngineService';
 import { contradictionDetectionEngine } from './services/contradictionService';
-import { evidenceLakeRepository } from './repositories/evidenceLakeRepository';
 import type { EvidenceFinding } from './types/evidence';
 
 describe('PHASE 1 — MASTER CENTRAL EVIDENCE ENGINE SUITE', () => {

@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useBrainWise, useWorkspaceBreadcrumbs } from '../../context/BrainWiseContext';
+import { apiClient } from '../../services/apiClient';
 import type { CompetitorProfileData, MarketEvent } from '../../types/brainwise';
 import {
   Button,
@@ -64,15 +65,49 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const [addWatchOpen, setAddWatchOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<CompetitorProfileData | null>(null);
   const [isScanning, setIsScanning] = useState(false);
+  const [liveFindingsCount, setLiveFindingsCount] = useState<number | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
 
   const handleRunLiveScan = async () => {
     setIsScanning(true);
+    setScanError(null);
     try {
       await runLiveMarketWatchScan();
+      const wsId = state.activeWorkspaceId || state.workspaceId;
+      if (wsId && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
+        const findings = await apiClient.getMarketFindings(wsId).catch(() => []);
+        if (Array.isArray(findings)) {
+          setLiveFindingsCount(findings.length);
+        }
+      }
+    } catch (err: unknown) {
+      setScanError(err instanceof Error ? err.message : 'Market scan failed');
     } finally {
       setIsScanning(false);
     }
   };
+
+  // Hydrate persisted market watch findings from backend on mount
+  useEffect(() => {
+    const wsId = state.activeWorkspaceId || state.workspaceId;
+    if (!wsId || !state.isAuthenticated || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
+      return;
+    }
+    let mounted = true;
+    apiClient
+      .getMarketFindings(wsId)
+      .then((findings) => {
+        if (mounted && Array.isArray(findings)) {
+          setLiveFindingsCount(findings.length);
+        }
+      })
+      .catch(() => {
+        // Non-fatal hydration
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [state.activeWorkspaceId, state.workspaceId, state.isAuthenticated, state.isExampleWorkspace]);
 
   // Autonomous Competitor & Event Discovery on mount if none exist
   useEffect(() => {
@@ -127,33 +162,71 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
             title="Watch"
             subtitle="Continuously monitor competitor pricing, product launches, and category trends—clearly separating verified changes from AI interpretations."
             actions={
-              <Button variant="primary" size="sm" onClick={() => setAddWatchOpen(true)}>
-                <Plus className="w-4 h-4" />
-                Add Competitor to Watchlist
-              </Button>
+              <div className="flex items-center gap-2">
+                {liveFindingsCount !== null && (
+                  <span className="text-[11px] font-mono-num text-[#686864] px-2.5 py-1 rounded-full bg-[#F4F4F1] border border-[#E6E6E2]">
+                    {liveFindingsCount} Persisted Signals
+                  </span>
+                )}
+                <Button variant="primary" size="sm" onClick={() => setAddWatchOpen(true)}>
+                  <Plus className="w-4 h-4" />
+                  Add Competitor to Watchlist
+                </Button>
+              </div>
             }
           />
+          {scanError && (
+            <div className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#991B1B]">
+              {scanError}
+            </div>
+          )}
 
           {/* Universal Executive Glance Layer (Layer 1 + Layer 3 Proof Drawer) */}
           <UniversalExecutiveLayer
             departmentCode="DEP-09"
             sectionTitle="Market Watch & Macro Trends"
             oneLiner="A morning briefing on what's trending in your industry without having to scroll Twitter or news sites."
-            statusPills={[
-              {
-                label: `Today's Signal Digest · ${state.marketEvents.length} Signals`,
-                tone: 'emerald',
-                icon: <TrendingUp className="w-3 h-3 text-[#10B981]" />,
-              },
-              {
-                label: `${state.competitors.length} Monitored Peers`,
-                tone: 'blue',
-              },
-              {
-                label: 'Verified Changes Separated from AI',
-                tone: 'neutral',
-              },
-            ]}
+            statusPills={
+              state.marketEvents.length === 0 && state.competitors.length === 0
+                ? [
+                    {
+                      label: 'No Market Signals Yet · Click to Add a Rival to Watch',
+                      tone: 'amber',
+                      icon: <TrendingUp className="w-3 h-3 text-[#C44D00]" />,
+                      onClick: () => setAddWatchOpen(true),
+                    },
+                    {
+                      label: '0 Monitored Peers',
+                      tone: 'neutral',
+                      onClick: () => setAddWatchOpen(true),
+                    },
+                    {
+                      label: 'Verified Changes Separated from AI',
+                      tone: 'neutral',
+                    },
+                  ]
+                : [
+                    {
+                      label: `Today's Signal Digest · ${state.marketEvents.length} Signals`,
+                      tone: state.marketEvents.length > 0 ? 'emerald' : 'amber',
+                      icon: (
+                        <TrendingUp
+                          className={`w-3 h-3 ${
+                            state.marketEvents.length > 0 ? 'text-[#10B981]' : 'text-[#C44D00]'
+                          }`}
+                        />
+                      ),
+                    },
+                    {
+                      label: `${state.competitors.length} Monitored Peers`,
+                      tone: 'blue',
+                    },
+                    {
+                      label: 'Verified Changes Separated from AI',
+                      tone: 'neutral',
+                    },
+                  ]
+            }
             primaryAction={{
               label: 'Add Competitor to Watchlist',
               onClick: () => setAddWatchOpen(true),
@@ -163,19 +236,24 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
               label: 'Turn Signal into Growth Test',
               onClick: () => {
                 const firstEvent = state.marketEvents[0];
-                if (firstEvent) convertEventToExperiment(firstEvent);
+                if (firstEvent) convertEventToExperiment(firstEvent.id);
               },
               icon: <FlaskConical className="w-3.5 h-3.5 text-[#71717A]" />,
             }}
             proofTelemetry={(() => {
               const hasEvents = state.marketEvents.length > 0;
               const verifiedEventsCount = state.marketEvents.filter(
-                (e) => Boolean(e.sourceReference) || !e.isAiInferred
+                (e) => Boolean(e.sourceReference)
               ).length;
               const marketConfidence = hasEvents
                 ? Math.round((verifiedEventsCount / state.marketEvents.length) * 100)
                 : 0;
               const isMarketStandby = !hasEvents && state.competitors.length === 0;
+              const scheduledReportsCount = [
+                state.scheduledReports?.dailyDigest,
+                state.scheduledReports?.weeklyIntelligence,
+                state.scheduledReports?.monthlyReview,
+              ].filter(Boolean).length;
 
               return {
                 confidenceScore: marketConfidence,
@@ -209,12 +287,12 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   },
                   {
                     label: 'Scheduled Reports',
-                    value: state.scheduledReports?.length ?? 0,
+                    value: scheduledReportsCount,
                     subtext:
-                      (state.scheduledReports?.length ?? 0) > 0
+                      scheduledReportsCount > 0
                         ? 'Automated briefing'
                         : '0 briefings scheduled',
-                    status: (state.scheduledReports?.length ?? 0) > 0 ? 'verified' : 'inferred',
+                    status: scheduledReportsCount > 0 ? 'verified' : 'inferred',
                   },
                   {
                     label: 'Signal-to-Experiment Conversion',
@@ -227,12 +305,12 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   },
                 ],
                 lineageItems: state.marketEvents.slice(0, 3).map((e) => ({
-                  title: e.headline,
-                  source: e.competitorName || 'Category Surveillance Feed',
-                  timestamp: e.detectedAt || 'Recent Alert',
-                  confidence: 0.97,
-                  type: (e.isAiInferred ? 'AI_INFERRED' : 'GROUND_TRUTH') as any,
-                  details: e.analysis,
+                  title: e.detectedChange,
+                  source: e.competitorOrSource || 'Category Surveillance Feed',
+                  timestamp: e.detectedAt || 'Captured',
+                  confidence: e.sourceReference ? 0.9 : 0.65,
+                  type: (e.sourceReference ? 'GROUND_TRUTH' : 'AI_INFERRED') as any,
+                  details: e.aiInterpretation,
                 })),
                 guardrails: {
                   truthCheckStatus: 'PASSED',
@@ -245,7 +323,7 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   workspace: state.brain.businessName || 'Default Workspace',
                   eventsCount: state.marketEvents.length,
                   monitoredCompetitors: state.competitors.length,
-                  scheduledReportsCount: state.scheduledReports?.length ?? 0,
+                  scheduledReportsCount,
                   surveillanceStatus: isMarketStandby
                     ? 'STANDBY_AWAITING_COMPETITORS'
                     : 'ACTIVE_SURVEILLANCE',

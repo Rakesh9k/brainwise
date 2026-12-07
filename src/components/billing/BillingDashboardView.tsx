@@ -7,21 +7,30 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, CreditCard, Download, Gauge, Plus, RefreshCw, Zap } from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
 import { apiClient } from '../../services/apiClient';
+import {
+  formatAnnualBillingLabel,
+  isSubscriptionCancelEligible,
+  useBillingCatalog,
+} from '../../hooks/useBillingCatalog';
 import { Button, IntelligenceOrb, StatusBadge } from '../ui/DesignSystem';
 import { ConfirmationDialog, Modal } from '../ui/Overlay';
 
 export const BillingDashboardView: React.FC = () => {
   const { state, showToast } = useBrainWise();
-  const workspaceId = state.brain?.businessName
-    ? `ws_${state.brain.businessName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`
-    : 'ws_default';
+  const {
+    paidPlans,
+    creditPacks,
+    loading: catalogLoading,
+    error: catalogError,
+    reload: reloadCatalog,
+  } = useBillingCatalog();
+  const workspaceId = state.activeWorkspaceId || state.workspaceId || '';
   const customerName = state.user?.firstName
     ? `${state.user.firstName} ${state.user.lastName || ''}`.trim()
     : 'Founder';
 
   const [loading, setLoading] = useState(true);
-  const [plans, setPlans] = useState<any[]>([]);
-  const [creditPacks, setCreditPacks] = useState<any[]>([]);
+  const [billingError, setBillingError] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<any>(null);
   const [creditAccount, setCreditAccount] = useState<any>(null);
   const [ledger, setLedger] = useState<any[]>([]);
@@ -32,41 +41,39 @@ export const BillingDashboardView: React.FC = () => {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
+  const isDemoMode = Boolean(state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync());
+
   // Load billing data
   const loadBillingData = async () => {
     try {
       setLoading(true);
-      const [plansRes, packsRes, subRes, creditsRes, ledgerRes, invRes] = await Promise.all([
-        apiClient.getBillingPlans().catch(() => ({ plans: [] })),
-        apiClient.getCreditPacks().catch(() => ({ packs: [] })),
-        apiClient.getSubscription(workspaceId).catch(() => ({
-          subscription: {
-            planId: 'starter',
-            planName: 'Starter',
-            status: 'active',
-            billingCycle: 'monthly',
-            currency: 'INR',
-            unitAmount: 2763,
-            currentPeriodEnd: new Date(Date.now() + 25 * 86400000).toISOString(),
-          },
-        })),
-        apiClient.getCreditAccount(workspaceId).catch(() => ({
-          balance: 800,
-          reserved: 0,
-          pools: { welcome: 150, subscription: 650, purchased: 0, promotional: 0 },
-        })),
+      setBillingError(null);
+      if (isDemoMode || !workspaceId) {
+        setSubscription(null);
+        setCreditAccount(null);
+        setLedger([]);
+        setInvoices([]);
+        return;
+      }
+
+      const [subRes, creditsRes, ledgerRes, invRes] = await Promise.all([
+        apiClient.getSubscription(workspaceId),
+        apiClient.getCreditAccount(workspaceId),
         apiClient.getCreditLedger(workspaceId, 10).catch(() => ({ ledger: [] })),
         apiClient.getInvoices(workspaceId).catch(() => ({ invoices: [] })),
       ]);
 
-      if (plansRes.plans?.length) setPlans(plansRes.plans);
-      if (packsRes.packs?.length) setCreditPacks(packsRes.packs);
-      if (subRes.subscription) setSubscription(subRes.subscription);
-      if (creditsRes) setCreditAccount(creditsRes);
-      if (ledgerRes.ledger) setLedger(ledgerRes.ledger);
-      if (invRes.invoices) setInvoices(invRes.invoices);
-    } catch {
-      showToast('Loaded billing preview state');
+      setSubscription(subRes?.subscription ?? null);
+      setCreditAccount(creditsRes ?? null);
+      setLedger(Array.isArray(ledgerRes?.ledger) ? ledgerRes.ledger : []);
+      setInvoices(Array.isArray(invRes?.invoices) ? invRes.invoices : []);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to load workspace billing details.';
+      setBillingError(msg);
+      setSubscription(null);
+      setCreditAccount(null);
+      setLedger([]);
+      setInvoices([]);
     } finally {
       setLoading(false);
     }
@@ -105,6 +112,10 @@ export const BillingDashboardView: React.FC = () => {
 
   // Handle plan upgrade or change
   const handleSelectPlan = async (plan: any) => {
+    if (isDemoMode) {
+      showToast('Sample Showcase is read-only. Sign in to manage subscriptions or billing.', { tone: 'info' });
+      return;
+    }
     if (subscription?.planId === plan.planId) return;
 
     try {
@@ -137,6 +148,10 @@ export const BillingDashboardView: React.FC = () => {
 
   // Handle credit pack purchase
   const handleBuyCreditPack = async (pack: any) => {
+    if (isDemoMode) {
+      showToast('Sample Showcase is read-only. Sign in to purchase credits.', { tone: 'info' });
+      return;
+    }
     try {
       setActionLoading(true);
       const checkoutRes = await apiClient.createCheckoutSession(workspaceId, {
@@ -167,6 +182,10 @@ export const BillingDashboardView: React.FC = () => {
 
   // Handle cancellation
   const handleCancelSubscription = async () => {
+    if (isDemoMode) {
+      showToast('Sample Showcase is read-only. Sign in to manage subscriptions.', { tone: 'info' });
+      return;
+    }
     try {
       setActionLoading(true);
       await apiClient.cancelSubscription(workspaceId, false, 'User requested cancellation');
@@ -183,6 +202,10 @@ export const BillingDashboardView: React.FC = () => {
 
   // Handle reactivation
   const handleReactivate = async () => {
+    if (isDemoMode) {
+      showToast('Sample Showcase is read-only. Sign in to manage subscriptions.', { tone: 'info' });
+      return;
+    }
     try {
       setActionLoading(true);
       await apiClient.reactivateSubscription(workspaceId);
@@ -203,35 +226,69 @@ export const BillingDashboardView: React.FC = () => {
         <div>
           <div className="flex items-center gap-2.5">
             <h2 className="text-lg font-heading font-bold text-[#171717]">
-              {subscription?.planName || 'Starter'} Plan
+              {isDemoMode
+                ? 'Sample Showcase (Read-Only Demo)'
+                : loading
+                  ? 'Loading Subscription...'
+                  : billingError
+                    ? 'Subscription Unavailable'
+                    : subscription?.planName
+                      ? `${subscription.planName} Plan`
+                      : 'Free Starter Plan'}
             </h2>
             <StatusBadge
               status={
-                subscription?.status === 'active'
-                  ? 'Active Subscription'
-                  : subscription?.status === 'cancellation_scheduled'
-                    ? 'Cancelling at Period End'
-                    : 'Inactive'
+                isDemoMode
+                  ? 'Demo Preview'
+                  : loading
+                    ? 'Loading'
+                    : billingError
+                      ? 'Error'
+                      : subscription?.status === 'active'
+                        ? 'Active Subscription'
+                        : subscription?.status === 'cancellation_scheduled'
+                          ? 'Cancelling at Period End'
+                          : subscription?.status === 'past_due'
+                            ? 'Past Due'
+                            : subscription?.status === 'expired'
+                              ? 'Expired'
+                              : subscription?.status === 'cancelled'
+                                ? 'Cancelled'
+                                : 'No Active Paid Plan'
               }
-              tone={subscription?.status === 'active' ? 'success' : 'warning'}
+              tone={
+                subscription?.status === 'active' && !isDemoMode && !billingError
+                  ? 'success'
+                  : billingError
+                    ? 'warning'
+                    : 'neutral'
+              }
             />
           </div>
           <p className="text-xs text-[#686864] mt-1">
-            Current billing cycle:{' '}
-            <span className="font-semibold capitalize text-[#242424]">
-              {subscription?.billingCycle || 'monthly'}
-            </span>{' '}
-            · Renews on{' '}
-            <span className="font-semibold text-[#242424]">
-              {subscription?.currentPeriodEnd
-                ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
-                : 'Next month'}
-            </span>
+            {isDemoMode ? (
+              'Sign in with a verified account to view live workspace billing, credits, and invoices.'
+            ) : billingError ? (
+              billingError
+            ) : (
+              <>
+                Current billing cycle:{' '}
+                <span className="font-semibold capitalize text-[#242424]">
+                  {subscription?.billingCycle || 'monthly'}
+                </span>{' '}
+                · Renews on{' '}
+                <span className="font-semibold text-[#242424]">
+                  {subscription?.currentPeriodEnd
+                    ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
+                    : '—'}
+                </span>
+              </>
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {subscription?.status === 'cancellation_scheduled' ? (
+          {subscription?.status === 'cancellation_scheduled' && !isDemoMode ? (
             <Button variant="primary" size="sm" onClick={handleReactivate} disabled={actionLoading}>
               <RefreshCw className="w-3.5 h-3.5" />
               Reactivate Subscription
@@ -241,7 +298,7 @@ export const BillingDashboardView: React.FC = () => {
               variant="secondary"
               size="sm"
               onClick={() => setCancelModalOpen(true)}
-              disabled={actionLoading || subscription?.planId === 'free'}
+              disabled={actionLoading || isDemoMode || !isSubscriptionCancelEligible(subscription)}
             >
               Cancel Subscription
             </Button>
@@ -290,167 +347,137 @@ export const BillingDashboardView: React.FC = () => {
         </div>
 
         {/* 3-Card Responsive Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {(plans.length > 0
-            ? plans.filter((p) => p.planId !== 'free')
-            : [
-                {
-                  planId: 'starter',
-                  name: 'Starter',
-                  pricing: {
-                    INR: { monthly: 2763, annualMonthly: 2210 },
-                  },
-                  limits: { monthlyCredits: 800 },
-                  featuresList: [
-                    '800 credits refreshed monthly',
-                    '1 Business Brain workspace',
-                    '10 Idea Intelligence dossiers / mo',
-                    '5 tracked competitors in Market Watch',
-                    '50 Brand Studio assets & SVG collateral',
-                    '3 active platform integrations',
-                  ],
-                },
-                {
-                  planId: 'professional',
-                  name: 'Professional',
-                  isPopular: true,
-                  pricing: {
-                    INR: { monthly: 6999, annualMonthly: 5599 },
-                  },
-                  limits: { monthlyCredits: 3000 },
-                  featuresList: [
-                    '3,000 credits refreshed monthly',
-                    '3 Business Brain workspaces (5 seats)',
-                    'Unlimited Idea & Market Intelligence',
-                    '20 tracked competitors & teardowns',
-                    '250 Brand Studio assets & carousels',
-                    'All 9 external integrations & automations',
-                    'Priority Gemini 2.5 Flash / Pro models',
-                    'White-label executive PDF exports',
-                  ],
-                },
-                {
-                  planId: 'business',
-                  name: 'Business Enterprise',
-                  pricing: {
-                    INR: { monthly: 16499, annualMonthly: 13199 },
-                  },
-                  limits: { monthlyCredits: 10000 },
-                  featuresList: [
-                    '10,000 credits refreshed monthly',
-                    '10 Business Brain workspaces (20 seats)',
-                    'Unlimited dossiers & market scans',
-                    '100 actively tracked competitors',
-                    '1,000 Brand Studio assets & collateral',
-                    'Unlimited active automations',
-                    'Dedicated priority model throughput',
-                  ],
-                },
-              ]
-          ).map((plan) => {
-            const isCurrent = subscription?.planId === plan.planId;
-            const price =
-              billingCycle === 'annual'
-                ? (plan.pricing?.INR?.annualMonthly ?? 2210)
-                : (plan.pricing?.INR?.monthly ?? 2763);
-            const isHero = plan.isPopular || plan.planId === 'professional';
-
-            return (
+        {catalogLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[0, 1, 2].map((idx) => (
               <div
-                key={plan.planId}
-                className={`rounded-[14px] p-6 border flex flex-col justify-between transition-all relative ${
-                  isHero
-                    ? 'bg-[#171717] text-white border-[#2A2A2A] bw-dark-ambient-glow'
-                    : 'bg-[#FFFFFF] text-[#242424] border-[#E6E6E2] bw-surface-raised'
-                }`}
-              >
-                {isHero && (
-                  <div className="absolute -top-3 right-5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#FF7417] text-white shadow-xs">
-                    Most Popular
-                  </div>
-                )}
+                key={idx}
+                className="rounded-[14px] p-6 border border-[#E6E6E2] bg-[#FFFFFF] h-[360px] animate-pulse"
+              />
+            ))}
+          </div>
+        ) : catalogError || paidPlans.length === 0 ? (
+          <div className="rounded-[14px] p-6 border border-[#E6E6E2] bg-[#FFFFFF] text-center space-y-3">
+            <p className="text-sm font-medium text-[#242424]">
+              {catalogError || 'Unable to load subscription plans from the billing catalog.'}
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => void reloadCatalog()}>
+              <RefreshCw className="w-3.5 h-3.5" />
+              Retry Catalog Load
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {paidPlans.map((plan) => {
+              const isCurrent = !isDemoMode && subscription?.planId === plan.planId;
+              const price =
+                billingCycle === 'annual'
+                  ? (plan.pricing?.INR?.annualMonthly ?? 0)
+                  : (plan.pricing?.INR?.monthly ?? 0);
+              const isHero = plan.isPopular || plan.planId === 'professional';
 
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`font-heading text-lg font-bold ${
-                        isHero ? 'text-white' : 'text-[#242424]'
+              return (
+                <div
+                  key={plan.planId}
+                  className={`rounded-[14px] p-6 border flex flex-col justify-between transition-all relative ${
+                    isHero
+                      ? 'bg-[#171717] text-white border-[#2A2A2A] bw-dark-ambient-glow'
+                      : 'bg-[#FFFFFF] text-[#242424] border-[#E6E6E2] bw-surface-raised'
+                  }`}
+                >
+                  {isHero && (
+                    <div className="absolute -top-3 right-5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#FF7417] text-white shadow-xs">
+                      Most Popular
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-heading text-lg font-bold ${
+                          isHero ? 'text-white' : 'text-[#242424]'
+                        }`}
+                      >
+                        {plan.name}
+                      </span>
+                      {isCurrent && (
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-[#242424] border border-[#343434] text-[#FF8A36]">
+                          <IntelligenceOrb size="xs" state="active" />
+                          Current Plan
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex items-baseline gap-1.5">
+                      <span
+                        className={`font-heading text-3xl font-extrabold tabular-nums ${
+                          isHero ? 'text-white' : 'text-[#171717]'
+                        }`}
+                      >
+                        ₹{price.toLocaleString()}
+                      </span>
+                      <span className={`text-xs ${isHero ? 'text-[#A8A8A2]' : 'text-[#686864]'}`}>
+                        / month
+                      </span>
+                    </div>
+                    <div className={`text-[11px] mt-1 ${isHero ? 'text-[#A8A8A2]' : 'text-[#686864]'}`}>
+                      {billingCycle === 'annual'
+                        ? formatAnnualBillingLabel(plan, 'INR')
+                        : 'Billed monthly (+ 18% GST)'}
+                    </div>
+
+                    <div
+                      className={`text-xs mt-1.5 font-medium ${
+                        isHero ? 'text-[#FF8A36]' : 'text-[#C44D00]'
                       }`}
                     >
-                      {plan.name}
-                    </span>
-                    {isCurrent && (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-[#242424] border border-[#343434] text-[#FF8A36]">
-                        <IntelligenceOrb size="xs" state="active" />
-                        Current Plan
-                      </span>
+                      Includes {plan.limits?.monthlyCredits?.toLocaleString() ?? 0} credits / month
+                    </div>
+
+                    <ul
+                      className={`mt-6 space-y-2 text-xs leading-relaxed ${
+                        isHero ? 'text-[#E5E5E0]' : 'text-[#444440]'
+                      }`}
+                    >
+                      {plan.featuresList?.map((feature: string) => (
+                        <li key={feature} className="flex items-start gap-2">
+                          <CheckCircle2
+                            className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                              isHero ? 'text-[#FF8A36]' : 'text-[#FF7417]'
+                            }`}
+                          />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-dashed border-[#E6E6E2]/20">
+                    {isCurrent ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full py-2.5 px-4 text-xs font-semibold rounded-[8px] bg-[#2E2E2E] text-white border border-[#444444] opacity-90 cursor-default"
+                      >
+                        Active Tier
+                      </button>
+                    ) : (
+                      <Button
+                        variant={isHero ? 'primary' : 'dark'}
+                        size="md"
+                        className="w-full"
+                        onClick={() => handleSelectPlan(plan)}
+                        disabled={actionLoading}
+                      >
+                        {actionLoading ? 'Processing...' : `Switch to ${plan.name}`}
+                      </Button>
                     )}
                   </div>
-
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span
-                      className={`font-heading text-3xl font-extrabold tabular-nums ${
-                        isHero ? 'text-white' : 'text-[#171717]'
-                      }`}
-                    >
-                      ₹{price.toLocaleString()}
-                    </span>
-                    <span className={`text-xs ${isHero ? 'text-[#A8A8A2]' : 'text-[#686864]'}`}>
-                      / month
-                    </span>
-                  </div>
-
-                  <div
-                    className={`text-xs mt-1.5 font-medium ${
-                      isHero ? 'text-[#FF8A36]' : 'text-[#C44D00]'
-                    }`}
-                  >
-                    Includes {plan.limits?.monthlyCredits?.toLocaleString() ?? 800} credits / month
-                  </div>
-
-                  <ul
-                    className={`mt-6 space-y-2 text-xs leading-relaxed ${
-                      isHero ? 'text-[#E5E5E0]' : 'text-[#444440]'
-                    }`}
-                  >
-                    {plan.featuresList?.map((feature: string) => (
-                      <li key={feature} className="flex items-start gap-2">
-                        <CheckCircle2
-                          className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                            isHero ? 'text-[#FF8A36]' : 'text-[#FF7417]'
-                          }`}
-                        />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
-
-                <div className="mt-6 pt-4 border-t border-dashed border-[#E6E6E2]/20">
-                  {isCurrent ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="w-full py-2.5 px-4 text-xs font-semibold rounded-[8px] bg-[#2E2E2E] text-white border border-[#444444] opacity-90 cursor-default"
-                    >
-                      Active Tier
-                    </button>
-                  ) : (
-                    <Button
-                      variant={isHero ? 'primary' : 'dark'}
-                      size="md"
-                      className="w-full"
-                      onClick={() => handleSelectPlan(plan)}
-                      disabled={actionLoading}
-                    >
-                      {actionLoading ? 'Processing...' : `Switch to ${plan.name}`}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* 3. Multi-Pool Credit Economy & Wallet */}
@@ -486,9 +513,11 @@ export const BillingDashboardView: React.FC = () => {
               Total Available
             </div>
             <div className="text-2xl font-bold font-heading text-[#171717] mt-1 tabular-nums">
-              {creditAccount?.balance?.toLocaleString() ?? 800}
+              {typeof creditAccount?.balance === 'number' ? creditAccount.balance.toLocaleString() : '—'}
             </div>
-            <div className="text-[11px] text-[#24724E] mt-0.5">Available for deduction</div>
+            <div className="text-[11px] text-[#24724E] mt-0.5">
+              {isDemoMode ? 'Sign in for live balance' : 'Available for deduction'}
+            </div>
           </div>
 
           <div className="p-4 rounded-[10px] bg-[#F9F9F8] border border-[#E6E6E2]">
@@ -496,7 +525,9 @@ export const BillingDashboardView: React.FC = () => {
               Subscription Pool
             </div>
             <div className="text-xl font-bold font-heading text-[#171717] mt-1 tabular-nums">
-              {creditAccount?.pools?.subscription?.toLocaleString() ?? 650}
+              {typeof creditAccount?.pools?.subscription === 'number'
+                ? creditAccount.pools.subscription.toLocaleString()
+                : '—'}
             </div>
             <div className="text-[11px] text-[#686864] mt-0.5">Refreshes monthly</div>
           </div>
@@ -506,7 +537,9 @@ export const BillingDashboardView: React.FC = () => {
               Purchased Pool
             </div>
             <div className="text-xl font-bold font-heading text-[#171717] mt-1 tabular-nums">
-              {creditAccount?.pools?.purchased?.toLocaleString() ?? 0}
+              {typeof creditAccount?.pools?.purchased === 'number'
+                ? creditAccount.pools.purchased.toLocaleString()
+                : '—'}
             </div>
             <div className="text-[11px] text-[#C44D00] mt-0.5 font-medium">Never expires</div>
           </div>
@@ -516,7 +549,9 @@ export const BillingDashboardView: React.FC = () => {
               Welcome Pool
             </div>
             <div className="text-xl font-bold font-heading text-[#171717] mt-1 tabular-nums">
-              {creditAccount?.pools?.welcome?.toLocaleString() ?? 150}
+              {typeof creditAccount?.pools?.welcome === 'number'
+                ? creditAccount.pools.welcome.toLocaleString()
+                : '—'}
             </div>
             <div className="text-[11px] text-[#686864] mt-0.5">Onboarding allowance</div>
           </div>
@@ -670,44 +705,12 @@ export const BillingDashboardView: React.FC = () => {
           size="lg"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3">
-            {(creditPacks.length > 0
-              ? creditPacks
-              : [
-                  {
-                    packId: 'pack_quick_500',
-                    name: 'Quick Boost',
-                    creditQuantity: 500,
-                    price: 1499,
-                    currency: 'INR',
-                    tagline: 'Ideal for immediate validation sprints',
-                  },
-                  {
-                    packId: 'pack_growth_1500',
-                    name: 'Growth Pack',
-                    creditQuantity: 1500,
-                    price: 3999,
-                    currency: 'INR',
-                    isPopular: true,
-                    tagline: 'Best value for active campaigns',
-                  },
-                  {
-                    packId: 'pack_scale_5000',
-                    name: 'Scale Pack',
-                    creditQuantity: 5000,
-                    price: 10999,
-                    currency: 'INR',
-                    tagline: 'Deep competitor research & assets',
-                  },
-                  {
-                    packId: 'pack_enterprise_15000',
-                    name: 'Enterprise Pack',
-                    creditQuantity: 15000,
-                    price: 27999,
-                    currency: 'INR',
-                    tagline: 'High volume for multi-brand operators',
-                  },
-                ]
-            ).map((pack) => (
+            {creditPacks.length === 0 ? (
+              <div className="col-span-full py-6 text-center text-xs text-[#686864]">
+                {catalogError || 'No credit packs available right now.'}
+              </div>
+            ) : (
+              creditPacks.map((pack) => (
               <div
                 key={pack.packId}
                 className={`p-4 rounded-[12px] border flex flex-col justify-between transition-all ${
@@ -747,7 +750,7 @@ export const BillingDashboardView: React.FC = () => {
                   </Button>
                 </div>
               </div>
-            ))}
+            )))}
           </div>
         </Modal>
       )}

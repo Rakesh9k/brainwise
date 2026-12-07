@@ -7,6 +7,7 @@ import { Router, type Request, type Response } from 'express';
 import { authenticateToken } from '../../middleware/auth';
 import { requireWorkspaceMember, requireWorkspaceRole } from '../../middleware/workspace';
 import { workspaceService } from '../../services/workspaceService';
+import { workspacePrivacyService } from '../../services/workspacePrivacyService';
 import { workspaceRepository } from '../../repositories/workspaceRepository';
 import { memberRepository } from '../../repositories/memberRepository';
 import { businessBrainService } from '../../services/businessBrainService';
@@ -14,10 +15,21 @@ import { goalRepository } from '../../repositories/goalRepository';
 import { competitorRepository } from '../../repositories/competitorRepository';
 import { taskRepository } from '../../repositories/taskRepository';
 import { auditService } from '../../services/auditService';
+import { creditService } from '../../services/creditService';
 
 const router = Router();
 
 router.use(authenticateToken);
+
+router.get(
+  '/:workspaceId/credits',
+  requireWorkspaceMember,
+  async (req: Request, res: Response): Promise<void> => {
+    const workspaceId = req.workspace!.workspaceId;
+    const wallet = await creditService.getWallet(workspaceId);
+    res.json({ success: true, data: wallet });
+  }
+);
 
 /**
  * POST /api/v1/workspaces
@@ -476,12 +488,90 @@ router.delete(
   requireWorkspaceRole(['owner']),
   async (req: Request, res: Response): Promise<void> => {
     const workspaceId = req.workspace!.workspaceId;
-    const result = await workspaceService.executeDpdpaDataErasure(workspaceId, req.user!.uid);
+    const result = await workspacePrivacyService.executeCascadingErasure(
+      workspaceId,
+      req.user!.uid
+    );
 
     res.json({
       success: true,
       data: result,
     });
+  }
+);
+
+/**
+ * GET /api/v1/workspaces/:workspaceId/privacy/consent
+ */
+router.get(
+  '/:workspaceId/privacy/consent',
+  requireWorkspaceMember,
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    const records = await workspacePrivacyService.getConsentRecords(req.workspace!.workspaceId);
+    res.json({ success: true, data: records });
+  }
+);
+
+/**
+ * POST /api/v1/workspaces/:workspaceId/privacy/consent
+ */
+router.post(
+  '/:workspaceId/privacy/consent',
+  requireWorkspaceMember,
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    const { purpose, granted, legalBasis, policyVersion } = req.body || {};
+    if (!purpose || typeof granted !== 'boolean') {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_CONSENT_PAYLOAD',
+          message: 'purpose and boolean granted are required.',
+          category: 'VALIDATION_ERROR',
+          retryable: false,
+        },
+      });
+      return;
+    }
+    const record = await workspacePrivacyService.recordConsent({
+      workspaceId: req.workspace!.workspaceId,
+      userId: req.user!.uid,
+      purpose,
+      granted,
+      legalBasis,
+      policyVersion,
+    });
+    res.json({ success: true, data: record });
+  }
+);
+
+/**
+ * GET /api/v1/workspaces/:workspaceId/privacy/export
+ */
+router.get(
+  '/:workspaceId/privacy/export',
+  requireWorkspaceMember,
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    const exported = await workspacePrivacyService.exportWorkspaceData(
+      req.workspace!.workspaceId,
+      req.user!.uid
+    );
+    res.json({ success: true, data: exported });
+  }
+);
+
+/**
+ * GET /api/v1/workspaces/:workspaceId/privacy/audit-logs
+ */
+router.get(
+  '/:workspaceId/privacy/audit-logs',
+  requireWorkspaceMember,
+  requireWorkspaceRole(['owner', 'admin']),
+  async (req: Request, res: Response): Promise<void> => {
+    const logs = await workspacePrivacyService.listDataAccessAudits(req.workspace!.workspaceId);
+    res.json({ success: true, data: logs });
   }
 );
 

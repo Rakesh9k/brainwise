@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { BrainWiseState } from '../types/brainwise';
 import {
   calculateBrainCompleteness,
   calculateGoalProgress,
@@ -9,6 +10,7 @@ import {
   calculateCacChurnSensitivityMatrix,
   filterGlobalSearch,
   getNextJourneyStep,
+  computeNextBestMove,
   buildShellBreadcrumbs,
   filterJournalArticles,
   synthesizePlaybookPrompt,
@@ -107,6 +109,91 @@ test('getNextJourneyStep returns coherent connected workflow steps', () => {
   assert.equal(getNextJourneyStep('idea-intelligence')?.nextRoute, 'competitive-intelligence');
   assert.equal(getNextJourneyStep('competitive-intelligence')?.nextRoute, 'brand-studio');
   assert.equal(getNextJourneyStep('brand-studio')?.nextRoute, 'growth-director');
+
+  // Stage-aware Idea Validation First -> Business Brain -> Competitive Edge flow
+  assert.equal(
+    getNextJourneyStep('dashboard', { activationState: 'DORMANT_SANDBOX' })?.nextRoute,
+    'idea-intelligence'
+  );
+  assert.equal(
+    getNextJourneyStep('business-brain', { activationState: 'DORMANT_SANDBOX' })?.nextRoute,
+    'idea-intelligence'
+  );
+  assert.equal(
+    getNextJourneyStep('idea-intelligence', {
+      activationState: 'ACTIVE_ESTABLISHED',
+      hasApprovedIdea: true,
+    })?.nextRoute,
+    'business-brain'
+  );
+  assert.equal(
+    getNextJourneyStep('business-brain', { activationState: 'ACTIVE_ESTABLISHED' })?.nextRoute,
+    'competitive-intelligence'
+  );
+});
+
+test('computeNextBestMove guides user cleanly from Idea Validation -> Business Brain -> Competitors -> Brand -> Growth', () => {
+  // 1. Fresh sandbox workspace with no reports -> Step 1 Validate Idea
+  const s1 = {
+    ...INITIAL_BRAINWISE_STATE,
+    reports: [],
+    competitors: [],
+    tasks: [],
+    experiments: [],
+    assets: [],
+    brand: { ...INITIAL_BRAINWISE_STATE.brand, concepts: [], status: 'Not Started' as const },
+    brain: {
+      ...INITIAL_BRAINWISE_STATE.brain,
+      businessName: 'Idea Exploration Workspace',
+      activationState: 'DORMANT_SANDBOX' as const,
+      products: [],
+      targetAudience: '',
+      overviewSummary: '',
+    },
+  };
+  const m1 = computeNextBestMove(s1);
+  assert.equal(m1.id, 'validate-idea');
+  assert.equal(m1.stepNumber, 1);
+  assert.equal(m1.targetRoute, 'idea-intelligence');
+
+  // 2. Report exists but still DORMANT_SANDBOX -> Step 2 Approve Idea
+  const s2 = {
+    ...s1,
+    reports: [INITIAL_BRAINWISE_STATE.reports[0]],
+  };
+  const m2 = computeNextBestMove(s2);
+  assert.equal(m2.id, 'approve-idea');
+  assert.equal(m2.stepNumber, 2);
+  assert.equal(m2.targetRoute, 'idea-intelligence');
+  assert.equal(m2.targetReportId, INITIAL_BRAINWISE_STATE.reports[0].id);
+
+  // 3. Brain activated but incomplete -> Step 3 Confirm Brain
+  const s3 = {
+    ...s2,
+    brain: {
+      ...s2.brain,
+      businessName: 'Acme Robotics',
+      activationState: 'ACTIVE_ESTABLISHED' as const,
+      graduatedFromReportId: INITIAL_BRAINWISE_STATE.reports[0].id,
+    },
+  };
+  const m3 = computeNextBestMove(s3);
+  assert.equal(m3.id, 'confirm-brain');
+  assert.equal(m3.stepNumber, 3);
+  assert.equal(m3.targetRoute, 'business-brain');
+
+  // 4. Brain complete, <2 competitors -> Step 4 Map Competitors
+  const s4 = {
+    ...s3,
+    brain: {
+      ...INITIAL_BRAINWISE_STATE.brain,
+      activationState: 'ACTIVE_ESTABLISHED' as const,
+    },
+  };
+  const m4 = computeNextBestMove(s4);
+  assert.equal(m4.id, 'map-competitors');
+  assert.equal(m4.stepNumber, 4);
+  assert.equal(m4.targetRoute, 'competitive-intelligence');
 });
 
 test('buildShellBreadcrumbs builds root and deep department hierarchy accurately', () => {
@@ -565,6 +652,139 @@ test('deriveExecutionPulseSeries derives authentic historical telemetry without 
   assert.ok(populatedSeries['30d']!.length > 0);
   assert.ok(populatedSeries['90d']!.length > 0);
   assert.ok(populatedSeries.ytd!.length > 0);
+});
+
+test('getFeatureLockState progressively unlocks modules across founder stages and respects example workspace', async () => {
+  const { getFeatureLockState } = await import('./logic.ts');
+
+  const dormantEmpty: BrainWiseState = {
+    ...INITIAL_BRAINWISE_STATE,
+    isExampleWorkspace: false,
+    reports: [],
+    competitors: [],
+    tasks: [],
+    goals: [],
+    experiments: [],
+    assets: [],
+    brand: { ...INITIAL_BRAINWISE_STATE.brand, concepts: [], status: 'Not Started' },
+    brain: {
+      ...INITIAL_BRAINWISE_STATE.brain,
+      businessName: 'Idea Exploration Workspace',
+      activationState: 'DORMANT_SANDBOX',
+      overviewSummary: '',
+      targetAudience: '',
+      brandPositioning: '',
+      valueProposition: '',
+      businessModel: '',
+      revenueModel: '',
+      primaryGoals: [],
+      products: [],
+    },
+  };
+
+  // Core entry routes are always unlocked
+  assert.equal(getFeatureLockState('dashboard', dormantEmpty).locked, false);
+  assert.equal(getFeatureLockState('idea-intelligence', dormantEmpty).locked, false);
+  assert.equal(getFeatureLockState('settings', dormantEmpty).locked, false);
+
+  // Downstream routes are blurred & locked in DORMANT_SANDBOX
+  const brainLock = getFeatureLockState('business-brain', dormantEmpty);
+  assert.equal(brainLock.locked, true);
+  assert.equal(brainLock.unlockRoute, 'idea-intelligence');
+  assert.equal(brainLock.allowFastTrack, true);
+  assert.ok(brainLock.title.includes('Validate Your Startup Idea First'));
+
+  assert.equal(getFeatureLockState('brand-studio', dormantEmpty).locked, true);
+  assert.equal(getFeatureLockState('growth-director', dormantEmpty).locked, true);
+  assert.equal(getFeatureLockState('business-performance', dormantEmpty).locked, true);
+
+  // With draft report but still DORMANT_SANDBOX, lock copy asks user to approve 1 idea
+  const dormantWithDraft: BrainWiseState = {
+    ...dormantEmpty,
+    reports: [
+      {
+        ...INITIAL_BRAINWISE_STATE.reports[0],
+        id: 'rep-draft-1',
+        ideaStatus: 'EXPLORATORY',
+      },
+    ],
+  };
+  const draftLock = getFeatureLockState('business-brain', dormantWithDraft);
+  assert.equal(draftLock.locked, true);
+  assert.equal(draftLock.targetReportId, 'rep-draft-1');
+  assert.ok(draftLock.title.includes('Approve 1 Validated Idea First'));
+
+  // Active Brain with minimal facts (< 45%) unlocks Brain & Competitive Intel, keeps Brand locked
+  const activeLowBrain: BrainWiseState = {
+    ...dormantEmpty,
+    brain: {
+      ...dormantEmpty.brain,
+      businessName: 'Acme Robotics',
+      activationState: 'ACTIVE_ESTABLISHED',
+      industry: '',
+      location: '',
+    },
+  };
+  assert.equal(getFeatureLockState('business-brain', activeLowBrain).locked, false);
+  assert.equal(getFeatureLockState('competitive-intelligence', activeLowBrain).locked, false);
+  const brandLockedOnLowBrain = getFeatureLockState('brand-studio', activeLowBrain);
+  assert.equal(brandLockedOnLowBrain.locked, true);
+  assert.equal(brandLockedOnLowBrain.unlockRoute, 'business-brain');
+  assert.equal(brandLockedOnLowBrain.allowFastTrack, false);
+
+  // Populated active Brain unlocks Brand & Growth, while Analytics awaits sprint start
+  const activeFullBrain: BrainWiseState = {
+    ...INITIAL_BRAINWISE_STATE,
+    isExampleWorkspace: false,
+    tasks: [],
+    goals: [],
+    experiments: [],
+    brain: {
+      ...INITIAL_BRAINWISE_STATE.brain,
+      activationState: 'ACTIVE_ESTABLISHED',
+    },
+  };
+  assert.equal(getFeatureLockState('brand-studio', activeFullBrain).locked, false);
+  assert.equal(getFeatureLockState('growth-director', activeFullBrain).locked, false);
+  const analyticsLock = getFeatureLockState('business-performance', activeFullBrain);
+  assert.equal(analyticsLock.locked, true);
+  assert.equal(analyticsLock.unlockRoute, 'growth-director');
+
+  // Adding 1 task unlocks Analytics & Reports
+  const withSprintStarted: BrainWiseState = {
+    ...activeFullBrain,
+    tasks: [INITIAL_BRAINWISE_STATE.tasks[0]],
+  };
+  assert.equal(getFeatureLockState('business-performance', withSprintStarted).locked, false);
+  assert.equal(getFeatureLockState('reports', withSprintStarted).locked, false);
+
+  // Sample showcase workspace is always unlocked
+  assert.equal(
+    getFeatureLockState('brand-studio', { ...dormantEmpty, isExampleWorkspace: true }).locked,
+    false
+  );
+});
+
+test('createCleanWorkspaceState starts completely free of Solstice dummy brand concepts or paid plans', async () => {
+  const { createCleanWorkspaceState } = await import('../data/mockData.ts');
+  const clean = createCleanWorkspaceState({ firstName: 'Asha', email: 'asha@example.com' }, 'NewCo');
+
+  assert.equal(clean.isExampleWorkspace, false);
+  assert.equal(clean.brain.activationState, 'DORMANT_SANDBOX');
+  assert.equal(clean.subscription?.plan, 'Starter');
+  assert.equal(clean.subscription?.billingCycle, 'monthly');
+  assert.equal(clean.brand.status, 'Not Started');
+  assert.equal(clean.brand.selectedConceptId, '');
+  assert.deepEqual(clean.brand.concepts, []);
+  assert.deepEqual(clean.brand.palette, []);
+  assert.deepEqual(clean.brand.guidelines.messagingPillars, []);
+  assert.deepEqual(clean.reports, []);
+  assert.deepEqual(clean.competitors, []);
+  assert.deepEqual(clean.tasks, []);
+  assert.deepEqual(clean.goals, []);
+  assert.deepEqual(clean.experiments, []);
+  assert.deepEqual(clean.assets, []);
+  assert.equal(computeNextBestMove(clean).id, 'validate-idea');
 });
 
 

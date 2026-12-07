@@ -5,7 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { printPrepressEngine, COLOR_PROFILE_TAC_LIMITS } from './services/printPrepressEngine';
+import { printPrepressEngine } from './services/printPrepressEngine';
 import { vectorGlyphEngine } from './services/vectorGlyphEngine';
 import { trademarkClearanceService } from './services/trademarkClearanceService';
 import { creativeAssetsEngine } from './services/creativeAssetsEngine';

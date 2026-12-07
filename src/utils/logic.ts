@@ -1,5 +1,8 @@
+import { isExplicitNonIndiaGeography, isIndiaGeography } from './geography';
 import type {
+  AnyRoute,
   AppRoute,
+  BrainActivationState,
   BrainWiseState,
   BrandAsset,
   BrandConcept,
@@ -10,6 +13,7 @@ import type {
   CompetitorProfileData,
   GrowthGoal,
   GrowthTask,
+  IdeaUnderstandingResult,
   KillSwitchAssumption,
   MarketScenarioPreset,
   PestleFactorItem,
@@ -159,7 +163,8 @@ export function calculateGoalProgress(goal: GrowthGoal): {
 export function estimateMarketSizing(
   tamBillion: number,
   samSharePct: number,
-  somSharePct: number
+  somSharePct: number,
+  currency: 'USD' | 'INR' = 'USD'
 ): {
   tamBand: string;
   samBand: string;
@@ -170,7 +175,16 @@ export function estimateMarketSizing(
   const samBillion = safeTam * (Math.max(1, Math.min(100, samSharePct)) / 100);
   const somMillion = samBillion * 1000 * (Math.max(0.1, Math.min(50, somSharePct)) / 100);
 
-  const formatRange = (val: number, unit: 'B' | 'M') => {
+  const formatInrCroreRange = (crores: number) => {
+    const low = Math.max(0.5, crores * 0.85);
+    const high = crores * 1.15;
+    if (high < 100) {
+      return `₹${low.toFixed(1)} Cr – ₹${high.toFixed(1)} Cr`;
+    }
+    return `₹${Math.round(low).toLocaleString('en-IN')} Cr – ₹${Math.round(high).toLocaleString('en-IN')} Cr`;
+  };
+
+  const formatUsdRange = (val: number, unit: 'B' | 'M') => {
     const low = Math.max(0.1, val * 0.85);
     const high = val * 1.15;
     if (unit === 'B') {
@@ -182,10 +196,19 @@ export function estimateMarketSizing(
     return `$${Math.round(low)}M – $${Math.round(high)}M`;
   };
 
+  if (currency === 'INR') {
+    return {
+      tamBand: formatInrCroreRange(safeTam * 1000),
+      samBand: formatInrCroreRange(samBillion * 1000),
+      somBand: formatInrCroreRange(somMillion),
+      somMidpointMillion: Number(somMillion.toFixed(2)),
+    };
+  }
+
   return {
-    tamBand: formatRange(safeTam, 'B'),
-    samBand: samBillion >= 1 ? formatRange(samBillion, 'B') : formatRange(samBillion * 1000, 'M'),
-    somBand: formatRange(somMillion, 'M'),
+    tamBand: formatUsdRange(safeTam, 'B'),
+    samBand: samBillion >= 1 ? formatUsdRange(samBillion, 'B') : formatUsdRange(samBillion * 1000, 'M'),
+    somBand: formatUsdRange(somMillion, 'M'),
     somMidpointMillion: Number(somMillion.toFixed(2)),
   };
 }
@@ -340,7 +363,50 @@ export interface JourneyStepHint {
   cta: string;
 }
 
-export function getNextJourneyStep(current: AppRoute): JourneyStepHint | null {
+export function getNextJourneyStep(
+  current: AppRoute,
+  options?: { activationState?: BrainActivationState; hasApprovedIdea?: boolean }
+): JourneyStepHint | null {
+  if (options?.activationState === 'DORMANT_SANDBOX') {
+    if (current === 'dashboard' || current === 'business-brain') {
+      return {
+        nextRoute: 'idea-intelligence',
+        label: 'Stage 01 · Idea Validation First',
+        description:
+          'Validate and approve one winning idea in Idea Intelligence to hatch and unlock your Business Brain.',
+        cta: 'Open Idea Validation',
+      };
+    }
+    if (current === 'idea-intelligence') {
+      return {
+        nextRoute: 'business-brain',
+        label: 'Stage 02 · Activate Business Brain',
+        description:
+          'Approve your top validated report above to hatch your Business Brain with products, personas, and rivals.',
+        cta: 'Preview Business Brain',
+      };
+    }
+  } else if (options?.activationState === 'ACTIVE_ESTABLISHED') {
+    if (current === 'idea-intelligence' && options.hasApprovedIdea) {
+      return {
+        nextRoute: 'business-brain',
+        label: 'Stage 02 · Review Business Brain',
+        description:
+          'Your approved idea is now synced into Business Brain—confirm your offers, personas, and positioning.',
+        cta: 'Open Business Brain',
+      };
+    }
+    if (current === 'business-brain') {
+      return {
+        nextRoute: 'competitive-intelligence',
+        label: 'Stage 03 · Competitive Edge',
+        description:
+          'Examine direct rivals, pricing ladders, and white-space positioning gaps for your active venture.',
+        cta: 'Analyse Competitors',
+      };
+    }
+  }
+
   const map: Partial<Record<AppRoute, JourneyStepHint>> = {
     dashboard: {
       nextRoute: 'idea-intelligence',
@@ -419,6 +485,472 @@ export function getNextJourneyStep(current: AppRoute): JourneyStepHint | null {
     },
   };
   return map[current] ?? null;
+}
+
+export interface JourneyMilestone {
+  step: number;
+  id:
+    | 'validate-idea'
+    | 'approve-idea'
+    | 'confirm-brain'
+    | 'map-competitors'
+    | 'build-brand'
+    | 'launch-growth';
+  label: string;
+  description: string;
+  route: AppRoute;
+  done: boolean;
+  current: boolean;
+}
+
+export interface NextBestMoveResult {
+  id:
+    | 'validate-idea'
+    | 'approve-idea'
+    | 'confirm-brain'
+    | 'map-competitors'
+    | 'build-brand'
+    | 'launch-growth'
+    | 'review-alerts'
+    | 'execute-tasks'
+    | 'review-performance';
+  phase: 'FOUNDATION' | 'ONGOING';
+  stepNumber: number | null;
+  totalSteps: number;
+  completedCount: number;
+  badge: string;
+  title: string;
+  reason: string;
+  ctaLabel: string;
+  targetRoute: AppRoute;
+  targetReportId?: string;
+  milestones: JourneyMilestone[];
+}
+
+export interface FeatureLockState {
+  locked: boolean;
+  route: AppRoute;
+  departmentTitle: string;
+  stepBadge: string;
+  title: string;
+  reason: string;
+  ctaLabel: string;
+  unlockRoute: AppRoute;
+  targetReportId?: string;
+  allowFastTrack: boolean;
+  unlockBenefits: string[];
+}
+
+function deriveJourneyFlags(state: BrainWiseState) {
+  const reports = state.reports || [];
+  const activeReports = reports.filter((r) => r.ideaStatus !== 'ABANDONED');
+  const hasReport = activeReports.length > 0;
+  const approvedReport =
+    reports.find((r) => r.ideaStatus === 'APPROVED_ACTIVE') ||
+    (state.brain?.activationState !== 'DORMANT_SANDBOX' && state.brain?.graduatedFromReportId
+      ? reports.find((r) => r.id === state.brain.graduatedFromReportId)
+      : undefined);
+
+  const isBrainActive =
+    state.brain?.activationState !== 'DORMANT_SANDBOX' &&
+    Boolean(
+      state.brain?.businessName &&
+        state.brain.businessName !== 'Idea Exploration Workspace' &&
+        state.brain.businessName !== 'New Venture Workspace' &&
+        state.brain.businessName !== 'My Venture'
+    );
+
+  const hasApprovedIdea = Boolean(approvedReport || isBrainActive);
+  const brainComp = calculateBrainCompleteness(state.brain);
+  const hasConfirmedBrain = Boolean(
+    isBrainActive &&
+      brainComp.percentage >= 60 &&
+      ((state.brain?.products?.length || 0) > 0 || Boolean(state.brain?.targetAudience?.trim()))
+  );
+
+  const hasCompetitorsAndMoat = Boolean(
+    (state.competitors?.length || 0) >= 2 &&
+      (state.competitiveStrategy?.whereToDifferentiate ||
+        (state.gapAnalysis?.length || 0) > 0 ||
+        isBrainActive)
+  );
+
+  const hasBrandReady = Boolean(
+    (state.brand?.concepts?.length || 0) > 0 ||
+      (state.assets?.length || 0) > 0 ||
+      state.brand?.status === 'Approved'
+  );
+
+  const hasGrowthStarted = Boolean(
+    (state.tasks?.length || 0) >= 2 && (state.experiments?.length || 0) >= 1
+  );
+
+  return {
+    reports,
+    activeReports,
+    hasReport,
+    approvedReport,
+    isBrainActive,
+    hasApprovedIdea,
+    hasConfirmedBrain,
+    hasCompetitorsAndMoat,
+    hasBrandReady,
+    hasGrowthStarted,
+  };
+}
+
+const ROUTE_LOCK_META: Partial<
+  Record<AppRoute, { title: string; benefits: string[] }>
+> = {
+  'business-brain': {
+    title: 'Business Brain',
+    benefits: ['Verified Audience & ICP', 'Locked Pricing Guardrails', 'Persistent Product Truths'],
+  },
+  'competitive-intelligence': {
+    title: 'Competitive Intelligence',
+    benefits: ['Real Competitor Benchmarks', 'Pricing & Positioning Gaps', 'Automated SWOT Contrast'],
+  },
+  'market-watch': {
+    title: 'Market Watch Radar',
+    benefits: ['Live Competitor Shift Alerts', 'Industry Trend Digest', '1-Click Counter-Tests'],
+  },
+  'brand-studio': {
+    title: 'AI Brand Studio',
+    benefits: ['Tailored Vector Logo Marks', 'Brand Color & Type Tokens', 'Static Launch Carousels'],
+  },
+  'asset-library': {
+    title: 'Asset Library & Collateral',
+    benefits: ['Print-Ready Dielines & PDFs', 'Consistent Brand Collateral', 'Versioned Asset Locker'],
+  },
+  'growth-director': {
+    title: 'Growth Planner',
+    benefits: ['30/60/90-Day Roadmap', 'ICE-Scored Weekly Sprints', 'Growth Hypotheses'],
+  },
+  'tasks-experiments': {
+    title: 'Growth Experiments',
+    benefits: ['Testable Launch Hypotheses', 'Conversion Lift Tracking', 'Weekly Focus Actions'],
+  },
+  'business-performance': {
+    title: 'Analytics & Performance',
+    benefits: ['Sprint Velocity Telemetry', 'Goal Attainment Tracking', 'Multi-Touch Attribution'],
+  },
+  reports: {
+    title: 'Executive Reports',
+    benefits: ['Weekly & Monthly Decks', 'Marketing ROI Summaries', 'Board-Ready CSV/PDF Exports'],
+  },
+};
+
+export function getFeatureLockState(
+  route: AnyRoute,
+  state: BrainWiseState
+): FeatureLockState {
+  const meta = (ROUTE_LOCK_META as Record<string, (typeof ROUTE_LOCK_META)[AppRoute] | undefined>)[route];
+  const unlockedBase: FeatureLockState = {
+    locked: false,
+    route: route as AppRoute,
+    departmentTitle: meta?.title || 'Workspace',
+    stepBadge: 'Unlocked',
+    title: meta?.title || 'Module Ready',
+    reason: '',
+    ctaLabel: 'Continue',
+    unlockRoute: route as AppRoute,
+    allowFastTrack: false,
+    unlockBenefits: meta?.benefits || [],
+  };
+
+  if (state.isExampleWorkspace || !meta) {
+    return unlockedBase;
+  }
+
+  const { activeReports, hasReport, hasApprovedIdea } = deriveJourneyFlags(state);
+  const brainComp = calculateBrainCompleteness(state.brain);
+  const firstDraftId = activeReports[0]?.id;
+
+  // Stage 1 Gate: Nothing downstream unlocks until 1 idea is validated & approved
+  // (or an existing business has been confirmed).
+  if (!hasApprovedIdea) {
+    return {
+      locked: true,
+      route: route as AppRoute,
+      departmentTitle: meta.title,
+      stepBadge: hasReport ? 'Stage 01 · Approval Pending' : 'Stage 01 · Validation Required',
+      title: hasReport
+        ? `${meta.title} Locked · Approve 1 Validated Idea First`
+        : `${meta.title} Locked · Validate Your Startup Idea First`,
+      reason: hasReport
+        ? `You tested an idea draft, but have not approved a winning idea yet. Lock your single Business Brain in Idea Validation to unlock ${meta.title}.`
+        : `You have not validated a startup idea yet. Run an Idea Validation check first and approve 1 winning idea so ${meta.title} works with real market facts.`,
+      ctaLabel: hasReport ? 'Review & Approve Winning Idea' : 'Validate Startup Idea Now',
+      unlockRoute: 'idea-intelligence',
+      targetReportId: firstDraftId,
+      allowFastTrack: true,
+      unlockBenefits: meta.benefits,
+    };
+  }
+
+  // Stage 2 Gate: Brand & Growth require core Business Brain context (>= 45% complete)
+  if (
+    (route === 'brand-studio' ||
+      route === 'asset-library' ||
+      route === 'growth-director' ||
+      route === 'tasks-experiments') &&
+    brainComp.percentage < 45
+  ) {
+    return {
+      locked: true,
+      route,
+      departmentTitle: meta.title,
+      stepBadge: `Stage 02 · Business Brain ${brainComp.percentage}%`,
+      title: `${meta.title} Locked · Complete Core Business Brain First`,
+      reason: `Your Business Brain is active (${brainComp.percentage}% synced), but needs at least 45% core business context (offerings, audience & positioning) before generating ${meta.title} outputs.`,
+      ctaLabel: 'Complete Business Brain',
+      unlockRoute: 'business-brain',
+      allowFastTrack: false,
+      unlockBenefits: meta.benefits,
+    };
+  }
+
+  // Stage 5 Gate: Analytics & Executive Reports unlock once Growth execution starts
+  const hasAnyExecutionActivity =
+    (state.tasks?.length || 0) > 0 ||
+    (state.goals?.length || 0) > 0 ||
+    (state.experiments?.length || 0) > 0;
+
+  if ((route === 'business-performance' || route === 'reports') && !hasAnyExecutionActivity) {
+    return {
+      locked: true,
+      route,
+      departmentTitle: meta.title,
+      stepBadge: 'Stage 05 · Sprint Not Started',
+      title: `${meta.title} Locked · Start Your Growth Sprint First`,
+      reason:
+        'You have not created any sprint tasks, goals, or growth experiments yet. Add your first goal or 30-day sprint action in Growth Planner to unlock live performance reporting.',
+      ctaLabel: 'Open Growth Planner to Start',
+      unlockRoute: 'growth-director',
+      allowFastTrack: false,
+      unlockBenefits: meta.benefits,
+    };
+  }
+
+  return unlockedBase;
+}
+
+export function computeNextBestMove(state: BrainWiseState): NextBestMoveResult {
+  const {
+    activeReports,
+    hasReport,
+    hasApprovedIdea,
+    hasConfirmedBrain,
+    hasCompetitorsAndMoat,
+    hasBrandReady,
+    hasGrowthStarted,
+  } = deriveJourneyFlags(state);
+
+  const rawMilestones: Array<Omit<JourneyMilestone, 'current'>> = [
+    {
+      step: 1,
+      id: 'validate-idea',
+      label: 'Validate Business Idea',
+      description: 'Generate a 15-section market & unit-economics dossier.',
+      route: 'idea-intelligence',
+      done: hasReport || hasApprovedIdea,
+    },
+    {
+      step: 2,
+      id: 'approve-idea',
+      label: 'Approve 1 Winning Idea',
+      description: 'Lock one validated idea to activate your Business Brain.',
+      route: 'idea-intelligence',
+      done: hasApprovedIdea,
+    },
+    {
+      step: 3,
+      id: 'confirm-brain',
+      label: 'Confirm Business Brain',
+      description: 'Review hatched products, personas, and positioning.',
+      route: 'business-brain',
+      done: hasConfirmedBrain,
+    },
+    {
+      step: 4,
+      id: 'map-competitors',
+      label: 'Map Competitive Edge',
+      description: 'Benchmark rivals and lock your positioning wedge.',
+      route: 'competitive-intelligence',
+      done: hasCompetitorsAndMoat && (state.competitors?.length || 0) >= 2,
+    },
+    {
+      step: 5,
+      id: 'build-brand',
+      label: 'Shape Brand & Collateral',
+      description: 'Create logo direction, voice, and launch assets.',
+      route: 'brand-studio',
+      done: hasBrandReady,
+    },
+    {
+      step: 6,
+      id: 'launch-growth',
+      label: 'Launch 30-Day Sprint',
+      description: 'Convert gaps into daily tasks and live experiments.',
+      route: 'growth-director',
+      done: hasGrowthStarted,
+    },
+  ];
+
+  const firstIncompleteIdx = rawMilestones.findIndex((m) => !m.done);
+  const milestones: JourneyMilestone[] = rawMilestones.map((m, idx) => ({
+    ...m,
+    current: idx === firstIncompleteIdx,
+  }));
+  const completedCount = milestones.filter((m) => m.done).length;
+  const totalSteps = milestones.length;
+
+  if (firstIncompleteIdx !== -1) {
+    const cur = milestones[firstIncompleteIdx];
+    switch (cur.id) {
+      case 'validate-idea':
+        return {
+          id: 'validate-idea',
+          phase: 'FOUNDATION',
+          stepNumber: 1,
+          totalSteps,
+          completedCount,
+          badge: 'Step 1 of 6 · Idea Validation',
+          title: 'Validate your first business idea',
+          reason: 'Test demand, TAM/SAM/SOM, and unit economics before committing to a Business Brain.',
+          ctaLabel: 'Validate an Idea',
+          targetRoute: 'idea-intelligence',
+          milestones,
+        };
+      case 'approve-idea':
+        return {
+          id: 'approve-idea',
+          phase: 'FOUNDATION',
+          stepNumber: 2,
+          totalSteps,
+          completedCount,
+          badge: 'Step 2 of 6 · Lock Active Idea',
+          title: 'Approve 1 idea to activate your Business Brain',
+          reason:
+            'Your Business Brain stays in Sandbox mode until you approve one validated report.',
+          ctaLabel: 'Review & Approve Report',
+          targetRoute: 'idea-intelligence',
+          targetReportId: activeReports[0]?.id,
+          milestones,
+        };
+      case 'confirm-brain':
+        return {
+          id: 'confirm-brain',
+          phase: 'FOUNDATION',
+          stepNumber: 3,
+          totalSteps,
+          completedCount,
+          badge: 'Step 3 of 6 · Business Brain',
+          title: 'Review & confirm your Business Brain',
+          reason:
+            'Verify your offers, target audience, and positioning so every AI module stays accurate.',
+          ctaLabel: 'Confirm Business Brain',
+          targetRoute: 'business-brain',
+          milestones,
+        };
+      case 'map-competitors':
+        return {
+          id: 'map-competitors',
+          phase: 'FOUNDATION',
+          stepNumber: 4,
+          totalSteps,
+          completedCount,
+          badge: 'Step 4 of 6 · Competitive Edge',
+          title: 'Map direct rivals & white-space gaps',
+          reason:
+            'Discover competitor pricing ladders and review weaknesses to sharpen your wedge.',
+          ctaLabel: 'Analyze Competitors',
+          targetRoute: 'competitive-intelligence',
+          milestones,
+        };
+      case 'build-brand':
+        return {
+          id: 'build-brand',
+          phase: 'FOUNDATION',
+          stepNumber: 5,
+          totalSteps,
+          completedCount,
+          badge: 'Step 5 of 6 · Brand Studio',
+          title: 'Shape your brand identity & launch assets',
+          reason:
+            'Turn your verified differentiation into logos, messaging rules, and static collateral.',
+          ctaLabel: 'Open Brand Studio',
+          targetRoute: 'brand-studio',
+          milestones,
+        };
+      case 'launch-growth':
+        return {
+          id: 'launch-growth',
+          phase: 'FOUNDATION',
+          stepNumber: 6,
+          totalSteps,
+          completedCount,
+          badge: 'Step 6 of 6 · Growth Sprint',
+          title: 'Launch your 30-day sprint & first experiment',
+          reason:
+            'Put your strategy into action with prioritized daily tasks and measurable market tests.',
+          ctaLabel: 'Open Growth Planner',
+          targetRoute: 'growth-director',
+          milestones,
+        };
+    }
+  }
+
+  // Ongoing Execution Mode (all 6 foundations complete)
+  const unreadHighEvents = (state.marketEvents || []).filter(
+    (e) => !e.isRead && e.importance === 'high' && !(state.archivedEventIds || []).includes(e.id)
+  );
+  if (unreadHighEvents.length > 0) {
+    return {
+      id: 'review-alerts',
+      phase: 'ONGOING',
+      stepNumber: null,
+      totalSteps,
+      completedCount,
+      badge: 'Live Signal · Market Watch',
+      title: `${unreadHighEvents.length} high-impact competitor alert${unreadHighEvents.length === 1 ? '' : 's'} detected`,
+      reason: unreadHighEvents[0].detectedChange || 'Review market shifts and convert them into experiments.',
+      ctaLabel: 'Inspect Market Watch',
+      targetRoute: 'market-watch',
+      milestones,
+    };
+  }
+
+  const pendingTasks = (state.tasks || []).filter((t) => t.status === 'pending');
+  if (pendingTasks.length > 0) {
+    return {
+      id: 'execute-tasks',
+      phase: 'ONGOING',
+      stepNumber: null,
+      totalSteps,
+      completedCount,
+      badge: 'Active Sprint · Growth Planner',
+      title: `${pendingTasks.length} sprint task${pendingTasks.length === 1 ? '' : 's'} queued`,
+      reason: `Next priority: ${pendingTasks[0].title}`,
+      ctaLabel: 'Open Growth Planner',
+      targetRoute: 'growth-director',
+      milestones,
+    };
+  }
+
+  return {
+    id: 'review-performance',
+    phase: 'ONGOING',
+    stepNumber: null,
+    totalSteps,
+    completedCount,
+    badge: '6/6 Foundations Active · Measure',
+    title: 'Review performance & plan next growth cycle',
+    reason: 'Track conversion trends and generate executive reports for your active venture.',
+    ctaLabel: 'View Analytics',
+    targetRoute: 'business-performance',
+    milestones,
+  };
 }
 
 export interface ShellBreadcrumbItem {
@@ -1243,38 +1775,76 @@ export function buildDynamicDossier(params: {
   geography: string;
   depth: ResearchReport['depth'];
   brain: BusinessBrainData;
+  ideaUnderstanding?: IdeaUnderstandingResult;
 }): ResearchReport {
   const cleanIdea = params.ideaSummary.trim() || `${params.brain.businessName} New Initiative`;
   const cleanIndustry = params.industry.trim() || params.brain.industry || 'Modern Consumer & B2B';
   const cleanMarket =
     params.targetMarket.trim() || params.brain.targetAudience || 'Early-adopter urban buyers';
-  const cleanGeo = params.geography.trim() || params.brain.location || 'Target Regional Markets';
+  const cleanGeo = params.geography.trim() || params.brain.location || 'India (Pan-India)';
   const titleText = cleanIdea.length > 72 ? `${cleanIdea.slice(0, 69).trim()}…` : cleanIdea;
+  const understanding = params.ideaUnderstanding;
+  const knownCompetitors = (understanding?.relevantCompetitors || []).filter(
+    (c) => c && !/craft artisan pioneer|incumbent mass/i.test(c)
+  );
+  const competitorHeadline =
+    knownCompetitors.length > 0 ? knownCompetitors.slice(0, 3).join(', ') : `established ${cleanIndustry} incumbents`;
+  const modelHeadline =
+    understanding?.possibleBusinessModels?.[0] || `Direct outcome-focused ${cleanIndustry} offer`;
+  const keyQuestion =
+    understanding?.importantResearchQuestions?.[0] ||
+    `Will ${cleanMarket} commit paid pre-orders for "${titleText}" before full buildout?`;
 
   // Domain & Category Archetype Recognition Engine
   const combined = `${cleanIdea.toLowerCase()} ${cleanIndustry.toLowerCase()} ${cleanGeo.toLowerCase()} ${cleanMarket.toLowerCase()}`;
 
+  // Respect explicit Global/International geography selection so currency & comps switch cleanly
   const isIndianContext =
-    /india|inr|₹|delhi|mumbai|bangalore|bengaluru|hyderabad|chennai|pune|kolkata|ahmedabad|tier[- ]?1|tier[- ]?2|lakh|crore/i.test(
-      combined
-    );
+    !isExplicitNonIndiaGeography(cleanGeo) &&
+    (isIndiaGeography(cleanGeo) ||
+      /india|inr|₹|delhi|mumbai|bangalore|bengaluru|hyderabad|chennai|pune|kolkata|ahmedabad|tier[- ]?1|tier[- ]?2|lakh|crore/i.test(
+        combined
+      ));
 
   const isChocolate =
-    /chocolate|cacao|cocoa|confectionery|truffle|praline|bean[- ]to[- ]bar/i.test(combined);
+    /\b(chocolate|chocolates|cacao|cocoa|confectionery|truffle|praline|bean[- ]to[- ]bar)\b/i.test(combined);
   const isCoffee =
-    /coffee|roaster|espresso|cold brew|brewery|cafe|tea|chai|matcha/i.test(combined);
+    /\b(coffee|roaster|roastery|espresso|cold brew|brewery|cafe|tea|chai|matcha)\b/i.test(combined);
   const isBeauty =
-    /skincare|cosmetic|serum|beauty|wellness|haircare|lotion|perfume|fragrance|cream/i.test(combined);
+    /\b(skincare|cosmetic|cosmetics|serum|beauty|haircare|lotion|perfume|fragrance|cream)\b/i.test(combined);
   const isFitness =
-    /fitness|gym|yoga|pilates|crossfit|workout|personal train/i.test(combined);
+    /\b(fitness|gym|yoga|pilates|crossfit|workout|personal train)\b/i.test(combined);
+  const isSalon =
+    /\b(salon|salons|spa|spas|parlor|parlour|grooming)\b/i.test(combined);
+  const isLogisticsSaas =
+    /\b(logistics|cold[- ]?chain|supply chain|fleet|freight|shipping|warehouse|compliance)\b/i.test(
+      combined
+    );
+  const isHealthcare =
+    !isLogisticsSaas &&
+    /\b(health|healthcare|hospital|clinic|telemedicine|diagnostic|mental health|therapy|counseling|wellness)\b/i.test(
+      combined
+    );
+  const isPetCare =
+    /\b(pet|pets|dog|dogs|cat|cats|puppy|kitten|veterinary|vet)\b/i.test(combined);
+  const isDroneLogistics =
+    /\b(drone|drones|uav|aerial|aviation|drone delivery)\b/i.test(combined);
+  const isCleanTech =
+    /\b(solar|clean energy|renewable|photovoltaic|ev|electric vehicle|charging station)\b/i.test(combined);
   const isApparel =
-    /clothing|apparel|fashion|footwear|sneaker|streetwear|textile|linen|jewelry/i.test(combined);
+    /\b(clothing|apparel|fashion|footwear|sneaker|streetwear|textile|linen|jewelry)\b/i.test(combined);
   const isBakeryFood =
-    /bakery|pastry|cake|cookie|snack|gourmet food|dessert|kitchen|catering|restaurant|bistro|dining/i.test(
+    /\b(bakery|pastry|cake|cookie|snack|gourmet food|dessert|cloud kitchen|kitchen|catering|restaurant|bistro|dining)\b/i.test(
+      combined
+    );
+  const isEdTech =
+    /\b(tutor|tutoring|edtech|education|cbse|icse|ncert|exam|students|coaching|bootcamp|test prep|curriculum)\b/i.test(
       combined
     );
   const isSoftware =
-    /software|saas|ai |ai-|platform|crm|b2b|accounting|developer|cloud|api|app /i.test(combined);
+    /\b(accounting|bookkeeping|bookkeeper|chartered accountant|ca firm|ledger|tax|gst|audit|payroll|software|saas|crm|erp|fintech|invoice|invoicing|billing|developer|cloud|api|workflow|automation|compliance|logistics)\b/i.test(
+      combined
+    );
 
   // Calibrate TAM, SAM, SOM Baseline
   let tamBillion =
@@ -1302,6 +1872,26 @@ export function buildDynamicDossier(params: {
     tamBillion = isIndianContext ? 1.9 : params.depth === 'Deep Market Dossier' ? 96.0 : 62.0;
     samSharePct = 15.0;
     somSharePct = 2.1;
+  } else if (isSalon) {
+    tamBillion = isIndianContext ? 4.1 : params.depth === 'Deep Market Dossier' ? 68.0 : 44.0;
+    samSharePct = 13.5;
+    somSharePct = 1.8;
+  } else if (isHealthcare) {
+    tamBillion = isIndianContext ? 6.8 : params.depth === 'Deep Market Dossier' ? 145.0 : 92.0;
+    samSharePct = 15.5;
+    somSharePct = 1.4;
+  } else if (isPetCare) {
+    tamBillion = isIndianContext ? 1.4 : params.depth === 'Deep Market Dossier' ? 82.0 : 54.0;
+    samSharePct = 17.0;
+    somSharePct = 1.9;
+  } else if (isDroneLogistics) {
+    tamBillion = isIndianContext ? 2.2 : params.depth === 'Deep Market Dossier' ? 38.0 : 24.0;
+    samSharePct = 14.5;
+    somSharePct = 1.6;
+  } else if (isCleanTech) {
+    tamBillion = isIndianContext ? 7.4 : params.depth === 'Deep Market Dossier' ? 210.0 : 135.0;
+    samSharePct = 14.0;
+    somSharePct = 1.2;
   } else if (isApparel) {
     tamBillion = isIndianContext ? 5.2 : params.depth === 'Deep Market Dossier' ? 240.0 : 150.0;
     samSharePct = 11.5;
@@ -1310,31 +1900,46 @@ export function buildDynamicDossier(params: {
     tamBillion = isIndianContext ? 3.8 : params.depth === 'Deep Market Dossier' ? 72.0 : 45.0;
     samSharePct = 14.0;
     somSharePct = 1.6;
+  } else if (isEdTech) {
+    tamBillion = isIndianContext ? 7.5 : params.depth === 'Deep Market Dossier' ? 140.0 : 95.0;
+    samSharePct = 16.0;
+    somSharePct = 1.5;
   } else if (isSoftware) {
-    tamBillion = params.depth === 'Deep Market Dossier' ? 42.5 : 28.0;
+    tamBillion = isIndianContext ? 9.6 : params.depth === 'Deep Market Dossier' ? 42.5 : 28.0;
     samSharePct = 18.5;
     somSharePct = 1.8;
   }
 
-  const sizing = estimateMarketSizing(tamBillion, samSharePct, somSharePct);
+  const sizing = estimateMarketSizing(
+    tamBillion,
+    samSharePct,
+    somSharePct,
+    isIndianContext ? 'INR' : 'USD'
+  );
+
+  // Deterministic specificity variation so unspecialized ideas don't collapse to one identical score
+  const specificityBoost =
+    (cleanIdea.split(/\s+/).length >= 6 ? 2 : 0) +
+    (knownCompetitors.length >= 2 ? 2 : 0) +
+    (params.depth === 'Deep Market Dossier' ? 3 : params.depth === 'Standard Validation' ? 1 : 0);
 
   // 1. Executive Summary & Verdict Rationale
-  let executiveSummary = `Structured ${params.depth.toLowerCase()} evaluating "${cleanIdea}" inside ${cleanIndustry} across ${cleanGeo}. Primary leverage rests on serving ${cleanMarket} with clearer pricing transparency and faster onboarding than legacy incumbents.`;
-  let verdictLabel = 'Promising — build only after the first critical test passes';
-  let viabilityScore = params.depth === 'Deep Market Dossier' ? 76 : params.depth === 'Standard Validation' ? 72 : 68;
+  let executiveSummary = `Structured ${params.depth.toLowerCase()} evaluating "${cleanIdea}" inside ${cleanIndustry} across ${cleanGeo}. Commercial traction depends on differentiating against ${competitorHeadline} for ${cleanMarket} via ${modelHeadline}, while validating: ${keyQuestion}`;
+  let verdictLabel = 'Promising — validate core willingness-to-pay before full build';
+  let viabilityScore = Math.min(89, 70 + specificityBoost);
   let overallConfidence: ResearchReport['overallConfidence'] = params.depth === 'Deep Market Dossier' ? 'High' : 'Moderate';
   let viabilitySignal: ResearchReport['viabilitySignal'] = 'Promising with Niche Focus';
-  let goodNews = `Strong, persistent demand for accessible, high-transparency solutions in ${cleanIndustry}. Initial MVP can launch within 4–6 weeks using agile modular services.`;
-  let badNews = `Category saturation from legacy players in ${cleanGeo} and sensitivity to uncalibrated CAC or complex regulatory claims.`;
-  let strategicWedge = `Lead with a lightweight, outcome-focused wedge tailored to ${cleanMarket} that bypasses heavy upfront commitments.`;
-  let theCatch = `High churn liability if delivery quality lags or onboarding friction exceeds 2 minutes. Requires disciplined Day-14 retention hooks.`;
+  let goodNews = `Clear underserved demand signal among ${cleanMarket} in ${cleanGeo} where incumbents (${competitorHeadline}) under-serve specialized needs. An initial lean pilot can test demand in 14–21 days.`;
+  let badNews = `Existing alternatives (${competitorHeadline}) capture top-of-mind awareness in ${cleanGeo}, meaning generic messaging will inflate paid CAC without sharp positioning.`;
+  let strategicWedge = `Win early traction for "${titleText}" by solving the narrowest high-urgency job for ${cleanMarket} via ${modelHeadline} rather than competing feature-for-feature against ${competitorHeadline}.`;
+  let theCatch = `Unit economics break if customer activation or repeat retention drops after trial; verify conversion and pricing elasticity via ${keyQuestion}`;
   let willingnessToPay = {
     viable: true,
     estimatedPriceRange: isIndianContext ? '₹999 – ₹2,499' : '$19 – $49/mo',
     targetBuyer: cleanMarket,
-    paymentModel: isIndianContext ? 'Direct UPI / Card purchase' : 'Self-serve / Credit-backed monthly',
+    paymentModel: understanding?.possibleBusinessModels?.[0] || (isIndianContext ? 'Direct UPI / Card purchase' : 'Self-serve / Credit-backed monthly'),
   };
-  let bottomLine = `This venture competes against generic incumbents. It succeeds by winning customer trust with transparent pricing and disciplined unit economics before scaling fixed overhead.`;
+  let bottomLine = `Run a disciplined 14-day pre-order or pilot validation for "${titleText}" focused strictly on ${cleanMarket} in ${cleanGeo} before committing fixed overhead.`;
 
   // Domain Specialization Overrides
   if (isChocolate) {
@@ -1409,6 +2014,161 @@ export function buildDynamicDossier(params: {
       paymentModel: 'Direct D2C purchase with 60-day auto-replenishment discount',
     };
     bottomLine = `Formulate with certified clean actives and launch through dermatological community seeding before expanding to broad multi-brand retailers.`;
+  } else if (isHealthcare) {
+    viabilityScore = Math.min(84, 75 + specificityBoost);
+    overallConfidence = 'High';
+    viabilitySignal = 'Strong Fit';
+    verdictLabel = 'GO — Clinician-Verified Access & Care Continuity Wedge';
+    executiveSummary = `Market validation for "${cleanIdea}" serving ${cleanMarket} in ${cleanGeo}. Digital health and ambulatory care adoption accelerates when friction, language barriers, or follow-up drop-offs inside incumbent networks (${competitorHeadline}) are directly solved.`;
+    goodNews = `High urgency and recurring care frequency among ${cleanMarket} in ${cleanGeo}, supporting strong retention once clinical trust and reliability are established.`;
+    badNews = `Patient acquisition trust barriers and regulatory scrutiny around medical claims, tele-consultation norms, and clinical data privacy (DISHA/DPDPA or HIPAA).`;
+    strategicWedge = `Differentiate "${titleText}" around verified clinician triage, low-bandwidth/offline reliability, and structured post-visit follow-up rather than competing on discount consultations.`;
+    theCatch = `Clinical liability and supply-side practitioner availability during peak hours require strict verification SLAs before scaling consumer marketing.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹399 – ₹1,499 / consult or plan' : '$35 – $120 / visit or care plan',
+      targetBuyer: cleanMarket,
+      paymentModel: understanding?.possibleBusinessModels?.[0] || 'Annual care plan + partner diagnostic bundling',
+    };
+    bottomLine = `Pilot "${titleText}" with a tight cohort of verified partner clinics serving ${cleanMarket} in ${cleanGeo} and prove 30-day care adherence before expanding regions.`;
+  } else if (isDroneLogistics) {
+    viabilityScore = Math.min(79, 71 + specificityBoost);
+    overallConfidence = 'Moderate';
+    viabilitySignal = 'Promising with Niche Focus';
+    verdictLabel = 'CONDITIONAL GO — Anchor Regulated B2B/Healthcare Corridors First';
+    executiveSummary = `Commercial validation for "${cleanIdea}" targeting ${cleanMarket} in ${cleanGeo}. Autonomous aerial logistics creates decisive time-savings on urgent diagnostic and rural corridors where road transit stalls, competing alongside ${competitorHeadline}.`;
+    goodNews = `Urgent medical/diagnostic pooling and last-mile bottlenecks command premium SLA pricing when ground couriers take hours across congested or remote routes.`;
+    badNews = `Hardware CapEx, weather/battery envelope constraints, and strict aviation authority BVLOS airspace clearances can delay open-market rollouts.`;
+    strategicWedge = `Secure a single repeatable B2B hub-and-spoke corridor (e.g., lab-to-hospital or emergency relief) in ${cleanGeo} under approved flight corridors before attempting consumer delivery.`;
+    theCatch = `Unit economics fail if fleet utilization drops below 12–15 sorties per drone per day or regulatory approvals stall corridor expansion.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹150 – ₹450 / sortie or retainer' : '$18 – $45 / sortie or fleet SLA',
+      targetBuyer: cleanMarket,
+      paymentModel: 'Recurring per-corridor B2B / institutional SLA contracts',
+    };
+    bottomLine = `De-risk "${titleText}" by locking 1–2 paid institutional corridor LOIs and aviation compliance clearance in ${cleanGeo} prior to scaling drone fleet CapEx.`;
+  } else if (isCleanTech) {
+    viabilityScore = Math.min(82, 74 + specificityBoost);
+    overallConfidence = 'High';
+    viabilitySignal = 'Strong Fit';
+    verdictLabel = 'GO — CapEx-Light Energy / EV Utilization Wedge';
+    executiveSummary = `Validation for "${cleanIdea}" across ${cleanGeo}. Commercial buyers (${cleanMarket}) adopt clean energy and EV charging fastest when payback falls below 4 years with zero operational headache, alongside ${competitorHeadline}.`;
+    goodNews = `Rising grid tariffs and policy tailwinds across ${cleanGeo} create measurable monthly ROI for commercial sites and fleet operators.`;
+    badNews = `High site-acquisition competition, utility/DISCOM interconnection delays, and low hardware utilization outside prime demand pockets.`;
+    strategicWedge = `Target anchored high-utilization commercial hubs or captive B2B fleets in ${cleanGeo} with guaranteed SLA uptime rather than low-density public retail spots.`;
+    theCatch = `Payback stretches past 6 years if site capacity factor or charging kWh throughput falls short of initial underwriting assumptions.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹6 – ₹18 / kWh or ₹45k/kW PPA' : '$0.28 – $0.55 / kWh or SaaS PPA',
+      targetBuyer: cleanMarket,
+      paymentModel: 'Zero-CapEx PPA / Usage-based fleet settlement contracts',
+    };
+    bottomLine = `Validate site utilization with 3 anchor commercial hosts in ${cleanGeo} before committing capital to multi-site hardware inventory.`;
+  } else if (isSalon) {
+    viabilityScore = Math.min(80, 72 + specificityBoost);
+    overallConfidence = 'High';
+    viabilitySignal = 'Strong Fit';
+    verdictLabel = 'GO — Membership & Signature Service Margin Wedge';
+    executiveSummary = `Commercial validation for "${cleanIdea}" in ${cleanGeo}. Independent beauty and salon studios outperform commoditized chains (${competitorHeadline}) by pairing signature specialist treatments with recurring annual privilege memberships.`;
+    goodNews = `60–75% gross service margins and predictable 4–6 week repeat grooming cycles among ${cleanMarket} in prime corridors.`;
+    badNews = `High commercial lease deposits in prime catchment areas and heavy dependence on retaining star stylists/therapists.`;
+    strategicWedge = `Lead "${titleText}" with pre-sold founding privilege memberships and specialized high-ticket signature packages instead of Groupon-style first-visit discounting.`;
+    theCatch = `Monthly fixed rent crushes cash flow in Months 1–4 if chair utilization stays below 55% or lead stylists leave taking repeat clients.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹1,200 – ₹3,500 / visit' : '$65 – $180 / appointment',
+      targetBuyer: cleanMarket,
+      paymentModel: 'Recurring privilege membership + service & retail cross-sell',
+    };
+    bottomLine = `Lock pre-opening anchor memberships covering at least 35% of monthly fixed rent in ${cleanGeo} before signing an expensive long-term retail lease.`;
+  } else if (isPetCare) {
+    viabilityScore = Math.min(81, 73 + specificityBoost);
+    overallConfidence = 'High';
+    viabilitySignal = 'Strong Fit';
+    verdictLabel = 'GO — Subscription Pet Nutrition & Preventive Care Wedge';
+    executiveSummary = `Market validation for "${cleanIdea}" targeting ${cleanMarket} in ${cleanGeo}. Rising pet humanization supports recurring clean nutrition and preventive care subscriptions competing alongside ${competitorHeadline}.`;
+    goodNews = `Emotional willingness-to-pay and high recurring monthly repeat spend once pet parents see coat, digestion, or behavioral improvements.`;
+    badNews = `High Meta/Instagram CAC for generic pet treats and intense price competition from marketplace aggregators (${competitorHeadline}).`;
+    strategicWedge = `Capture subscribers with a customized pet-profile trial box backed by vet/nutritionist guidance in ${cleanGeo} rather than single-SKU commodity bags.`;
+    theCatch = `Churn spikes if subscription cadence feels inflexible or cold/fresh fulfillment misses delivery windows.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹1,499 – ₹3,999 / month' : '$45 – $110 / month',
+      targetBuyer: cleanMarket,
+      paymentModel: 'Personalized recurring auto-ship plan + vet tele-consult add-on',
+    };
+    bottomLine = `Run a 25-pet-parent trial cohort in ${cleanGeo} focused on Day-45 reorder conversion before scaling paid social acquisition.`;
+  } else if (isBakeryFood) {
+    viabilityScore = Math.min(77, 70 + specificityBoost);
+    overallConfidence = 'High';
+    viabilitySignal = 'Strong Fit';
+    verdictLabel = 'GO — High-Repeat Hero Menu & Direct Ordering Wedge';
+    executiveSummary = `Validation for "${cleanIdea}" targeting ${cleanMarket} in ${cleanGeo}. Modern QSR and cloud food ventures protect margins by keeping menu SKU complexity tight and migrating repeat buyers from high-commission aggregators (${competitorHeadline}) to direct ordering.`;
+    goodNews = `Rapid habit formation and high weekly reorder potential in dense urban clusters across ${cleanGeo}.`;
+    badNews = `Aggregator commissions (22–28%) and food spoilage quickly erode net margins if food cost exceeds 32%.`;
+    strategicWedge = `Launch with a tight, unmistakable hero menu for ${cleanMarket} and convert aggregator first-orders onto zero-commission WhatsApp/direct repeat clubs.`;
+    theCatch = `Contribution margin turns negative if wastage on perishable prep exceeds 6% or kitchen throughput stalls during peak dinner/lunch hours.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹299 – ₹699 / order' : '$16 – $34 / order',
+      targetBuyer: cleanMarket,
+      paymentModel: 'Direct neighborhood ordering + weekly office/meal subscriptions',
+    };
+    bottomLine = `Validate unit contribution margin inside a lean prep kitchen or weekend pop-up in ${cleanGeo} before committing to flagship dine-in rent.`;
+  } else if (isApparel) {
+    viabilityScore = Math.min(75, 68 + specificityBoost);
+    overallConfidence = 'Moderate';
+    viabilitySignal = 'Promising with Niche Focus';
+    verdictLabel = 'CONDITIONAL GO — Tight Aesthetic Fit & Low-Return Sizing Wedge';
+    executiveSummary = `Validation for "${cleanIdea}" targeting ${cleanMarket} in ${cleanGeo}. Independent apparel and lifestyle labels win against fast-fashion giants (${competitorHeadline}) through unmistakable silhouette identity and tightly controlled drop inventory.`;
+    goodNews = `65–72% gross margins on direct-to-consumer hero silhouettes with strong organic visual shareability.`;
+    badNews = `Size-related return rates (18–30% in D2C apparel) and cash tied up in slow-moving long-tail size runs.`;
+    strategicWedge = `Launch limited-run core SKUs with transparent fit telemetry for ${cleanMarket} in ${cleanGeo} before holding deep multi-season inventory.`;
+    theCatch = `Working capital gets trapped in dead size inventory if return rates exceed 15% or sell-through lags past 60 days.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹1,499 – ₹3,999 / piece' : '$48 – $125 / piece',
+      targetBuyer: cleanMarket,
+      paymentModel: 'Limited-drop D2C pre-orders + curated bundle packs',
+    };
+    bottomLine = `Run a pre-order lookbook drop for your 3 hero designs in ${cleanGeo} to validate real sizing demand before cutting full factory MOQs.`;
+  } else if (isEdTech) {
+    viabilityScore = Math.min(83, 74 + specificityBoost);
+    overallConfidence = 'High';
+    viabilitySignal = 'Strong Fit';
+    verdictLabel = 'GO — Exam-Outcome & Personalized Practice Wedge';
+    executiveSummary = `Validation for "${cleanIdea}" serving ${cleanMarket} in ${cleanGeo}. Learners and parents reject generic passive video libraries (${competitorHeadline}) in favor of adaptive step-by-step practice tied directly to exam scoring rubrics.`;
+    goodNews = `Recurring exam-cycle urgency across ${cleanMarket} in ${cleanGeo} with low marginal delivery cost per student once adaptive feedback loops are tuned.`;
+    badNews = `Intense customer acquisition competition from legacy prep brands (${competitorHeadline}) and seasonal subscription drop-offs right after exams finish.`;
+    strategicWedge = `Anchor "${titleText}" around instant step-by-step mistake diagnostics and syllabus-aligned mastery for ${cleanMarket} rather than broad general video courses.`;
+    theCatch = `Paid subscriber conversion drops below 3% unless learners see measurable score or speed improvement inside their first 3 free sessions.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹299 – ₹999 / month' : '$15 – $39 / month',
+      targetBuyer: cleanMarket,
+      paymentModel: isIndianContext ? 'Monthly UPI study pass / Academic term bundle' : 'Monthly or term exam pass',
+    };
+    bottomLine = `Pilot "${titleText}" with a cohort of 50 students or 3 coaching teachers in ${cleanGeo} to prove Day-14 test-score lift before building secondary subjects.`;
+  } else if (isSoftware) {
+    viabilityScore = Math.min(87, 80 + specificityBoost);
+    overallConfidence = 'High';
+    viabilitySignal = 'Strong Fit';
+    verdictLabel = 'GO — High-Margin Workflow Automation Wedge';
+    executiveSummary = `Commercial validation for "${cleanIdea}" in ${cleanGeo}. Buyers (${cleanMarket}) increasingly reject bloated multi-module legacy software (${competitorHeadline}) in favor of automated workflows that deliver measurable time or compliance savings on Day 1.`;
+    goodNews = `Software gross margins of 80%+ in ${cleanGeo}, zero physical inventory risk, and fast product iteration velocity once the core workflow is validated with ${cleanMarket}.`;
+    badNews = `Switching inertia away from entrenched suites (${competitorHeadline}) and rising SaaS acquisition costs when positioning reads as a generic wrapper.`;
+    strategicWedge = `Anchor "${titleText}" as a single-purpose painkiller for ${cleanMarket} with 1-click data import or compliance automation before expanding into a broader suite.`;
+    theCatch = `Day-30 net retention collapses if onboarding takes longer than 10 minutes or requires manual CSV cleanup instead of live workflow automation.`;
+    willingnessToPay = {
+      viable: true,
+      estimatedPriceRange: isIndianContext ? '₹499 – ₹1,999 / month' : '$29 – $149 / month',
+      targetBuyer: cleanMarket,
+      paymentModel: isIndianContext
+        ? 'Self-serve UPI Autopay / Annual GST Invoice'
+        : 'Tiered monthly SaaS + annual contract discount',
+    };
+    bottomLine = `Validate "${titleText}" with 10 design-partner teams in ${cleanGeo} using a clickable concierge workflow before engineering secondary dashboards or enterprise permissions.`;
   }
 
   // 2. Critical Assumptions (Kill-Switch Framework)
@@ -1969,18 +2729,20 @@ export function buildDynamicDossier(params: {
         statisticContext: `${samSharePct}% addressable target segment capturing qualified buyers in ${cleanMarket}`,
       },
       {
-        title: `${params.brain.businessName} Business Brain Confirmed Baseline`,
-        publisher: 'Workspace Internal Knowledge Base',
+        title: isChocolate
+          ? 'Artisanal Confectionery Business Baseline & Assumption Set'
+          : `${titleText} Commercial Hypothesis (${cleanGeo})`,
+        publisher: `${params.brain.businessName || 'Workspace'} Grounded Baseline`,
         date: new Date().toISOString().slice(0, 10),
-        reliability: 'Primary',
-        url: 'https://brainwise.internal/workspace/business-brain',
-        domain: 'brainwise.internal',
-        domainReputation: 'Academic / Institutional',
-        authorityScore: 98,
-        verificationStatus: 'verified_live',
+        reliability: 'Market Estimate',
+        url: 'https://brainwise-ai-marketing-engine.web.app/#business-brain-baseline',
+        domain: 'brainwise-ai-marketing-engine.web.app',
+        domainReputation: 'Modelled Internal Estimate',
+        authorityScore: 72,
+        verificationStatus: 'unverified',
         metricCited: '24-Month Target SOM Capture',
         metricValue: isChocolate && isIndianContext ? '₹28 Cr' : sizing.somBand,
-        statisticContext: `${somSharePct}% realistic 24-month execution capture inside priority accounts and channels`,
+        statisticContext: `${somSharePct}% realistic 24-month capture inside priority ${cleanGeo} accounts — validate externally with customer pre-orders`,
       },
       {
         title: isChocolate ? 'Artisanal Confectionery Unit Economics & Cold Chain Study' : `${cleanGeo} Unit Economics & Customer Acquisition Study`,
@@ -2069,7 +2831,7 @@ export function buildDynamicDossier(params: {
             supportingEvidence: 'Specialty culinary subscription boxes retain 62%+ of subscribers beyond month 6 when unboxing storytelling is exceptional.',
             targetCustomers: 'Dark chocolate connoisseurs, third-wave coffee drinkers, and culinary home experimenters',
             competitorsAddressing: ['Supermarket luxury bars', 'Specialty importers'],
-            entryBarriers: 'Low-Medium',
+            entryBarriers: 'Moderate',
             capitalRequirements: isIndianContext ? '₹80k e-commerce platform & thermal test packs' : '$1,200 store setup & initial thermal shippers',
             potentialEconomics: {
               marginPotential: '74% Gross Margin after insulated packaging',
@@ -2096,32 +2858,32 @@ export function buildDynamicDossier(params: {
       : [
           {
             id: 'opp-01',
-            title: 'High-Margin Premium Gifting & Bundles',
-            description: `Bespoke curated presentation gift sets designed for corporate and festive occasions within ${cleanIndustry}.`,
-            whyItExists: 'Buyers seek elevated, memorable alternatives over commodity mass-market products.',
-            supportingEvidence: 'Gifting accounts for 35%+ of annual expenditure in modern metropolitan categories.',
-            targetCustomers: 'Corporate buyers, festive gift shoppers, and premium connoisseurs',
-            competitorsAddressing: ['Incumbent Luxury Labels', 'Imported Brands'],
+            title: `${cleanIndustry}: Focused Starter Wedge for ${cleanMarket.slice(0, 36)}`,
+            description: `Launch "${titleText}" using ${modelHeadline} calibrated specifically for ${cleanMarket} in ${cleanGeo}, bypassing complex incumbent friction.`,
+            whyItExists: `Buyers in ${cleanGeo} hesitate on high-friction commitments from legacy providers (${competitorHeadline}) when outcome proof is slow.`,
+            supportingEvidence: `Grounded in ${cleanIndustry} early-adopter conversion behavior; verify with 14-day pilot test.`,
+            targetCustomers: cleanMarket,
+            competitorsAddressing: knownCompetitors.length > 0 ? knownCompetitors.slice(0, 3) : [`${cleanIndustry} Incumbents`],
             entryBarriers: 'Low',
-            capitalRequirements: isIndianContext ? '₹1.0L – ₹2.5L initial inventory & packaging pilot' : '$1,500 – $3,500 initial inventory & packaging pilot',
+            capitalRequirements: isIndianContext ? '₹75k – ₹2.0L lean pilot validation setup' : '$1,200 – $3,000 lean pilot setup',
             potentialEconomics: {
-              marginPotential: '68% – 76% Gross Margin',
-              estimatedCac: isIndianContext ? '₹650 blended CAC' : '$24 blended CAC',
-              expectedLtv: isIndianContext ? '₹9,500 customer lifetime value' : '$320 customer lifetime value',
+              marginPotential: isSoftware ? '78% – 85% Gross Margin' : '62% – 74% Gross Margin',
+              estimatedCac: isIndianContext ? '₹450 – ₹850 blended pilot CAC' : '$18 – $35 blended CAC',
+              expectedLtv: isIndianContext ? '₹8,500 – ₹18,000 12-month LTV' : '$280 – $650 12-month LTV',
             },
-            risks: ['Seasonal peaks requiring disciplined working capital management'],
+            risks: [`Early churn if ${cleanMarket} does not see fast initial value`],
             validationExperiment: {
-              name: 'Executive Catalog Smoke Test',
-              hypothesis: 'Direct digital catalog outreach to 40 qualified buyers yields at least 3 sample orders.',
+              name: `${titleText.slice(0, 32)} Waitlist & Pricing Smoke Test`,
+              hypothesis: `Presenting the starter tier (${willingnessToPay.estimatedPriceRange}) to 40 qualified ${cleanMarket} yields >= 3 paid commitments.`,
               budget: isIndianContext ? '₹2,500' : '$50',
-              duration: '7 Days',
-              successCriteria: '>= 3 sample tasting or product orders secured.',
+              duration: '14 Days',
+              successCriteria: '>= 3 paid pilot commitments or deposits.',
             },
             scores: {
-              demandScore: 86,
-              differentiationScore: 84,
-              marginScore: 90,
-              feasibilityScore: 85,
+              demandScore: 84,
+              differentiationScore: 83,
+              marginScore: isSoftware ? 92 : 85,
+              feasibilityScore: 86,
               compositeAttractiveness: 86,
             },
           },
@@ -2192,23 +2954,26 @@ export function buildDynamicDossier(params: {
               sources: ['Impact Report 2024'],
             },
           ]
-      : [
-          {
-            id: 'emp-01',
-            name: 'Craft Artisan Pioneer',
-            website: 'https://example-artisan.com',
+      : (knownCompetitors.length > 0 ? knownCompetitors.slice(0, 3) : [`${cleanIndustry} Leader (${cleanGeo})`]).map(
+          (compName, idx) => ({
+            id: `emp-dyn-${idx + 1}`,
+            name: compName,
+            website: '',
             geography: cleanGeo,
-            foundedYear: '2021',
-            product: `Specialty craft offering in ${cleanIndustry}`,
-            positioning: 'Design-led quality and clean provenance',
+            foundedYear: 'Established',
+            product: `${cleanIndustry} incumbent solution`,
+            positioning: `Competing for ${cleanMarket} in ${cleanGeo}`,
             targetMarket: cleanMarket,
-            pricing: isIndianContext ? '₹850 – ₹2,400 per unit' : '$19 – $45 per unit',
-            differentiation: 'Direct ethical sourcing and transparent small-batch production.',
-            growthIndicators: ['Modern trade presence', 'Fast-growing D2C subscriber base'],
-            verificationStatus: 'VERIFIED',
-            sources: ['Industry Benchmark Database 2024'],
-          },
-        ],
+            pricing: willingnessToPay.estimatedPriceRange,
+            differentiation:
+              idx === 0
+                ? 'Broad incumbent distribution and brand recall'
+                : 'Category-specific alternative targeting active segment share',
+            growthIndicators: [`Active category presence across ${cleanGeo}`],
+            verificationStatus: 'UNVERIFIED' as const,
+            sources: ['Idea Understanding & Market Benchmark'],
+          })
+        ),
     conversationalHistory: [
       {
         id: 'msg-init',

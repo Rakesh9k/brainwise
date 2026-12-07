@@ -10,7 +10,10 @@ export type IntegrationCategory =
   | 'social_media'
   | 'communication'
   | 'storage_docs'
-  | 'payments_finance';
+  | 'payments_finance'
+  | 'crm'
+  | 'commerce'
+  | 'advertising';
 
 export type IntegrationStatus =
   | 'not_connected'

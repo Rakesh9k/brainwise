@@ -47,31 +47,41 @@ export const ValidationVerdictScorecard: React.FC<ValidationVerdictScorecardProp
   isDormantBrain = false,
 }) => {
   const scorecard = report.validationScorecard || {
-    viabilityScore: report.depth === 'Deep Market Dossier' ? 78 : 72,
+    viabilityScore: report.depth === 'Deep Market Dossier' ? 76 : 70,
     verdictLabel:
       report.viabilitySignal === 'Strong Fit'
-        ? 'Strong Fit — launch with tasting flight wedge'
-        : 'Promising — build only after the first critical test passes',
+        ? 'Strong Fit — validate focused starter wedge'
+        : 'Promising — validate critical assumptions before scaling',
     summaryContext: report.ideaSummary,
     goodNews: report.marketDemand.summary,
     badNews:
       report.risksAndChallenges[0]?.risk || 'Category saturation from established incumbents.',
     strategicWedge:
       report.marketOpportunities[0] ||
-      'Lead with a transparent, low-friction starter wedge that bypasses incumbent strength.',
+      `Lead with a focused starter offer tailored to ${report.targetMarket || 'initial adopters'} before broad expansion.`,
     theCatch:
       report.risksAndChallenges[0]?.mitigation ||
-      'High churn liability if delivery quality lags or onboarding friction exceeds 2 minutes.',
+      'High churn liability if onboarding friction or delivery quality fails early.',
     willingnessToPay: {
       viable: true,
-      estimatedPriceRange: report.pricingAnalysis.tiers[0]?.range || '$19 – $49/mo',
+      estimatedPriceRange: report.pricingAnalysis.tiers[0]?.range || 'See pricing tiers',
       targetBuyer: report.targetMarket,
-      paymentModel: 'Self-serve / Credit-backed monthly',
+      paymentModel: 'Validated customer purchase / subscription model',
     },
     bottomLine:
       report.finalRecommendation.verdict ||
-      'This business competes against generic incumbents. It succeeds by winning customer trust with transparent pricing and disciplined unit economics.',
+      `Run a lean 14-day pilot validation for "${report.title}" in ${report.geography} before scaling fixed overhead.`,
   };
+
+  const liveBackedSources = (report.sources || []).filter(
+    (s) =>
+      s.verificationStatus === 'verified_live' &&
+      s.domain &&
+      !/brainwise|modelled|internal|local/i.test(s.domain) &&
+      !/^https:\/\/(www\.icco\.org\/statistics\/|commerce\.gov\.in\/trade-statistics\/|www\.finechocolateindustry\.org\/research|www\.statista\.com\/markets\/macroeconomic\/|hbr\.org\/topic\/strategy)$/i.test(
+        s.url || ''
+      )
+  );
 
   const score = scorecard.viabilityScore;
   const scoreColor = score >= 75 ? '#1E6543' : score >= 60 ? '#FF7417' : '#BC3E3E';
@@ -169,6 +179,25 @@ export const ValidationVerdictScorecard: React.FC<ValidationVerdictScorecardProp
               01 of 07 · VERDICT
             </span>
             <StatusBadge status={report.viabilitySignal} tone={verdictTone} />
+            <span
+              title={
+                liveBackedSources.length > 0
+                  ? `Backed by ${liveBackedSources.length} retrieved external sources (${liveBackedSources
+                      .slice(0, 3)
+                      .map((s) => s.domain)
+                      .join(', ')})`
+                  : 'Synthesized from domain architecture benchmarks & user-scoped assumptions — run 14-day experiments to verify'
+              }
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                liveBackedSources.length > 0
+                  ? 'bg-[#EAF5EF] text-[#1E6543] border-[#CDE5D7]'
+                  : 'bg-[#FAFAF9] text-[#686864] border-[#E6E6E2]'
+              }`}
+            >
+              {liveBackedSources.length > 0
+                ? `Grounded in ${liveBackedSources.length} live sources`
+                : 'Domain Baseline · Validate via Experiments'}
+            </span>
           </div>
           <h2 className={`${typeClass.h3} font-bold text-[#171717]`}>
             Validation Summary &amp; Decision

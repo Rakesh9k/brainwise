@@ -31,32 +31,32 @@ test('Phase 9 — Suite 1: Authoritative Commercial Plans & Pricing Configuratio
   assert.equal(free.limits.workspacesMax, 1);
   assert.equal(free.limits.monthlyCredits, 0);
 
-  // 2. Starter plan (Exact prompt constraint: ₹2,763 / month)
+  // 2. Launchpad (starter) plan (₹1,299 / month)
   const starter = getPlan('starter');
   assert.equal(starter.planId, 'starter');
-  assert.equal(starter.pricing.INR.monthly, 2763);
-  assert.equal(starter.pricing.INR.annualMonthly, 2210);
-  assert.equal(starter.pricing.INR.annualTotal, 26520);
-  assert.equal(starter.limits.monthlyCredits, 800);
+  assert.equal(starter.pricing.INR.monthly, 1299);
+  assert.equal(starter.pricing.INR.annualMonthly, 1039);
+  assert.equal(starter.pricing.INR.annualTotal, 12468);
+  assert.equal(starter.limits.monthlyCredits, 500);
   assert.equal(starter.limits.competitorsMax, 5);
 
-  // 3. Professional hero plan (Exact prompt constraint: ₹6,999 / month, Hero tier)
+  // 3. Growth OS (professional) hero plan (₹2,999 / month, Hero tier)
   const pro = getPlan('professional');
   assert.equal(pro.planId, 'professional');
-  assert.equal(pro.pricing.INR.monthly, 6999);
-  assert.equal(pro.pricing.INR.annualMonthly, 5599);
-  assert.equal(pro.pricing.INR.annualTotal, 67188);
-  assert.equal(pro.limits.monthlyCredits, 3000);
+  assert.equal(pro.pricing.INR.monthly, 2999);
+  assert.equal(pro.pricing.INR.annualMonthly, 2399);
+  assert.equal(pro.pricing.INR.annualTotal, 28788);
+  assert.equal(pro.limits.monthlyCredits, 1500);
   assert.equal(pro.isPopular, true);
   assert.equal(pro.limits.priorityAiModels, true);
   assert.equal(pro.limits.exportPdfWhiteLabel, true);
 
-  // 4. Business Enterprise plan
+  // 4. Scale / Agency (business) plan (₹6,999 / month)
   const biz = getPlan('business');
   assert.equal(biz.planId, 'business');
-  assert.equal(biz.pricing.INR.monthly, 16499);
-  assert.equal(biz.pricing.INR.annualMonthly, 13199);
-  assert.equal(biz.limits.monthlyCredits, 10000);
+  assert.equal(biz.pricing.INR.monthly, 6999);
+  assert.equal(biz.pricing.INR.annualMonthly, 5599);
+  assert.equal(biz.limits.monthlyCredits, 5000);
   assert.equal(biz.limits.workspacesMax, 10);
 
   // 5. Credit packs
@@ -74,12 +74,12 @@ test('Phase 9 — Suite 1: Authoritative Commercial Plans & Pricing Configuratio
 
   // 6. Annual 20% discount calculation helper
   const annualCalc = calculatePlanAmount('professional', 'annual', 'INR');
-  assert.equal(annualCalc.unitAmount, 5599);
-  assert.equal(annualCalc.totalAmount, 67188);
+  assert.equal(annualCalc.unitAmount, 2399);
+  assert.equal(annualCalc.totalAmount, 28788);
 
   const monthlyCalc = calculatePlanAmount('starter', 'monthly', 'INR');
-  assert.equal(monthlyCalc.unitAmount, 2763);
-  assert.equal(monthlyCalc.totalAmount, 2763);
+  assert.equal(monthlyCalc.unitAmount, 1299);
+  assert.equal(monthlyCalc.totalAmount, 1299);
 });
 
 // ============================================================================
@@ -113,7 +113,7 @@ test('Phase 9 — Suite 2: Cashfree / Mitra Provider & Cryptographic Signatures'
 
   // 3. HMAC-SHA256 signature generation and verification
   const payload = JSON.stringify({ type: 'PAYMENT_SUCCESS', order_id: orderId, amount: 3260.34 });
-  const timestamp = '1771578000';
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const validSignature = cashfreeProvider.generateWebhookSignature(payload, timestamp);
 
   assert.equal(provider.verifyWebhookSignature(payload, validSignature, timestamp), true);
@@ -256,21 +256,21 @@ test('Phase 9 — Suite 4: Subscription Activation, Renewal, Upgrade & Cancellat
   });
 
   assert.equal(subStarter.planId, 'starter');
-  assert.equal(subStarter.unitAmount, 2763);
+  assert.equal(subStarter.unitAmount, 1299);
   assert.equal(subStarter.status, 'active');
   assert.equal(subStarter.cancelAtPeriodEnd, false);
 
-  // Check 800 monthly credits granted to subscription pool
+  // Check 500 monthly credits granted to subscription pool
   let account = await creditEngine.getAccount(workspaceId);
-  assert.equal(account.pools.subscription, 800);
+  assert.equal(account.pools.subscription, 500);
 
   // 3. Renew Subscription (Advances period and refreshes allowance)
   const subRenewed = await subscriptionEngine.renewSubscription(workspaceId);
   assert.equal(subRenewed.status, 'active');
   account = await creditEngine.getAccount(workspaceId);
-  assert.equal(account.pools.subscription, 1600); // 800 initial + 800 renewal
+  assert.equal(account.pools.subscription, 1000); // 500 initial + 500 renewal
 
-  // 4. Upgrade to Professional Hero Tier (₹6,999/mo)
+  // 4. Upgrade to Growth OS Hero Tier (₹2,999/mo)
   const upgradeResult = await subscriptionEngine.upgradeSubscription({
     workspaceId,
     newPlanId: 'professional',
@@ -278,8 +278,8 @@ test('Phase 9 — Suite 4: Subscription Activation, Renewal, Upgrade & Cancellat
   });
 
   assert.equal(upgradeResult.subscription.planId, 'professional');
-  assert.equal(upgradeResult.subscription.unitAmount, 5599); // annual equivalent
-  assert.equal(upgradeResult.proratedCreditsGranted, 2200); // 3,000 - 800 delta
+  assert.equal(upgradeResult.subscription.unitAmount, 2399); // annual equivalent
+  assert.equal(upgradeResult.proratedCreditsGranted, 1000); // 1,500 - 500 delta
 
   // 5. Schedule Downgrade / Cancellation at period end
   const subCancelled = await subscriptionEngine.scheduleDowngrade({
@@ -333,7 +333,7 @@ test('Phase 9 — Suite 5: Centralized Feature Barriers & Plan Entitlement Check
   const proPdfCheck = await entitlementEngine.checkEntitlement(workspaceId, 'exportPdfWhiteLabel');
   assert.equal(proPdfCheck.allowed, true);
 
-  const proCompCheck = await entitlementEngine.checkEntitlement(workspaceId, 'competitorsMax', 19);
+  const proCompCheck = await entitlementEngine.checkEntitlement(workspaceId, 'competitorsMax', 9);
   assert.equal(proCompCheck.allowed, true);
 });
 
@@ -567,7 +567,7 @@ test('Phase 9 — Suite 10: Multi-Tenant Workspace Billing Security Isolation', 
   const subA = await subscriptionEngine.getSubscription(wsTenantA);
   const invoicesA = await invoiceService.listInvoices(wsTenantA);
 
-  assert.equal(accountA.availableBalance, 950); // 150 + 800
+  assert.equal(accountA.availableBalance, 650); // 150 + 500
   assert.equal(subA.planId, 'starter');
   assert.equal(invoicesA.length, 1);
 

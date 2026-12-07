@@ -11,6 +11,7 @@ import { businessProfileRepository } from '../repositories/businessProfileReposi
 import { approvalWorkflowService } from './approvalWorkflowService';
 import { toolPermissionService } from './toolPermissionService';
 import { memoryService } from './memoryService';
+import { aiOrchestrator } from '../ai/orchestrator';
 import type {
   BusinessWorkflowEntity,
   WorkflowTaskNode,
@@ -535,6 +536,14 @@ export class CentralOrchestrationService {
           task.costActual = task.costEstimate * 0.9;
           task.completedAt = new Date().toISOString();
           completedTaskIds.add(task.taskId);
+
+          // Centralized AI/workflow telemetry via canonical AiOrchestrator
+          await aiOrchestrator.recordWorkflowStepExecution({
+            workspaceId,
+            workflowId,
+            startedAt: task.startedAt,
+            complexity: 'STANDARD',
+          });
         } else {
           // Dead-letter state: Task exhausted retries and failed
           task.status = 'FAILED';

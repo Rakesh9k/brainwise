@@ -4,9 +4,143 @@
  */
 
 import { knowledgeGraphRepository } from '../repositories/knowledgeGraphRepository';
+import { departmentEventBus, type DepartmentEvent } from '../events/eventBus';
 import type { KnowledgeGraphEdgeEntity, GraphRelationshipType, GraphNodeRef } from '../types/api';
 
 export class KnowledgeGraphService {
+  private syncRegistered = false;
+  private processedEventIds = new Set<string>();
+
+  /**
+   * Registers idempotent event-driven relationship synchronization on departmentEventBus.
+   * Automatically maintains Knowledge Graph edges when domain entities are created, updated, or deleted.
+   */
+  public registerEventBusSync(): void {
+    if (this.syncRegistered) return;
+    this.syncRegistered = true;
+
+    departmentEventBus.subscribeAll(async (event: DepartmentEvent) => {
+      if (this.processedEventIds.has(event.eventId)) return;
+      this.processedEventIds.add(event.eventId);
+      if (this.processedEventIds.size > 5000) {
+        const first = this.processedEventIds.values().next().value;
+        if (first) this.processedEventIds.delete(first);
+      }
+
+      try {
+        await this.syncFromEvent(event);
+      } catch (err) {
+        this.processedEventIds.delete(event.eventId); // allow retry
+        console.warn(
+          '[KG_EVENT_SYNC_WARN]',
+          err instanceof Error ? err.message : String(err)
+        );
+      }
+    });
+  }
+
+  public async syncFromEvent(event: DepartmentEvent): Promise<void> {
+    const { workspaceId, eventType, resourceId, metadata = {}, userId } = event;
+    const bizNode: GraphNodeRef = {
+      id: `biz_${workspaceId}`,
+      type: 'BUSINESS',
+      name: (metadata.businessName as string) || 'Business Profile',
+    };
+
+    switch (eventType) {
+      case 'PRODUCT_CREATED':
+      case 'PRODUCT_UPDATED':
+        await this.createRelationship({
+          workspaceId,
+          source: {
+            id: resourceId,
+            type: 'PRODUCT',
+            name: (metadata.name as string) || resourceId,
+          },
+          target: bizNode,
+          relationshipType: 'PART_OF',
+          provenance: 'USER_CONFIRMED',
+          verificationStatus: 'VERIFIED',
+          verifiedBy: userId,
+        });
+        break;
+
+      case 'PRODUCT_DELETED':
+        await knowledgeGraphRepository.deleteEdgesForNode(workspaceId, resourceId);
+        break;
+
+      case 'COMPETITOR_DISCOVERED':
+      case 'COMPETITOR_CHANGED':
+        await this.createRelationship({
+          workspaceId,
+          source: {
+            id: resourceId,
+            type: 'COMPETITOR',
+            name: (metadata.companyName as string) || (metadata.name as string) || resourceId,
+          },
+          target: bizNode,
+          relationshipType: 'COMPETES_WITH',
+          provenance: 'AI_INFERRED',
+          verificationStatus: 'INFERRED',
+          confidence: 0.85,
+        });
+        break;
+
+      case 'EXPERIMENT_STARTED':
+      case 'EXPERIMENT_COMPLETED':
+        await this.createRelationship({
+          workspaceId,
+          source: {
+            id: resourceId,
+            type: 'EXPERIMENT',
+            name: (metadata.title as string) || resourceId,
+          },
+          target: bizNode,
+          relationshipType: 'VALIDATES',
+          provenance: eventType === 'EXPERIMENT_COMPLETED' ? 'USER_CONFIRMED' : 'AI_INFERRED',
+          verificationStatus: eventType === 'EXPERIMENT_COMPLETED' ? 'VERIFIED' : 'INFERRED',
+          confidence: eventType === 'EXPERIMENT_COMPLETED' ? 0.95 : 0.75,
+        });
+        break;
+
+      case 'BRAND_IDENTITY_APPROVED':
+      case 'BRAND_IDENTITY_UPDATED':
+        await this.createRelationship({
+          workspaceId,
+          source: {
+            id: resourceId,
+            type: 'BRAND_IDENTITY',
+            name: (metadata.brandName as string) || 'Brand Identity',
+          },
+          target: bizNode,
+          relationshipType: 'GOVERNS',
+          provenance: 'USER_CONFIRMED',
+          verificationStatus: eventType === 'BRAND_IDENTITY_APPROVED' ? 'VERIFIED' : 'INFERRED',
+        });
+        break;
+
+      case 'RESEARCH_GENERATED':
+      case 'REPORT_GENERATED':
+      case 'IDEA_GRADUATED_TO_BRAIN':
+        await this.createRelationship({
+          workspaceId,
+          source: {
+            id: resourceId,
+            type: 'EVIDENCE',
+            name: (metadata.title as string) || (metadata.reportType as string) || resourceId,
+          },
+          target: bizNode,
+          relationshipType: 'SUPPORTS',
+          provenance: eventType === 'IDEA_GRADUATED_TO_BRAIN' ? 'USER_CONFIRMED' : 'AI_INFERRED',
+          verificationStatus: eventType === 'IDEA_GRADUATED_TO_BRAIN' ? 'VERIFIED' : 'INFERRED',
+          confidence: eventType === 'IDEA_GRADUATED_TO_BRAIN' ? 0.95 : 0.8,
+        });
+        break;
+
+      default:
+        break;
+    }
+  }
   /**
    * Generic relationship creation with validation
    */
@@ -288,3 +422,4 @@ export class KnowledgeGraphService {
 }
 
 export const knowledgeGraphService = new KnowledgeGraphService();
+knowledgeGraphService.registerEventBusSync();

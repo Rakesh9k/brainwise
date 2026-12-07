@@ -460,12 +460,25 @@ export const SettingsPage: React.FC = () => {
         oneLiner="Your workspace settings, team members, and crystal-clear credit meter with zero hidden costs."
         statusPills={[
           {
-            label: `${state.subscription?.creditsRemaining || 1250} Credits Available`,
-            tone: 'emerald',
+            label:
+              state.isDemoWorkspace || state.isExampleWorkspace
+                ? 'Demo Preview (Read-Only)'
+                : typeof state.subscription?.creditsRemaining === 'number'
+                  ? `${state.subscription.creditsRemaining} Credits Available`
+                  : 'Credits Unavailable',
+            tone:
+              state.isDemoWorkspace || state.isExampleWorkspace
+                ? 'amber'
+                : (state.subscription?.creditsRemaining ?? 0) > 0
+                  ? 'emerald'
+                  : 'amber',
             icon: <CreditCard className="w-3 h-3 text-[#10B981]" />,
           },
           {
-            label: `Plan: ${state.subscription?.tier || 'Professional'}`,
+            label:
+              state.isDemoWorkspace || state.isExampleWorkspace
+                ? 'Plan: Sample Showcase'
+                : `Plan: ${state.subscription?.plan || 'Free Starter'}`,
             tone: 'blue',
           },
           {
@@ -475,7 +488,7 @@ export const SettingsPage: React.FC = () => {
         ]}
         primaryAction={{
           label: 'Top Up Credits & Manage Plan',
-          onClick: () => navigate('settings', { settingsTab: 'billing' }),
+          onClick: () => navigate('settings', { settingsTab: 'subscription-billing' }),
           icon: <CreditCard className="w-3.5 h-3.5 text-[#FFFFFF]" />,
         }}
         secondaryAction={{
@@ -485,34 +498,35 @@ export const SettingsPage: React.FC = () => {
         }}
         proofTelemetry={(() => {
           const credits = state.subscription?.creditsRemaining ?? 0;
+          const activeMembersCount = (state.teamMembers || []).length;
           return {
-            confidenceScore: 100,
+            confidenceScore: state.subscription ? 100 : 0,
             confidenceLabel: 'Financial Ledger & RBAC Integrity',
-            statusBadge: 'PASS',
-            isStandby: false,
+            statusBadge: state.subscription ? 'PASS' : 'STANDBY',
+            isStandby: !state.subscription,
             metrics: [
               {
                 label: 'Credits Balance',
                 value: credits,
-                subtext: 'Auto-refreshes on cycle',
+                subtext: 'Current workspace balance',
                 status: credits > 0 ? 'optimal' : 'warning',
               },
               {
                 label: 'Billing Cycle',
-                value: state.subscription?.billingCycle || 'Free Tier',
-                subtext: state.subscription?.tier || 'Starter',
+                value: state.subscription?.billingCycle || 'monthly',
+                subtext: state.subscription?.plan || 'Starter',
                 status: 'verified',
               },
               {
                 label: 'Team Seats',
-                value: `${state.team?.length || 1} / 5 Active`,
+                value: `${activeMembersCount} Active`,
                 subtext: 'RBAC permissions',
                 status: 'optimal',
               },
               {
-                label: 'Escrow Failure Rate',
-                value: '0.00%',
-                subtext: 'Atomic 2-Phase Protocol',
+                label: 'Credit Protection',
+                value: 'Atomic Escrow',
+                subtext: 'Auto-refunds rejected checks',
                 status: 'verified',
               },
             ],
@@ -543,9 +557,9 @@ export const SettingsPage: React.FC = () => {
             rawJson: {
               department: 'DEP-13 (Settings & Workspace)',
               workspace: state.brain.businessName || 'Default Workspace',
-              tier: state.subscription?.tier || 'Free',
+              plan: state.subscription?.plan || 'Starter',
               credits,
-              teamMembersCount: state.team?.length || 1,
+              teamMembersCount: activeMembersCount,
               timestamp: new Date().toISOString(),
             },
           };
@@ -1756,8 +1770,13 @@ export const HelpSupportPage: React.FC = () => {
                   return;
                 }
                 setSupportError(null);
+                if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
+                  setSupportError('Sign in with a verified account to submit a support ticket.');
+                  showToast('Sign in with a verified account to submit a support ticket.', { tone: 'info' });
+                  return;
+                }
                 setIsSubmittingSupport(true);
-                const wsId = state?.activeWorkspaceId || 'demo_workspace';
+                const wsId = state?.activeWorkspaceId || 'default';
                 try {
                   const res = await apiClient.createSupportTicket(wsId, {
                     message: trimmed,

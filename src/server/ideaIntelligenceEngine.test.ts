@@ -76,14 +76,16 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
   // ===========================================================================
   // TEST 2: Technology Startup ("I want to build an AI accounting software for small businesses.")
   // ===========================================================================
-  it('Test 2: Technology Startup — Identifies software domain, SaaS economics, and competitors', async () => {
+  it('Test 2: Technology Startup — Identifies software domain, SaaS economics, India-first default, and competitors', async () => {
     const understanding = await ideaIntelligenceService.understandIdea('I want to build an AI accounting software for small businesses.');
     
     assert.equal(understanding.industry, 'B2B Software & Commercial Technology');
     assert.equal(understanding.productServiceCategory, 'Cloud Application Software');
+    assert.equal(understanding.geographicContext.assumedLocation, 'India (Pan-India)');
+    assert.equal(understanding.geographicContext.isUserSpecified, false);
     assert.ok(understanding.relevantCompetitors.some((c) => c.includes('Zoho') || c.includes('Tally')));
     assert.ok(understanding.possibleBusinessModels.some((m) => m.includes('SaaS Subscription')));
-    assert.ok(understanding.potentialCustomerGroups.some((g) => g.includes('MSME Business Owners')));
+    assert.ok(understanding.potentialCustomerGroups.some((g) => g.includes('MSME')));
   });
 
   // ===========================================================================
@@ -199,9 +201,9 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
       featureId: 'FEAT-RES-001',
     });
 
-    assert.equal(reservation.featureId, 'FEAT-RES-001');
-    assert.equal(reservation.status, 'HOLD');
-    assert.equal(reservation.amount, 8);
+    assert.equal(reservation!.featureId, 'FEAT-RES-001');
+    assert.equal(reservation!.status, 'HOLD');
+    assert.equal(reservation!.amount, 8);
 
     // 2. Rollback / auto-refund simulation
     const refund = await creditService.refundCredits({
@@ -227,9 +229,16 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
       brandPositioning: 'Pure single origin bean to bar',
       valueProposition: 'Authentic Indian craft chocolate',
       tagline: '',
+      website: '',
+      foundedYear: '2026',
+      businessModel: 'D2C',
+      revenueModel: 'Direct Sales',
+      primaryGoals: [],
       overviewSummary: 'Artisan chocolate business in India',
       products: [],
       personas: [],
+      documents: [],
+      decisions: [],
       activationState: 'DORMANT_SANDBOX',
       history: [],
       lastUpdated: new Date().toISOString(),
@@ -256,5 +265,114 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.equal(goodTruth.isValid, true);
     assert.equal(goodTruth.violations.length, 0);
     assert.equal(goodTruth.truthScore, 100);
+  });
+
+  // ===========================================================================
+  // TEST 10: India-First Default & Stage 2 Geo-Switcher Recalibration
+  // ===========================================================================
+  it('Test 10: India-first default ignores non-territory "us" substrings and recalibrates cleanly for Global/US/custom overrides', async () => {
+    // Words like "custom", "music", "sustainable", "focus" must NOT trigger United States
+    const defaultGeo = await ideaIntelligenceService.understandIdea(
+      'Sustainable custom coffee subscription focused on busy customers'
+    );
+    assert.equal(defaultGeo.geographicContext.assumedLocation, 'India (Pan-India)');
+    assert.equal(defaultGeo.geographicContext.isUserSpecified, false);
+    assert.ok(
+      defaultGeo.relevantCompetitors.some((c) => c.includes('Blue Tokai') || c.includes('Third Wave'))
+    );
+
+    // Switching explicitly to Global recalibrates competitors & context
+    const globalGeo = await ideaIntelligenceService.understandIdea(
+      'Sustainable custom coffee subscription focused on busy customers',
+      undefined,
+      'Global'
+    );
+    assert.equal(globalGeo.geographicContext.assumedLocation, 'Global');
+    assert.equal(globalGeo.geographicContext.isUserSpecified, true);
+    assert.ok(
+      globalGeo.relevantCompetitors.some((c) => c.includes('Blue Bottle') || c.includes('Trade Coffee'))
+    );
+
+    // Explicit custom city works seamlessly
+    const customCity = await ideaIntelligenceService.understandIdea(
+      'Sustainable custom coffee subscription focused on busy customers',
+      undefined,
+      'Jaipur, India'
+    );
+    assert.equal(customCity.geographicContext.assumedLocation, 'Jaipur, India');
+    assert.equal(customCity.geographicContext.isUserSpecified, true);
+    assert.ok(
+      customCity.relevantCompetitors.some((c) => c.includes('Blue Tokai') || c.includes('Subko'))
+    );
+
+    // Explicit US market still detects United States accurately
+    const explicitUs = await ideaIntelligenceService.understandIdea(
+      'AI accounting SaaS for startups in Austin, USA'
+    );
+    assert.equal(explicitUs.geographicContext.assumedLocation, 'United States');
+    assert.equal(explicitUs.geographicContext.isUserSpecified, true);
+    assert.ok(
+      explicitUs.relevantCompetitors.some((c) => c.includes('QuickBooks') || c.includes('Xero'))
+    );
+  });
+
+  // ===========================================================================
+  // TEST 11: Non-Chocolate Orchestration Produces Zero Static Chocolate Leaks
+  // ===========================================================================
+  it('Test 11: orchestrateResearch synthesizes domain-specific Strategic Angle, Scorecard, and Bottom Line with zero chocolate template leakage', async () => {
+    const res = await ideaIntelligenceService.orchestrateResearch({
+      workspaceId,
+      userId,
+      ideaSummary: 'Telemedicine platform for rural clinics in India with offline sync',
+      geography: 'India (Pan-India)',
+      depth: 'Deep Market Dossier',
+    });
+
+    const scorecard = res.report.validationScorecard!;
+    assert.ok(scorecard, 'validationScorecard must be populated');
+    const serialized = JSON.stringify({
+      scorecard,
+      exec: res.report.executiveSummary,
+      opps: res.report.structuredOpportunities,
+      players: res.report.emergingPlayers,
+    });
+
+    assert.equal(
+      /Corporate Festive Gifting|Tasting Flights|batch compounding|factory machinery|Paul And Mike|Manam Chocolate|Khatabook/i.test(
+        serialized
+      ),
+      false,
+      'Non-chocolate healthcare orchestration must NEVER leak chocolate or unrelated template copy'
+    );
+    assert.ok(scorecard.strategicWedge.length > 25);
+    assert.ok(scorecard.bottomLine.length > 25);
+    assert.equal(res.report.industry, 'Healthcare & Life Sciences');
+    assert.ok(
+      res.report.emergingPlayers?.some((p) => /Practo|1mg|Apollo|PharmEasy|HealthifyMe/i.test(p.name))
+    );
+  });
+
+  // ===========================================================================
+  // TEST 12: Ephemeral Demo Research Flow Requires Zero Workspace Mutations
+  // ===========================================================================
+  it('Test 12: orchestrateDemoResearch synthesizes distinct per-idea scorecards without mutating workspace credits or DB', async () => {
+    const demoA = await ideaIntelligenceService.orchestrateDemoResearch({
+      ideaSummary: 'Telemedicine platform for rural clinics in India with offline sync',
+      geography: 'India (Pan-India)',
+    });
+    const demoB = await ideaIntelligenceService.orchestrateDemoResearch({
+      ideaSummary: 'AI bookkeeping automation for chartered accountants',
+      geography: 'India (Pan-India)',
+    });
+
+    assert.notEqual(demoA.report.industry, demoB.report.industry);
+    assert.notEqual(
+      demoA.report.validationScorecard?.strategicWedge,
+      demoB.report.validationScorecard?.strategicWedge
+    );
+    assert.notEqual(
+      demoA.report.validationScorecard?.viabilityScore,
+      demoB.report.validationScorecard?.viabilityScore
+    );
   });
 });

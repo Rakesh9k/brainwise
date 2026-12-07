@@ -8,6 +8,8 @@ import { db } from '../db/firestore';
 import type { NormalizedDataRecord, ExternalDataPackage } from './types';
 import { dataHealthService } from '../services/analytics/dataHealthService';
 import type { ConnectorHealthEntity } from '../services/analytics/dataIngestionTypes';
+import { businessBrainService } from '../services/businessBrainService';
+import { learningEngineService } from '../services/learningEngineService';
 
 /**
  * Computes a deterministic SHA-256 fingerprint for a data record
@@ -78,6 +80,48 @@ export class DataIngestionService {
         integrationId,
       });
       ingestedCount++;
+
+      // Enrich Business Brain & Longitudinal Learning with normalized operating telemetry
+      try {
+        if (record.metrics && Object.keys(record.metrics).length > 0) {
+          await businessBrainService.upsertFact({
+            workspaceId,
+            entityType: record.category === 'crm' ? 'CUSTOMER_SEGMENT' : 'OUTCOME',
+            entityId: record.provider,
+            attribute: `live_${record.category}_snapshot`,
+            value: record.metrics,
+            status: 'CONFIRMED',
+            provenance: 'INTEGRATION_SYNC',
+            confidence: record.provenance?.confidenceScore || 0.9,
+            evidenceIds: [recordDocId],
+            updatedBy: `integration:${record.provider}`,
+          });
+
+          const primaryVal =
+            Number(
+              record.metrics.grossRevenue ??
+                record.metrics.pipelineValue ??
+                record.metrics.monthlyInvoicedRevenue ??
+                record.metrics.conversions ??
+                0
+            ) || 0;
+          if (primaryVal > 0) {
+            await learningEngineService.recordOutcomeEvent({
+              workspaceId,
+              sourceType: 'INTEGRATION',
+              sourceId: recordDocId,
+              channel: record.provider,
+              metricName: `${record.category}_primary_metric`,
+              actualValue: primaryVal,
+              attributionType: 'OBSERVED_CORRELATION',
+              summary: `Normalized telemetry ingested from ${record.provider} (${record.category}).`,
+              userId: `integration:${record.provider}`,
+            });
+          }
+        }
+      } catch (err) {
+        console.warn(`[DATA_INGESTION] Non-fatal Business Brain enrichment error:`, err);
+      }
     }
 
     // Map integrationId to ConnectorHealth provider if compatible

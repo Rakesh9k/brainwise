@@ -396,7 +396,7 @@ test('PHASE 5 — CONTINUOUS LEARNING AND PROACTIVE BUSINESS INTELLIGENCE MASTER
       const prodOpportunity = allInsights.find((i) => i.triggerType === 'UNDERPROMOTED_PRODUCT');
 
       assert.ok(prodOpportunity, 'Must generate UNDERPROMOTED_PRODUCT opportunity');
-      assert.ok(prodOpportunity.title.includes('Monsooned Malabar Reserve'));
+      assert.ok(prodOpportunity.title!.includes('Monsooned Malabar Reserve'));
       assert.strictEqual(prodOpportunity.relevantDepartment, 'MARKETING');
       assert.strictEqual(prodOpportunity.confidenceBand, 'CONFIRMED');
     });

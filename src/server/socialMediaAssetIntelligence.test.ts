@@ -6,9 +6,8 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandAssetRepository } from './repositories/brandAssetRepository';
-import { productRepository } from './repositories/productRepository';
 import { brandGuardianService } from './services/brandGuardianService';
-import { socialMediaIntelligenceService, PLATFORM_SPECS_CATALOG } from './services/socialMediaIntelligenceService';
+import { socialMediaIntelligenceService } from './services/socialMediaIntelligenceService';
 
 const TEST_WORKSPACE = 'ws_social_intelligence';
 const TEST_USER = 'user_social_strategist';

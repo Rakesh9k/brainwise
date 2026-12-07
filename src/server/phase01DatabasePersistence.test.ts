@@ -8,11 +8,9 @@ import assert from 'node:assert';
 import {
   createDatabaseService,
   InMemoryDatabase,
-  CloudFirestoreDatabase,
 } from './db/firestore';
 import { MigrationManager, type MigrationStep } from './db/migrations';
 import { creditWalletRepository } from './repositories/creditWalletRepository';
-import { workspaceRepository } from './repositories/workspaceRepository';
 
 describe('PHASE 01 — Database Persistence, Integrity & Multi-Tenant Isolation', () => {
   describe('1. Production Startup Safety & Fallback Elimination', () => {

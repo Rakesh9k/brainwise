@@ -7,6 +7,7 @@ import { memoryRepository } from '../repositories/memoryRepository';
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
 import { productRepository } from '../repositories/productRepository';
 import { brandIdentityRepository } from '../repositories/brandIdentityRepository';
+import { departmentEventBus, type DepartmentEvent } from '../events/eventBus';
 import type {
   WorkingMemoryEntity,
   EpisodicMemoryEntity,
@@ -313,6 +314,129 @@ export class MemoryService {
 
     return await memoryRepository.supersedeStrategicItem(workspaceId, oldItemId, newItem);
   }
+
+  // ===========================================================================
+  // 5. AUTOMATED MEMORY DISTILLATION (PHASE 2)
+  // ===========================================================================
+
+  private distillationRegistered = false;
+  private distilledEventIds = new Set<string>();
+
+  /**
+   * Distills completed research, decisions, and experiments into Episodic Memory.
+   * Never promotes unsupported AI statements into VERIFIED Strategic Memory.
+   */
+  public async distillCompletedActivity(params: {
+    workspaceId: string;
+    sourceType: 'RESEARCH' | 'DECISION' | 'EXPERIMENT';
+    sourceId: string;
+    department: string;
+    title: string;
+    summary: string;
+    learnings: string[];
+    outcomes?: Record<string, unknown>;
+    isVerified?: boolean;
+    userId?: string;
+  }): Promise<{
+    episode: EpisodicMemoryEntity;
+    strategicItem?: StrategicMemoryItemEntity;
+  }> {
+    const {
+      workspaceId,
+      sourceType,
+      sourceId,
+      department,
+      title,
+      summary,
+      learnings,
+      outcomes,
+      isVerified = false,
+      userId = 'system',
+    } = params;
+
+    const activityMap: Record<'RESEARCH' | 'DECISION' | 'EXPERIMENT', EpisodicMemoryEntity['activityType']> = {
+      RESEARCH: 'research',
+      DECISION: 'decision',
+      EXPERIMENT: 'experiment',
+    };
+
+    const episode = await this.recordEpisode({
+      workspaceId,
+      department,
+      activityType: activityMap[sourceType],
+      title,
+      summary,
+      learnings,
+      outcomes,
+      tags: [sourceType.toLowerCase(), isVerified ? 'verified' : 'ai_inferred'],
+      relatedNodeIds: [sourceId],
+      userAttribution: userId,
+    });
+
+    // Strict guardrail: only promote to StrategicMemoryItemEntity (VERIFIED) when explicitly verified
+    let strategicItem: StrategicMemoryItemEntity | undefined;
+    if (isVerified && learnings.length > 0) {
+      strategicItem = await this.recordStrategicItem({
+        workspaceId,
+        type: sourceType === 'DECISION' ? 'objective' : 'positioning',
+        title,
+        description: learnings[0],
+        rationale: summary,
+        confidence: 0.9,
+        verificationStatus: 'VERIFIED',
+        verifiedBy: userId,
+      });
+    }
+
+    return { episode, strategicItem };
+  }
+
+  public registerEventBusDistillation(): void {
+    if (this.distillationRegistered) return;
+    this.distillationRegistered = true;
+
+    departmentEventBus.subscribeAll(async (event: DepartmentEvent) => {
+      if (this.distilledEventIds.has(event.eventId)) return;
+      if (
+        event.eventType !== 'EXPERIMENT_COMPLETED' &&
+        event.eventType !== 'RESEARCH_GENERATED' &&
+        event.eventType !== 'IDEA_GRADUATED_TO_BRAIN'
+      ) {
+        return;
+      }
+      this.distilledEventIds.add(event.eventId);
+
+      try {
+        const meta = event.metadata || {};
+        const sourceType =
+          event.eventType === 'EXPERIMENT_COMPLETED'
+            ? 'EXPERIMENT'
+            : event.eventType === 'IDEA_GRADUATED_TO_BRAIN'
+              ? 'DECISION'
+              : 'RESEARCH';
+
+        await this.distillCompletedActivity({
+          workspaceId: event.workspaceId,
+          sourceType,
+          sourceId: event.resourceId,
+          department: sourceType === 'EXPERIMENT' ? 'GROWTH' : 'STRATEGY',
+          title: (meta.title as string) || `${event.eventType}: ${event.resourceId}`,
+          summary: (meta.summary as string) || `Automated distillation from ${event.eventType}`,
+          learnings: Array.isArray(meta.learnings) ? (meta.learnings as string[]) : [],
+          outcomes: meta,
+          isVerified: event.eventType === 'IDEA_GRADUATED_TO_BRAIN',
+          userId: event.userId,
+        });
+      } catch (err) {
+        this.distilledEventIds.delete(event.eventId);
+        console.warn(
+          '[MEMORY_DISTILLATION_WARN]',
+          err instanceof Error ? err.message : String(err)
+        );
+      }
+    });
+  }
 }
 
 export const memoryService = new MemoryService();
+memoryService.registerEventBusDistillation();

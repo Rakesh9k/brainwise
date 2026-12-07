@@ -8,7 +8,6 @@ import {
 } from 'motion/react';
 import { ArrowRight, Brain, Check, Menu, Minus, Plus, Sparkles, X } from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
-import { BrandLogoMark } from '../../components/ui/DesignSystem';
 import { NeuralConstellationSignature } from '../../components/motion/LiquidMotion';
 import {
   AnimatedCounter,
@@ -22,7 +21,11 @@ import {
   type ShowcaseStepId,
 } from '../../components/landing/InteractiveDeviceMockup';
 import { JournalSection } from '../../components/landing/JournalSection';
+import { PublicIdeaValidationContainer } from '../../components/landing/PublicIdeaValidationContainer';
+import { SpotlightTourOverlay } from '../../components/ui/SpotlightTourOverlay';
+import { hasSeenTour, markTourSeen, TOUR_GUIDES } from '../../utils/tourGuides';
 import { typeClass } from '../../theme/typography';
+import { formatAnnualBillingLabel, useBillingCatalog } from '../../hooks/useBillingCatalog';
 
 interface WorkflowStep {
   id: ShowcaseStepId;
@@ -129,15 +132,15 @@ const IMPACT_METRICS = [
 const DEPARTMENT_FLOW_CHAIN = [
   {
     num: '01',
-    dept: 'Business Brain',
-    reads: 'Venture stage, product offers & personas',
-    emits: 'Unified workspace memory synced everywhere',
+    dept: 'Idea Intelligence',
+    reads: 'Raw concept, forum trends & geography',
+    emits: '15-section dossier & approved venture thesis',
   },
   {
     num: '02',
-    dept: 'Idea Intelligence',
-    reads: 'Raw concept & target geography',
-    emits: '15-section dossier & editable sizing bands',
+    dept: 'Business Brain',
+    reads: 'Approved idea thesis, offers & personas',
+    emits: 'Single-venture memory synced everywhere',
   },
   {
     num: '03',
@@ -188,16 +191,26 @@ const FAQS = [
 ];
 
 export const LandingPage: React.FC = () => {
-  const { navigate, openExampleWorkspace, launchWorkspaceWithIdea } = useBrainWise();
+  const { navigate, openExampleWorkspace } = useBrainWise();
+  const { paidPlans, loading: catalogLoading, error: catalogError, reload: reloadCatalog } =
+    useBillingCatalog();
   const reduced = useReducedMotion();
   const [activeStep, setActiveStep] = useState<ShowcaseStepId>('01');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [sandboxIdea, setSandboxIdea] = useState('');
   const [caseStudyMode, setCaseStudyMode] = useState<'after' | 'before'>('after');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [journeyStep, setJourneyStep] = useState(0);
   const [journeyPaused, setJourneyPaused] = useState(false);
+  const [landingTourOpen, setLandingTourOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || hasSeenTour('landing')) return;
+    const timer = window.setTimeout(() => {
+      setLandingTourOpen(true);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (reduced || journeyPaused) return;
@@ -239,11 +252,6 @@ export const LandingPage: React.FC = () => {
 
   const handleOpenDemo = () => {
     openExampleWorkspace();
-  };
-
-  const handleRunIdeaSandbox = (e: React.FormEvent) => {
-    e.preventDefault();
-    launchWorkspaceWithIdea(sandboxIdea || 'Boutique Pilates Studio in Austin');
   };
 
   return (
@@ -289,6 +297,15 @@ export const LandingPage: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLandingTourOpen(true)}
+              aria-label="Start interactive website walkthrough"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#EAEAE5] bg-[#FFFFFF] hover:border-[#FED7AA] hover:bg-[#FFFBF7] text-xs font-medium text-[#5C5C58] hover:text-[#C44D00] transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#FF7417]" />
+              <span>Site Tour</span>
+            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -396,10 +413,10 @@ export const LandingPage: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Swiss Editorial Hero Composition + Delicate Concentric Arc Field */}
+      {/* Swiss Editorial Hero Composition + Complete Pre-Login Idea Validation Container */}
       <section
         id="top"
-        className="relative overflow-hidden pt-16 sm:pt-20 pb-20 sm:pb-28 bg-[#FFFFFF]"
+        className="relative overflow-hidden pt-10 sm:pt-14 pb-20 sm:pb-24 bg-[#FFFFFF]"
       >
         {/* Ultra-Subtle Sculptural Concentric Arc Sweep */}
         <svg
@@ -438,17 +455,23 @@ export const LandingPage: React.FC = () => {
           }}
         />
 
-        <div className="relative z-10 max-w-[1240px] mx-auto px-5 sm:px-8">
+        <div className="relative z-10 max-w-[1240px] mx-auto px-5 sm:px-8 space-y-16 sm:space-y-20">
+          {/* Complete Idea Validation Launchpad Container (Pre-Login Front Experience) */}
+          <div data-tour="landing-validator">
+            <PublicIdeaValidationContainer />
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
             {/* High-Contrast Two-Tone Editorial Typography */}
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className={`${typeClass.overline} text-[#858585] mb-5`}>
-                BUSINESS INTELLIGENCE &amp; GROWTH OPERATING SYSTEM
+                AI STRATEGY, COMPETITOR RADAR &amp; BRAND STUDIO
               </p>
 
               <h1 className={`${typeClass.display} text-[#171717] text-balance`}>
-                Strategy that speaks{' '}
-                <span className="italic font-semibold text-[#969690]">volumes</span> with clarity
+                Ready-to-launch campaigns{' '}
+                <span className="italic font-semibold text-[#969690]">in minutes</span>, without an
+                agency retainer
                 <span
                   aria-hidden="true"
                   className="inline-block w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 bg-[#FF7417] ml-1.5 align-baseline"
@@ -456,37 +479,15 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               <p className={`mt-6 ${typeClass.lead} text-[#5C5C58] max-w-xl`}>
-                One connected workspace anchored by your Business Brain. Size markets with honest
-                range bands, map competitor white space, lock cohesive brand rules, and execute
-                daily growth priorities.
+                Built on your persistent Business Brain. Track rival pricing shifts, lock cohesive
+                brand collateral, and ship weekly truth-checked Launch Kits—without paying ₹25k+/mo
+                for an agency.
               </p>
 
-              {/* Sleek Pill Concept Validation Bar */}
-              <form
-                onSubmit={handleRunIdeaSandbox}
-                className="mt-8 p-1.5 rounded-full border border-[#E8E8E4] bg-[#FAFAF9] bw-tactile-pill flex flex-col sm:flex-row sm:items-center gap-2 max-w-xl"
+              <div
+                data-tour="landing-demo-cta"
+                className="mt-8 flex flex-wrap items-center gap-3.5"
               >
-                <div className="flex items-center gap-2.5 flex-1 px-3.5">
-                  <Sparkles className="w-4 h-4 text-[#FF7417] shrink-0" />
-                  <input
-                    type="text"
-                    value={sandboxIdea}
-                    onChange={(e) => setSandboxIdea(e.target.value)}
-                    placeholder="Test a concept (e.g. Boutique Pilates Studio in Austin)"
-                    aria-label="Try your own business idea"
-                    className="w-full h-9 bg-transparent text-sm text-[#242424] placeholder:text-[#858585] focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-5 h-9 rounded-full bg-[#171717] hover:bg-[#242424] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                >
-                  <span>Run Dossier</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#FF8A36]" />
-                </button>
-              </form>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3.5">
                 <MagneticButton variant="primary" onClick={() => navigate('signup')}>
                   <span>Start Free Workspace</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -805,7 +806,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Central Floating Dual-Device Interactive Showcase */}
-            <div className="lg:col-span-7 lg:sticky lg:top-24">
+            <div data-tour="landing-workflow" className="lg:col-span-7 lg:sticky lg:top-24">
               <InteractiveDeviceMockup
                 activeStep={activeStep}
                 onSelectStep={(id) => handleSelectStage(id, 3000)}
@@ -873,6 +874,9 @@ export const LandingPage: React.FC = () => {
                     <div className="flex items-center justify-between text-[11px] font-mono-num text-[#858585]">
                       <span>STAGE {item.num}</span>
                       {item.num === '01' && (
+                        <span className="text-[#FF7417] font-semibold">START</span>
+                      )}
+                      {item.num === '02' && (
                         <span className="text-[#FF7417] font-semibold">CORE</span>
                       )}
                     </div>
@@ -1170,123 +1174,110 @@ export const LandingPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            {[
-              {
-                name: 'Starter',
-                audience: 'For solo founders & early idea validation',
-                cta: 'Choose Starter',
-                monthly: 2763,
-                annual: 2210,
-                featured: false,
-                features: [
-                  '800 credits refreshed monthly',
-                  '1 Business Brain workspace (up to 2 seats)',
-                  '10 Idea Intelligence dossiers / mo',
-                  '5 tracked competitors in Market Watch',
-                  '50 Brand Studio assets & SVG collateral',
-                  'External platform integrations',
-                ],
-              },
-              {
-                name: 'Professional',
-                audience: 'Hero tier for scaling brands & product teams',
-                cta: 'Choose Professional',
-                monthly: 6999,
-                annual: 5599,
-                featured: true,
-                features: [
-                  '3,000 credits refreshed monthly',
-                  '3 Business Brain workspaces (5 team seats)',
-                  'Unlimited Idea & Market Intelligence',
-                  '20 tracked competitors & teardowns',
-                  '250 Brand Studio assets & carousels',
-                  'All external integrations & automations',
-                  'Priority Gemini Flash / Pro deep reasoning',
-                  'White-label executive PDF exports & daily briefs',
-                ],
-              },
-              {
-                name: 'Business Enterprise',
-                audience: 'For multi-brand operators & high-velocity teams',
-                cta: 'Choose Enterprise',
-                monthly: 16499,
-                annual: 13199,
-                featured: false,
-                features: [
-                  '10,000 credits refreshed monthly',
-                  '10 Business Brain workspaces (20 team seats)',
-                  'Unlimited dossiers & market scans',
-                  '100 actively tracked competitors',
-                  '1,000 Brand Studio assets & marketing collateral',
-                  'Unlimited automations & custom triggers',
-                  'Dedicated priority model throughput & VIP support',
-                ],
-              },
-            ].map((plan) => {
-              const price = billingCycle === 'annual' ? plan.annual : plan.monthly;
-              return (
-                <motion.div
-                  key={plan.name}
-                  whileHover={reduced ? undefined : { y: -3 }}
-                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className={`rounded-[24px] p-7 border flex flex-col justify-between ${
-                    plan.featured
-                      ? 'bg-[#171717] text-white border-[#262626] bw-dark-ambient-glow'
-                      : 'bg-[#FFFFFF] text-[#242424] border-[#ECECE8] bw-surface-raised'
-                  }`}
-                >
-                  <div>
-                    <div
-                      className={`text-xs font-medium ${
-                        plan.featured ? 'text-[#FF8A36]' : 'text-[#C44D00]'
-                      }`}
-                    >
-                      {plan.audience}
-                    </div>
-                    <h3 className={`mt-1.5 ${typeClass.h4} font-bold`}>{plan.name}</h3>
-                    <div className="mt-5 flex items-baseline gap-1">
-                      <span className={`${typeClass.displaySm} tabular-nums`}>
-                        ₹{price.toLocaleString()}
-                      </span>
-                      <span
-                        className={`${typeClass.monoMeta} ${
-                          plan.featured ? 'text-[#A8A8A2]' : 'text-[#858585]'
-                        }`}
-                      >
-                        / month
-                      </span>
-                    </div>
-                    <ul className="mt-7 space-y-3 text-sm">
-                      {plan.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2.5">
-                          <Check
-                            className={`w-4 h-4 shrink-0 mt-0.5 ${
-                              plan.featured ? 'text-[#FF8A36]' : 'text-[#FF7417]'
-                            }`}
-                          />
-                          <span className={plan.featured ? 'text-[#E5E5E0]' : 'text-[#242424]'}>
-                            {f}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('signup')}
-                    className={`mt-8 w-full py-2.5 text-sm font-semibold rounded-full transition-colors cursor-pointer ${
-                      plan.featured
-                        ? 'bg-[#FF7417] hover:bg-[#E55F08] text-white shadow-[0_6px_20px_-6px_rgba(255,116,23,0.42)]'
-                        : 'bg-[#FAFAF9] hover:bg-[#F1F1EF] text-[#171717] border border-[#E8E8E4]'
+          {catalogLoading ? (
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="rounded-[24px] p-7 border border-[#ECECE8] bg-[#FFFFFF] h-[420px] animate-pulse"
+                />
+              ))}
+            </div>
+          ) : catalogError || paidPlans.length === 0 ? (
+            <div className="mt-8 max-w-xl mx-auto rounded-[16px] border border-[#E6E6E2] bg-[#FFFFFF] p-6 text-center space-y-3">
+              <p className="text-sm font-medium text-[#242424]">
+                {catalogError || 'Unable to load pricing plans right now.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void reloadCatalog()}
+                className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#171717] text-white text-xs font-semibold cursor-pointer"
+              >
+                Retry Loading Plans
+              </button>
+            </div>
+          ) : (
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+              {paidPlans.map((plan) => {
+                const inr = plan.pricing?.INR;
+                const price = billingCycle === 'annual' ? (inr?.annualMonthly ?? 0) : (inr?.monthly ?? 0);
+                const featured = Boolean(plan.isPopular || plan.planId === 'professional');
+                const ctaLabel =
+                  plan.planId === 'business'
+                    ? 'Choose Scale'
+                    : `Choose ${plan.name}`;
+                return (
+                  <motion.div
+                    key={plan.planId}
+                    whileHover={reduced ? undefined : { y: -3 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className={`rounded-[24px] p-7 border flex flex-col justify-between ${
+                      featured
+                        ? 'bg-[#171717] text-white border-[#262626] bw-dark-ambient-glow'
+                        : 'bg-[#FFFFFF] text-[#242424] border-[#ECECE8] bw-surface-raised'
                     }`}
                   >
-                    {plan.cta}
-                  </button>
-                </motion.div>
-              );
-            })}
-          </div>
+                    <div>
+                      <div
+                        className={`text-xs font-medium ${
+                          featured ? 'text-[#FF8A36]' : 'text-[#C44D00]'
+                        }`}
+                      >
+                        {plan.tagline || plan.description}
+                      </div>
+                      <h3 className={`mt-1.5 ${typeClass.h4} font-bold`}>{plan.name}</h3>
+                      <div className="mt-5 flex items-baseline gap-1">
+                        <span className={`${typeClass.displaySm} tabular-nums`}>
+                          ₹{price.toLocaleString()}
+                        </span>
+                        <span
+                          className={`${typeClass.monoMeta} ${
+                            featured ? 'text-[#A8A8A2]' : 'text-[#858585]'
+                          }`}
+                        >
+                          / month
+                        </span>
+                      </div>
+                      <div
+                        className={`mt-1 text-[11px] ${
+                          featured ? 'text-[#A8A8A2]' : 'text-[#686864]'
+                        }`}
+                      >
+                        {billingCycle === 'annual'
+                          ? formatAnnualBillingLabel(plan, 'INR')
+                          : 'Billed monthly (+ 18% GST)'}
+                      </div>
+                      <ul className="mt-7 space-y-3 text-sm">
+                        {plan.featuresList.map((f) => (
+                          <li key={f} className="flex items-start gap-2.5">
+                            <Check
+                              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                featured ? 'text-[#FF8A36]' : 'text-[#FF7417]'
+                              }`}
+                            />
+                            <span className={featured ? 'text-[#E5E5E0]' : 'text-[#242424]'}>
+                              {f}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('signup')}
+                      className={`mt-8 w-full py-2.5 text-sm font-semibold rounded-full transition-colors cursor-pointer ${
+                        featured
+                          ? 'bg-[#FF7417] hover:bg-[#E55F08] text-white shadow-[0_6px_20px_-6px_rgba(255,116,23,0.42)]'
+                          : 'bg-[#FAFAF9] hover:bg-[#F1F1EF] text-[#171717] border border-[#E8E8E4]'
+                      }`}
+                    >
+                      {ctaLabel}
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -1406,6 +1397,16 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      <SpotlightTourOverlay
+        open={landingTourOpen}
+        tourLabel={TOUR_GUIDES.landing.label}
+        steps={TOUR_GUIDES.landing.steps}
+        onClose={() => {
+          markTourSeen('landing');
+          setLandingTourOpen(false);
+        }}
+      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Brain, Check, Compass, FlaskConical, Plus, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
+import { apiClient } from '../../services/apiClient';
 import {
   calculateBrainCompleteness,
   calculateGoalProgress,
@@ -10,6 +11,7 @@ import {
   deriveExecutionPulseSeries,
   selectFocusSprintTasks,
 } from '../../utils/logic';
+import { calculateFatiguedThemes } from '../../utils/strategicMemory';
 import {
   AnimatedMetric,
   Button,
@@ -35,12 +37,10 @@ import {
 import {
   InsightSavedBeacon,
   RecommendationActionSurface,
-  TaskCompleteRowTransition,
 } from '../../components/motion/LiquidMotion';
 import {
   BrainLineagePopover,
   JourneyNextStep,
-  TaskCard,
 } from '../../components/ui/DepartmentCards';
 import { ContextualCard } from '../../components/ui/ContextualActionLedger';
 import { UniversalExecutiveLayer } from '../../components/ui/UniversalExecutiveLayer';
@@ -68,43 +68,60 @@ export const DashboardPage: React.FC = () => {
   const [removedStickyIds, setRemovedStickyIds] = useState<string[]>([]);
   const briefingTimerRef = useRef<number | null>(null);
 
-  const handleScanOpportunities = () => {
+  const handleScanOpportunities = async () => {
     if (scanningQueue) return;
+    if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
+      showToast('Sample Showcase is read-only. Sign in to run live Growth Radar opportunity scans.', { tone: 'info' });
+      return;
+    }
     setScanningQueue(true);
-    const brand = state.brain.businessName || 'Your Brand';
-    const rival =
-      state.competitors.find((c) => c.name?.trim())?.name || 'category incumbents';
-    const flagship = state.brain.products?.[0]?.name || 'your flagship offer';
-    const audience = (state.brain.targetAudience || 'target buyers').replace(/\.+$/, '');
-    const ts = Date.now();
-    window.setTimeout(() => {
-      addRecommendations([
-        {
-          id: `rec-scan-${ts}-1`,
-          whatToDo: `Launch ${flagship} Comparison & Pricing Transparency Card`,
-          whyToDoIt: `Captures high-intent ${audience} comparing against ${rival}.`,
-          expectedBenefit: '+18–25% conversion lift on warm traffic',
-          difficulty: 'Low',
-          estimatedCost: '₹0 (Organic / Site)',
-          priority: 'high',
-          supportingResearch: `Grounded in ${brand} Business Brain & ${rival} pricing gaps`,
-          status: 'pending',
-        },
-        {
-          id: `rec-scan-${ts}-2`,
-          whatToDo: `Publish 5-Slide Educational Carousel for ${brand}`,
-          whyToDoIt: 'Builds organic trust and addresses top buyer objections.',
-          expectedBenefit: '2x organic saves & DM inquiries',
-          difficulty: 'Low',
-          estimatedCost: 'Brand Studio Credits',
-          priority: 'medium',
-          supportingResearch: 'Aligned with Brand Guidelines daily messaging angles',
-          status: 'pending',
-        },
-      ]);
+    const wsId = state.activeWorkspaceId || state.workspaceId || '';
+    try {
+      if (!wsId) {
+        const res = await apiClient.generateRecommendations(state);
+        if (res?.recommendations?.length) {
+          addRecommendations(res.recommendations);
+          showToast(`Discovered ${res.recommendations.length} strategic opportunities from your Business Brain.`);
+        } else {
+          showToast('No new opportunities detected right now. Add more Business Brain details to improve signal.');
+        }
+        return;
+      }
+
+      const radar = await apiClient.triggerGrowthRadarAnalysis(wsId);
+      const opps = Array.isArray(radar?.highestPriorityOpportunities)
+        ? radar.highestPriorityOpportunities
+        : Array.isArray(radar?.emergingOpportunities)
+          ? radar.emergingOpportunities
+          : [];
+      if (opps.length > 0) {
+        addRecommendations(
+          opps.slice(0, 4).map((opp) => ({
+            whatToDo: opp.title,
+            whyToDoIt: opp.description || opp.recommendedAction || 'Detected by Growth Radar from Business Brain.',
+            expectedBenefit: opp.potentialImpact || 'High-leverage growth opportunity',
+            difficulty: opp.estimatedEffort === 'LOW' ? 'Low' : opp.estimatedEffort === 'HIGH' ? 'High' : 'Medium',
+            estimatedCost: opp.requiredBudget?.note || 'Workspace Plan',
+            priority: opp.opportunityScore >= 75 ? 'high' : opp.opportunityScore >= 45 ? 'medium' : 'low',
+            supportingResearch: `${opp.category} · Confidence ${Math.round(opp.confidence ?? 80)}%`,
+          }))
+        );
+        showToast(`Growth Radar detected ${opps.length} verified opportunities.`);
+      } else {
+        const recRes = await apiClient.generateRecommendations(state);
+        if (recRes?.recommendations?.length) {
+          addRecommendations(recRes.recommendations);
+          showToast(`Generated ${recRes.recommendations.length} recommendations from your Business Brain.`);
+        } else {
+          showToast('No new opportunities detected. Update Business Brain or Market Watch to surface signals.');
+        }
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to scan for opportunities.';
+      showToast(msg, { tone: 'error' });
+    } finally {
       setScanningQueue(false);
-      showToast('Discovered 2 fresh strategic opportunities from your Business Brain.');
-    }, 550);
+    }
   };
 
   const brainComp = calculateBrainCompleteness(state.brain);
@@ -126,7 +143,19 @@ export const DashboardPage: React.FC = () => {
     setIsSyncingBriefing(true);
     try {
       await refreshWorkspace();
-      setSyncNonce((n) => n + 1);
+      const wsId = state.activeWorkspaceId || state.workspaceId || '';
+      if (wsId && !state.isDemoWorkspace && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
+        const briefing = await apiClient.getMorningGrowthBriefing(wsId).catch(() => null);
+        setSyncNonce((n) => n + 1);
+        if (briefing && typeof briefing.whatChangedCount === 'number' && briefing.whatChangedCount > 0) {
+          showToast(
+            `Briefing synchronized: ${briefing.whatChangedCount} active watch alert${briefing.whatChangedCount === 1 ? '' : 's'} detected.`
+          );
+          return;
+        }
+      } else {
+        setSyncNonce((n) => n + 1);
+      }
       showToast('Dashboard briefing synchronized with live telemetry.');
     } catch {
       showToast('Failed to synchronize briefing telemetry.', { tone: 'error' });
@@ -355,6 +384,120 @@ export const DashboardPage: React.FC = () => {
         };
       })()}
       />
+
+      {/* Weekly Intelligence & Creative Loop (Monday Competitor Digest + Anti-Fatigue Sprint + 10s Check-In) */}
+      {state.brain.activationState !== 'DORMANT_SANDBOX' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* 1. Monday Competitor Digest */}
+          <div className="rounded-[18px] border border-[#E6E6E2] bg-white p-4 space-y-2.5 bw-surface-raised">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono-num font-bold uppercase tracking-wider text-[#C44D00]">
+                Monday Competitor Digest
+              </span>
+              <span className="text-[10px] text-[#858585]">Weekly Radar</span>
+            </div>
+            <p className="text-xs font-semibold text-[#171717]">
+              {state.competitors[0]
+                ? `${state.competitors[0].name}: ${state.competitors[0].positioning || state.competitors[0].priceRange || 'Pricing & offer gap detected'}`
+                : 'Add 1 competitor in Radar to unlock weekly counter-angles'}
+            </p>
+            <p className="text-[11px] text-[#5C5C58] leading-relaxed">
+              Counter-angles: (1) Transparent entry pricing vs. rival lock-in; (2) 48-hour launch turnaround proof.
+            </p>
+            <div className="pt-1 flex items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => navigate('brand-studio')}>
+                Open Counter Carousel
+              </Button>
+              <button
+                type="button"
+                onClick={() => navigate('competitive-intelligence')}
+                className="text-[11px] font-semibold text-[#C44D00] hover:underline cursor-pointer"
+              >
+                View Radar →
+              </button>
+            </div>
+          </div>
+
+          {/* 2. Anti-Fatigue Weekly Sprint */}
+          <div className="rounded-[18px] border border-[#E6E6E2] bg-white p-4 space-y-2.5 bw-surface-raised">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono-num font-bold uppercase tracking-wider text-[#24724E]">
+                Anti-Fatigue Weekly Sprint
+              </span>
+              <span className="text-[10px] text-[#858585]">
+                Budget: {state.brain.monthlyMarketingBudget || '₹0–₹5k'}
+              </span>
+            </div>
+            {(() => {
+              const fatigued = calculateFatiguedThemes(state.brain.strategicMemory?.usedAngles || []);
+              return (
+                <>
+                  <p className="text-xs font-semibold text-[#171717]">
+                    3 Fresh Angles This Week {fatigued.length > 0 ? `(Avoiding ${fatigued.length} overused)` : '(0% Repetition)'}
+                  </p>
+                  <ul className="text-[11px] text-[#5C5C58] space-y-1 list-disc list-inside">
+                    <li>Behind-the-scenes unit economics / quality proof</li>
+                    <li>Customer objection teardown (price vs. value)</li>
+                    <li>Direct WhatsApp / founder-led referral offer</li>
+                  </ul>
+                </>
+              );
+            })()}
+            <div className="pt-1">
+              <Button size="sm" variant="secondary" onClick={() => navigate('growth-director')}>
+                Get 1-Click Launch Kits →
+              </Button>
+            </div>
+          </div>
+
+          {/* 3. 10-Second Outcome Check-In */}
+          <div className="rounded-[18px] border border-[#E6E6E2] bg-white p-4 space-y-2.5 bw-surface-raised">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono-num font-bold uppercase tracking-wider text-[#4338CA]">
+                10-Second Outcome Check-In
+              </span>
+              <span className="text-[10px] text-[#858585]">No OAuth Needed</span>
+            </div>
+            <p className="text-xs font-semibold text-[#171717]">
+              Did you run this week&apos;s campaign? How did it go?
+            </p>
+            <p className="text-[11px] text-[#5C5C58]">
+              {state.tasks[0]?.title ? `Latest: ${state.tasks[0].title.slice(0, 65)}…` : 'Adapts next week’s recommendations automatically.'}
+            </p>
+            <div className="pt-1 flex flex-wrap items-center gap-2">
+              {(['Worked', 'Okay', "Didn't work"] as const).map((outcome) => (
+                <button
+                  key={outcome}
+                  type="button"
+                  onClick={() => {
+                    const firstTask = state.tasks[0];
+                    const wsId = state.activeWorkspaceId || state.workspaceId || '';
+                    if (
+                      firstTask &&
+                      wsId &&
+                      !state.isDemoWorkspace &&
+                      !state.isExampleWorkspace &&
+                      apiClient.getAuthTokenSync()
+                    ) {
+                      void apiClient
+                        .recordGrowthTaskOutcome(wsId, firstTask.id, {
+                          status: 'COMPLETED',
+                          outcomeMet: outcome === 'Worked',
+                          notes: `Weekly Dashboard Check-In: ${outcome}`,
+                        })
+                        .catch(() => undefined);
+                    }
+                    showToast(`Recorded "${outcome}" — next week's recommendations updated.`);
+                  }}
+                  className="px-3 py-1.5 rounded-[8px] border border-[#E6E6E2] bg-[#FAFAF9] hover:border-[#FF7417] hover:bg-[#FFF8F2] text-xs font-semibold text-[#171717] cursor-pointer transition-colors"
+                >
+                  {outcome}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Minimalistic Centric Launchpad when user hasn't generated or interacted with anything yet */}
       {state.reports.length === 0 &&

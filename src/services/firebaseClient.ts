@@ -93,11 +93,11 @@ export async function signInWithGoogle(): Promise<ClientAuthSession> {
   }
 
   // Deterministic local developer / demo session fallback for dev & tests
-  const devUid = 'vishesh_demo_uid';
+  const devUid = 'demo_founder_uid';
   return {
     uid: devUid,
-    email: 'vishesh.kakar@gmail.com',
-    displayName: 'Vishesh Kakar',
+    email: 'demo@solsticecoffee.example',
+    displayName: 'Alex Rivera',
     photoURL: null,
     idToken: `bw-token-${devUid}`,
   };

@@ -14,7 +14,6 @@ import { ideaIntelligenceService } from '../../services/ideaIntelligenceService'
 import { creditService } from '../../services/creditService';
 import { businessBrainService } from '../../services/businessBrainService';
 import { db } from '../../db/firestore';
-import { GeminiProviderAdapter } from '../../ai/modelRouter';
 import { serverConfig } from '../../config/index';
 import { executeTruthCheck } from '../../../utils/truthCheck';
 import { sharedBusinessContextService } from '../../services/sharedBusinessContextService';
@@ -679,7 +678,6 @@ router.post('/weekly-plan', async (req: Request, res: Response): Promise<void> =
     let plan = buildFallbackPlan();
 
     try {
-      const provider = new GeminiProviderAdapter();
       const prompt = [
         `Generate a concrete, actionable 7-day weekly growth plan and 2 measurable weekly goals for:`,
         `Business: ${businessName}`,
@@ -705,16 +703,22 @@ router.post('/weekly-plan', async (req: Request, res: Response): Promise<void> =
         .filter(Boolean)
         .join('\n');
 
-      const aiRes = await provider.generate({
-        model: serverConfig.geminiModel,
+      const aiRes = await aiOrchestrator.executeManagedPrompt({
+        workspaceId,
+        userId,
+        department: 'MARKETING_INTELLIGENCE',
+        workflow: 'weekly_growth_plan',
+        complexity: 'MEDIUM',
+        modelOverride: serverConfig.geminiModel,
         prompt,
         systemInstruction:
           'You are BrainWise AI Chief Marketing Officer. Output strictly valid JSON with 2 measurable weekly goals and 7 daily tasks (Day 1 to Day 7). Never mention video or reels.',
         temperature: 0.35,
+        responseFormat: 'text',
       });
 
-      if (aiRes.text) {
-        const cleaned = aiRes.text
+      if (aiRes.rawText) {
+        const cleaned = aiRes.rawText
           .replace(/^```json\s*/i, '')
           .replace(/^```\s*/i, '')
           .replace(/```$/i, '')
@@ -762,10 +766,11 @@ router.post('/weekly-plan', async (req: Request, res: Response): Promise<void> =
     // Truth & Strict Video Exclusion guardrail
     const serialized = JSON.stringify(plan);
     const truthResult = executeTruthCheck(serialized, {
-      verifiedPrices: [],
-      forbiddenClaims: ['ai video', 'video reel', 'tiktok video', 'ffmpeg'],
-    });
-    if (!truthResult.passed) {
+      businessName: 'Workspace',
+      products: [],
+      marketingRestrictions: ['ai video', 'video reel', 'tiktok video', 'ffmpeg'],
+    } as any);
+    if (!truthResult.isValid) {
       plan = buildFallbackPlan();
     }
 
@@ -884,7 +889,6 @@ router.post('/brand-identity-chat', async (req: Request, res: Response): Promise
           .join('; ')
       : 'No direct competitors profiled yet';
 
-    const provider = new GeminiProviderAdapter();
     const prompt = [
       `You are BrainWise AI Brand Director helping a founder finalize their Brand Identity effortlessly.`,
       `Business: ${businessName} (${industry} in ${location})`,
@@ -937,15 +941,21 @@ router.post('/brand-identity-chat', async (req: Request, res: Response): Promise
     };
 
     try {
-      const aiRes = await provider.generate({
-        model: serverConfig.geminiModel,
+      const aiRes = await aiOrchestrator.executeManagedPrompt({
+        workspaceId,
+        userId: (req as any).user?.uid,
+        department: 'BRAND_STUDIO',
+        workflow: 'brand_identity_chat',
+        complexity: 'MEDIUM',
+        modelOverride: serverConfig.geminiModel,
         prompt,
         systemInstruction:
           'You are a senior Brand Director. Return strictly valid JSON with "reply" and "suggestedPatch".',
         temperature: 0.4,
+        responseFormat: 'text',
       });
-      if (aiRes.text) {
-        const cleaned = aiRes.text
+      if (aiRes.rawText) {
+        const cleaned = aiRes.rawText
           .replace(/^```json\s*/i, '')
           .replace(/^```\s*/i, '')
           .replace(/```$/i, '')
@@ -1205,17 +1215,22 @@ router.post('/chat', async (req: Request, res: Response): Promise<void> => {
       'Strategist:',
     ].join('\n\n');
 
-    const provider = new GeminiProviderAdapter();
-    const result = await provider.generate({
-      model,
+    const result = await aiOrchestrator.executeManagedPrompt({
+      workspaceId,
+      userId,
+      department: 'BUSINESS_STRATEGY',
+      workflow: 'strategist_chat',
+      complexity: modelTier === 'deep_reasoning' ? 'HIGH' : 'MEDIUM',
+      modelOverride: model,
       prompt: conversationPrompt,
       systemInstruction,
       temperature: modelTier === 'deep_reasoning' ? 0.2 : 0.4,
       enableGoogleSearch,
+      responseFormat: 'text',
     });
 
     const replyText =
-      result.text || 'I have analyzed your request based on your current Business Brain.';
+      result.rawText || 'I have analyzed your request based on your current Business Brain.';
 
     // 5. Update Working Memory
     await memoryService.appendConversationTurn({
@@ -1335,7 +1350,7 @@ router.post('/chat', async (req: Request, res: Response): Promise<void> => {
         reply: finalReply,
         threadId,
         citations: result.groundingMetadata?.citations || [],
-        modelUsed: result.model,
+        modelUsed: result.modelUsed,
         groundingQueries: result.groundingMetadata?.webSearchQueries || [],
         creditsDeducted: creditCost,
         creditBalanceRemaining: settlement.remainingBalance,

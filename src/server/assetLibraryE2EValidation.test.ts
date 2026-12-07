@@ -44,7 +44,7 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       const profile = await businessBrainService.updateProfile(PRIMARY_WORKSPACE, {
         businessName: 'Veda Organics',
         tagline: 'Pure Himalayan Wellness',
-        stage: 'Expansion',
+        stage: 'Growing Business',
         overviewSummary: 'Certified ethical organic botanical and wellness consumer brand.',
         targetAudience: 'Health conscious urban families and discerning holistic wellness shoppers.',
         valueProposition: '100% Raw Single-Origin Certified Organic Botanical Formulas.',
@@ -59,9 +59,8 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         name: 'Wild Forest Raw Honey 500g',
         category: 'Food & Nutrition',
         sku: 'VO-WFH-500',
-        pricing: { mrp: 699, costPrice: 280, sellingPrice: 649, currency: 'INR' },
         price: 699,
-        status: 'Active',
+        status: 'active',
         description: 'Single-origin unfiltered raw forest honey.',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -101,7 +100,7 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         mimeType: 'image/svg+xml',
         productIds: [product.productId],
         svgContent: `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200"><rect width="100%" height="100%" fill="#FAFAF9"/><text x="600" y="600" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="28" fill="#171717">Honey Jar Studio Shot</text></svg>`,
-        approvalStatus: 'under_review',
+        approvalStatus: 'pending',
         tags: ['product-shot', 'e-commerce', 'studio-lighting'],
         createdBy: OPERATOR_USER,
       });
@@ -143,7 +142,7 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         workspaceId: PRIMARY_WORKSPACE,
         name: 'Brand Launch Essentials',
         description: 'Core logos, photography, packaging, and launch creatives',
-        collectionType: 'user',
+        collectionType: 'user_created',
         assetIds: [logoAsset.assetId, photoAsset.assetId, packagingAsset.assetId, socialCreative.assetId],
         createdBy: OPERATOR_USER,
       });
@@ -190,9 +189,7 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         assetId: assetV1.assetId,
         workspaceId: PRIMARY_WORKSPACE,
         userId: OPERATOR_USER,
-        mimeType: 'image/svg+xml',
-        svgMarkup: assetV1.svgContent,
-        forceRefresh: true,
+        rawText: assetV1.svgContent,
         bypassCredits: true,
       });
       assert.ok(analysis.assetId);
@@ -202,10 +199,10 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       const updatedAsset = await brandAssetRepository.update(PRIMARY_WORKSPACE, assetV1.assetId, {
         description: 'Single-estate hand-plucked autumn tea packaging artwork.',
         tags: ['packaging', 'darjeeling', 'tea', 'organic-certified'],
-        approvalStatus: 'under_review',
+        approvalStatus: 'pending',
       });
       assert.ok(updatedAsset.tags.includes('organic-certified'));
-      assert.equal(updatedAsset.approvalStatus, 'under_review');
+      assert.equal(updatedAsset.approvalStatus, 'pending');
 
       // 4. Create Version 2 with updated artwork
       const versionDoc = await brandAssetRepository.createVersion(PRIMARY_WORKSPACE, assetV1.assetId, {
@@ -231,7 +228,6 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         campaignId: 'camp_tea_autumn',
         campaignName: 'Autumn Harvest Tea Launch',
         assetIds: [assetV1.assetId],
-        purpose: 'Primary packaging collateral for promotional landing page',
       });
       assert.equal(campaignBinding.boundAssetCount, 1);
 
@@ -329,9 +325,9 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         name: 'Himalayan Pink Salt Scrub 200g',
         category: 'Personal Care',
         sku: 'VO-HPS-200',
-        pricing: { mrp: 549, costPrice: 190, sellingPrice: 499, currency: 'INR' },
+        description: 'Himalayan Pink Salt Scrub 200g',
         price: 549,
-        status: 'Active',
+        status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
@@ -422,10 +418,10 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         userId: OPERATOR_USER,
         parentAssetId: sourceCreative.assetId,
         targetFormat: 'story_vertical',
-        dimensions: { width: 1080, height: 1920, aspectRatio: '9:16' },
+        dimensions: { width: 1080, height: 1920, unit: 'px' },
         nameSuffix: 'IG Story Vertical',
       });
-      assert.equal(storyDerivative.derivativeAsset.dimensions.height, 1920);
+      assert.equal(storyDerivative.derivativeAsset.dimensions!.height, 1920);
       assert.equal(storyDerivative.parentAssetId, sourceCreative.assetId);
 
       // 3. Adapt into Twitter Post (16:9)
@@ -433,11 +429,11 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         workspaceId: PRIMARY_WORKSPACE,
         userId: OPERATOR_USER,
         parentAssetId: sourceCreative.assetId,
-        targetFormat: 'twitter_post',
-        dimensions: { width: 1200, height: 675, aspectRatio: '16:9' },
+        targetFormat: 'landscape_banner',
+        dimensions: { width: 1200, height: 675, unit: 'px' },
         nameSuffix: 'Twitter Landscape',
       });
-      assert.equal(twitterDerivative.derivativeAsset.dimensions.width, 1200);
+      assert.equal(twitterDerivative.derivativeAsset.dimensions!.width, 1200);
 
       // 4. Ingest performance analytics
       await assetEcosystemGatewayService.recordAssetPerformance({
@@ -607,9 +603,9 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       assert.ok(scanResult.threatsDetected.includes('XML_EXTERNAL_ENTITY_EXPANSION_ATTEMPT'));
 
       // Verify sanitized markup is scrubbed of dangerous vectors
-      assert.ok(!scanResult.sanitizedContent.includes('<script>'));
-      assert.ok(!scanResult.sanitizedContent.includes('onload='));
-      assert.ok(!scanResult.sanitizedContent.includes('javascript:'));
+      assert.ok(!scanResult.sanitizedContent!.includes('<script>'));
+      assert.ok(!scanResult.sanitizedContent!.includes('onload='));
+      assert.ok(!scanResult.sanitizedContent!.includes('javascript:'));
     });
 
     it('Validates magic byte signatures and strictly intercepts video formats', () => {

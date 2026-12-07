@@ -12,7 +12,6 @@ import { useBrainWise } from '../../context/BrainWiseContext';
 import { apiClient } from '../../services/apiClient';
 import type { BusinessBrainData } from '../../types/brainwise';
 import {
-  BrandLogoMark,
   FluidTransition,
   IntelligenceOrb,
   ProgressBar,
@@ -65,7 +64,13 @@ const BUSINESS_STAGES: BusinessBrainData['stage'][] = [
 ];
 
 export const OnboardingPage: React.FC = () => {
-  const { completeOnboarding, navigate, prefilledIdeaPrompt } = useBrainWise();
+  const {
+    completeOnboarding,
+    navigate,
+    prefilledIdeaPrompt,
+    pendingValidationPreview,
+    claimPendingValidationIntoWorkspace,
+  } = useBrainWise();
 
   // Onboarding Stage Machine:
   // 1: Stage 1 (Identity & Location)
@@ -78,15 +83,22 @@ export const OnboardingPage: React.FC = () => {
   const [isLoadingSession, setIsLoadingSession] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  // Form State (Stage 1: Identity & Location)
-  const [businessType, setBusinessType] = useState('Technology startup');
+  // Form State (5-Field Quick Setup)
+  const [businessType, setBusinessType] = useState('Consumer brand');
   const [customBusinessType, setCustomBusinessType] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [website, setWebsite] = useState('');
-  const [country, setCountry] = useState('IN');
+  const [country, setCountry] = useState('India');
   const [region, setRegion] = useState('');
   const [city, setCity] = useState('');
   const [targetMarket, setTargetMarket] = useState('');
+  const [primaryGoal30d, setPrimaryGoal30d] = useState('Get first 50 customers');
+  const [monthlyMarketingBudget, setMonthlyMarketingBudget] = useState<
+    '₹0–₹5k' | '₹5k–₹25k' | '₹25k–₹1L' | '₹1L+'
+  >('₹0–₹5k');
+  const [currentRevenueStage, setCurrentRevenueStage] = useState<
+    'Pre-revenue' | 'First 100 customers' | 'Scaling'
+  >('Pre-revenue');
 
   // Form State (Stage 2: Objectives & Audience)
   const [selectedPriorities, setSelectedPriorities] = useState<string[]>([
@@ -300,14 +312,24 @@ export const OnboardingPage: React.FC = () => {
         personaRole: businessType,
         primaryGoals: selectedPriorities,
         businessName: businessName || 'New Venture Workspace',
-        industry: businessType,
+        industry: businessType === 'Something else' ? customBusinessType || 'General' : businessType,
         stage: businessStage,
-        location: [city, country].filter(Boolean).join(', ') || 'Global',
+        monthlyMarketingBudget,
+        currentRevenueStage,
+        location: [city, country].filter(Boolean).join(', ') || 'India',
         productSummary,
         website,
         targetCustomers: targetAudienceType,
         startFreshEmpty: true,
       });
+
+      if (pendingValidationPreview) {
+        const unlocked = await claimPendingValidationIntoWorkspace(activeWorkspaceId || undefined);
+        if (unlocked) {
+          navigate('idea-intelligence');
+          return;
+        }
+      }
 
       navigate('dashboard');
     } catch (err) {
@@ -361,7 +383,9 @@ export const OnboardingPage: React.FC = () => {
             {isSaving && (
               <span className="text-[11px] font-medium text-[#C44D00] animate-pulse">Saving…</span>
             )}
-            <span className="text-xs text-[#8E8E88]">Stage {stage} of 3</span>
+            <span className="text-xs text-[#8E8E88]">
+              {stage === 1 ? 'Quick 5-Field Setup (< 2 min)' : `Optional Detail Step ${stage} of 3`}
+            </span>
             <button
               type="button"
               onClick={startBrainSynthesis}
@@ -382,80 +406,34 @@ export const OnboardingPage: React.FC = () => {
           <FluidTransition key="stage-1" direction="fade" className="space-y-6">
             <div>
               <span className="text-xs font-semibold tracking-wider text-[#C44D00] uppercase">
-                Stage 1 — Business Identity
+                Stage 1 — Choose Your Starting Point
               </span>
               <h1 className={`${typeClass.h2} font-bold text-[#171717] mt-1`}>
-                Let's understand your business.
+                Validating a new idea, or setting up an existing business?
               </h1>
               <p className={`${typeClass.bodySm} text-[#686864] mt-1.5`}>
-                Tell us a little about what you're building. We'll use this to create your
-                personalized Business Brain.
+                New ventures start with Idea Validation first—your Business Brain hatches
+                automatically once you approve one validated idea.
               </p>
             </div>
 
             {stageStep === 1 && (
               <div className="space-y-4 pt-2">
-                <label className="block text-sm font-semibold text-[#252525]">
-                  What are you building?
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {BUSINESS_TYPES.map((bt) => (
-                    <button
-                      key={bt.id}
-                      type="button"
-                      onClick={() => {
-                        setBusinessType(bt.id);
-                      }}
-                      className={`p-3.5 rounded-[12px] text-left border transition-all cursor-pointer ${
-                        businessType === bt.id
-                          ? 'border-[#FF7417] bg-[#FFFBF7] shadow-sm'
-                          : 'border-[#E6E6E2] bg-[#FFFFFF] hover:border-[#D0D0CA]'
-                      }`}
-                    >
-                      <div className="text-sm font-semibold text-[#171717] flex items-center justify-between">
-                        <span>{bt.id}</span>
-                        {businessType === bt.id && (
-                          <div className="w-4 h-4 rounded-full bg-[#FF7417] text-white flex items-center justify-center text-[10px]">
-                            ✓
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-xs text-[#70706B] mt-1 leading-snug">{bt.desc}</div>
-                    </button>
-                  ))}
-                </div>
-
-                {businessType === 'Something else' && (
-                  <div className="mt-3">
-                    <label className="block text-xs font-medium text-[#252525] mb-1">
-                      Describe your business model or category:
-                    </label>
-                    <input
-                      type="text"
-                      value={customBusinessType}
-                      onChange={(e) => setCustomBusinessType(e.target.value)}
-                      placeholder="e.g. Clean Energy Subscription Platform"
-                      className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] focus:outline-none focus:border-[#FF7417]"
-                    />
-                  </div>
-                )}
-
-                {/* Zero-Friction Idea Sandbox Option */}
-                <div className="rounded-[12px] border border-[#FFD3B3] bg-[#FFF8F2] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4">
+                {/* Primary Path: Start with Idea Validation First */}
+                <div className="rounded-[12px] border border-[#FF7417]/50 bg-[#FFF8F2] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
                     <span className="text-xs font-bold text-[#C44D00] flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
-                      Don't have a business yet? Just exploring an idea?
+                      Path 1 · Exploring or Haven&apos;t Validated Yet
                     </span>
                     <p className="text-xs text-[#70706B] leading-relaxed">
-                      Skip company profile setup. Jump straight into Idea Intelligence to research
-                      market size, demand, and unit economics. Your Business Brain will hatch
-                      automatically once validated.
+                      Start in Competitor &amp; Market Radar to validate demand before locking your Business Brain.
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
+                      await apiClient.completeOnboardingSession().catch(() => undefined);
                       completeOnboarding({
                         personaRole: 'Idea Stage Founder',
                         primaryGoals: ['Validate an idea'],
@@ -469,27 +447,185 @@ export const OnboardingPage: React.FC = () => {
                         startFreshEmpty: true,
                         sandboxIdeaMode: true,
                       });
+                      if (pendingValidationPreview) {
+                        await claimPendingValidationIntoWorkspace().catch(() => false);
+                      }
                       navigate('idea-intelligence');
                     }}
                     className="h-9 px-4 rounded-[8px] bg-[#FF7417] hover:bg-[#E55F08] text-white text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0 transition-colors inline-flex items-center gap-1.5 shadow-2xs"
                   >
-                    <span>Start in Idea Sandbox Mode</span>
+                    <span>Start With Idea Validation</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <div className="pt-4 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStageStep(2);
-                      autoSave(1, 2);
-                    }}
-                    className="h-10 px-6 rounded-[10px] bg-[#171717] hover:bg-[#252525] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <span>Next: Business Name</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                {/* Path 2: Streamlined 5-Field Quick Setup (< 3 Min TTFV) */}
+                <div className="pt-3 border-t border-[#E6E6E2] space-y-4">
+                  <div>
+                    <span className="text-xs font-bold text-[#171717] uppercase tracking-wider">
+                      Path 2 · Quick 5-Field Business Setup (Immediate Dashboard)
+                    </span>
+                    <p className="text-xs text-[#70706B] mt-0.5">
+                      Get 3 discovered rivals, 3 weekly sprint tasks &amp; 1 ready-to-download Brand post in under 2 minutes. Demographics &amp; detailed personas can be added progressively later.
+                    </p>
+                  </div>
+
+                  {/* Field 1: Business Name + Optional Website */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#252525] mb-1">
+                        1. Business Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder="e.g. Solstice Craft Coffee"
+                        className="w-full h-10 px-3 text-sm font-medium border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#252525] mb-1">
+                        2. Industry / Category *
+                      </label>
+                      <select
+                        value={businessType}
+                        onChange={(e) => setBusinessType(e.target.value)}
+                        className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                      >
+                        {BUSINESS_TYPES.map((bt) => (
+                          <option key={bt.id} value={bt.id}>
+                            {bt.id}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {businessType === 'Something else' && (
+                    <input
+                      type="text"
+                      value={customBusinessType}
+                      onChange={(e) => setCustomBusinessType(e.target.value)}
+                      placeholder="Describe your custom industry or category"
+                      className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                    />
+                  )}
+
+                  {/* Field 3: 1-Sentence Product / Offer Summary */}
+                  <div>
+                    <label className="block text-xs font-semibold text-[#252525] mb-1">
+                      3. 1-Sentence Product / Offer Summary *
+                    </label>
+                    <input
+                      type="text"
+                      value={productSummary}
+                      onChange={(e) => setProductSummary(e.target.value)}
+                      placeholder="e.g. Small-batch specialty coffee roasted in Bengaluru, ₹499/bag D2C."
+                      className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                    />
+                  </div>
+
+                  {/* Field 4: City & Country */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#252525] mb-1">
+                        4. City *
+                      </label>
+                      <input
+                        type="text"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="e.g. Bengaluru"
+                        className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#252525] mb-1">
+                        Country *
+                      </label>
+                      <input
+                        type="text"
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        placeholder="e.g. India"
+                        className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Field 5: Primary 30-Day Goal + Budget & Stage Guardrails */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#252525] mb-1">
+                        5. Primary 30-Day Goal *
+                      </label>
+                      <select
+                        value={primaryGoal30d}
+                        onChange={(e) => {
+                          setPrimaryGoal30d(e.target.value);
+                          setSelectedPriorities([e.target.value]);
+                        }}
+                        className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                      >
+                        <option value="Get first 50 customers">Get first 50 customers</option>
+                        <option value="Beat local & D2C competitors">Beat local & D2C competitors</option>
+                        <option value="Launch cohesive brand & collateral">Launch brand & collateral</option>
+                        <option value="Increase weekly leads & bookings">Increase weekly leads</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#252525] mb-1">
+                        Monthly Marketing Budget
+                      </label>
+                      <select
+                        value={monthlyMarketingBudget}
+                        onChange={(e) => setMonthlyMarketingBudget(e.target.value as any)}
+                        className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                      >
+                        <option value="₹0–₹5k">₹0–₹5k (Organic / Bootstrapped)</option>
+                        <option value="₹5k–₹25k">₹5k–₹25k / mo</option>
+                        <option value="₹25k–₹1L">₹25k–₹1L / mo</option>
+                        <option value="₹1L+">₹1L+ / mo</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#252525] mb-1">
+                        Current Stage
+                      </label>
+                      <select
+                        value={currentRevenueStage}
+                        onChange={(e) => setCurrentRevenueStage(e.target.value as any)}
+                        className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
+                      >
+                        <option value="Pre-revenue">Pre-revenue</option>
+                        <option value="First 100 customers">First 100 customers</option>
+                        <option value="Scaling">Scaling</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStage(2);
+                        setStageStep(1);
+                        autoSave(2, 1);
+                      }}
+                      className="text-xs font-medium text-[#686864] hover:text-[#171717] underline cursor-pointer"
+                    >
+                      Optional: Fine-tune audience &amp; differentiators
+                    </button>
+                    <button
+                      type="button"
+                      onClick={startBrainSynthesis}
+                      className="h-11 px-7 rounded-[10px] bg-[#C44D00] hover:bg-[#A33E00] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors shadow-sm"
+                    >
+                      <Sparkles className="w-4 h-4 text-white" />
+                      <span>Generate Business Brain &amp; Dashboard →</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

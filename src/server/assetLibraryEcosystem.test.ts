@@ -7,7 +7,7 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandAssetRepository } from './repositories/brandAssetRepository';
 import { assetEcosystemGatewayService } from './services/assetEcosystemGatewayService';
-import { departmentEventBus, type DepartmentEvent } from './events/eventBus';
+import { departmentEventBus } from './events/eventBus';
 
 const TEST_WORKSPACE = 'ws_eco_test';
 const TEST_USER = 'user_eco_lead';
@@ -28,7 +28,7 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       workspaceId: TEST_WORKSPACE,
       businessId: TEST_WORKSPACE,
       name: 'Organic Matcha 250g Jar Pack',
-      section: 'packaging',
+      section: 'Print & Packaging',
       type: 'packaging',
       productIds: ['prod_matcha_250'],
       approvalStatus: 'approved',
@@ -80,7 +80,7 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       assetName: 'BrainWise Primary Wordmark',
       description: 'Official horizontal logo for dark and light backgrounds',
       assetType: 'logo',
-      section: 'identity',
+      section: 'Identity',
       brandIdentityVersion: 'v2.1.0',
       svgContent: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><text x="10" y="50" fill="#FF7417" font-weight="bold">BrainWise</text></svg>',
       tags: ['wordmark', 'primary-identity', 'vector'],
@@ -122,17 +122,17 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       workspaceId: TEST_WORKSPACE,
       businessId: TEST_WORKSPACE,
       name: 'Summer Splash Hero Banner',
-      section: 'social',
+      section: 'Social Media',
       approvalStatus: 'approved',
       tags: ['summer', 'hero'],
       createdBy: TEST_USER,
     });
 
-    const pendingAsset = await brandAssetRepository.create({
+    await brandAssetRepository.create({
       workspaceId: TEST_WORKSPACE,
       businessId: TEST_WORKSPACE,
       name: 'Draft Mockup Banner',
-      section: 'social',
+      section: 'Social Media',
       approvalStatus: 'pending',
       tags: ['summer'],
       createdBy: TEST_USER,
@@ -141,7 +141,7 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
     // 1. Discover approved only
     const discovered = await assetEcosystemGatewayService.discoverCampaignAssets({
       workspaceId: TEST_WORKSPACE,
-      section: 'social',
+      section: 'Social Media',
       approvedOnly: true,
       tags: ['summer'],
     });
@@ -197,7 +197,7 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       workspaceId: TEST_WORKSPACE,
       businessId: TEST_WORKSPACE,
       name: 'Brand Launch Announcement',
-      section: 'social',
+      section: 'Social Media',
       dimensions: { width: 1080, height: 1080, aspectRatio: '1:1' },
       approvalStatus: 'approved',
       tags: ['launch', 'announcement'],
@@ -273,7 +273,7 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       workspaceId: TEST_WORKSPACE,
       businessId: TEST_WORKSPACE,
       name: 'High-Converting Value Prop Graphic',
-      section: 'social',
+      section: 'Social Media',
       createdBy: TEST_USER,
     });
 
@@ -281,7 +281,7 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       workspaceId: TEST_WORKSPACE,
       businessId: TEST_WORKSPACE,
       name: 'Moderate Engagement Infographic',
-      section: 'social',
+      section: 'Social Media',
       createdBy: TEST_USER,
     });
 
@@ -372,7 +372,7 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       workspaceId: TEST_WORKSPACE,
       businessId: TEST_WORKSPACE,
       name: 'Audit Trail Verification Graphic',
-      section: 'active',
+      section: 'Active',
       createdBy: TEST_USER,
     });
 

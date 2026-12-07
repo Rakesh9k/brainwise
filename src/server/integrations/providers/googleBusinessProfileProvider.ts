@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { exchangeOAuthCode } from '../oauthHelper';
 import type {
   IIntegrationProvider,
   ProviderMetadata,
@@ -82,21 +83,23 @@ export class GoogleBusinessProfileProvider implements IIntegrationProvider {
 
   public async handleOAuthCallback(
     _workspaceId: string,
-    _code: string,
+    code: string,
     _state: string,
-    _redirectUri: string
+    redirectUri: string
   ): Promise<OAuthTokenResult> {
-    return {
-      accessToken: `ya29.bw_gbp_${Date.now()}`,
-      refreshToken: `1//bw_gbp_refresh_${Date.now()}`,
-      expiresIn: 3600,
-      tokenType: 'Bearer',
-      scopes: this.metadata.requiredScopes,
+    return exchangeOAuthCode({
+      providerId: this.id,
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      code,
+      redirectUri,
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      defaultScopes: this.metadata.requiredScopes,
       extra: {
         approvalState:
           process.env.GOOGLE_BUSINESS_VERIFIED === 'true' ? 'approved' : 'awaiting_approval',
       },
-    };
+    });
   }
 
   public async getAccountInfo(credentials: IntegrationCredentials): Promise<ExternalAccountInfo> {

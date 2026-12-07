@@ -174,8 +174,9 @@ export class SharedBusinessContextService {
     }
 
     // 6. Token Count Estimation
-    const businessName =
-      profile?.businessName || workspace?.workspaceName || (workspace as any)?.name || 'Business';
+    const resolvedBusinessName =
+      profile?.businessName || workspace?.workspaceName || (workspace as any)?.name || undefined;
+    const businessName = resolvedBusinessName || 'Business';
     const summaryText = `${businessName} (${profile?.stage || 'Stage'}). ${profile?.overviewSummary || profile?.tagline || ''}`;
     const rawTokens = Math.ceil(
       (summaryText.length +
@@ -189,6 +190,8 @@ export class SharedBusinessContextService {
       workspaceId,
       taskType,
       businessSummary: summaryText,
+      companyName: resolvedBusinessName,
+      industry: profile?.industry || workspace?.industry,
       relevantProducts,
       relevantAudiences: profile?.customerPersonas || [],
       brandDirectives,
@@ -599,8 +602,9 @@ export class SharedBusinessContextService {
       });
     }
 
-    const businessName =
-      profile?.businessName || workspace?.workspaceName || (workspace as any)?.name || 'Business';
+    const resolvedBusinessName =
+      profile?.businessName || workspace?.workspaceName || (workspace as any)?.name || undefined;
+    const businessName = resolvedBusinessName || 'Business';
 
     const tokenCount = Math.ceil(
       (JSON.stringify(relevantProducts).length +

@@ -172,7 +172,7 @@ test('FEATURE 4: CONTINUOUS BUSINESS LEARNING — 12 ACCEPTANCE TESTS MASTER SUI
         assert.ok(eduInsight, 'Must generate MESSAGING_PATTERN insight');
         assert.ok(eduInsight.confidence >= 0.7);
         assert.strictEqual(eduInsight.sampleSizeAdequate, true);
-        assert.ok(eduInsight.supportingEvidence.length >= 1);
+        assert.ok(eduInsight.supportingEvidence!.length >= 1);
         assert.ok(eduInsight.actionableRecommendation.length > 10);
       }
     );
@@ -490,7 +490,7 @@ test('FEATURE 4: CONTINUOUS BUSINESS LEARNING — 12 ACCEPTANCE TESTS MASTER SUI
         assert.ok(ytConflict, 'Must detect conflicting outcomes on YouTube');
         assert.strictEqual(ytConflict.conflictingEvidenceDetected, true);
         assert.strictEqual(ytConflict.confidenceBand, 'SUSPECTED');
-        assert.ok(ytConflict.limitations.includes('Conflicting outcomes detected'));
+        assert.ok(ytConflict.limitations!.includes('Conflicting outcomes detected'));
         assert.ok(ytConflict.actionableRecommendation.includes('controlled A/B test'));
       }
     );
@@ -574,7 +574,7 @@ test('FEATURE 4: CONTINUOUS BUSINESS LEARNING — 12 ACCEPTANCE TESTS MASTER SUI
         // 4. Verify old insight is now SUPERSEDED
         const updatedOld = await structuredInsightRepository.findById(
           wsAId,
-          oldFbInsight.insightId
+          oldFbInsight.insightId!
         );
         assert.ok(updatedOld);
         assert.strictEqual(
@@ -711,7 +711,7 @@ test('FEATURE 4: CONTINUOUS BUSINESS LEARNING — 12 ACCEPTANCE TESTS MASTER SUI
         assert.ok(refreshed90);
         assert.ok(refreshed90.confidence < 0.88, 'Confidence must decay after 90 days');
         assert.strictEqual(refreshed90.confidence, 0.66);
-        assert.ok(refreshed90.limitations.includes('Confidence decayed due to 90+ days'));
+        assert.ok(refreshed90.limitations!.includes('Confidence decayed due to 90+ days'));
 
         // Verify 200-day-old insight transitioned to STALE
         const refreshed200 = await structuredInsightRepository.findById(wsAId, 'ins_stale_200days');
@@ -783,7 +783,7 @@ test('FEATURE 4: CONTINUOUS BUSINESS LEARNING — 12 ACCEPTANCE TESTS MASTER SUI
           (i) =>
             i.workspaceId === wsBId ||
             i.title.includes('Chamomile') ||
-            i.insight.includes('Herbal tea')
+            (i.insight || '').includes('Herbal tea')
         );
         assert.strictEqual(
           hasTenantBData,
@@ -837,8 +837,11 @@ test('FEATURE 4: CONTINUOUS BUSINESS LEARNING — 12 ACCEPTANCE TESTS MASTER SUI
         assert.ok(strat.withoutLearning, 'Must return withoutLearning strategy');
         assert.ok(strat.comparativeAnalysis, 'Must return comparativeAnalysis');
 
-        // 1. Without Learning (Naive default)
-        assert.ok(strat.withoutLearning.recommendedStrategy.includes('Discount'));
+        // 1. Without Learning (neutral hypothesis-only baseline)
+        assert.ok(strat.withoutLearning.recommendedStrategy.includes('Controlled'));
+        assert.ok(strat.withoutLearning.recommendedStrategy.includes('validation'));
+        assert.ok(!strat.withoutLearning.recommendedStrategy.includes('Facebook'));
+        assert.ok(!strat.withoutLearning.recommendedStrategy.includes('Instagram'));
         assert.strictEqual(strat.withoutLearning.tacticsToAvoid.length, 0);
 
         // 2. With Learning (Grounded in business memory and proven outcomes)

@@ -151,6 +151,7 @@ export interface UserEntity {
   photoUrl?: string;
   accountStatus: 'active' | 'suspended' | 'pending';
   emailVerified: boolean;
+  isSuperAdmin?: boolean;
   activeWorkspaceId?: string;
   createdAt: string;
   updatedAt: string;
@@ -329,6 +330,9 @@ export interface BusinessProfileEntity {
     otherChannels?: string[];
   };
   resourcesAndConstraints?: BusinessResourcesAndConstraints;
+  activationState?: 'DORMANT_SANDBOX' | 'ACTIVE_ESTABLISHED';
+  graduatedFromReportId?: string;
+  graduatedAt?: string;
   lastUpdated: string;
   version: number;
 }
@@ -621,6 +625,8 @@ export interface ResearchReportEntity {
     description: string;
   }>;
   isSavedToBrain: boolean;
+  ideaStatus?: 'EXPLORATORY' | 'APPROVED_ACTIVE' | 'ABANDONED';
+  abandonedAt?: string;
   status: 'completed' | 'generating' | 'failed';
   sourceReferences?: string[];
   dossierData?: any;
@@ -1047,22 +1053,69 @@ import type { InsightCategory, StructuredBusinessInsight } from '../../types/con
 export type GraphRelationshipType =
   | 'TARGETS'
   | 'COMPETES_WITH'
+  | 'COMPETES_IN'
   | 'DERIVED_FROM'
   | 'SUPPORTS'
   | 'CONSTRAINS'
   | 'PART_OF'
   | 'ALIGNED_WITH'
+  | 'PROMOTES'
+  | 'GOVERNED_BY'
+  | 'GOVERNS'
+  | 'INFLUENCES'
+  | 'PRODUCES'
+  | 'INFORMS'
+  | 'VALIDATES'
   | string;
 
 export type GraphNodeType =
+  | 'BUSINESS'
   | 'PRODUCT'
   | 'SERVICE'
+  | 'CUSTOMER'
+  | 'CUSTOMER_SEGMENT'
   | 'AUDIENCE_SEGMENT'
   | 'COMPETITOR'
-  | 'BRAND_IDENTITY'
+  | 'MARKET'
   | 'GOAL'
+  | 'DECISION'
+  | 'EXPERIMENT'
+  | 'EVIDENCE'
+  | 'INSIGHT'
+  | 'RISK'
+  | 'OUTCOME'
+  | 'BRAND_IDENTITY'
   | 'DOCUMENT'
   | string;
+
+export type FactLifecycleStatus =
+  | 'PROPOSED'
+  | 'CONFIRMED'
+  | 'VERIFIED'
+  | 'ESTIMATED'
+  | 'DISPUTED'
+  | 'EXPIRED'
+  | 'REJECTED';
+
+export interface CanonicalFactEntity {
+  factId: string;
+  workspaceId: string;
+  entityType: GraphNodeType;
+  entityId?: string;
+  attribute: string;
+  value: unknown;
+  status: FactLifecycleStatus;
+  provenance: 'USER_CONFIRMED' | 'DERIVED_FROM_DOC' | 'AI_INFERRED' | 'INTEGRATION_SYNC';
+  confidence: number; // 0.0 - 1.0
+  version: number;
+  isCurrent: boolean;
+  supersededByFactId?: string;
+  evidenceIds?: string[];
+  expiresAt?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface GraphNodeRef {
   id: string;
@@ -1073,6 +1126,8 @@ export interface GraphNodeRef {
 export interface KnowledgeGraphEdgeEntity {
   edgeId: string;
   workspaceId: string;
+  sourceId?: string;
+  targetId?: string;
   source: GraphNodeRef;
   relationshipType: GraphRelationshipType;
   target: GraphNodeRef;

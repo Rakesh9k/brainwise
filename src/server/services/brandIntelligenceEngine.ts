@@ -759,7 +759,10 @@ Zero AI video generation, video editing, or video rendering pipelines.
     const inferredHypotheses: string[] = [];
     const needsValidation: string[] = [];
 
-    let businessName = shared.companyName;
+    let businessName =
+      shared.companyName && shared.companyName !== 'Business' && shared.companyName !== 'My Business'
+        ? shared.companyName
+        : '';
     if (businessName) {
       confirmedFacts.push(`Registered business name: ${businessName}`);
     } else if (rawIdea) {

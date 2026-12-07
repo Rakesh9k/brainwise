@@ -268,3 +268,16 @@ The existing BrainWise frontend possesses an extensive, highly refined design sy
 ### Justification & Consequences
 - **Positive:** Guarantees 100% design fidelity. Frontend engineers focus exclusively on connecting live API client services to existing UI state hooks without altering CSS or visual layouts. Eliminates the risk of UI regressions during Phase 3.
 - **Negative:** Requires rigorous discipline during code reviews to ensure mock data structures match production API contract schemas exactly.
+
+---
+
+## ADR-011: Canonical AI Orchestrator Consolidation & Evidence Honesty
+
+### Context & Problem Statement
+Post-audit inspection on 7 December 2026 identified four overlapping orchestration paths (`AiOrchestrator`, `AiOrchestrationService`, `CentralOrchestrationService`, `GrowthIntelligenceOrchestrator`), direct `GeminiProviderAdapter` instantiation in route handlers and services, disconnected historical retrieval, and hardcoded fallback values in `MarketIntelligenceService` and `GrowthRecommendationEngine`.
+
+### Decision Outcome
+1. **`AiOrchestrator` (`src/server/ai/orchestrator.ts`) is the single canonical AI execution backbone**, enforcing `PromptRegistry`, `ModelRouter`, centralized `AiExecutionEntity` telemetry, `ContextEngine`, `TruthCheck`, and `CreditService` (ADR-006).
+2. **`AiOrchestrationService` and `CentralOrchestrationService` remain as compatibility wrappers** delegating execution and telemetry to `AiOrchestrator`.
+3. **Hybrid Historical Retrieval (`HybridRetrievalService`)** indexes past experiments, strategic decisions, and research dossiers into `ContextEngine` and `AskYourBusinessRetrievalService` with strict `workspaceId` isolation.
+4. **Evidence Honesty & Confidence Labels:** Hardcoded market sizing (`isVerified: true` with static NASSCOM/MOSPI citations) and static SaaS recommendation templates are prohibited. All intelligence outputs must carry explicit confidence classifications (`VERIFIED`, `ESTIMATED`, `HYPOTHESIS`, `UNCERTAIN`) and report `UNCERTAIN` / `INSUFFICIENT_EVIDENCE` when live evidence is absent.

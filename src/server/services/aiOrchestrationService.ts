@@ -3,34 +3,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { GoogleGenAI, Type } from '@google/genai';
 import { serverConfig } from '../config/index';
+import { aiOrchestrator } from '../ai/orchestrator';
 import { creditService } from './creditService';
 import { executeTruthCheck } from '../../utils/truthCheck';
 import { buildAntiFatiguePromptDirectives } from '../../utils/strategicMemory';
 import { researchRepository } from '../repositories/researchRepository';
 import { brandAssetRepository } from '../repositories/brandAssetRepository';
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
+import { sharedBusinessContextService } from './sharedBusinessContextService';
+import { departmentEventBus } from '../events/eventBus';
 import type { ResearchReportEntity, BrandAssetEntity } from '../types/api';
 
-function getGeminiClient(): GoogleGenAI | null {
-  if (
-    process.env.NODE_ENV === 'test' ||
-    process.env.TEST_MODE === 'true' ||
-    process.env.NODE_TEST_CONTEXT !== undefined ||
-    serverConfig.isTest ||
-    !serverConfig.geminiApiKey
-  ) {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey: serverConfig.geminiApiKey,
-    httpOptions: {
-      timeout: 25000,
-      headers: { 'User-Agent': 'brainwise-backend' },
-    },
-  });
-}
+const isTestOrOffline = (): boolean =>
+  process.env.NODE_ENV === 'test' ||
+  process.env.TEST_MODE === 'true' ||
+  process.env.NODE_TEST_CONTEXT !== undefined ||
+  serverConfig.isTest ||
+  !serverConfig.geminiApiKey;
 
 async function withTimeout<T>(promise: Promise<T>, ms = 22000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -87,91 +77,97 @@ export class AiOrchestrationService {
         );
       });
 
-    // 2. Load Business Profile for fact grounding & anti-fatigue
-    const profile = await businessProfileRepository.getProfile(workspaceId);
+    // 2. Load Shared Business Context & Profile for fact grounding & anti-fatigue
+    const [profile, sharedCtx] = await Promise.all([
+      businessProfileRepository.getProfile(workspaceId),
+      sharedBusinessContextService
+        .getBusinessContext({ workspaceId, taskType: 'STRATEGY' })
+        .catch(() => null),
+    ]);
 
-    const client = getGeminiClient();
     let reportData: Partial<ResearchReportEntity>;
-    let modelUsed = serverConfig.geminiModel;
+    let modelUsed: string;
 
     try {
-      if (client) {
+      if (!isTestOrOffline()) {
         const prompt = [
-          'You are BrainWise Idea Intelligence, a disciplined strategy analyst.',
           'Generate a commercial validation dossier strictly grounded in honest range estimates.',
           `Concept: ${ideaSummary}`,
           `Industry: ${industry}`,
           `Target Market: ${targetMarket}`,
           `Geography: ${geography}`,
-          profile ? `Business Context: ${profile.businessName} (${profile.stage})` : '',
+          sharedCtx
+            ? `Business Context: ${sharedCtx.companyName || sharedCtx.businessSummary} (${sharedCtx.industry || industry}) | Constraints: ${(sharedCtx.relevantConstraints || []).join('; ')}`
+            : profile
+              ? `Business Context: ${profile.businessName} (${profile.stage})`
+              : '',
           profile?.strategicMemory ? buildAntiFatiguePromptDirectives(profile.strategicMemory) : '',
-          'Return realistic numeric assumptions: tamBillion between 0.5 and 25, samSharePct between 4 and 30, somSharePct between 0.4 and 5.',
+          'Return JSON with keys: title, executiveSummary, tamBillion (0.5-25), samSharePct (4-30), somSharePct (0.4-5), cagr, growthDrivers.',
         ]
           .filter(Boolean)
           .join('\n');
 
-        const response = await withTimeout(
-          client.models.generateContent({
-            model: serverConfig.geminiModel,
-            contents: prompt,
-            config: {
-              responseMimeType: 'application/json',
-              responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                  title: { type: Type.STRING },
-                  executiveSummary: { type: Type.STRING },
-                  tamBillion: { type: Type.NUMBER },
-                  samSharePct: { type: Type.NUMBER },
-                  somSharePct: { type: Type.NUMBER },
-                  cagr: { type: Type.STRING },
-                  growthDrivers: { type: Type.ARRAY, items: { type: Type.STRING } },
-                },
-                required: ['title', 'executiveSummary', 'tamBillion', 'samSharePct', 'somSharePct'],
-              },
-            },
+        const managed = await withTimeout(
+          aiOrchestrator.executeManagedPrompt({
+            workspaceId,
+            userId,
+            department: 'MARKET_INTELLIGENCE',
+            workflow: 'market_dossier',
+            complexity: 'HIGH',
+            prompt,
           })
         );
-
-        const text = response.text || '{}';
-        const parsed = JSON.parse(text);
-        const tamBillion = Number(parsed.tamBillion) || 4.2;
-        const samSharePct = Number(parsed.samSharePct) || 12;
-        const somSharePct = Number(parsed.somSharePct) || 1.8;
+        modelUsed = managed.modelUsed;
+        const parsed = managed.data || {};
+        const hasTam = Number.isFinite(Number(parsed.tamBillion)) && Number(parsed.tamBillion) > 0;
+        const hasSam = Number.isFinite(Number(parsed.samSharePct)) && Number(parsed.samSharePct) > 0;
+        const hasSom = Number.isFinite(Number(parsed.somSharePct)) && Number(parsed.somSharePct) > 0;
 
         reportData = {
           title: parsed.title || `${ideaSummary} Commercial Validation`,
           subtitle: `${industry} in ${geography}`,
           executiveSummary:
             parsed.executiveSummary ||
-            'Validation indicates commercial viability within addressable segment.',
-          tamBillion,
-          samSharePct,
-          somSharePct,
-          tamValue: `$${tamBillion.toFixed(1)}B`,
-          samValue: `$${(tamBillion * (samSharePct / 100) * 1000).toFixed(0)}M`,
-          somValue: `$${(tamBillion * (samSharePct / 100) * (somSharePct / 100) * 1000).toFixed(1)}M`,
-          cagr: parsed.cagr || '14.2%',
-          growthDrivers: parsed.growthDrivers || [
-            'Expanding digital consumer adoption',
-            'Demand for premium craft quality',
-          ],
+            `INSUFFICIENT_EVIDENCE: Live research did not return verified market sizing for ${ideaSummary} in ${geography}.`,
+          tamBillion: hasTam ? Number(parsed.tamBillion) : undefined,
+          samSharePct: hasSam ? Number(parsed.samSharePct) : undefined,
+          somSharePct: hasSom ? Number(parsed.somSharePct) : undefined,
+          tamValue: hasTam ? `$${Number(parsed.tamBillion).toFixed(1)}B (Est.)` : 'UNCERTAIN (Insufficient Evidence)',
+          samValue:
+            hasTam && hasSam
+              ? `$${(Number(parsed.tamBillion) * (Number(parsed.samSharePct) / 100) * 1000).toFixed(0)}M (Est.)`
+              : 'UNCERTAIN',
+          somValue:
+            hasTam && hasSam && hasSom
+              ? `$${(Number(parsed.tamBillion) * (Number(parsed.samSharePct) / 100) * (Number(parsed.somSharePct) / 100) * 1000).toFixed(1)}M (Est.)`
+              : 'UNCERTAIN',
+          cagr: parsed.cagr || 'UNCERTAIN (Unverified)',
+          growthDrivers: Array.isArray(parsed.growthDrivers) ? parsed.growthDrivers : [],
         };
       } else {
-        // Deterministic fallback when Gemini API key is not configured (e.g. testing)
+        // Offline / test fallback: explicitly mark as UNCERTAIN / unverified rather than fabricating numbers
         modelUsed = 'deterministic-fallback';
+        await aiOrchestrator.recordWorkflowStepExecution({
+          workspaceId,
+          workflowId: reservation?.reservationId || `res_${Date.now()}`,
+          department: 'MARKET_INTELLIGENCE',
+          workflow: 'market_dossier',
+          provider: 'CanonicalAiOrchestrator',
+          model: modelUsed,
+          complexity: 'COMPLEX',
+        });
         reportData = {
           title: `${ideaSummary} Market Dossier`,
           subtitle: `${industry} in ${geography}`,
-          executiveSummary: `Commercial assessment for ${ideaSummary} indicates a viable addressable market with disciplined acquisition.`,
-          tamBillion: 3.8,
-          samSharePct: 14.5,
-          somSharePct: 2.1,
-          tamValue: '$3.8B',
-          samValue: '$551M',
-          somValue: '$11.6M',
-          cagr: '13.8%',
-          growthDrivers: ['Direct-to-consumer shift', 'Quality differentiation'],
+          executiveSummary: `ESTIMATED / UNCERTAIN: Commercial assessment for ${ideaSummary} (${industry} in ${geography}) generated in offline mode; live market research is required to verify TAM/SAM/SOM figures.`,
+          tamValue: 'UNCERTAIN (Offline Mode)',
+          samValue: 'UNCERTAIN (Offline Mode)',
+          somValue: 'UNCERTAIN (Offline Mode)',
+          cagr: 'UNCERTAIN',
+          growthDrivers: [
+            `Local demand validation needed in ${geography}`,
+            `Channel economics testing for ${targetMarket}`,
+          ],
         };
       }
 
@@ -228,6 +224,20 @@ export class AiOrchestrationService {
       };
 
       await researchRepository.create(report);
+
+      await departmentEventBus
+        .emit({
+          workspaceId,
+          userId,
+          eventType: 'RESEARCH_GENERATED' as any,
+          resourceId: reportId,
+          metadata: {
+            reportType: 'TAM_SAM_SOM',
+            modelUsed,
+            truthScore: truthCheckResult.truthScore,
+          },
+        })
+        .catch(() => {});
 
       return {
         report,
@@ -286,28 +296,33 @@ export class AiOrchestrationService {
 
     try {
       const profile = await businessProfileRepository.getProfile(workspaceId);
-      const client = getGeminiClient();
       let svgContent = '';
       let modelUsed = serverConfig.geminiModel;
 
-      if (client) {
+      if (!isTestOrOffline()) {
         const prompt = [
-          'You are BrainWise Brand Studio, a master vector design engine.',
           'Generate clean, valid, standalone SVG vector code.',
           `Brand: ${profile?.businessName || name}`,
           `Category: ${category}`,
           `Design Brief: ${conceptPrompt}`,
-          'STRICT MANDATE: Return ONLY a valid <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">...</svg> document. No markdown formatting, no comments, no scripts, no HTML.',
+          'STRICT MANDATE: Return JSON { "svg": "<svg viewBox=\\"0 0 800 600\\" xmlns=\\"http://www.w3.org/2000/svg\\">...</svg>" } or standalone SVG. No scripts, no HTML, no video.',
         ].join('\n');
 
-        const response = await withTimeout(
-          client.models.generateContent({
-            model: serverConfig.geminiModel,
-            contents: prompt,
+        const managed = await withTimeout(
+          aiOrchestrator.executeManagedPrompt({
+            workspaceId,
+            userId,
+            department: 'BRAND_STUDIO',
+            workflow: 'brand_asset_svg',
+            complexity: 'MEDIUM',
+            prompt,
           })
         );
-
-        let rawSvg = response.text || '';
+        modelUsed = managed.modelUsed;
+        let rawSvg =
+          typeof managed.data === 'string'
+            ? managed.data
+            : String(managed.data?.svg || managed.data?.summary || '');
         rawSvg = rawSvg.replace(/```xml|```svg|```/gi, '').trim();
         const startIdx = rawSvg.indexOf('<svg');
         const endIdx = rawSvg.lastIndexOf('</svg>');
@@ -379,9 +394,6 @@ export class AiOrchestrationService {
     brain: any;
     modelUsed: string;
   }> {
-    const gemini = getGeminiClient();
-    const model = serverConfig.geminiModel;
-
     const bName = onboardingData.businessName || 'New Venture Workspace';
     const bType = onboardingData.businessType || 'Technology Startup';
     const bStage = onboardingData.businessStage || 'Early Traction';
@@ -468,28 +480,25 @@ Return ONLY valid JSON with this exact structure:
   }
 }`;
 
-    if (gemini) {
+    if (!isTestOrOffline()) {
       try {
-        const response = await withTimeout(
-          gemini.models.generateContent({
-            model,
-            contents: prompt,
-            config: {
-              responseMimeType: 'application/json',
-              temperature: 0.3,
-            },
+        const managed = await withTimeout(
+          aiOrchestrator.executeManagedPrompt({
+            workspaceId: String(onboardingData.workspaceId || 'ws_onboarding'),
+            department: 'BUSINESS_STRATEGY',
+            workflow: 'onboarding_brain_synthesis',
+            complexity: 'MEDIUM',
+            prompt,
+            temperature: 0.3,
           })
         );
-        const text = response.text?.trim();
-        if (text) {
-          const parsed = JSON.parse(text);
-          if (parsed && parsed.businessName) {
-            return { brain: parsed, modelUsed: model };
-          }
+        const parsed = managed.data;
+        if (parsed && parsed.businessName) {
+          return { brain: parsed, modelUsed: managed.modelUsed };
         }
       } catch (err) {
         console.warn(
-          'Gemini synthesis failed, utilizing deterministic intelligence fallback:',
+          'Managed AI onboarding synthesis failed, utilizing deterministic intelligence fallback:',
           err
         );
       }

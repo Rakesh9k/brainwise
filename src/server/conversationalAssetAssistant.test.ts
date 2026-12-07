@@ -29,7 +29,7 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
       workspaceId: wsId,
       businessName: 'Solstice Botanicals',
       tagline: 'High-Altitude Organic Confections & Botanicals',
-      stage: 'Growth',
+      stage: 'Growing Business',
       location: 'Shimla, India',
       website: 'https://solsticebotanicals.com',
       foundedYear: '2024',
@@ -41,7 +41,7 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
       revenueModel: 'Omnichannel retail',
       primaryGoals: ['Expand luxury retail footprint'],
       provenance: {
-        businessName: { source: 'USER_CONFIRMED', verifiedAt: new Date().toISOString() },
+        businessName: { source: 'USER_CONFIRMED', confidence: 1, verifiedAt: new Date().toISOString() },
       },
       strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: [], lastUpdated: new Date().toISOString() },
       approvalStatus: 'APPROVED',
@@ -280,7 +280,7 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
       status: 'draft',
       createdBy: userId,
     });
-    const draft2 = await brandAssetRepository.create({
+    await brandAssetRepository.create({
       workspaceId: wsId,
       businessId: wsId,
       name: 'Draft Label Variant B',

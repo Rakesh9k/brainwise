@@ -88,11 +88,15 @@ test('PHASE 02 — BUILD STABILITY, API ROUTING & CONTRACT REPAIR TEST SUITE', a
     // Provision workspace and credit wallet for subsequent tests
     await workspaceRepository.create({
       workspaceId: wsId,
-      name: 'Phase 02 Remediation Test Space',
-      slug: `p02-test-${Date.now()}`,
+      workspaceName: 'Phase 02 Remediation Test Space',
+      workspaceSlug: `p02-test-${Date.now()}`,
+      workspaceType: 'startup',
       ownerUserId: userId,
-      tier: 'pro',
+      planId: 'growth',
       industry: 'Coffee & Roasting',
+      country: 'IN',
+      timezone: 'Asia/Kolkata',
+      currency: 'INR',
       workspaceStatus: 'active',
     });
     await creditWalletRepository.initializeWallet(wsId, 500);

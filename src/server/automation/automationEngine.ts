@@ -239,27 +239,50 @@ export class AutomationEngine {
       switch (automation.action.type) {
         case 'generate_intelligence_report':
         case 'analyze_performance': {
-          resultSummary = `Executive report generated for ${automation.name}. Consolidated ${recentRecords.length} data streams.`;
-          resultPayload.reportId = `rep_${Date.now()}`;
+          const { scheduledIntelligenceService } = await import(
+            '../services/scheduledIntelligenceService'
+          );
+          const { proactiveIntelligenceService } = await import(
+            '../services/proactiveIntelligenceService'
+          );
+          const [insights, report] = await Promise.all([
+            proactiveIntelligenceService.evaluateTriggers(workspaceId),
+            scheduledIntelligenceService.generateReport({
+              workspaceId,
+              frequency: 'WEEKLY',
+              channel: 'IN_APP',
+            }),
+          ]);
+          resultSummary = `${report.summary} (${insights.length} proactive signals evaluated, ${recentRecords.length} telemetry records).`;
+          resultPayload.reportId = report.reportId;
           resultPayload.title = automation.action.reportTitle || automation.name;
-          resultPayload.sections = [
-            'Telemetry Summary & Period-over-Period Performance',
-            'Conversion & High-CTR Organic Keyword Opportunities',
-            'Operational Recommendations for Growth Planner',
-          ];
+          resultPayload.activeAnomalies = report.activeAnomalies;
+          resultPayload.topOpportunities = report.topOpportunities;
           break;
         }
 
         case 'run_competitor_research': {
-          resultSummary = `Scanned competitor landscape. Verified pricing consistency and published updates.`;
-          resultPayload.competitorCount = 3;
-          resultPayload.detectedShifts = 1;
+          const { competitiveIntelligenceService } = await import(
+            '../services/competitiveIntelligenceService'
+          );
+          const watchRun = await competitiveIntelligenceService.executeCompetitorWatchRun(
+            workspaceId
+          );
+          resultSummary = `Monitored ${watchRun.monitoredCount} competitors; detected ${watchRun.diffsDetected.length} structural diffs and ${watchRun.alertsGenerated.length} alerts.`;
+          resultPayload.competitorCount = watchRun.monitoredCount;
+          resultPayload.detectedShifts = watchRun.diffsDetected.length;
+          resultPayload.alertsGenerated = watchRun.alertsGenerated.length;
+          resultPayload.extractionStatuses = watchRun.extractionStatuses;
           break;
         }
 
         case 'discover_industry_trends': {
-          resultSummary = `Synthesized commercial industry trends. All references stamped with source URLs.`;
-          resultPayload.trendOpportunities = 2;
+          const { businessWatchService } = await import('../services/businessWatchService');
+          const cycle = await businessWatchService.executeMonitoringCycle({ workspaceId });
+          resultSummary = `Executed Business Watch cycle ${cycle.cycleId}: checked ${cycle.surveillanceMetrics.competitorsChecked} competitors, ${cycle.surveillanceMetrics.marketTopicsChecked} market topics, generated ${cycle.alertsGenerated.length} alerts.`;
+          resultPayload.cycleId = cycle.cycleId;
+          resultPayload.alertsGenerated = cycle.alertsGenerated.length;
+          resultPayload.surveillanceMetrics = cycle.surveillanceMetrics;
           break;
         }
 
@@ -277,8 +300,21 @@ export class AutomationEngine {
 
         case 'create_notification':
         default: {
-          resultSummary = `Intelligence alert posted to Workspace Notification Centre.`;
-          resultPayload.alertTitle = automation.action.notificationTitle || automation.name;
+          const notificationId = `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const alertTitle = automation.action.notificationTitle || automation.name;
+          await db.doc(`workspaces/${workspaceId}/notifications/${notificationId}`).set({
+            notificationId,
+            workspaceId,
+            automationId,
+            executionId,
+            title: alertTitle,
+            message: `Automated intelligence update for '${automation.name}'.`,
+            read: false,
+            createdAt: new Date().toISOString(),
+          });
+          resultSummary = `Intelligence alert '${alertTitle}' persisted to Workspace Notification Centre.`;
+          resultPayload.notificationId = notificationId;
+          resultPayload.alertTitle = alertTitle;
           break;
         }
       }

@@ -105,15 +105,12 @@ test('ANTIGRAVITY ACCEPTANCE TEST 3: Fully completed profile', async () => {
   // 1. Identity & Provenance
   await businessBrainService.updateProfile(wsId, {
     businessName: 'Apex Logistics Software Inc.',
-    legalName: 'Apex Logistics Software Inc.',
     industry: 'Supply Chain Software',
     tagline: 'Autonomous freight dispatching powered by predictive route planning.',
     businessModel: 'B2B SaaS',
     revenueModel: 'Annual recurring subscription with usage-based volume tiers',
     stage: 'Growing Business',
-    businessSize: '11-50 Employees',
     location: 'Chicago, IL, USA',
-    operationType: 'online',
     website: 'https://apexlogistics.io',
     foundedYear: '2021',
     overviewSummary:
@@ -134,7 +131,7 @@ test('ANTIGRAVITY ACCEPTANCE TEST 3: Fully completed profile', async () => {
     ],
     primaryGoals: ['Achieve $5M ARR by Q4', 'Reduce carrier onboarding time to under 15 minutes'],
     resourcesAndConstraints: {
-      marketingBudget: { monthly: 15000, annual: 180000, currency: 'USD' },
+      marketingBudget: { monthly: 15000, currency: 'USD' },
       operatingCapacity: 'Up to 2,500 daily active dispatched loads',
     },
   });

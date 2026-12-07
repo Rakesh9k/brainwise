@@ -5,7 +5,6 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { growthDirectorService } from './services/growthDirectorService';
 import { growthMissionEngine } from './services/growth/growthMissionEngine';
 import { growthStrategyArchitect } from './services/growth/growthStrategyArchitect';
 import { growthDepartmentEngines } from './services/growth/growthDepartmentEngines';
@@ -25,7 +24,7 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
     const workspaceId = 'ws_prelaunch_chocolate';
 
     it('identifies PRE_LAUNCH_STARTUP model and strictly prohibits premature paid advertising', () => {
-      const model = growthModelAdapterEngine.resolveModelType('Artisan bean-to-bar single origin craft chocolate');
+      growthModelAdapterEngine.resolveModelType('Artisan bean-to-bar single origin craft chocolate');
       // Bean-to-bar chocolate is D2C or Pre-Launch depending on stage
       const playbook = growthModelAdapterEngine.getPlaybook('PRE_LAUNCH_STARTUP');
 
@@ -37,22 +36,32 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       const context: AssembledGrowthContext = {
         workspaceId,
         businessName: 'VelvetCacao Handcrafted',
-        industry: 'Gourmet Confectionery',
         stage: 'Pre-Launch',
+        businessModel: 'D2C Craft Confectionery',
         targetAudience: 'Premium foodies & ethical confectionery buyers',
-        primaryGoal: 'Validate 50 pre-orders before commercial batch production',
+        brandPositioning: 'Single-origin stone-ground craft chocolate',
+        valueProposition: 'Bean-to-bar ethical chocolate',
+        revenueModel: 'Direct pre-orders and gift boxes',
+        channels: ['Direct Pre-Orders', 'Tasting Events'],
+        activeGoals: [{ goalId: 'g1', title: 'Validate 50 pre-orders before commercial batch production', category: 'revenue', currentValue: 0, targetValue: 50, unit: 'pre_orders', deadline: '2026-12-31', status: 'on_track' }],
+        validatedFacts: [
+          { key: 'origin', value: 'Single-origin Idukki cocoa beans', provenance: 'USER_CONFIRMED', confidence: 1 },
+          { key: 'process', value: 'Small batch stone-ground', provenance: 'USER_CONFIRMED', confidence: 1 },
+        ],
         founderCapacityHoursWeekly: 10,
         marketingBudgetMonthly: 5000,
         nearestCompetitor: 'Industrial Commercial Chocolate',
+        competitorWeaknesses: ['Mass-market additives'],
+        marketSignalsCount: 1,
         unitEconomics: {
           averageOrderValue: 750,
           customerAcquisitionCost: 0,
           customerLifetimeValue: 2250,
           grossMarginPercent: 68,
+          monthlyBurnRate: 0,
           currency: 'INR',
         },
-        verifiedFacts: ['Single-origin Idukki cocoa beans', 'Small batch stone-ground'],
-        avoidAngles: ['Cheap mass-market chocolate'],
+        freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 80, missingCriticalFields: [] },
       };
 
       const strategy = await growthStrategyArchitect.formulateStrategy({
@@ -104,22 +113,32 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
     const context: AssembledGrowthContext = {
       workspaceId,
       businessName: 'SyncPilot',
-      industry: 'Developer Tooling & API Monitoring',
       stage: 'Early Traction',
+      businessModel: 'B2B SaaS',
       targetAudience: 'Engineering Managers and DevOps Leads at Series A/B startups',
-      primaryGoal: 'Acquire 100 paying accounts in 90 days',
+      brandPositioning: 'Zero-overhead API monitoring without opaque retention fees',
+      valueProposition: '5-minute SDK setup with predictable pricing',
+      revenueModel: 'Monthly SaaS subscription',
+      channels: ['LinkedIn Outbound', 'Developer Docs'],
+      activeGoals: [{ goalId: 'g2', title: 'Acquire 100 paying accounts in 90 days', category: 'revenue', currentValue: 10, targetValue: 100, unit: 'accounts', deadline: '2026-12-31', status: 'on_track' }],
+      validatedFacts: [
+        { key: 'pricing', value: 'Zero log retention fees', provenance: 'USER_CONFIRMED', confidence: 1 },
+        { key: 'setup', value: '5-minute SDK installation', provenance: 'USER_CONFIRMED', confidence: 1 },
+      ],
       founderCapacityHoursWeekly: 20,
       marketingBudgetMonthly: 25000,
       nearestCompetitor: 'LegacyDatadog Corp',
+      competitorWeaknesses: ['Opaque log retention fees'],
+      marketSignalsCount: 2,
       unitEconomics: {
         averageOrderValue: 1200,
         customerAcquisitionCost: 350,
         customerLifetimeValue: 10800,
         grossMarginPercent: 88,
+        monthlyBurnRate: 0,
         currency: 'USD',
       },
-      verifiedFacts: ['Zero log retention fees', '5-minute SDK installation'],
-      avoidAngles: ['AI will replace all engineers'],
+      freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 85, missingCriticalFields: [] },
     };
 
     it('formulates an Outbound-Led contrast strategy against legacy competitor opacity', async () => {
@@ -209,7 +228,7 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
         workspaceId,
         title: 'Fill Weekday Lunch Slump via Indiranagar Tech Parks Catering',
         strategicRationale: 'Weekday lunch seat utilization is at 32% while weekends are 100%. Target 15 tech office hubs within 3km for corporate team lunches.',
-        department: 'Sales/Acquisition',
+        department: 'Sales/Acquisition' as any,
         targetAudience: 'HR Heads & Office Managers at Embassy GolfLinks & Indiranagar tech offices',
         timeHorizon: '30_DAYS',
         budgetCap: 10000,
@@ -334,22 +353,31 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       const recoveryContext: AssembledGrowthContext = {
         workspaceId,
         businessName: 'DevMetrics Pro',
-        industry: 'B2B Software Analytics',
         stage: 'Growing Business',
+        businessModel: 'B2B SaaS Analytics',
         targetAudience: 'Engineering Leaders',
-        primaryGoal: 'Recover capital efficiency by replacing saturated Google Search ads with Strategic Partnerships',
+        brandPositioning: 'Capital-efficient engineering analytics',
+        valueProposition: 'Integrates with GitHub, GitLab, and Jira in 2 minutes',
+        revenueModel: 'Annual SaaS seats',
+        channels: ['Strategic Partnerships', 'GitHub Marketplace'],
+        activeGoals: [{ goalId: 'g3', title: 'Recover capital efficiency by replacing saturated Google Search ads with Strategic Partnerships', category: 'revenue', currentValue: 0, targetValue: 100, unit: 'percent', deadline: '2026-12-31', status: 'on_track' }],
+        validatedFacts: [
+          { key: 'integrations', value: 'Integrates with GitHub, GitLab, and Jira in 2 minutes', provenance: 'USER_CONFIRMED', confidence: 1 },
+        ],
         founderCapacityHoursWeekly: 15,
         marketingBudgetMonthly: 15000,
         nearestCompetitor: 'AdSaturated Legacy Inc',
+        competitorWeaknesses: ['High PPC acquisition cost'],
+        marketSignalsCount: 1,
         unitEconomics: {
           averageOrderValue: 950,
           customerAcquisitionCost: 390, // Spiked CAC
           customerLifetimeValue: 8550,
           grossMarginPercent: 85,
+          monthlyBurnRate: 0,
           currency: 'USD',
         },
-        verifiedFacts: ['Integrates with GitHub, GitLab, and Jira in 2 minutes'],
-        avoidAngles: ['Saturated pay-per-click bidding wars'],
+        freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 85, missingCriticalFields: [] },
       };
 
       // Formulate pivot strategy to PARTNERSHIP_LED

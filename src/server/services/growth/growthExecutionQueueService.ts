@@ -277,6 +277,7 @@ export class GrowthExecutionQueueService {
       ? {
           ...receipt,
           reconciliationStatus: 'VERIFIED' as const,
+          reconciliationNote: receipt.isSimulated ? 'SIMULATED_SANDBOX_RECEIPT' : 'LIVE_PROVIDER_RECEIPT',
           externalDeliveryConfirmation: receipt.externalDeliveryConfirmation || {
             confirmedAt: now,
             deliveredCount: 1,

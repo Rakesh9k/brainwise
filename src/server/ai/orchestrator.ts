@@ -16,6 +16,7 @@ import { promptRegistry } from './promptRegistry';
 import { workflowRegistry } from './workflowRegistry';
 import { aiRequestRepository } from '../repositories/aiRequestRepository';
 import type {
+  AiDepartment,
   AiExecutionEntity,
   AiRequestEntity,
   AiResultEntity,
@@ -436,6 +437,162 @@ export class AiOrchestrator {
       status: 'COMPLETED',
       result: toolResult.output || {},
     };
+  }
+
+  /**
+   * Canonical managed prompt execution for internal domain services (AiOrchestrationService, CentralOrchestrationService).
+   * Enforces ModelRouter, PromptRegistry, and centralized AiExecutionEntity telemetry.
+   */
+  public async executeManagedPrompt(params: {
+    workspaceId: string;
+    userId?: string;
+    department: AiDepartment;
+    workflow: string;
+    complexity?: 'LOW' | 'MEDIUM' | 'HIGH';
+    prompt: string;
+    systemInstruction?: string;
+    temperature?: number;
+    enableGoogleSearch?: boolean;
+    contents?: unknown;
+    maxTokens?: number;
+    responseFormat?: 'json' | 'text';
+    modelOverride?: string;
+  }): Promise<{
+    data: any;
+    rawText: string;
+    modelUsed: string;
+    provider: string;
+    promptVersion: string;
+    fallbackUsed: boolean;
+    executionId: string;
+    groundingMetadata?: {
+      webSearchQueries: string[];
+      citations: Array<{ title: string; url: string }>;
+    };
+  }> {
+    const startMs = Date.now();
+    const requestId = `req_mgr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const executionId = `exe_mgr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const complexityMap: Record<'LOW' | 'MEDIUM' | 'HIGH', 'SIMPLE' | 'STANDARD' | 'COMPLEX'> = {
+      LOW: 'SIMPLE',
+      MEDIUM: 'STANDARD',
+      HIGH: 'COMPLEX',
+    };
+    const routing = modelRouter.routeModel(complexityMap[params.complexity || 'MEDIUM']);
+    const provider = modelRouter.getProvider();
+    const promptDef = promptRegistry.getActivePrompt(params.department, params.workflow);
+    const targetModel = params.modelOverride || routing.preferredModel;
+
+    const combinedSystem = [promptDef.systemInstructions, params.systemInstruction]
+      .filter(Boolean)
+      .join('\n');
+
+    let data: any = null;
+    let usage: any;
+
+    if (params.responseFormat === 'text') {
+      usage = await provider.generate({
+        model: targetModel,
+        prompt: params.prompt,
+        systemInstruction: combinedSystem,
+        temperature: params.temperature ?? routing.temperature,
+        enableGoogleSearch: params.enableGoogleSearch,
+        contents: params.contents,
+        maxTokens: params.maxTokens,
+      });
+    } else {
+      const structuredRes = await provider.generateStructured<any>({
+        model: targetModel,
+        prompt: params.prompt,
+        systemInstruction: combinedSystem,
+        temperature: params.temperature ?? routing.temperature,
+        enableGoogleSearch: params.enableGoogleSearch,
+        contents: params.contents,
+        maxTokens: params.maxTokens,
+      });
+      data = structuredRes.data;
+      usage = structuredRes.usage;
+    }
+
+    const fallbackUsed =
+      usage.provider === 'FallbackMockProvider' ||
+      usage.provider === 'BrainWise Deterministic Core' ||
+      usage.provider === 'BrainWise Fallback Engine' ||
+      String(usage.model || '').toLowerCase().includes('fallback') ||
+      String(usage.model || '').toLowerCase().includes('deterministic');
+
+    await aiRequestRepository.saveExecution({
+      executionId,
+      requestId,
+      workspaceId: params.workspaceId,
+      provider: usage.provider,
+      model: usage.model,
+      promptVersion: promptDef.version,
+      contextVersion: 'managed-service',
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      providerCostUsd: Number(
+        (usage.inputTokens * 0.00000015 + usage.outputTokens * 0.0000006).toFixed(6)
+      ),
+      executionDurationMs: Date.now() - startMs,
+      status: 'SUCCESS',
+      createdAt: new Date().toISOString(),
+    });
+
+    return {
+      data,
+      rawText: usage.text || '',
+      modelUsed: usage.model,
+      provider: usage.provider,
+      promptVersion: promptDef.version,
+      fallbackUsed,
+      executionId,
+      groundingMetadata: usage.groundingMetadata,
+    };
+  }
+
+  /**
+   * Canonical execution telemetry helper for workflow steps orchestrated by department services.
+   */
+  public async recordWorkflowStepExecution(params: {
+    workspaceId: string;
+    workflowId: string;
+    department?: AiDepartment;
+    workflow?: string;
+    provider?: string;
+    model?: string;
+    startedAt?: string;
+    complexity?: 'SIMPLE' | 'STANDARD' | 'COMPLEX';
+    status?: 'SUCCESS' | 'FAILED';
+  }): Promise<AiExecutionEntity> {
+    const routed = modelRouter.routeModel(params.complexity || 'STANDARD');
+    const execution: AiExecutionEntity = {
+      executionId: `exe_wf_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      requestId: params.workflowId,
+      workspaceId: params.workspaceId,
+      provider: params.provider || 'CanonicalAiOrchestrator',
+      model: params.model || routed.preferredModel,
+      promptVersion: params.workflow ? `${params.workflow}.v1` : 'workflow.dag.v1',
+      contextVersion: 'v1',
+      inputTokens: 0,
+      outputTokens: 0,
+      providerCostUsd: 0,
+      executionDurationMs: Math.max(
+        1,
+        Date.now() - Date.parse(params.startedAt || new Date().toISOString())
+      ),
+      status: params.status || 'SUCCESS',
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      await aiRequestRepository.saveExecution(execution);
+    } catch (err) {
+      console.warn(
+        '[AI_ORCHESTRATOR_TELEMETRY_WARN]',
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+    return execution;
   }
 }
 

@@ -244,7 +244,7 @@ describe('PHASE 11 — AssetLibrary Security, Performance & Production Hardening
       createdBy: TEST_USER,
     });
 
-    const originalCol = await brandAssetRepository.createCollection(TEST_WORKSPACE, {
+    await brandAssetRepository.createCollection(TEST_WORKSPACE, {
       name: 'Essential Brand Assets',
       assetIds: [originalAsset.assetId],
       createdBy: TEST_USER,

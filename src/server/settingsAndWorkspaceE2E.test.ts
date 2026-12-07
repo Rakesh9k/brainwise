@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
 import { db } from './db/firestore';
-import { workspaceService } from './services/workspaceService';
 import type { StandardApiResponse } from './types/api';
 
 test('Settings & Workspace E2E Integration Suite', async (t) => {

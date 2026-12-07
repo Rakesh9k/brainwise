@@ -4,22 +4,26 @@
  */
 
 import crypto from 'node:crypto';
+import { db } from '../db/firestore';
 import { scheduledReportRepository } from '../repositories/scheduledReportRepository';
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
 import { goalRepository } from '../repositories/goalRepository';
 import { proactiveInsightRepository } from '../repositories/proactiveInsightRepository';
 import { businessMetricRepository } from '../repositories/businessMetricRepository';
+import { emailProviderAdapter } from './growth/adapters/emailProviderAdapter';
 import type { ScheduledIntelligenceReportEntity } from '../types/api';
 
 export class ScheduledIntelligenceService {
   /**
    * Generates a scheduled intelligence report (daily summary, weekly review, or monthly growth digest)
+   * and dispatches real in-app notifications or Resend email briefings.
    */
   public async generateReport(params: {
     workspaceId: string;
     frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY';
     reportType?: ScheduledIntelligenceReportEntity['reportType'];
     channel?: 'IN_APP' | 'EMAIL';
+    recipientEmail?: string;
   }): Promise<ScheduledIntelligenceReportEntity> {
     const {
       workspaceId,
@@ -86,6 +90,39 @@ export class ScheduledIntelligenceService {
 
     const reportId = `rep_sched_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 
+    let notificationDispatched: boolean;
+    if (channel === 'EMAIL' && params.recipientEmail) {
+      const dispatch = await emailProviderAdapter.dispatchEmail({
+        workspaceId,
+        to: params.recipientEmail,
+        subject: `[BrainWise ${frequency} Briefing] ${businessName}`,
+        bodyText: [
+          summary,
+          '',
+          'Key Findings:',
+          ...keyFindings.map((f) => `- ${f}`),
+          activeAnomalies.length > 0 ? `\nAnomalies:\n- ${activeAnomalies.join('\n- ')}` : '',
+          topOpportunities.length > 0 ? `\nOpportunities:\n- ${topOpportunities.join('\n- ')}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        executionContext: 'SYSTEM_NOTIFICATION',
+      });
+      notificationDispatched = Boolean(dispatch.success && !dispatch.receipt.isSimulated);
+    } else {
+      const notificationId = `notif_rep_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+      await db.doc(`workspaces/${workspaceId}/notifications/${notificationId}`).set({
+        notificationId,
+        workspaceId,
+        reportId,
+        title: `${frequency} Intelligence Briefing`,
+        message: summary,
+        read: false,
+        createdAt: nowIso,
+      });
+      notificationDispatched = true;
+    }
+
     const reportEntity: ScheduledIntelligenceReportEntity = {
       reportId,
       workspaceId,
@@ -97,7 +134,7 @@ export class ScheduledIntelligenceService {
       topOpportunities,
       goalProgressSummary,
       channel,
-      notificationDispatched: true,
+      notificationDispatched,
       generatedAt: nowIso,
     };
 

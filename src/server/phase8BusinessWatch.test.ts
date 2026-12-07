@@ -7,7 +7,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { businessWatchService } from './services/businessWatchService';
 import { goalRepository } from './repositories/goalRepository';
-import { db } from './db/firestore';
 
 describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () => {
   const workspaceA = `ws_watch_phase8_test_a_${Date.now()}`;
@@ -24,7 +23,7 @@ describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () =
       title: 'Q4 Paid Subscriber Acquisition',
       targetValue: 500,
       currentValue: 120, // 24% - below 35% trigger
-      status: 'in_progress',
+      status: 'on_track',
     });
 
     const result = await businessWatchService.executeMonitoringCycle({

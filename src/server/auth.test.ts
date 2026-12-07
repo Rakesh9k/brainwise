@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
 import { db } from './db/firestore';
+import { signBwSessionToken, verifyBwSessionToken } from './middleware/auth';
 import type { StandardApiError, StandardApiResponse } from './types/api';
 
 test('Authentication: Rejects requests missing Authorization header with 401', async () => {
@@ -63,4 +64,17 @@ test('Authentication: Accepts valid dev/test bearer token and returns user profi
   } finally {
     server.close();
   }
+});
+
+test('Authentication: Verifies signed HMAC session tokens and rejects tampered or expired tokens', () => {
+  const validToken = signBwSessionToken('uid_founder_42', 60_000);
+  assert.equal(verifyBwSessionToken(validToken), 'uid_founder_42');
+
+  const tamperedToken = `${validToken.slice(0, -4)}dead`;
+  assert.equal(verifyBwSessionToken(tamperedToken), null);
+
+  const expiredToken = signBwSessionToken('uid_founder_42', -1000);
+  assert.equal(verifyBwSessionToken(expiredToken), null);
+
+  assert.equal(verifyBwSessionToken('bw-token-unsigned_forged_uid'), null);
 });

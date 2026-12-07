@@ -37,6 +37,7 @@ import type { BrandAsset, BrandConcept, CarouselSlide } from '../../types/brainw
 import {
   Button,
   DarkSurfacePanel,
+  EmptyState,
   Field,
   FluidTransition,
   Input,
@@ -64,7 +65,6 @@ import {
 } from '../../components/ui/LiquidSkeletons';
 import {
   AssetCard,
-  BrainLineagePopover,
   BusinessBrainContextBanner,
   GuidedActionEmptyCard,
   JourneyNextStep,
@@ -152,9 +152,9 @@ export const BrandStudioPage: React.FC = () => {
   const copyTimerRef = useRef<number | null>(null);
 
   const hasApprovedLogo = Boolean(
-    state.brand?.selectedConceptId ||
-      state.brand?.status === 'Completed' ||
-      state.assets.some((a) => a.type === 'logo')
+    ((state.brand?.concepts?.length || 0) > 0 && state.brand?.selectedConceptId) ||
+      state.brand?.status === 'Approved' ||
+      state.assets.some((a) => a.category === 'Logo' || (a as any).type === 'logo')
   );
 
   const activeConcept =
@@ -270,7 +270,7 @@ export const BrandStudioPage: React.FC = () => {
         ? raw.visualStyle
         : `${state.brand?.visualDirection || 'Warm artisanal editorial'} tailored for ${state.brain?.industry || 'your category'} in ${state.brain?.location || 'your market'}.`,
       brandVoice:
-        state.brand?.brandVoice ||
+        state.brand?.guidelines?.brandVoice ||
         raw?.brandVoice ||
         `Clear, warm, and authentic to ${state.brain?.targetAudience || 'your target audience'} — zero generic hype.`,
       messagingPillars:
@@ -288,7 +288,6 @@ export const BrandStudioPage: React.FC = () => {
     state.brand?.tagline,
     state.brand?.guidelines,
     state.brand?.visualDirection,
-    state.brand?.brandVoice,
     state.brain?.valueProposition,
     state.brain?.brandPositioning,
     state.brain?.industry,
@@ -310,7 +309,7 @@ export const BrandStudioPage: React.FC = () => {
     }
 
     const location = state.brain?.location || 'your target market';
-    const topOpportunity = activeIdeaReport?.opportunities?.[0]?.title;
+    const topOpportunity = activeIdeaReport?.structuredOpportunities?.[0]?.title;
     const targetAudience =
       state.brain?.targetAudience || activeIdeaReport?.targetMarket || 'initial target buyers';
     const todayIso = new Date().toISOString().slice(0, 10);
@@ -392,7 +391,7 @@ export const BrandStudioPage: React.FC = () => {
 
   // Dynamically recommend Style Archetype & Visual Mood based on Brand Identity, Industry & Competitors
   const recommendedLogoProfile = React.useMemo(() => {
-    const text = `${state.brain?.industry || ''} ${state.brain?.businessName || ''} ${state.brand?.brandVoice || ''} ${state.brand?.visualDirection || ''}`.toLowerCase();
+    const text = `${state.brain?.industry || ''} ${state.brain?.businessName || ''} ${state.brand?.guidelines?.brandVoice || ''} ${state.brand?.visualDirection || ''}`.toLowerCase();
     if (/chocolate|bakery|coffee|food|artisan|craft|organic|botanical|tea|skin|beauty|spice/.test(text)) {
       return {
         archetype: LOGO_ARCHETYPES.find((a) => /seal|emblem|botanical|craft/i.test(a)) || LOGO_ARCHETYPES[0],
@@ -419,12 +418,14 @@ export const BrandStudioPage: React.FC = () => {
       mood: 'Swiss Editorial',
       reason: `Clean geometric balance creates immediate credibility and stands out against cluttered category competitors.`,
     };
-  }, [state.brain?.industry, state.brain?.businessName, state.brand?.brandVoice, state.brand?.visualDirection]);
+  }, [state.brain?.industry, state.brain?.businessName, state.brand?.guidelines?.brandVoice, state.brand?.visualDirection]);
 
   // Center Brand Identity Chat state
   const [identityChatInput, setIdentityChatInput] = useState('');
   const [identityChatLoading, setIdentityChatLoading] = useState(false);
-  const [selectedDirection, setSelectedDirection] = useState<string>('Warm Artisan Craft');
+  const [selectedDirection, setSelectedDirection] = useState<string>(
+    state.brand?.visualDirection || ''
+  );
   const [identityChatHistory, setIdentityChatHistory] = useState<
     Array<{ role: 'user' | 'assistant'; text: string }>
   >([
@@ -443,7 +444,7 @@ export const BrandStudioPage: React.FC = () => {
     try {
       const wsId = state.activeWorkspaceId || 'default';
       if (!apiClient.getAuthTokenSync()) {
-        apiClient.setAuthToken('demo-token');
+        throw new Error('Authentication required. Please sign in to continue.');
       }
       const res = await apiClient.brandIdentityChat(wsId, {
         message: msg,
@@ -462,7 +463,7 @@ export const BrandStudioPage: React.FC = () => {
         currentBrand: {
           brandName: effectiveBrandName,
           tagline: state.brand.tagline,
-          brandVoice: state.brand.brandVoice,
+          brandVoice: state.brand.guidelines?.brandVoice,
           palette: state.brand.palette,
         },
         history: identityChatHistory.slice(-4),
@@ -470,11 +471,15 @@ export const BrandStudioPage: React.FC = () => {
 
       if (res?.suggestedPatch) {
         const p = res.suggestedPatch;
-        const normalizedPatchPalette = p.palette ? normalizeBrandPalette(p.palette) : [];
+        const normalizedPatchPalette = p.palette
+          ? normalizeBrandPalette(p.palette).map((c) => ({ ...c, role: c.role || 'Brand color' }))
+          : [];
         updateBrandIdentity({
           ...(p.brandName ? { brandName: p.brandName } : {}),
           ...(p.tagline ? { tagline: p.tagline } : {}),
-          ...(p.brandVoice ? { brandVoice: p.brandVoice } : {}),
+          ...(p.brandVoice
+            ? { guidelines: { ...state.brand.guidelines, brandVoice: p.brandVoice } }
+            : {}),
           ...(normalizedPatchPalette.length > 0 ? { palette: normalizedPatchPalette } : {}),
           ...(p.typography ? { typography: { ...state.brand.typography, ...p.typography } } : {}),
           ...(Array.isArray(p.personalityTraits) ? { personalityTraits: p.personalityTraits } : {}),
@@ -620,8 +625,10 @@ export const BrandStudioPage: React.FC = () => {
   const [socialDark, setSocialDark] = useState(true);
   const [socialPrompt, setSocialPrompt] = useState(
     flagshipProduct
-      ? `Show why ${flagshipProduct.name} beats stale shelf alternatives with transparent 48-hour dispatch`
-      : `Explain ${effectiveBrandName}'s differentiated value proposition in crisp slides`
+      ? `Show why ${flagshipProduct.name} solves customer pain better than legacy options`
+      : state.isExampleWorkspace
+        ? `Explain ${effectiveBrandName}'s differentiated value proposition in crisp slides`
+        : ''
   );
   const [socialGenerating, setSocialGenerating] = useState(false);
   const [regeneratingSlide, setRegeneratingSlide] = useState<number | null>(null);
@@ -629,26 +636,30 @@ export const BrandStudioPage: React.FC = () => {
   const [socialModelUsed, setSocialModelUsed] = useState<string | null>(null);
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [showSlideEditor, setShowSlideEditor] = useState(false);
-  const [socialPackage, setSocialPackage] = useState<GeneratedSocialPackage>(() =>
-    buildLocalSocialCreative({
-      platform: 'Carousel',
-      angle: 'Educational Carousel',
-      prompt: state.brand.tagline,
-      slideCount: 5,
-      brandName: effectiveBrandName,
-      tagline: state.brand.tagline,
-      positioning: state.brand.positioningStatement,
-      accentHex: activeConcept?.accentColor ?? '#FF7417',
-      brain: state.brain,
-    })
+  const [socialPackage, setSocialPackage] = useState<GeneratedSocialPackage | null>(() =>
+    state.isExampleWorkspace || state.assets.length > 0 || (state.brand?.concepts?.length ?? 0) > 0
+      ? buildLocalSocialCreative({
+          platform: 'Carousel',
+          angle: 'Educational Carousel',
+          prompt: state.brand.tagline,
+          slideCount: 5,
+          brandName: effectiveBrandName,
+          tagline: state.brand.tagline,
+          positioning: state.brand.positioningStatement,
+          accentHex: activeConcept?.accentColor ?? '#FF7417',
+          brain: state.brain,
+        })
+      : null
   );
 
   // AI Brand Asset / Collateral Studio state
   const [selectedCollateral, setSelectedCollateral] = useState<BrandAsset['category']>('Packaging');
   const [collateralPrompt, setCollateralPrompt] = useState(
     flagshipProduct
-      ? `Minimal matte sleeve for ${flagshipProduct.name} (${flagshipProduct.priceRange}) highlighting batch freshness`
-      : `Signature ${effectiveBrandName} brand launch collateral`
+      ? `Minimal packaging sleeve for ${flagshipProduct.name} (${flagshipProduct.priceRange})`
+      : state.isExampleWorkspace
+        ? `Signature ${effectiveBrandName} brand launch collateral`
+        : ''
   );
   const [collateralSurfacePref, setCollateralSurfacePref] = useState<'mixed' | 'light' | 'dark'>(
     'mixed'
@@ -658,21 +669,25 @@ export const BrandStudioPage: React.FC = () => {
   const [collateralModelUsed, setCollateralModelUsed] = useState<string | null>(null);
   const [collateralVariations, setCollateralVariations] = useState<GeneratedCollateralVariation[]>(
     () =>
-      buildLocalBrandAssetVariations({
-        category: 'Packaging',
-        prompt: state.brand.tagline,
-        brandName: effectiveBrandName,
-        tagline: state.brand.tagline,
-        positioning: state.brand.positioningStatement,
-        accentHex: activeConcept?.accentColor ?? '#FF7417',
-        surfaceMode: 'mixed',
-      })
+      state.isExampleWorkspace ||
+      state.assets.length > 0 ||
+      (state.brand?.concepts?.length ?? 0) > 0
+        ? buildLocalBrandAssetVariations({
+            category: 'Packaging',
+            prompt: state.brand.tagline,
+            brandName: effectiveBrandName,
+            tagline: state.brand.tagline,
+            positioning: state.brand.positioningStatement,
+            accentHex: activeConcept?.accentColor ?? '#FF7417',
+            surfaceMode: 'mixed',
+          })
+        : []
   );
   const [selectedVariationIdx, setSelectedVariationIdx] = useState(0);
   const [showCollateralEditor, setShowCollateralEditor] = useState(false);
 
   const activeVariation = collateralVariations[selectedVariationIdx] ?? collateralVariations[0];
-  const activeSlide = socialPackage.slides[activeSlideIdx] ?? socialPackage.slides[0];
+  const activeSlide = socialPackage?.slides[activeSlideIdx] ?? socialPackage?.slides[0];
 
   // Consume remix requests arriving from Asset Library
   useEffect(() => {
@@ -773,7 +788,7 @@ export const BrandStudioPage: React.FC = () => {
     setLogoError(null);
     try {
       if (!apiClient.getAuthTokenSync()) {
-        apiClient.setAuthToken('demo-token');
+        throw new Error('Authentication required. Please sign in to continue.');
       }
       const targetWsId = state.activeWorkspaceId || 'default';
       const promptWithRef = logoRefImage
@@ -872,7 +887,6 @@ export const BrandStudioPage: React.FC = () => {
     setSocialError(null);
 
     try {
-      let data: any;
       const socialPayload = {
         platform: socialPlatform,
         angle: socialAngle,
@@ -895,10 +909,10 @@ export const BrandStudioPage: React.FC = () => {
       };
 
       if (!apiClient.getAuthTokenSync()) {
-        apiClient.setAuthToken('demo-token');
+        throw new Error('Authentication required. Please sign in to continue.');
       }
       const targetWsId = state.activeWorkspaceId || 'default';
-      data = await apiClient.generateAiSocialCreative(targetWsId, {
+      const data: any = await apiClient.generateAiSocialCreative(targetWsId, {
         ...socialPayload,
         brand: { ...socialPayload.brand, brandName: effectiveBrandName },
       });
@@ -936,12 +950,16 @@ export const BrandStudioPage: React.FC = () => {
       });
 
       if (regenerateSlideNumber && cleanedSlides[0]) {
-        setSocialPackage((prev) => ({
-          ...prev,
-          slides: prev.slides.map((sl) =>
-            sl.slideNumber === regenerateSlideNumber ? cleanedSlides[0] : sl
-          ),
-        }));
+        setSocialPackage((prev) =>
+          prev
+            ? {
+                ...prev,
+                slides: prev.slides.map((sl) =>
+                  sl.slideNumber === regenerateSlideNumber ? cleanedSlides[0] : sl
+                ),
+              }
+            : null
+        );
         showToast(`Regenerated Slide 0${regenerateSlideNumber} with AI.`);
       } else {
         setSocialPackage({
@@ -1001,7 +1019,6 @@ export const BrandStudioPage: React.FC = () => {
     setCollateralGenerating(true);
     setCollateralError(null);
     try {
-      let data: any;
       const collateralPayload = {
         category: selectedCollateral,
         prompt: collateralPrompt,
@@ -1021,9 +1038,9 @@ export const BrandStudioPage: React.FC = () => {
       };
 
       if (!apiClient.getAuthTokenSync()) {
-        apiClient.setAuthToken('demo-token');
+        throw new Error('Authentication required. Please sign in to continue.');
       }
-      data = await apiClient.generateAiCollateralVariations(
+      const data: any = await apiClient.generateAiCollateralVariations(
         state.activeWorkspaceId || 'default',
         collateralPayload
       );
@@ -1087,6 +1104,7 @@ export const BrandStudioPage: React.FC = () => {
   };
 
   const handleDownloadActiveSlideSvg = () => {
+    if (!activeSlide) return;
     const fmt = SOCIAL_FORMATS.find((f) => f.id === socialPlatform);
     const svg = buildCarouselSlideSvgMarkup(
       activeSlide,
@@ -1212,33 +1230,61 @@ export const BrandStudioPage: React.FC = () => {
         departmentCode="DEP-04"
         sectionTitle="AI Brand Studio & Visual Collateral"
         oneLiner="Your company's design book: colors, fonts, voice guidelines, and logo assets stored in one place."
-        statusPills={[
-          {
-            label: `Brand Identity: ${state.brand.status === 'Completed' ? '100% Calibrated' : 'In Progress'}`,
-            tone: state.brand.status === 'Completed' ? 'emerald' : 'amber',
-            icon: <ShieldCheck className="w-3 h-3 text-[#10B981]" />,
-          },
-          {
-            label: `${state.assets.length} Generated Assets in Locker`,
-            tone: 'blue',
-          },
-          {
-            label: 'Strict Vector Collateral (No Video)',
-            tone: 'neutral',
-          },
-        ]}
-        primaryAction={{
-          label: 'Generate Social Carousel',
-          onClick: () => {
-            setTab('studio');
-            setStudioMode('social');
-          },
-          icon: <Sparkles className="w-3.5 h-3.5 text-[#FF7417]" />,
-        }}
+        statusPills={(() => {
+          const conceptCount = (state.brand?.concepts || []).length;
+          const isBrandUnstarted =
+            conceptCount === 0 &&
+            state.assets.length === 0 &&
+            state.brand.status === 'Not Started';
+
+          return [
+            isBrandUnstarted
+              ? {
+                  label: 'Brand Not Created Yet · Click to Shape Identity',
+                  tone: 'amber' as const,
+                  icon: <ShieldCheck className="w-3 h-3 text-[#C44D00]" />,
+                  onClick: () => setTab('logos'),
+                }
+              : {
+                  label: `Brand Identity: ${
+                    state.brand.status === 'Approved' ? '100% Calibrated' : state.brand.status
+                  }`,
+                  tone: state.brand.status === 'Approved' ? ('emerald' as const) : ('amber' as const),
+                  icon: <ShieldCheck className="w-3 h-3 text-[#10B981]" />,
+                },
+            {
+              label:
+                state.assets.length === 0
+                  ? '0 Generated Assets in Locker'
+                  : `${state.assets.length} Generated Assets in Locker`,
+              tone: state.assets.length === 0 ? ('neutral' as const) : ('blue' as const),
+            },
+            {
+              label: 'Strict Vector Collateral (No Video)',
+              tone: 'neutral' as const,
+            },
+          ];
+        })()}
+        primaryAction={
+          (state.brand?.concepts || []).length === 0 && state.assets.length === 0
+            ? {
+                label: 'Create Brand Identity & Logo',
+                onClick: () => setTab('logos'),
+                icon: <Sparkles className="w-3.5 h-3.5 text-[#FF7417]" />,
+              }
+            : {
+                label: 'Generate Social Carousel',
+                onClick: () => {
+                  setTab('studio');
+                  setStudioMode('social');
+                },
+                icon: <Sparkles className="w-3.5 h-3.5 text-[#FF7417]" />,
+              }
+        }
         secondaryAction={{
           label: 'Export Design Tokens',
           onClick: () => {
-            const tokens = formatBrandJsonTokens(state.brandProfile);
+            const tokens = formatBrandJsonTokens(state.brand);
             navigator.clipboard.writeText(tokens);
             showToast('Brand JSON tokens copied to clipboard.');
           },
@@ -1246,8 +1292,15 @@ export const BrandStudioPage: React.FC = () => {
         }}
         proofTelemetry={(() => {
           const conceptCount = (state.brand?.concepts || []).length;
-          const brandConfidence = conceptCount > 0 ? 100 : state.brand?.brandName ? 75 : 0;
-          const isBrandStandby = conceptCount === 0 && !state.brand?.brandName;
+          const isBrandStandby =
+            conceptCount === 0 &&
+            state.assets.length === 0 &&
+            state.brand?.status === 'Not Started';
+          const brandConfidence = isBrandStandby
+            ? 0
+            : conceptCount > 0
+              ? 100
+              : 65;
 
           return {
             confidenceScore: brandConfidence,
@@ -1259,9 +1312,9 @@ export const BrandStudioPage: React.FC = () => {
             metrics: [
               {
                 label: 'Design Tokens',
-                value: state.brand?.brandName ? 'Active' : 'Standby',
+                value: !isBrandStandby && safePalette.length > 0 ? 'Active' : 'Standby',
                 subtext: 'Tailwind & CSS :root',
-                status: state.brand?.brandName ? 'verified' : 'inferred',
+                status: !isBrandStandby && safePalette.length > 0 ? 'verified' : 'inferred',
               },
               {
                 label: 'Logo Concepts',
@@ -1277,29 +1330,37 @@ export const BrandStudioPage: React.FC = () => {
               },
               {
                 label: 'Color Accessibility',
-                value: 'WCAG AA',
-                subtext: 'High-contrast compliant',
-                status: 'verified',
+                value: safePalette.length >= 2 ? 'Configured' : 'Standby',
+                subtext:
+                  safePalette.length >= 2
+                    ? `${safePalette.length} brand swatches locked`
+                    : 'Generate palette first',
+                status: safePalette.length >= 2 ? 'verified' : 'inferred',
               },
             ],
-            lineageItems: [
-              {
-                title: `Brand Guidelines: ${state.brand.brandName || 'Default'}`,
-                source: 'Deterministic Brand Profile Store',
-                timestamp: 'Calibrated',
-                confidence: 0.99,
-                type: 'GROUND_TRUTH',
-                details: `Primary Color: ${(state.brand.palette as any)?.primary || state.brand.palette?.[0]?.hex || activeConcept?.accentColor || '#18181B'} · Heading Font: ${(state.brand.typography as any)?.headingFont || state.brand.typography?.heading || 'Plus Jakarta Sans'}`,
-              },
-              {
-                title: 'Tone of Voice Parameters',
-                source: 'Persistent Strategic Brain',
-                timestamp: 'Grounded',
-                confidence: 0.98,
-                type: 'USER_CONFIRMED',
-                details: (state.brand as any)?.guidelines?.toneOfVoice || (state.brand as any)?.guidelines?.brandVoice || 'Authoritative and approachable',
-              },
-            ],
+            lineageItems: isBrandStandby
+              ? []
+              : [
+                  {
+                    title: `Brand Guidelines: ${state.brand.brandName || 'Brand'}`,
+                    source: 'Deterministic Brand Profile Store',
+                    timestamp: 'Calibrated',
+                    confidence: 0.95,
+                    type: 'GROUND_TRUTH',
+                    details: `Primary Color: ${(state.brand.palette as any)?.primary || state.brand.palette?.[0]?.hex || activeConcept?.accentColor || '#18181B'} · Heading Font: ${(state.brand.typography as any)?.headingFont || state.brand.typography?.heading || 'Unset'}`,
+                  },
+                  {
+                    title: 'Tone of Voice Parameters',
+                    source: 'Persistent Strategic Brain',
+                    timestamp: 'Grounded',
+                    confidence: 0.9,
+                    type: 'USER_CONFIRMED',
+                    details:
+                      (state.brand as any)?.guidelines?.toneOfVoice ||
+                      (state.brand as any)?.guidelines?.brandVoice ||
+                      'Not specified yet',
+                  },
+                ],
             guardrails: {
               truthCheckStatus: 'PASSED',
               antiFatigueScore: 'Design System Enforced',
@@ -1490,7 +1551,10 @@ export const BrandStudioPage: React.FC = () => {
                               updateBrandIdentity({
                                 brandName: effectiveBrandName,
                                 visualDirection: dir.label,
-                                brandVoice: dir.voice,
+                                guidelines: {
+                                  ...state.brand.guidelines,
+                                  brandVoice: dir.voice,
+                                },
                                 palette: [
                                   { name: 'Primary', hex: dir.swatches[0], role: 'Primary brand ink' },
                                   { name: 'Accent', hex: dir.swatches[1], role: 'Highlight & CTA accent' },
@@ -1608,12 +1672,12 @@ export const BrandStudioPage: React.FC = () => {
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                              state.brand.status === 'Finalized'
+                              state.brand.status === 'Approved'
                                 ? 'bg-[#24724E] text-white'
                                 : 'bg-white/15 text-white/90'
                             }`}
                           >
-                            {state.brand.status === 'Finalized' ? 'Finalized ✓' : activeDir.tag}
+                            {state.brand.status === 'Approved' ? 'Finalized ✓' : activeDir.tag}
                           </span>
                         </div>
 
@@ -1653,7 +1717,7 @@ export const BrandStudioPage: React.FC = () => {
                               BRAND VOICE
                             </div>
                             <div className="font-medium text-white mt-0.5">
-                              {state.brand.brandVoice || activeDir.voice}
+                              {state.brand.guidelines?.brandVoice || activeDir.voice}
                             </div>
                           </div>
                         </div>
@@ -1667,7 +1731,10 @@ export const BrandStudioPage: React.FC = () => {
                               updateBrandIdentity({
                                 brandName: effectiveBrandName,
                                 visualDirection: activeDir.label,
-                                brandVoice: state.brand.brandVoice || activeDir.voice,
+                                guidelines: {
+                                  ...state.brand.guidelines,
+                                  brandVoice: state.brand.guidelines?.brandVoice || activeDir.voice,
+                                },
                                 palette: [
                                   { name: 'Primary', hex: activeDir.swatches[0], role: 'Primary brand ink' },
                                   { name: 'Accent', hex: activeDir.swatches[1], role: 'Highlight & CTA accent' },
@@ -1675,13 +1742,13 @@ export const BrandStudioPage: React.FC = () => {
                                   { name: 'Dark Ink', hex: '#18181B', role: 'High-contrast text' },
                                   { name: 'Muted Slate', hex: '#71717A', role: 'Secondary metadata' },
                                 ],
-                                status: 'Finalized',
+                                status: 'Approved',
                               });
                               showToast(`Brand Identity finalized & locked for ${effectiveBrandName}!`);
                             }}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            {state.brand.status === 'Finalized'
+                            {state.brand.status === 'Approved'
                               ? 'Brand Identity Finalized ✓'
                               : 'Finalize & Lock Brand Identity'}
                           </Button>
@@ -2019,7 +2086,7 @@ export const BrandStudioPage: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 const updatedPalette = safePalette.map((p, idx) =>
-                                  idx === 2 ? { ...p, name: opt.name, hex: opt.hex } : p
+                                  idx === 2 ? { ...p, name: opt.name, hex: opt.hex, role: p.role || 'Surface' } : { ...p, role: p.role || 'Brand color' }
                                 );
                                 updateBrandIdentity({ palette: updatedPalette });
                                 setLogoAccent(opt.hex);
@@ -2188,18 +2255,18 @@ export const BrandStudioPage: React.FC = () => {
                     </h2>
                     <span
                       className={`text-[10px] font-mono-num px-2 py-0.5 rounded-full ${
-                        state.brand.status === 'Finalized' || state.brand.status === 'Completed'
+                        state.brand.status === 'Approved'
                           ? 'bg-[#ECF7F1] text-[#24724E]'
                           : 'bg-[#FFF0E5] text-[#C44D00]'
                       }`}
                     >
-                      {state.brand.status === 'Finalized' || state.brand.status === 'Completed'
+                      {state.brand.status === 'Approved'
                         ? 'Locked by You ✓'
                         : 'Workspace Default · Customize Below'}
                     </span>
                   </div>
                   <p className="text-xs text-[#5C5C58] mt-1">
-                    {state.brand.status === 'Finalized' || state.brand.status === 'Completed'
+                    {state.brand.status === 'Approved'
                       ? 'Your locked palette & typography are injected into every AI Logo, Collateral, and Carousel prompt.'
                       : 'These are starting defaults—pick a preset below or open the 11-Step Builder so you have full control before generating logos.'}
                   </p>
@@ -3195,7 +3262,6 @@ export const BrandStudioPage: React.FC = () => {
                       onClick={() => {
                         updateBrandIdentity({
                           brandName: effectiveBrandName,
-                          brandVoice: guidelineDraft.brandVoice,
                           guidelines: {
                             ...state.brand.guidelines,
                             ...guidelineDraft,
@@ -3653,6 +3719,19 @@ export const BrandStudioPage: React.FC = () => {
                   </div>
 
                   {/* FULL-WIDTH INTERACTIVE STAGE & CAPTION STUDIO BELOW */}
+                  {!socialPackage || !activeSlide ? (
+                    <div className="max-w-3xl mx-auto">
+                      <EmptyState
+                        illustration="general"
+                        size="compact"
+                        overline="Social Studio · Not Generated Yet"
+                        title="No social creative drafted yet"
+                        description="Enter a brief above and click Generate, or preview a structured slide deck tailored to your Business Brain."
+                        actionLabel="Preview Local Slide Deck"
+                        onAction={handleApplyLocalSocialPreview}
+                      />
+                    </div>
+                  ) : (
                   <LiquidSkeletonReveal
                     loading={socialGenerating || regeneratingSlide !== null}
                     contentKey={`social-${socialPackage.title}-${activeSlideIdx}-${socialPlatform}`}
@@ -3930,12 +4009,16 @@ export const BrandStudioPage: React.FC = () => {
                                   value={activeSlide.headline}
                                   onChange={(e) => {
                                     const val = e.target.value;
-                                    setSocialPackage((prev) => ({
-                                      ...prev,
-                                      slides: prev.slides.map((s, i) =>
-                                        i === activeSlideIdx ? { ...s, headline: val } : s
-                                      ),
-                                    }));
+                                    setSocialPackage((prev) =>
+                                      prev
+                                        ? {
+                                            ...prev,
+                                            slides: prev.slides.map((s, i) =>
+                                              i === activeSlideIdx ? { ...s, headline: val } : s
+                                            ),
+                                          }
+                                        : prev
+                                    );
                                   }}
                                 />
                               </Field>
@@ -3946,12 +4029,16 @@ export const BrandStudioPage: React.FC = () => {
                                   value={activeSlide.statCallout ?? ''}
                                   onChange={(e) => {
                                     const val = e.target.value;
-                                    setSocialPackage((prev) => ({
-                                      ...prev,
-                                      slides: prev.slides.map((s, i) =>
-                                        i === activeSlideIdx ? { ...s, statCallout: val } : s
-                                      ),
-                                    }));
+                                    setSocialPackage((prev) =>
+                                      prev
+                                        ? {
+                                            ...prev,
+                                            slides: prev.slides.map((s, i) =>
+                                              i === activeSlideIdx ? { ...s, statCallout: val } : s
+                                            ),
+                                          }
+                                        : prev
+                                    );
                                   }}
                                 />
                               </Field>
@@ -3963,12 +4050,16 @@ export const BrandStudioPage: React.FC = () => {
                                     value={activeSlide.body}
                                     onChange={(e) => {
                                       const val = e.target.value;
-                                      setSocialPackage((prev) => ({
-                                        ...prev,
-                                        slides: prev.slides.map((s, i) =>
-                                          i === activeSlideIdx ? { ...s, body: val } : s
-                                        ),
-                                      }));
+                                      setSocialPackage((prev) =>
+                                        prev
+                                          ? {
+                                              ...prev,
+                                              slides: prev.slides.map((s, i) =>
+                                                i === activeSlideIdx ? { ...s, body: val } : s
+                                              ),
+                                            }
+                                          : prev
+                                      );
                                     }}
                                   />
                                 </Field>
@@ -4073,6 +4164,7 @@ export const BrandStudioPage: React.FC = () => {
                       </div>
                     </div>
                   </LiquidSkeletonReveal>
+                  )}
                 </div>
               ) : (
                 /* AI BRAND ASSETS & COLLATERAL GENERATOR */
@@ -4187,6 +4279,19 @@ export const BrandStudioPage: React.FC = () => {
                   </div>
 
                   {/* RIGHT: 3 Generated Variations Selector + Live Artboard */}
+                  {collateralVariations.length === 0 || !activeVariation ? (
+                    <div className="lg:col-span-7">
+                      <EmptyState
+                        illustration="general"
+                        size="compact"
+                        overline="Brand Collateral · Not Drafted Yet"
+                        title="No asset variations generated yet"
+                        description="Choose a collateral format and click Generate, or load local layout variations to customize."
+                        actionLabel="Draft Local Variations"
+                        onAction={handleApplyLocalCollateralPreview}
+                      />
+                    </div>
+                  ) : (
                   <LiquidSkeletonReveal
                     loading={collateralGenerating}
                     contentKey={`collateral-${selectedCollateral}-${collateralVariations.map((v) => v.id).join('-')}`}
@@ -4369,6 +4474,7 @@ export const BrandStudioPage: React.FC = () => {
                       </div>
                     </div>
                   </LiquidSkeletonReveal>
+                  )}
                 </div>
               )}
             </MorphingPanel>

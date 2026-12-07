@@ -82,10 +82,14 @@ export class EntitlementEngine {
     };
   }
 
-  public createMiddleware(featureKey: keyof PlanFeatureLimits | string) {
+  public createMiddleware(
+    featureKey: keyof PlanFeatureLimits | string,
+    getCurrentUsage?: (req: Request, workspaceId: string) => Promise<number> | number
+  ) {
     return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
         const workspaceId =
+          req.workspace?.workspaceId ||
           req.params.workspaceId ||
           (req.body && req.body.workspaceId) ||
           (req.query && (req.query.workspaceId as string));
@@ -101,7 +105,8 @@ export class EntitlementEngine {
           return;
         }
 
-        const result = await this.checkEntitlement(workspaceId, featureKey);
+        const currentUsage = getCurrentUsage ? await getCurrentUsage(req, workspaceId) : 0;
+        const result = await this.checkEntitlement(workspaceId, featureKey, currentUsage);
         if (!result.allowed) {
           res.status(403).json({
             status: 'error',
@@ -110,6 +115,8 @@ export class EntitlementEngine {
               message: result.reason,
               details: {
                 featureKey,
+                limit: result.limit,
+                currentUsage: result.currentUsage,
                 upgradeRequired: result.upgradeRequired,
                 recommendedPlan: result.recommendedPlan,
               },

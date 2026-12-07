@@ -4,6 +4,7 @@
  */
 
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
+import { hybridRetrievalService } from '../services/hybridRetrievalService';
 import type { BusinessProfileEntity } from '../types/api';
 import type { AiDepartment } from './types';
 
@@ -95,6 +96,31 @@ export class ContextEngine {
 
     // Department & Workflow specific relevance filtering
     const relevantFields = this.filterRelevantFields(profile, department, workflow);
+
+    // Hybrid historical retrieval (past experiments, decisions, episodes, research)
+    if (params.userPrompt && params.userPrompt.trim()) {
+      try {
+        const hybridRes = await hybridRetrievalService.search({
+          workspaceId,
+          query: params.userPrompt,
+          maxResults: 5,
+          tokenBudget: 1200,
+          includeRelationships: false,
+          includeDocuments: false,
+        });
+        if (hybridRes.items.length > 0) {
+          relevantFields.historicalMemory = hybridRes.items.map((item) => ({
+            id: item.id,
+            type: item.type,
+            title: item.title,
+            summary: item.content.slice(0, 260),
+            verificationStatus: item.verificationStatus,
+          }));
+        }
+      } catch {
+        // Non-fatal: proceed with profile context
+      }
+    }
 
     const selectionReason = `Tailored context package for ${department} / ${workflow} prioritizing verified products, target audience, and positioning.`;
 

@@ -61,24 +61,24 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
 
   starter: {
     planId: 'starter',
-    name: 'Starter',
-    tagline: 'For solo founders and early validation with active market tracking',
+    name: 'Launchpad',
+    tagline: 'For solo founders and early validation — undercuts ChatGPT Plus with structured context',
     description:
-      'Essential business intelligence, competitor alerts, and monthly credit allowance.',
+      'Business Brain, Competitor Radar, and Brand Studio basics to launch without an agency.',
     isPopular: false,
     displayOrder: 2,
     pricing: {
       INR: {
-        monthly: 2763,
-        annualMonthly: 2210,
-        annualTotal: 26520, // 2,210 * 12
+        monthly: 1299,
+        annualMonthly: 1039,
+        annualTotal: 12468, // 1,039 * 12
         currency: 'INR',
         savingsPct: 20,
       },
       USD: {
-        monthly: 35,
-        annualMonthly: 28,
-        annualTotal: 336,
+        monthly: 16,
+        annualMonthly: 13,
+        annualTotal: 156,
         currency: 'USD',
         savingsPct: 20,
       },
@@ -86,9 +86,9 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
     limits: {
       workspacesMax: 1,
       teamSeatsMax: 2,
-      monthlyCredits: 800,
+      monthlyCredits: 500,
       competitorsMax: 5,
-      brandAssetsMonthlyMax: 50,
+      brandAssetsMonthlyMax: 40,
       activeAutomationsMax: 2,
       ideaDossiersMonthlyMax: 10,
       integrationsMax: 3,
@@ -97,13 +97,12 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
       exportPdfWhiteLabel: false,
     },
     featuresList: [
-      '800 credits refreshed monthly',
+      '500 credits refreshed monthly',
       '1 Business Brain workspace (up to 2 seats)',
-      '10 Idea Intelligence dossiers / mo',
-      '5 tracked competitors with daily diff alerts',
-      '50 Brand Studio assets & SVG collateral',
-      '3 active external platform integrations',
-      'Weekly automated executive briefing',
+      '10 Idea & Market dossiers / mo',
+      '5 tracked competitors in Radar',
+      '40 Brand Studio assets & SVG launch kits',
+      'Weekly prioritized growth sprint',
     ],
     departmentAccess: [
       'BUSINESS_BRAIN',
@@ -118,24 +117,24 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
 
   professional: {
     planId: 'professional',
-    name: 'Professional',
-    tagline: 'The complete AI business intelligence operating system for scaling brands',
+    name: 'Growth OS',
+    tagline: 'For active D2C brands and SMBs shipping campaigns every week',
     description:
-      'Our most popular hero tier: full intelligence suite, priority models, and multi-workspace support.',
+      'Our hero tier: 10 tracked rivals, Monday Competitor Digests, anti-fatigue sprints, and 120+ launch kits.',
     isPopular: true,
     displayOrder: 3,
     pricing: {
       INR: {
-        monthly: 6999,
-        annualMonthly: 5599,
-        annualTotal: 67188, // 5,599 * 12
+        monthly: 2999,
+        annualMonthly: 2399,
+        annualTotal: 28788, // 2,399 * 12
         currency: 'INR',
         savingsPct: 20,
       },
       USD: {
-        monthly: 89,
-        annualMonthly: 71,
-        annualTotal: 852,
+        monthly: 36,
+        annualMonthly: 29,
+        annualTotal: 348,
         currency: 'USD',
         savingsPct: 20,
       },
@@ -143,9 +142,9 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
     limits: {
       workspacesMax: 3,
       teamSeatsMax: 5,
-      monthlyCredits: 3000,
-      competitorsMax: 20,
-      brandAssetsMonthlyMax: 250,
+      monthlyCredits: 1500,
+      competitorsMax: 10,
+      brandAssetsMonthlyMax: 120,
       activeAutomationsMax: 10,
       ideaDossiersMonthlyMax: 'unlimited',
       integrationsMax: 'all',
@@ -154,14 +153,14 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
       exportPdfWhiteLabel: true,
     },
     featuresList: [
-      '3,000 credits refreshed monthly',
+      '1,500 credits refreshed monthly',
       '3 Business Brain workspaces (5 team seats)',
-      'Unlimited Idea & Market Intelligence dossiers',
-      '20 tracked competitors with automated teardowns',
-      '250 Brand Studio assets & multi-slide carousels',
-      'All external integrations & 10 automations',
+      'Unlimited Idea & Market dossiers',
+      '10 tracked competitors + Monday Digests',
+      '120 Brand Studio assets & multi-slide carousels',
+      'Anti-fatigue weekly sprints & 1-click Launch Kits',
       'Priority Gemini Flash / Pro deep reasoning',
-      'White-label executive PDF exports & daily briefs',
+      'White-label executive PDF exports',
     ],
     departmentAccess: [
       'BUSINESS_BRAIN',
@@ -179,23 +178,23 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
 
   business: {
     planId: 'business',
-    name: 'Business Enterprise',
-    tagline: 'High-volume intelligence, unlimited automations & multi-brand portfolio',
-    description: 'Designed for agencies, multi-brand holdings, and high-velocity product teams.',
+    name: 'Scale / Agency',
+    tagline: 'High-volume intelligence, multi-brand workspaces & white-label reports',
+    description: 'Designed for boutique agencies, multi-brand holdings, and scaling product teams.',
     isPopular: false,
     displayOrder: 4,
     pricing: {
       INR: {
-        monthly: 16499,
-        annualMonthly: 13199,
-        annualTotal: 158388, // 13,199 * 12
+        monthly: 6999,
+        annualMonthly: 5599,
+        annualTotal: 67188, // 5,599 * 12
         currency: 'INR',
         savingsPct: 20,
       },
       USD: {
-        monthly: 209,
-        annualMonthly: 167,
-        annualTotal: 2004,
+        monthly: 89,
+        annualMonthly: 71,
+        annualTotal: 852,
         currency: 'USD',
         savingsPct: 20,
       },
@@ -203,9 +202,9 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
     limits: {
       workspacesMax: 10,
       teamSeatsMax: 20,
-      monthlyCredits: 10000,
-      competitorsMax: 100,
-      brandAssetsMonthlyMax: 1000,
+      monthlyCredits: 5000,
+      competitorsMax: 50,
+      brandAssetsMonthlyMax: 500,
       activeAutomationsMax: 50,
       ideaDossiersMonthlyMax: 'unlimited',
       integrationsMax: 'all',
@@ -214,14 +213,13 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
       exportPdfWhiteLabel: true,
     },
     featuresList: [
-      '10,000 credits refreshed monthly',
+      '5,000 credits refreshed monthly',
       '10 Business Brain workspaces (20 team seats)',
       'Unlimited Idea, Market & Competitor dossiers',
-      '100 actively tracked competitors',
-      '1,000 Brand Studio assets & marketing collateral',
-      'Unlimited automations & custom webhook triggers',
+      '50 actively tracked competitors',
+      '500 Brand Studio assets & launch kits',
       'Dedicated priority throughput & VIP model allocation',
-      'Full white-label branding, custom domains & audit logs',
+      'Full white-label PDF reports & audit logs',
     ],
     departmentAccess: [
       'BUSINESS_BRAIN',

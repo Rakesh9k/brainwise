@@ -16,7 +16,10 @@ export type AiDepartment =
   | 'MARKETING_INTELLIGENCE'
   | 'PERFORMANCE_INTELLIGENCE'
   | 'IDEA_INTELLIGENCE'
-  | 'BRAND_STUDIO';
+  | 'BRAND_STUDIO'
+  | 'FINANCIAL_INTELLIGENCE'
+  | 'OPPORTUNITY_INTELLIGENCE'
+  | 'GROWTH_INTELLIGENCE';
 
 export type ClaimClassification =
   | 'VERIFIED_FACT'
@@ -280,6 +283,8 @@ export interface AiProviderRequest {
   responseSchema?: Record<string, unknown>;
   timeoutMs?: number;
   enableGoogleSearch?: boolean;
+  contents?: unknown;
+  maxTokens?: number;
 }
 
 export interface AiProviderResponse {

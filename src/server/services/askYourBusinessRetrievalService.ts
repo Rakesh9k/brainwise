@@ -9,6 +9,7 @@ import { goalRepository } from '../repositories/goalRepository';
 import { competitorRepository } from '../repositories/competitorRepository';
 import { campaignPerformanceRepository } from '../repositories/campaignPerformanceRepository';
 import { documentRepository } from '../repositories/documentRepository';
+import { hybridRetrievalService } from './hybridRetrievalService';
 import type {
   AskBusinessEvidenceItem,
   AskBusinessIntent,
@@ -434,6 +435,48 @@ export class AskYourBusinessRetrievalService {
         isOutdated,
       };
       evidence.push(docEvidence);
+    }
+
+    // 6B. Hybrid Historical Retrieval (past experiments, strategic decisions, episodes)
+    try {
+      const hybrid = await hybridRetrievalService.search({
+        workspaceId,
+        query: cleanText,
+        maxResults: 5,
+        tokenBudget: 1000,
+        includeRelationships: false,
+        includeDocuments: false,
+      });
+      const seenIds = new Set(evidence.map((e) => e.sourceId));
+      for (const item of hybrid.items) {
+        if (!seenIds.has(item.id) && (item.type === 'decision' || item.type === 'research_report')) {
+          seenIds.add(item.id);
+          const recDate = (item as any).citation?.recordDate || new Date().toISOString();
+          const conf = typeof item.relevanceScore === 'number' ? item.relevanceScore : 0.85;
+          evidence.push({
+            sourceType: 'CAMPAIGN',
+            sourceId: item.id,
+            title: item.title,
+            content: item.content,
+            factStatus: item.verificationStatus === 'VERIFIED' ? 'HISTORICAL_INFO' : 'AI_INFERRED',
+            recordDate: recDate,
+            confidence: conf,
+            isOutdated: false,
+          });
+          citations.push({
+            sourceType: 'CAMPAIGN',
+            sourceId: item.id,
+            title: item.title,
+            recordDate: recDate,
+            factStatus: item.verificationStatus === 'VERIFIED' ? 'HISTORICAL_INFO' : 'AI_INFERRED',
+            confidence: conf,
+            isOutdated: false,
+            snippet: item.content.slice(0, 140),
+          });
+        }
+      }
+    } catch {
+      // Non-fatal historical retrieval fallback
     }
 
     // 7. Check for Missing Information based on query specifics

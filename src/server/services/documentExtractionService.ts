@@ -4,8 +4,8 @@
  */
 
 import crypto from 'node:crypto';
-import { GoogleGenAI } from '@google/genai';
 import { serverConfig } from '../config/index';
+import { aiOrchestrator } from '../ai/orchestrator';
 import { validateSafeExternalUrl } from '../utils/ssrfValidator';
 import { documentRepository } from '../repositories/documentRepository';
 import { extractionJobRepository } from '../repositories/extractionJobRepository';
@@ -230,10 +230,9 @@ export class DocumentExtractionService {
   }): Promise<ExtractionJobEntity['extractedData']> {
     const { sourceName, textContent, mimeType, fileBufferBase64, docType } = params;
 
-    // Attempt Gemini Multimodal / Text Extraction
+    // Attempt Managed AI Multimodal / Text Extraction via AiOrchestrator
     if (serverConfig.geminiApiKey && process.env.NODE_ENV !== 'test' && !serverConfig.isTest) {
       try {
-        const ai = new GoogleGenAI({ apiKey: serverConfig.geminiApiKey });
         const systemPrompt = `You are the BrainWise Business Knowledge Extraction Engine.
 Extract comprehensive, reliable, structured business facts across these domains:
 1. Identity (businessName, legalName, industry, subIndustry, businessModel, businessSize, stage, location, serviceAreas, operationType, operatingHours, overviewSummary, strengths, weaknesses)
@@ -272,18 +271,18 @@ Return clean, strictly valid JSON conforming to the requested schema.`;
           });
         }
 
-        const response = await ai.models.generateContent({
-          model: serverConfig.geminiModel,
+        const managed = await aiOrchestrator.executeManagedPrompt({
+          workspaceId: 'system_document_extraction',
+          department: 'BUSINESS_STRATEGY',
+          workflow: 'onboarding_brain_synthesis',
+          complexity: 'MEDIUM',
+          prompt: `Extract structured business knowledge from ${sourceName}`,
+          systemInstruction: systemPrompt,
           contents,
-          config: {
-            responseMimeType: 'application/json',
-            systemInstruction: systemPrompt,
-          },
         });
 
-        if (response.text) {
-          const parsed = JSON.parse(response.text);
-          return this.sanitizeExtractedData(parsed);
+        if (managed.data && !managed.fallbackUsed) {
+          return this.sanitizeExtractedData(managed.data);
         }
       } catch {
         // Fall back gracefully to deterministic rule-based parsing

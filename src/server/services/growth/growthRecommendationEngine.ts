@@ -10,6 +10,8 @@ import type {
   WhatNotToDoRecommendation,
 } from './growthTypes';
 
+export type ConfidenceLabel = 'VERIFIED' | 'ESTIMATED' | 'HYPOTHESIS' | 'UNCERTAIN';
+
 export interface GroundedRecommendationItem {
   id: string;
   whatToDo: string;
@@ -21,11 +23,13 @@ export interface GroundedRecommendationItem {
   priority: 'high' | 'medium' | 'low';
   validUntil: string;
   category: 'GROWTH_LEVERAGE' | 'CONVERSION' | 'ACQUISITION' | 'RETENTION';
+  confidenceLabel: ConfidenceLabel;
 }
 
 export class GrowthRecommendationEngine {
   /**
-   * Generates grounded, deduplicated AI recommendations that strictly respect anti-fatigue and Business Brain
+   * Generates grounded, industry-, stage-, location-, budget-, and history-aware recommendations.
+   * Respects anti-fatigue themes, past failed experiments, and strict zero-video boundary.
    */
   public generateRecommendations(params: {
     context: AssembledGrowthContext;
@@ -39,62 +43,116 @@ export class GrowthRecommendationEngine {
     const validUntil = new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10);
     const existingTitles = new Set(existingRecommendations.map((r) => r.whatToDo.toLowerCase().trim()));
 
-    // 1. Recommendation for Primary Bottleneck
+    const industry = context.industry || 'General Commerce';
+    const location = context.location || 'Target Region';
+    const budget = context.marketingBudgetMonthly || 0;
+    const isLowBudget = budget < 10000;
+    const budgetNote =
+      budget > 0
+        ? `Within ₹${Math.min(budget, isLowBudget ? budget : Math.round(budget * 0.25)).toLocaleString()}/mo budget`
+        : '₹0 organic / founder-time only (budget unrecorded)';
+
+    const failedChannels = new Set(
+      (context.pastExperimentsSummary || [])
+        .filter((e) => String(e.outcome).toUpperCase() === 'FAILURE')
+        .map((e) => e.channel.toLowerCase())
+    );
+    const winningExp = (context.pastExperimentsSummary || []).find(
+      (e) => String(e.outcome).toUpperCase() === 'SUCCESS'
+    );
+
+    const isLocalRetailOrFood =
+      /food|chocolate|bakery|cafe|restaurant|retail|d2c|salon|clinic|fitness|apparel/i.test(
+        `${industry} ${context.businessModel}`
+      );
+    const primaryGoalTitle = context.activeGoals[0]?.title || `Grow ${context.businessName}`;
+
+    // 1. Primary Bottleneck / Stage-Specific Recommendation
     const primaryDiag = diagnoses[0];
     if (primaryDiag && !fatiguedThemes.includes(primaryDiag.dimension)) {
-      const title = `Deploy ${primaryDiag.dimension === 'CONVERSION' ? 'Evidence Badges to Pricing Cards' : 'Targeted ICP Outbound Problem Wedge'}`;
+      const title = isLocalRetailOrFood
+        ? `Launch ${location} ${industry} Tasting / Discovery Sampling Loop for ${context.targetAudience}`
+        : `Run ${context.stage} Customer Discovery & Direct Outreach Sprint for ${primaryGoalTitle}`;
+
       if (!existingTitles.has(title.toLowerCase())) {
         items.push({
           id: `rec_${Date.now()}_1`,
           whatToDo: title,
-          whyToDoIt: primaryDiag.problem,
-          supportingResearch: `Diagnosis identified ${primaryDiag.dimension} as a ${primaryDiag.classification}. ${primaryDiag.supportingEvidence[0] || ''}`,
+          whyToDoIt: `${primaryDiag.problem} Tailored for ${context.businessName} (${industry}, ${location}).`,
+          supportingResearch: `${primaryDiag.classification}: ${primaryDiag.supportingEvidence[0] || 'Based on current Business Brain stage & goals.'}`,
           expectedBenefit: primaryDiag.recommendedCorrectiveAction,
-          difficulty: 'Low',
-          estimatedCost: '₹2,500',
+          difficulty: context.founderCapacityHoursWeekly > 0 && context.founderCapacityHoursWeekly < 10 ? 'Low' : 'Medium',
+          estimatedCost: budgetNote,
           priority: 'high',
           validUntil,
           category: primaryDiag.dimension === 'CONVERSION' ? 'CONVERSION' : 'ACQUISITION',
+          confidenceLabel: primaryDiag.classification === 'INSUFFICIENT_EVIDENCE' ? 'UNCERTAIN' : 'HYPOTHESIS',
         });
       }
     }
 
-    // 2. Recommendation targeting Competitor Whitespace
-    const compTheme = `Targeting ${context.nearestCompetitor} Whitespace`;
-    if (!fatiguedThemes.includes(compTheme)) {
-      const title = `Launch 5-Slide Static SVG Carousel Highlighting ${context.nearestCompetitor} Pricing Bloat`;
+    // 2. History-Aware Channel Scaling or Competitor Differentiation (Avoiding Failed Channels)
+    if (winningExp && !fatiguedThemes.includes(winningExp.channel)) {
+      const title = `Double Down on Proven Channel: ${winningExp.channel} (${winningExp.title})`;
       if (!existingTitles.has(title.toLowerCase())) {
         items.push({
           id: `rec_${Date.now()}_2`,
           whatToDo: title,
-          whyToDoIt: `Competitive Radar confirms buyers are frustrated with ${context.nearestCompetitor}'s opaque pricing and long onboarding.`,
-          supportingResearch: `Competitor weaknesses: ${context.competitorWeaknesses.join(', ')}. Zero video dependency.`,
-          expectedBenefit: 'Lower blended CAC by 25% and drive qualified organic demo requests.',
-          difficulty: 'Medium',
-          estimatedCost: '₹3,500',
+          whyToDoIt: `Historical experiment '${winningExp.title}' succeeded on ${winningExp.channel} for ${context.businessName}.`,
+          supportingResearch: `Verified in workspace experiment history (${winningExp.channel}: ${winningExp.outcome}).`,
+          expectedBenefit: `Replicate proven conversion path toward '${primaryGoalTitle}' while avoiding fatigued angles.`,
+          difficulty: 'Low',
+          estimatedCost: budgetNote,
           priority: 'high',
           validUntil,
           category: 'GROWTH_LEVERAGE',
+          confidenceLabel: 'VERIFIED',
+        });
+      }
+    } else if (!fatiguedThemes.includes(`Targeting ${context.nearestCompetitor} Whitespace`)) {
+      const safeChannel =
+        context.channels.find((c) => !failedChannels.has(c.toLowerCase())) || context.channels[0];
+      const title = isLocalRetailOrFood
+        ? `Position ${context.businessName} vs ${context.nearestCompetitor} via ${safeChannel} in ${location}`
+        : `Publish Static Comparison & Positioning Pack vs ${context.nearestCompetitor} on ${safeChannel}`;
+      if (!existingTitles.has(title.toLowerCase())) {
+        items.push({
+          id: `rec_${Date.now()}_2`,
+          whatToDo: title,
+          whyToDoIt: `Differentiates ${context.businessName}'s '${context.valueProposition}' against ${context.nearestCompetitor} in ${location}.`,
+          supportingResearch: `Competitor context: ${context.competitorWeaknesses.join('; ')}.${failedChannels.size > 0 ? ` Excludes previously failed channels: ${Array.from(failedChannels).join(', ')}.` : ''}`,
+          expectedBenefit: `Capture high-intent ${context.targetAudience} buyers without unbudgeted ad spend.`,
+          difficulty: 'Medium',
+          estimatedCost: budgetNote,
+          priority: 'high',
+          validUntil,
+          category: 'GROWTH_LEVERAGE',
+          confidenceLabel: context.competitorWeaknesses[0]?.includes('Unverified') ? 'UNCERTAIN' : 'HYPOTHESIS',
         });
       }
     }
 
-    // 3. Recommendation for Referral Loop
-    const refTheme = 'Founder Referral Loop';
+    // 3. Retention / Repeat Purchase Loop Tailored to Business Model
+    const refTheme = 'Customer Retention & Repeat Loop';
     if (!fatiguedThemes.includes(refTheme)) {
-      const title = 'Activate Two-Sided Bonus Credit Referral Link for Validated Founders';
+      const title = isLocalRetailOrFood
+        ? `Set Up WhatsApp / Packaging QR Repeat-Order & Gifting Referral for ${context.businessName}`
+        : `Build Structured Onboarding Check-In & Customer Referral Loop for ${context.targetAudience}`;
       if (!existingTitles.has(title.toLowerCase())) {
         items.push({
           id: `rec_${Date.now()}_3`,
           whatToDo: title,
-          whyToDoIt: 'Founder-to-founder advocacy provides the lowest blended CAC of any customer acquisition channel.',
-          supportingResearch: 'Organic referral loops lower CAC by 40% based on Business Brain unit economics.',
-          expectedBenefit: 'Achieve viral referral coefficient K >= 0.20 within 30 days.',
-          difficulty: 'Medium',
-          estimatedCost: '₹5,000',
+          whyToDoIt: isLowBudget
+            ? `With ${budgetNote}, repeat orders and word-of-mouth referrals outperform paid acquisition.`
+            : `Increases LTV for ${context.businessModel} (${industry}) and builds compounding demand.`,
+          supportingResearch: `Aligned to ${context.businessModel} in ${location} (${context.stage} stage).`,
+          expectedBenefit: 'Improves repeat purchase / referral velocity (requires 14-day measurement baseline).',
+          difficulty: 'Low',
+          estimatedCost: isLowBudget ? '₹0 (Organic / Existing Packaging & WhatsApp)' : budgetNote,
           priority: 'medium',
           validUntil,
           category: 'RETENTION',
+          confidenceLabel: 'HYPOTHESIS',
         });
       }
     }

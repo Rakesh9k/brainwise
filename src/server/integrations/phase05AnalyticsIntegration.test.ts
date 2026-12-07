@@ -18,9 +18,7 @@ import { emailProvider } from './providers/emailProvider';
 
 import { dataIngestionService, computeRecordFingerprint } from './dataIngestionService';
 import { metricCalculator } from '../services/analytics/metricCalculator';
-import { metricRegistry } from '../services/analytics/metricRegistry';
 import { unifiedReportService } from '../services/unifiedReportService';
-import { db } from '../db/firestore';
 
 test('PHASE 05 — ANALYTICS & EXTERNAL INTEGRATION ENGINE VERIFICATION', async (t) => {
   const testWorkspaceId = `test_ws_p05_${Date.now()}`;

@@ -21,7 +21,6 @@ import { validateSafeExternalUrl } from '../../utils/ssrfValidator';
 import { knowledgeGraphService } from '../../services/knowledgeGraphService';
 import { memoryService } from '../../services/memoryService';
 import { sharedBusinessContextService } from '../../services/sharedBusinessContextService';
-import { GoogleGenAI } from '@google/genai';
 import type {
   ProductEntity,
   ServiceEntity,
@@ -1104,9 +1103,8 @@ router.post(
 
       if (serverConfig.geminiApiKey && process.env.NODE_ENV !== 'test' && !serverConfig.isTest) {
         try {
-          const ai = new GoogleGenAI({ apiKey: serverConfig.geminiApiKey });
-          const prompt = `You are BrainWise Business Intelligence Extraction Engine.
-Analyze the following business document content and extract structured business understanding.
+          const { aiOrchestrator } = await import('../../ai/orchestrator');
+          const prompt = `Analyze the following business document content and extract structured business understanding.
 Document Name: ${documentName || 'Uploaded File'}
 Document Type: ${documentType || 'Text Document'}
 Document Content:
@@ -1119,14 +1117,17 @@ Output valid JSON only with keys:
 "detectedAudience": array of string pain points or segments,
 "detectedPositioning": string summary of value proposition.`;
 
-          const response = await ai.models.generateContent({
-            model: serverConfig.geminiModel,
-            contents: prompt,
-            config: { responseMimeType: 'application/json' },
+          const managed = await aiOrchestrator.executeManagedPrompt({
+            workspaceId: req.workspace!.workspaceId,
+            userId: req.user?.uid,
+            department: 'BUSINESS_STRATEGY',
+            workflow: 'onboarding_brain_synthesis',
+            complexity: 'MEDIUM',
+            prompt,
           });
 
-          if (response.text) {
-            extracted = JSON.parse(response.text);
+          if (managed.data && !managed.fallbackUsed) {
+            extracted = managed.data;
           }
         } catch {
           // Fall back gracefully to deterministic text parser
@@ -1573,6 +1574,58 @@ router.patch(
       req.body,
       req.user!.uid
     );
+    res.json({
+      success: true,
+      data: updated,
+    });
+  }
+);
+
+/**
+ * GET /api/v1/workspaces/:workspaceId/business-brain/facts
+ * Lists current and historical canonical Business Brain facts.
+ */
+router.get(
+  '/facts',
+  requireWorkspaceMember,
+  async (req: Request, res: Response): Promise<void> => {
+    const workspaceId = req.workspace!.workspaceId;
+    const includeHistorical = req.query.includeHistorical === 'true';
+    const facts = await businessBrainService.listFacts(workspaceId, {
+      includeHistorical,
+    });
+    res.json({
+      success: true,
+      data: facts,
+    });
+  }
+);
+
+/**
+ * PATCH /api/v1/workspaces/:workspaceId/business-brain/facts/:factId/status
+ */
+router.patch(
+  '/facts/:factId/status',
+  requireWorkspaceMember,
+  requireWorkspaceRole(['owner', 'admin', 'member']),
+  async (req: Request, res: Response): Promise<void> => {
+    const workspaceId = req.workspace!.workspaceId;
+    const { factId } = req.params;
+    const { status, evidenceIds } = req.body || {};
+    if (!status) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'MISSING_STATUS', message: 'status is required.' },
+      });
+      return;
+    }
+    const updated = await businessBrainService.transitionFactStatus({
+      workspaceId,
+      factId,
+      newStatus: status,
+      updatedBy: req.user!.uid,
+      evidenceIds,
+    });
     res.json({
       success: true,
       data: updated,

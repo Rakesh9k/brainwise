@@ -6,8 +6,13 @@
 import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 import { campaignPerformanceRepository } from '../repositories/campaignPerformanceRepository';
+import { experimentRepository } from '../repositories/experimentRepository';
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
 import { structuredInsightRepository } from '../repositories/structuredInsightRepository';
+import { growthExperimentEngine, type EvaluateExperimentOutcomeParams } from './growth/growthExperimentEngine';
+import { memoryService } from './memoryService';
+import { businessBrainService } from './businessBrainService';
+import { departmentEventBus } from '../events/eventBus';
 import type { LearnedPatternEntity, PatternInsightCategory, ConfidenceBand } from '../types/api';
 import type {
   StructuredBusinessInsight,
@@ -31,8 +36,42 @@ export class LearningEngineService {
    * Performs multi-factor learning, small sample size checks, duplicate detection, and contradiction handling.
    */
   public async analyzePatterns(workspaceId: string): Promise<LearnedPatternEntity[]> {
-    const experiments = await campaignPerformanceRepository.listByWorkspace(workspaceId);
-    const profile = await businessProfileRepository.getProfile(workspaceId);
+    const [campaignExperiments, rawExperiments, profile] = await Promise.all([
+      campaignPerformanceRepository.listByWorkspace(workspaceId),
+      experimentRepository.listByWorkspace(workspaceId),
+      businessProfileRepository.getProfile(workspaceId),
+    ]);
+
+    // Merge experimentRepository (authoritative experiment records) + campaignPerformanceRepository
+    const mergedMap = new Map<string, (typeof campaignExperiments)[number]>();
+    for (const exp of campaignExperiments) {
+      mergedMap.set(exp.experimentId, exp);
+    }
+    for (const exp of rawExperiments) {
+      if (!mergedMap.has(exp.experimentId)) {
+        const anyExp = exp as any;
+        const st = String(exp.status || '').toLowerCase();
+        mergedMap.set(exp.experimentId, {
+          experimentId: exp.experimentId,
+          workspaceId: exp.workspaceId,
+          campaignName: anyExp.campaignName || anyExp.name || exp.title || 'Experiment',
+          hypothesis: exp.hypothesis || '',
+          channel: anyExp.channel || 'Unknown',
+          budget: Number(anyExp.budget || 0),
+          cost: Number(anyExp.cost || anyExp.spend || 0),
+          conversions: Number(anyExp.conversions ?? anyExp.results?.conversions ?? 0),
+          outcome:
+            anyExp.outcome ||
+            (st === 'completed' ? 'SUCCESS' : st === 'failed' || st === 'abandoned' ? 'FAILURE' : 'INCONCLUSIVE'),
+          results: anyExp.results || {},
+          conversionMetrics: anyExp.conversionMetrics || {},
+          executionDate: anyExp.executionDate || exp.createdAt,
+          createdAt: exp.createdAt,
+          updatedAt: exp.updatedAt,
+        });
+      }
+    }
+    const experiments = Array.from(mergedMap.values());
 
     const patterns: LearnedPatternEntity[] = [];
     const structuredInsights: StructuredBusinessInsight[] = [];
@@ -802,32 +841,44 @@ export class LearningEngineService {
       budget?: number;
     }
   ): Promise<LearningStrategyRecommendation> {
-    const activeInsights = await structuredInsightRepository.listByWorkspace(workspaceId, {
-      status: 'ACTIVE',
-    });
+    const [activeInsights, profile, rawExperiments, campaignExperiments] = await Promise.all([
+      structuredInsightRepository.listByWorkspace(workspaceId, { status: 'ACTIVE' }),
+      businessProfileRepository.getProfile(workspaceId),
+      experimentRepository.listByWorkspace(workspaceId),
+      campaignPerformanceRepository.listByWorkspace(workspaceId),
+    ]);
 
-    const budget = params.budget || 2000;
-    const audience = params.targetAudience || 'Target Audience';
+    const totalExperimentsCount = new Set([
+      ...rawExperiments.map((e) => e.experimentId),
+      ...campaignExperiments.map((e) => e.experimentId),
+    ]).size;
+
+    const budget = Math.max(0, Number(params.budget || 2000));
+    const audience = params.targetAudience || profile?.targetAudience || 'Target Audience';
     const product = params.product || 'Core Product';
+    const isB2B =
+      /b2b|saas|enterprise|agency|office|founder|cto|devops|wholesale/i.test(
+        `${profile?.businessModel || ''} ${audience} ${params.objective}`
+      );
 
-    // 1. Synthesize Baseline (Without Historical Learning)
-    // A naive AI model would recommend generic discount campaigns across Facebook/Google
+    // 1. Synthesize a neutral baseline without unsupported channel assumptions.
+    const baselineChannel = isB2B ? 'LinkedIn' : 'Search / Content';
+    const baselineTestBudget = Math.round(budget * 0.4);
     const withoutLearning: StrategyPlanVariant = {
-      recommendedStrategy: `Standard Promo Campaign: 20% Discount Sale on Facebook & Instagram for ${product}`,
-      primaryChannel: 'Facebook',
+      recommendedStrategy: `Controlled ${baselineChannel} validation hypothesis for ${product}`,
+      primaryChannel: baselineChannel,
       messagingApproach:
-        'Promotional discount banner highlighting limited-time offer to drive fast initial orders.',
+        'Test a narrow, measurable value proposition with no scale claim until performance is observed.',
       tacticsToAvoid: [],
       budgetAllocation: {
-        Facebook: Math.round(budget * 0.6),
-        Instagram: Math.round(budget * 0.4),
+        [`${baselineChannel} (Validation Test)`]: baselineTestBudget,
+        'Unallocated Reserve (Pending Signal)': Math.max(0, budget - baselineTestBudget),
       },
       rationale:
-        'Generic e-commerce playbook default: run direct response discounts on largest ad networks.',
+        'Neutral hypothesis-only baseline. No channel receives budget based solely on a platform popularity heuristic.',
     };
 
     // 2. Synthesize Grounded Recommendation (With Historical Learning)
-    // Inspect historical learnings:
     const eduInsight = activeInsights.find(
       (i) => i.category === 'MESSAGING_PATTERN' && i.title.includes('Educational')
     );
@@ -839,24 +890,48 @@ export class LearningEngineService {
     const highPerformingChannel = activeInsights.find(
       (i) =>
         i.category === 'CHANNEL_EFFECTIVENESS' &&
-        i.confidenceBand === 'CONFIRMED' &&
+        (i.confidenceBand === 'CONFIRMED' || i.confidenceBand === 'HIGH') &&
         !i.conflictingEvidenceDetected
     );
-    const failedChannel = activeInsights.find(
-      (i) => i.category === 'FAILED_STRATEGY' && i.title.includes('Channel')
+    const likelyChannel = activeInsights.find(
+      (i) => i.category === 'CHANNEL_EFFECTIVENESS' && !i.conflictingEvidenceDetected
+    );
+    const failedChannels = activeInsights.filter(
+      (i) =>
+        (i.category === 'FAILED_STRATEGY' || i.category === 'UNDERPERFORMING_STRATEGY') &&
+        (i.title.includes('Channel') || i.title.includes('High CPA'))
     );
     const objectionInsight = activeInsights.find((i) => i.category === 'RECURRING_OBJECTION');
 
     const groundingInsights: string[] = [];
     const tacticsToAvoid: string[] = [];
-    let primaryChannel = 'Instagram';
+    const bannedChannels = new Set<string>();
+
+    for (const fc of failedChannels) {
+      if (fc.insightId) groundingInsights.push(fc.insightId);
+      const chMatch = fc.title?.match(/(?:High CPA|Channel Saturation[^:]*):\s*(.+)$/i);
+      if (chMatch && chMatch[1]) {
+        const badCh = chMatch[1].trim();
+        bannedChannels.add(badCh.toLowerCase());
+        tacticsToAvoid.push(
+          `Direct ad spend on ${badCh} without substantial creative or targeting overhaul`
+        );
+      }
+    }
+
+    let primaryChannel = isB2B ? 'LinkedIn' : 'Search / Content';
+    if (bannedChannels.has(primaryChannel.toLowerCase())) {
+      primaryChannel = isB2B ? 'Email / Outbound' : 'Email / Partnerships';
+    }
+
+    let evidenceStatus: 'VERIFIED' | 'LIKELY' | 'HYPOTHESIS' = 'HYPOTHESIS';
     let messagingApproach =
-      'Educational craft storytelling focusing on artisanal sourcing and origin traceability.';
+      'Focused value-proof messaging grounded in Business Brain differentiators.';
 
     if (eduInsight) {
       if (eduInsight.insightId) groundingInsights.push(eduInsight.insightId);
       messagingApproach =
-        'Educational deep-dive into product origin and roast craftsmanship, directly answering customer quality standards.';
+        'Educational deep-dive into verified product differentiation and measurable customer outcomes.';
     }
 
     if (failedDiscount) {
@@ -866,52 +941,74 @@ export class LearningEngineService {
       );
     }
 
-    if (highPerformingChannel) {
-      if (highPerformingChannel.insightId) groundingInsights.push(highPerformingChannel.insightId);
-      const chMatch = highPerformingChannel.title?.match(/High Conversion Channel:\s*([^\s]+)/i);
-      if (chMatch) primaryChannel = chMatch[1];
-    }
-
-    if (failedChannel) {
-      if (failedChannel.insightId) groundingInsights.push(failedChannel.insightId);
-      const chMatch = failedChannel.title?.match(/High CPA:\s*([^\s]+)/i);
-      if (chMatch) {
-        tacticsToAvoid.push(
-          `Direct ad spend on ${chMatch[1]} without substantial creative overhaul`
-        );
+    const chosenChannelInsight = highPerformingChannel || likelyChannel;
+    if (chosenChannelInsight) {
+      if (chosenChannelInsight.insightId) groundingInsights.push(chosenChannelInsight.insightId);
+      const chMatch = chosenChannelInsight.title?.match(/High Conversion Channel:\s*(.+)$/i);
+      if (chMatch && chMatch[1]) {
+        primaryChannel = chMatch[1].trim();
       }
+      evidenceStatus =
+        chosenChannelInsight.confidenceBand === 'CONFIRMED' ? 'VERIFIED' : 'LIKELY';
+    } else if (totalExperimentsCount > 0) {
+      evidenceStatus = 'LIKELY';
     }
 
-    if (objectionInsight) {
-      if (objectionInsight.insightId) groundingInsights.push(objectionInsight.insightId);
+    if (objectionInsight && objectionInsight.insightId) {
+      groundingInsights.push(objectionInsight.insightId);
     }
 
-    // Allocate budget dynamically based on learned channels
+    // Dynamic evidence-based budget allocation (never exceeds approved budget)
     const budgetAllocation: Record<string, number> = {};
-    if (primaryChannel === 'Instagram') {
-      budgetAllocation['Instagram'] = Math.round(budget * 0.8);
-      budgetAllocation['Email'] = Math.round(budget * 0.2);
+    if (evidenceStatus === 'VERIFIED') {
+      const primaryAmt = Math.round(budget * 0.75);
+      const secondaryAmt = Math.max(0, budget - primaryAmt);
+      budgetAllocation[primaryChannel] = primaryAmt;
+      const secondaryChannel = primaryChannel.toLowerCase().includes('email')
+        ? 'Partnerships / Referrals'
+        : 'Email / Retargeting';
+      if (secondaryAmt > 0) budgetAllocation[secondaryChannel] = secondaryAmt;
+    } else if (evidenceStatus === 'LIKELY') {
+      const primaryAmt = Math.round(budget * 0.6);
+      const reserveAmt = Math.max(0, budget - primaryAmt);
+      budgetAllocation[primaryChannel] = primaryAmt;
+      if (reserveAmt > 0) budgetAllocation['Controlled Validation Reserve'] = reserveAmt;
     } else {
-      budgetAllocation[primaryChannel] = Math.round(budget * 0.7);
-      budgetAllocation['Secondary Channel'] = Math.round(budget * 0.3);
+      // Insufficient historical data: cap initial test spend at 40% and hold 60% in reserve
+      const testAmt = Math.round(budget * 0.4);
+      const reserveAmt = Math.max(0, budget - testAmt);
+      budgetAllocation[`${primaryChannel} (Validation Test)`] = testAmt;
+      if (reserveAmt > 0) budgetAllocation['Unallocated Reserve (Pending Signal)'] = reserveAmt;
     }
 
-    const recommendedStrategy = `Grounded Strategy: High-ROAS Educational Showcase on ${primaryChannel} for ${audience}`;
+    const angleLabel = eduInsight ? 'Educational Showcase' : 'Growth Playbook';
+    const recommendedStrategy =
+      evidenceStatus === 'HYPOTHESIS'
+        ? `Hypothesis Validation Test: Controlled ${primaryChannel} ${angleLabel} pilot for ${audience} (insufficient historical experiment data)`
+        : `Evidence-Grounded ${angleLabel} (${evidenceStatus}): Scale ${primaryChannel} for ${audience}`;
 
-    const withLearning: StrategyPlanVariant = {
+    const withLearning: StrategyPlanVariant & {
+      evidenceStatus?: 'VERIFIED' | 'LIKELY' | 'HYPOTHESIS';
+      insufficientData?: boolean;
+    } = {
       recommendedStrategy,
       primaryChannel,
       messagingApproach,
       tacticsToAvoid,
       budgetAllocation,
       groundingInsights,
-      rationale: `Grounded in ${groundingInsights.length} verified historical business insights. Avoids previously failed discounting tactics and channels with high CPA.`,
+      evidenceStatus,
+      insufficientData: totalExperimentsCount === 0 && groundingInsights.length === 0,
+      rationale:
+        groundingInsights.length > 0
+          ? `Grounded in ${groundingInsights.length} verified historical business insights (${evidenceStatus}) across ${totalExperimentsCount} experiment(s). Avoids ${tacticsToAvoid.length} underperforming tactic(s)/channel(s).`
+          : `Insufficient historical experiment data (0 completed experiments). Recommending capped validation test (${Math.round(budget * 0.4)} of ${budget}) before scaling.`,
     };
 
     const keyDifferences = [
-      `Channel Selection: Redirected from generic Facebook to historically proven '${primaryChannel}'`,
-      `Messaging Angle: Shifted from price-discounting to margin-preserving educational craftsmanship`,
-      `Risk Mitigation: Explicitly banned ${tacticsToAvoid.length} tactics that previously produced negative ROAS`,
+      `Evidence Tier: ${evidenceStatus} (${totalExperimentsCount} experiments, ${groundingInsights.length} active insights)`,
+      `Channel Selection: Prioritized '${primaryChannel}' based on business model and measured channel outcomes`,
+      `Risk Mitigation: Explicitly excluded ${tacticsToAvoid.length} underperforming tactics/channels`,
     ];
 
     return {
@@ -920,9 +1017,210 @@ export class LearningEngineService {
       comparativeAnalysis: {
         keyDifferences,
         expectedRiskReduction:
-          'Estimated 40-60% reduction in wasted ad spend by eliminating proven negative-ROI tactics.',
+          groundingInsights.length > 0
+            ? 'Reduced wasted spend by reallocating budget away from high-CPA / failed channels.'
+            : 'Capped initial capital at 40% until statistical signal is observed.',
         lessonsApplied: groundingInsights.length,
       },
+    };
+  }
+
+  // ===========================================================================
+  // PHASE 5 — STRUCTURED OUTCOMES, CAUSAL ATTRIBUTION & CLOSED-LOOP LEARNING
+  // ===========================================================================
+
+  public async recordOutcomeEvent(params: {
+    workspaceId: string;
+    sourceType: 'EXPERIMENT' | 'CAMPAIGN' | 'RECOMMENDATION' | 'INTEGRATION';
+    sourceId: string;
+    channel: string;
+    segment?: string;
+    metricName: string;
+    expectedValue?: number;
+    actualValue: number;
+    attributionType: 'CAUSAL_CONTROLLED_TEST' | 'OBSERVED_CORRELATION' | 'AMBIGUOUS_PENDING_REVIEW';
+    summary: string;
+    userId?: string;
+  }): Promise<{
+    outcomeId: string;
+    workspaceId: string;
+    attributionType: 'CAUSAL_CONTROLLED_TEST' | 'OBSERVED_CORRELATION' | 'AMBIGUOUS_PENDING_REVIEW';
+    requiresHumanConfirmation: boolean;
+    confirmationStatus: 'CONFIRMED' | 'PENDING_CONFIRMATION';
+    recordedAt: string;
+  }> {
+    const now = new Date().toISOString();
+    const outcomeId = `out_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const requiresHumanConfirmation =
+      params.attributionType !== 'CAUSAL_CONTROLLED_TEST';
+    const confirmationStatus = requiresHumanConfirmation ? 'PENDING_CONFIRMATION' : 'CONFIRMED';
+
+    const record = {
+      outcomeId,
+      ...params,
+      requiresHumanConfirmation,
+      confirmationStatus,
+      recordedAt: now,
+    };
+
+    await db.doc(`workspaces/${params.workspaceId}/outcomeEvents/${outcomeId}`).set(record);
+    return {
+      outcomeId,
+      workspaceId: params.workspaceId,
+      attributionType: params.attributionType,
+      requiresHumanConfirmation,
+      confirmationStatus,
+      recordedAt: now,
+    };
+  }
+
+  public async ingestExperimentOutcome(
+    params: EvaluateExperimentOutcomeParams & {
+      workspaceId: string;
+      channel: string;
+      segment?: string;
+      userId?: string;
+    }
+  ): Promise<{
+    evaluation: ReturnType<typeof growthExperimentEngine.evaluateExperimentOutcome>;
+    outcomeEventId: string;
+    brainFactUpdated: boolean;
+  }> {
+    const { workspaceId, channel, segment, userId = 'system', experiment } = params;
+    const evaluation = growthExperimentEngine.evaluateExperimentOutcome(params);
+
+    const attributionType = evaluation.isEvidenceAuthoritative
+      ? 'CAUSAL_CONTROLLED_TEST'
+      : 'AMBIGUOUS_PENDING_REVIEW';
+
+    const outcome = await this.recordOutcomeEvent({
+      workspaceId,
+      sourceType: 'EXPERIMENT',
+      sourceId: experiment.experimentId,
+      channel,
+      segment,
+      metricName: experiment.primaryMetric.metricName,
+      expectedValue: experiment.primaryMetric.targetValue,
+      actualValue: params.actualPrimaryMetricValue,
+      attributionType,
+      summary: evaluation.learningSummary,
+      userId,
+    });
+
+    await memoryService.distillCompletedActivity({
+      workspaceId,
+      sourceType: 'EXPERIMENT',
+      sourceId: experiment.experimentId,
+      department: 'GROWTH',
+      title: experiment.title,
+      summary: evaluation.learningSummary,
+      learnings: [evaluation.learningSummary],
+      outcomes: {
+        channel,
+        segment,
+        evaluation: evaluation.evaluation,
+        actualValue: params.actualPrimaryMetricValue,
+        targetValue: experiment.primaryMetric.targetValue,
+      },
+      isVerified:
+        evaluation.isEvidenceAuthoritative && evaluation.evaluation === 'HYPOTHESIS_SUPPORTED',
+      userId,
+    });
+
+    let brainFactUpdated = false;
+    if (evaluation.isEvidenceAuthoritative) {
+      await businessBrainService.upsertFact({
+        workspaceId,
+        entityType: 'OUTCOME',
+        entityId: experiment.experimentId,
+        attribute: `channel_${channel.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_result`,
+        value: {
+          evaluation: evaluation.evaluation,
+          metric: experiment.primaryMetric.metricName,
+          actualValue: params.actualPrimaryMetricValue,
+          segment: segment || 'General',
+        },
+        status: 'VERIFIED',
+        provenance: 'USER_CONFIRMED',
+        confidence: 0.92,
+        evidenceIds: [outcome.outcomeId],
+        updatedBy: userId,
+      });
+      brainFactUpdated = true;
+    }
+
+    await departmentEventBus.emit({
+      workspaceId,
+      userId,
+      eventType: 'EXPERIMENT_COMPLETED',
+      resourceId: experiment.experimentId,
+      metadata: {
+        title: experiment.title,
+        channel,
+        evaluation: evaluation.evaluation,
+        isEvidenceAuthoritative: evaluation.isEvidenceAuthoritative,
+        learnings: [evaluation.learningSummary],
+      },
+    });
+
+    return {
+      evaluation,
+      outcomeEventId: outcome.outcomeId,
+      brainFactUpdated,
+    };
+  }
+
+  public async getChannelAndSegmentPerformance(workspaceId: string): Promise<{
+    channels: Array<{ channel: string; outcomesCount: number; causalWins: number; avgActualValue: number }>;
+    segments: Array<{ segment: string; outcomesCount: number; causalWins: number }>;
+  }> {
+    const snap = await db.collection(`workspaces/${workspaceId}/outcomeEvents`).get();
+    const events = snap.docs.map((d) => d.data() as Record<string, any>).filter(Boolean);
+
+    const channelMap = new Map<string, { count: number; wins: number; sumVal: number }>();
+    const segmentMap = new Map<string, { count: number; wins: number }>();
+
+    for (const ev of events) {
+      const ch = String(ev.channel || 'Unknown');
+      const curCh = channelMap.get(ch) || { count: 0, wins: 0, sumVal: 0 };
+      curCh.count++;
+      if (
+        ev.attributionType === 'CAUSAL_CONTROLLED_TEST' &&
+        typeof ev.expectedValue === 'number' &&
+        Number(ev.actualValue) >= ev.expectedValue
+      ) {
+        curCh.wins++;
+      }
+      curCh.sumVal += Number(ev.actualValue) || 0;
+      channelMap.set(ch, curCh);
+
+      if (ev.segment) {
+        const seg = String(ev.segment);
+        const curSeg = segmentMap.get(seg) || { count: 0, wins: 0 };
+        curSeg.count++;
+        if (
+          ev.attributionType === 'CAUSAL_CONTROLLED_TEST' &&
+          typeof ev.expectedValue === 'number' &&
+          Number(ev.actualValue) >= ev.expectedValue
+        ) {
+          curSeg.wins++;
+        }
+        segmentMap.set(seg, curSeg);
+      }
+    }
+
+    return {
+      channels: Array.from(channelMap.entries()).map(([channel, s]) => ({
+        channel,
+        outcomesCount: s.count,
+        causalWins: s.wins,
+        avgActualValue: Number((s.sumVal / s.count).toFixed(2)),
+      })),
+      segments: Array.from(segmentMap.entries()).map(([segment, s]) => ({
+        segment,
+        outcomesCount: s.count,
+        causalWins: s.wins,
+      })),
     };
   }
 }

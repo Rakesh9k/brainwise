@@ -11,6 +11,7 @@ import { dataIngestionService } from '../../integrations/dataIngestionService';
 import { integrationAuditService } from '../../integrations/integrationAuditService';
 import { automationEngine } from '../../automation/automationEngine';
 import { AUTOMATION_TEMPLATES } from '../../automation/templates';
+import { entitlementEngine } from '../../billing/entitlementEngine';
 
 const router = Router({ mergeParams: true });
 
@@ -73,6 +74,10 @@ router.get('/data-records', async (req: Request, res: Response): Promise<void> =
 router.post(
   '/initiate',
   requireWorkspaceRole(['owner', 'admin']),
+  entitlementEngine.createMiddleware('integrationsMax', async (_req, wsId) => {
+    const list = await integrationManager.getAvailableIntegrations(wsId);
+    return list.filter((i: any) => Boolean(i.connected || i.status === 'CONNECTED')).length;
+  }),
   async (req: Request, res: Response): Promise<void> => {
     const { providerId, redirectUri } = req.body;
     if (!providerId) {
@@ -298,6 +303,10 @@ router.get('/automations/list', async (req: Request, res: Response): Promise<voi
 router.post(
   '/automations/create',
   requireWorkspaceRole(['owner', 'admin']),
+  entitlementEngine.createMiddleware('activeAutomationsMax', async (_req, wsId) => {
+    const existing = await automationEngine.listAutomations(wsId);
+    return existing.length;
+  }),
   async (req: Request, res: Response): Promise<void> => {
     try {
       const created = await automationEngine.createAutomation(req.workspace!.workspaceId, req.body);
@@ -320,6 +329,10 @@ router.post(
 router.post(
   '/automations/from-template',
   requireWorkspaceRole(['owner', 'admin']),
+  entitlementEngine.createMiddleware('activeAutomationsMax', async (_req, wsId) => {
+    const existing = await automationEngine.listAutomations(wsId);
+    return existing.length;
+  }),
   async (req: Request, res: Response): Promise<void> => {
     const { templateId } = req.body;
     if (!templateId) {

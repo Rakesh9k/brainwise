@@ -55,6 +55,7 @@ export class CashfreeProvider implements IBillingProvider {
 
   public readonly appId: string;
   private readonly secretKey: string;
+  private readonly webhookSecret: string;
   public readonly apiVersion: string;
   public readonly environment: 'sandbox' | 'production';
 
@@ -67,6 +68,9 @@ export class CashfreeProvider implements IBillingProvider {
     this.appId = config.appId || process.env.CASHFREE_APP_ID || 'sandbox_app_brainwise';
     this.secretKey =
       config.secretKey || process.env.CASHFREE_SECRET_KEY || 'sandbox_secret_brainwise';
+    this.webhookSecret =
+      (!config.secretKey ? process.env.CASHFREE_WEBHOOK_SECRET?.trim() : '') ||
+      this.secretKey;
     this.apiVersion = config.apiVersion || process.env.CASHFREE_API_VERSION || '2023-08-01';
     this.environment =
       config.environment || (process.env.CASHFREE_ENV === 'production' ? 'production' : 'sandbox');
@@ -334,38 +338,36 @@ export class CashfreeProvider implements IBillingProvider {
   }
 
   /**
-   * Verifies Cashfree HMAC-SHA256 Webhook Signature.
-   * Cashfree signs: `${timestamp}${rawPayload}` (or `${rawPayload}`) with secretKey.
+   * Verifies Cashfree HMAC-SHA256 Webhook Signature and enforces timestamp replay window.
+   * Cashfree signs: `${timestamp}${rawPayload}` with secretKey.
    */
-  public verifyWebhookSignature(payload: string, signature: string, timestamp?: string): boolean {
+  public verifyWebhookSignature(
+    payload: string,
+    signature: string,
+    timestamp?: string,
+    maxAgeSeconds?: number
+  ): boolean {
     if (!signature || signature.trim().length === 0) return false;
+    if (!timestamp || timestamp.trim().length === 0) return false;
 
     try {
-      // 1. Signature with timestamp: timestamp + payload (Cashfree standard format)
-      if (timestamp) {
-        const expectedWithTs = crypto
-          .createHmac('sha256', this.secretKey)
-          .update(`${timestamp}${payload}`)
-          .digest('base64');
-
-        if (this.safeCompare(expectedWithTs, signature)) {
-          return true;
-        }
+      const tsNum = Number(timestamp);
+      if (!Number.isFinite(tsNum) || tsNum <= 0) {
+        return false;
+      }
+      const tsMs = tsNum < 1e12 ? tsNum * 1000 : tsNum;
+      const maxAgeMs =
+        (maxAgeSeconds ?? Number(process.env.CASHFREE_WEBHOOK_MAX_AGE_SECONDS || 300)) * 1000;
+      const ageMs = Date.now() - tsMs;
+      if (ageMs > maxAgeMs || ageMs < -60_000) {
+        return false;
       }
 
-      // 2. Direct payload signature: payload only
-      const expectedDirect = crypto
-        .createHmac('sha256', this.secretKey)
-        .update(payload)
+      const expectedWithTs = crypto
+        .createHmac('sha256', this.webhookSecret)
+        .update(`${timestamp}${payload}`)
         .digest('base64');
-
-      if (this.safeCompare(expectedDirect, signature)) {
-        return true;
-      }
-
-      // 3. Hex digest check
-      const expectedHex = crypto.createHmac('sha256', this.secretKey).update(payload).digest('hex');
-      return this.safeCompare(expectedHex, signature);
+      return this.safeCompare(expectedWithTs, signature);
     } catch {
       return false;
     }
@@ -377,11 +379,11 @@ export class CashfreeProvider implements IBillingProvider {
   public generateWebhookSignature(payload: string, timestamp?: string): string {
     if (timestamp) {
       return crypto
-        .createHmac('sha256', this.secretKey)
+        .createHmac('sha256', this.webhookSecret)
         .update(`${timestamp}${payload}`)
         .digest('base64');
     }
-    return crypto.createHmac('sha256', this.secretKey).update(payload).digest('base64');
+    return crypto.createHmac('sha256', this.webhookSecret).update(payload).digest('base64');
   }
 
   /**

@@ -6,6 +6,9 @@
 import { businessProfileRepository } from '../../repositories/businessProfileRepository';
 import { goalRepository, competitorRepository } from '../../repositories/goalRepository';
 import { marketWatchRepository } from '../../repositories/marketWatchRepository';
+import { businessMetricRepository } from '../../repositories/businessMetricRepository';
+import { campaignPerformanceRepository } from '../../repositories/campaignPerformanceRepository';
+import { experimentRepository } from '../../repositories/experimentRepository';
 import { db } from '../../db/firestore';
 import type { AssembledGrowthContext, FactProvenance } from './growthTypes';
 
@@ -84,19 +87,116 @@ export class GrowthContextEngine {
       Math.min(100, Math.round(((totalFieldsEvaluated - missingCriticalFields.length) / totalFieldsEvaluated) * 100))
     );
 
-    // Extract unit economics if available in profile or facts
-    const parsedEconomics = {
-      averageOrderValue: 499,
-      customerAcquisitionCost: 800,
-      customerLifetimeValue: 3500,
-      monthlyBurnRate: 50000,
-      grossMarginPercent: 78,
-      currency: 'INR',
+    // Extract real unit economics from verified telemetry, business facts, or product pricing (never fabricate example numbers)
+    let metrics: any[] = [];
+    try {
+      metrics = await businessMetricRepository.listByWorkspace(workspaceId);
+    } catch {
+      metrics = [];
+    }
+
+    const findMetric = (keys: string[]): number | undefined => {
+      for (const k of keys) {
+        const m = metrics.find((x) => x.metricId === k || x.name?.toLowerCase() === k.toLowerCase());
+        if (m && typeof m.value === 'number' && Number.isFinite(m.value)) return m.value;
+      }
+      return undefined;
     };
+
+    const findFactNumber = (keys: string[]): number | undefined => {
+      for (const k of keys) {
+        const f = validatedFacts.find((x) => x.key.toLowerCase().includes(k.toLowerCase()));
+        if (f) {
+          const n = Number(String(f.value).replace(/[^0-9.-]/g, ''));
+          if (Number.isFinite(n) && n > 0) return n;
+        }
+      }
+      return undefined;
+    };
+
+    const productPrices = Array.isArray(profile?.productsAndServices)
+      ? profile.productsAndServices
+          .map((p: any) => Number(String(p.priceRange || p.price || '').replace(/[^0-9.]/g, '')))
+          .filter((n: number) => Number.isFinite(n) && n > 0)
+      : [];
+    const avgProductPrice =
+      productPrices.length > 0
+        ? Math.round(productPrices.reduce((a: number, b: number) => a + b, 0) / productPrices.length)
+        : undefined;
+
+    const aov = findMetric(['REV_AOV', 'AOV']) ?? findFactNumber(['aov', 'average order']) ?? avgProductPrice ?? 0;
+    const cac = findMetric(['MKT_CAC', 'CAC']) ?? findFactNumber(['cac', 'acquisition cost']) ?? 0;
+    const ltv = findMetric(['REV_LTV', 'LTV']) ?? findFactNumber(['ltv', 'lifetime value']) ?? 0;
+    const burn = findMetric(['FIN_BURN', 'MONTHLY_BURN']) ?? findFactNumber(['burn']) ?? 0;
+    const margin = findMetric(['FIN_GROSS_MARGIN', 'GROSS_MARGIN']) ?? findFactNumber(['gross margin', 'margin']) ?? 0;
+
+    if (aov === 0) missingCriticalFields.push('unitEconomics.averageOrderValue');
+    if (cac === 0) missingCriticalFields.push('unitEconomics.customerAcquisitionCost');
+
+    const parsedEconomics = {
+      averageOrderValue: aov,
+      customerAcquisitionCost: cac,
+      customerLifetimeValue: ltv,
+      monthlyBurnRate: burn,
+      grossMarginPercent: margin,
+      currency: (profile as any)?.currency || 'INR',
+    };
+
+    const founderCapacityHoursWeekly =
+      Number((profile as any)?.resourcesAndConstraints?.weeklyHours) ||
+      findFactNumber(['weeklyHours', 'capacity']) ||
+      0;
+    const marketingBudgetMonthly =
+      Number((profile as any)?.resourcesAndConstraints?.monthlyBudget) ||
+      Number((profile as any)?.resourcesAndConstraints?.monthlyMarketingBudget) ||
+      findFactNumber(['monthlyBudget', 'marketing budget']) ||
+      0;
+
+    // 7. Retrieve Past Experiments for History-Aware Recommendations
+    const [campExps, rawExps] = await Promise.all([
+      campaignPerformanceRepository.listByWorkspace(workspaceId).catch(() => []),
+      experimentRepository.listByWorkspace(workspaceId).catch(() => []),
+    ]);
+    const pastExperimentsSummary = [
+      ...campExps.map((e) => ({
+        title: e.campaignName,
+        channel: e.channel || 'Unknown',
+        outcome: e.outcome || 'INCONCLUSIVE',
+      })),
+      ...rawExps
+        .filter((r) => !campExps.some((c) => c.experimentId === r.experimentId))
+        .map((r) => ({
+          title: r.title,
+          channel: String((r as any).channel || 'General'),
+          outcome: String((r as any).outcome || r.status || 'INCONCLUSIVE'),
+        })),
+    ].slice(0, 10);
+
+    const industry = String((profile as any)?.industry || 'General Commerce');
+    const location = String(profile?.location || 'India');
+    const isLocalOrFood =
+      /food|chocolate|bakery|cafe|restaurant|retail|local|d2c|salon|clinic|fitness/i.test(
+        `${industry} ${businessModel}`
+      );
+    const derivedChannels = isLocalOrFood
+      ? [
+          'Google Business Profile & Local Search',
+          'WhatsApp Broadcast & Repeat Order Loop',
+          'Local Pop-ups & Corporate Gifting Outreach',
+          'Instagram & Static Carousel Showcase',
+        ]
+      : [
+          'Targeted Outbound & Direct Outreach',
+          'High-Intent Search & SEO Content',
+          'Static Educational Carousels',
+          'Customer Referral Loop',
+        ];
 
     return {
       workspaceId,
       businessName,
+      industry,
+      location,
       stage,
       businessModel,
       targetAudience,
@@ -104,12 +204,7 @@ export class GrowthContextEngine {
       valueProposition,
       revenueModel,
       unitEconomics: parsedEconomics,
-      channels: [
-        'LinkedIn Outbound Outreach',
-        'Direct Cold Email Sequences',
-        'Organic Social Static Carousels',
-        'Founder-to-Founder Referral Loop',
-      ],
+      channels: derivedChannels,
       activeGoals: goals.map((g) => ({
         goalId: g.goalId,
         title: g.title,
@@ -121,11 +216,15 @@ export class GrowthContextEngine {
         status: g.status,
       })),
       validatedFacts,
-      nearestCompetitor: nearestComp?.name || 'Incumbent Market Alternative',
-      competitorWeaknesses: nearestComp?.weaknesses || ['Opaque enterprise pricing', 'Lengthy implementation cycles'],
+      nearestCompetitor: nearestComp?.name || 'Local & Category Alternatives',
+      competitorWeaknesses:
+        Array.isArray(nearestComp?.weaknesses) && nearestComp.weaknesses.length > 0
+          ? nearestComp.weaknesses
+          : ['Unverified competitor differentiation (run Competitive Intelligence scan)'],
       marketSignalsCount,
-      founderCapacityHoursWeekly: 35,
-      marketingBudgetMonthly: 25000,
+      founderCapacityHoursWeekly,
+      marketingBudgetMonthly,
+      pastExperimentsSummary,
       freshness: {
         lastSynchronizedAt: now,
         completenessPercent,

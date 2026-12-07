@@ -62,6 +62,8 @@ export interface GrowthContextUnitEconomics {
 export interface AssembledGrowthContext {
   workspaceId: string;
   businessName: string;
+  industry?: string;
+  location?: string;
   stage: 'Idea Stage' | 'Pre-Launch' | 'Early Traction' | 'Growing Business' | 'Established';
   businessModel: string;
   targetAudience: string;
@@ -91,6 +93,11 @@ export interface AssembledGrowthContext {
   marketSignalsCount: number;
   founderCapacityHoursWeekly: number;
   marketingBudgetMonthly: number;
+  pastExperimentsSummary?: Array<{
+    title: string;
+    channel: string;
+    outcome: 'SUCCESS' | 'FAILURE' | 'INCONCLUSIVE' | string;
+  }>;
   freshness: {
     lastSynchronizedAt: string;
     completenessPercent: number;

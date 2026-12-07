@@ -449,7 +449,7 @@ test('PHASE 4 — MASTER SHARED DEPARTMENT INTELLIGENCE & COORDINATION SUITE', a
           data: StandardDepartmentTaskEntity;
         };
         assert.strictEqual(rejectBody.data.status, 'CANCELLED');
-        assert.strictEqual(rejectBody.data.approvalRequirements.rejected, true);
+        assert.strictEqual(rejectBody.data.approvalRequirements!.rejected, true);
 
         // 3. Verify executor rejects execution
         await assert.rejects(
@@ -489,7 +489,7 @@ test('PHASE 4 — MASTER SHARED DEPARTMENT INTELLIGENCE & COORDINATION SUITE', a
           userRole: 'member',
           bypassCache: true,
         });
-        assert.ok(memberContext.dataRedactions.includes('product_margins'));
+        assert.ok(memberContext.dataRedactions!.includes('product_margins'));
         assert.strictEqual(memberContext.relevantProducts[0].marginPercent, 'UNKNOWN');
         assert.strictEqual(memberContext.relevantProducts[0].unitCost, 'UNKNOWN');
 
@@ -538,7 +538,7 @@ test('PHASE 4 — MASTER SHARED DEPARTMENT INTELLIGENCE & COORDINATION SUITE', a
         assert.strictEqual(completedTask.status, 'COMPLETED');
         assert.strictEqual(completedTask.retryCount, 2);
         assert.strictEqual((completedTask.result as any)?.inventorySynced, true);
-        assert.ok(completedTask.auditHistory.some((a) => a.action === 'TASK_RETRY_SCHEDULED'));
+        assert.ok(completedTask.auditHistory!.some((a) => a.action === 'TASK_RETRY_SCHEDULED'));
       }
     );
 
@@ -637,7 +637,7 @@ test('PHASE 4 — MASTER SHARED DEPARTMENT INTELLIGENCE & COORDINATION SUITE', a
         });
         assert.strictEqual(resolvedTask.regroundingRequired, false);
         assert.ok(resolvedTask.regroundedAt);
-        assert.ok(resolvedTask.auditHistory.some((a) => a.action === 'REGROUNDING_RESOLVED'));
+        assert.ok(resolvedTask.auditHistory!.some((a) => a.action === 'REGROUNDING_RESOLVED'));
       }
     );
 
@@ -686,14 +686,14 @@ test('PHASE 4 — MASTER SHARED DEPARTMENT INTELLIGENCE & COORDINATION SUITE', a
         );
         assert.ok(pricingDiscrepancy);
         assert.strictEqual(pricingDiscrepancy?.severity, 'CRITICAL');
-        assert.strictEqual(pricingDiscrepancy?.sources.length, 2);
+        assert.strictEqual(pricingDiscrepancy?.sources!.length, 2);
         assert.strictEqual(pricingDiscrepancy?.recommendedSource, 'Pitch_Deck_v2_2026.pdf');
         assert.strictEqual(pricingDiscrepancy?.recommendedValue, '$22 / month');
 
         // 3. Resolve discrepancy by accepting Pitch Deck
         const resolved = await documentExtractionService.resolveDiscrepancy({
           workspaceId: wsAId,
-          discrepancyId: pricingDiscrepancy!.discrepancyId,
+          discrepancyId: pricingDiscrepancy!.discrepancyId || '',
           resolutionType: 'ACCEPT_SOURCE',
           selectedSource: 'Pitch_Deck_v2_2026.pdf',
           userId: 'test_founder_user',

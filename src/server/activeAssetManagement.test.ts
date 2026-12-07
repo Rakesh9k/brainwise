@@ -7,7 +7,6 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandAssetRepository } from './repositories/brandAssetRepository';
 import { storageService } from './services/storageService';
-import type { UnifiedBrandAssetEntity } from './types/assetLibrary';
 
 describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', () => {
   const wsId = `ws_active_${Date.now()}`;
@@ -168,7 +167,6 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
   // ===========================================================================
   it('4. Computes SHA-256 checksums and detects duplicate file content', async () => {
     const rawSvg = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="25" fill="#FF7417"/></svg>';
-    const buffer = Buffer.from(rawSvg, 'utf-8');
 
     // First upload
     const asset1 = await brandAssetRepository.create({
@@ -203,7 +201,7 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
           workspaceId: wsId,
           businessId: wsId,
           name: 'Promo Reel 1080p',
-          assetType: 'mp4',
+          assetType: 'mp4' as any,
           category: 'Social',
           section: 'Social Media',
           mimeType: 'video/mp4',
@@ -221,7 +219,7 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
           fileName: 'brand-commercial.mov',
           mimeType: 'video/quicktime',
           fileSizeBytes: 1048576,
-          folder: 'marketing',
+          folder: 'marketing' as any,
         });
       },
       /strictly prohibited|strictly excluded/i
@@ -250,13 +248,13 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
 
     // Create Version 2
     const v2 = await brandAssetRepository.createVersion(wsId, baseAsset.assetId, {
-      authorId: userId,
-      authorName: 'Senior Designer',
-      changeDescription: 'Updated title to Senior Partner and accent to #FF7417',
+      changedBy: userId,
+      changeSummary: 'Updated title to Senior Partner and accent to #FF7417',
       storagePath: '/mock/v2/card.svg',
-      fileSizeBytes: 2048,
+      fileSize: 2048,
       mimeType: 'image/svg+xml',
-      metadataSnapshot: {
+      versionMetadata: {
+        authorName: 'Senior Designer',
         headlineText: 'John Doe · Senior Partner',
         accentHex: '#FF7417',
       },

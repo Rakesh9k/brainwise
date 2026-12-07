@@ -60,7 +60,7 @@ test('ANTIGRAVITY GROWTH RADAR TEST 1: Opportunity with strong evidence', async 
     unit: 'Clients',
     startDate: new Date().toISOString(),
     targetDate: '2027-06-30',
-    status: 'in_progress',
+    status: 'on_track',
     createdBy: 'user_radar_01',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

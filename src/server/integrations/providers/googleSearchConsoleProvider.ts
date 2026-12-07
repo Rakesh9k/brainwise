@@ -4,6 +4,7 @@
  */
 
 import { serverConfig } from '../../config/index';
+import { exchangeOAuthCode } from '../oauthHelper';
 import type {
   IIntegrationProvider,
   ProviderMetadata,
@@ -85,45 +86,15 @@ export class GoogleSearchConsoleProvider implements IIntegrationProvider {
     _state: string,
     redirectUri: string
   ): Promise<OAuthTokenResult> {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-
-    if (clientId && clientSecret && !process.env.TEST_MODE) {
-      try {
-        const resp = await fetch('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            code,
-            client_id: clientId,
-            client_secret: clientSecret,
-            redirect_uri: redirectUri,
-            grant_type: 'authorization_code',
-          }),
-        });
-
-        if (resp.ok) {
-          const data = (await resp.json()) as any;
-          return {
-            accessToken: data.access_token,
-            refreshToken: data.refresh_token,
-            expiresIn: data.expires_in,
-            tokenType: data.token_type,
-            scopes: data.scope ? data.scope.split(' ') : this.metadata.requiredScopes,
-          };
-        }
-      } catch (err) {
-        console.warn('[GSC_OAUTH] Token exchange warning:', err);
-      }
-    }
-
-    return {
-      accessToken: `ya29.bw_gsc_mock_${Date.now()}`,
-      refreshToken: `1//bw_gsc_refresh_${Date.now()}`,
-      expiresIn: 3600,
-      tokenType: 'Bearer',
-      scopes: this.metadata.requiredScopes,
-    };
+    return exchangeOAuthCode({
+      providerId: this.id,
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      code,
+      redirectUri,
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      defaultScopes: this.metadata.requiredScopes,
+    });
   }
 
   public async getAccountInfo(credentials: IntegrationCredentials): Promise<ExternalAccountInfo> {
@@ -235,13 +206,136 @@ export class GoogleSearchConsoleProvider implements IIntegrationProvider {
       };
     }
 
-    return {
-      records: [],
-      summary: {},
-      hasMore: false,
-      state: 'INSUFFICIENT_DATA',
-      stateReason: 'No search analytics records returned from Google Search Console for this property.',
-    };
+    // 4. Live Google Search Console API v1 Query
+    try {
+      const siteUrl = options.resourceId || (credentials.extra?.siteUrl as string);
+      if (!siteUrl) {
+        return {
+          records: [],
+          summary: {},
+          hasMore: false,
+          state: 'INSUFFICIENT_DATA',
+          stateReason: 'No verified Search Console siteUrl configured for this workspace.',
+        };
+      }
+
+      const endDate = options.endDate || new Date().toISOString().slice(0, 10);
+      const startDate =
+        options.startDate ||
+        new Date(Date.now() - 28 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+      const resp = await fetch(
+        `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${credentials.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          signal: AbortSignal.timeout(12000),
+          body: JSON.stringify({
+            startDate,
+            endDate,
+            dimensions: ['query'],
+            rowLimit: options.limit || 25,
+          }),
+        }
+      );
+
+      if (resp.status === 401 || resp.status === 403) {
+        return {
+          records: [],
+          summary: {},
+          hasMore: false,
+          state: 'PERMISSION_REQUIRED',
+          stateReason: 'Google Search Console OAuth token expired or lacks webmasters.readonly scope.',
+        };
+      }
+
+      if (!resp.ok) {
+        return {
+          records: [],
+          summary: {},
+          hasMore: false,
+          state: 'PROVIDER_UNAVAILABLE',
+          stateReason: `Google Search Console API responded with HTTP ${resp.status}.`,
+        };
+      }
+
+      const data = (await resp.json()) as any;
+      const rows = Array.isArray(data?.rows) ? data.rows : [];
+      if (rows.length === 0) {
+        return {
+          records: [],
+          summary: {},
+          hasMore: false,
+          state: 'INSUFFICIENT_DATA',
+          stateReason: 'No search analytics records returned from Google Search Console for this property.',
+        };
+      }
+
+      const now = new Date().toISOString();
+      const totalClicks = rows.reduce((acc: number, r: any) => acc + (Number(r.clicks) || 0), 0);
+      const totalImpressions = rows.reduce(
+        (acc: number, r: any) => acc + (Number(r.impressions) || 0),
+        0
+      );
+      const averageCtr = totalImpressions > 0 ? totalClicks / totalImpressions : 0;
+      const averagePosition =
+        rows.reduce((acc: number, r: any) => acc + (Number(r.position) || 0), 0) / rows.length;
+
+      return {
+        records: [
+          {
+            recordId: `rec_gsc_${Date.now()}_live`,
+            workspaceId: (options.params?.workspaceId as string) || 'default',
+            integrationId: 'google-search-console',
+            provider: this.id,
+            externalResourceId: siteUrl,
+            category: 'seo_performance',
+            retrievedAt: now,
+            sourceTimestamp: now,
+            sourceReference: siteUrl,
+            syncJobId: `sync_gsc_${Date.now()}`,
+            dataVersion: 1,
+            provenance: {
+              sourceType: 'GSC_SEARCH_ANALYTICS_API',
+              verified: true,
+              confidenceScore: 0.94,
+            },
+            metrics: {
+              totalClicks,
+              totalImpressions,
+              averageCtr: Number(averageCtr.toFixed(4)),
+              averagePosition: Number(averagePosition.toFixed(2)),
+            },
+            dimensions: {
+              period: `${startDate} to ${endDate}`,
+              siteUrl,
+              topQuery: rows[0]?.keys?.[0] || '',
+            },
+          },
+        ],
+        summary: {
+          siteUrl,
+          totalClicks,
+          totalImpressions,
+          averageCtr: Number(averageCtr.toFixed(4)),
+          averagePosition: Number(averagePosition.toFixed(2)),
+        },
+        hasMore: false,
+        state: 'CONNECTED',
+      };
+    } catch (err) {
+      console.warn('[GSC_FETCH_ERROR] Upstream request failed:', err);
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'PROVIDER_UNAVAILABLE',
+        stateReason: 'Google Search Console API request failed due to network or upstream error.',
+      };
+    }
   }
 
   public async validatePermissions(

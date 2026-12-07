@@ -4,6 +4,7 @@
  */
 
 import crypto from 'node:crypto';
+import { db } from '../db/firestore';
 
 interface OAuthStateRecord {
   state: string;
@@ -11,12 +12,14 @@ interface OAuthStateRecord {
   providerId: string;
   redirectUri: string;
   createdAt: number;
+  expiresAt?: number;
   codeVerifier?: string;
 }
 
 /**
  * Enterprise OAuth 2.0 State and Lifecycle Service
  * Provides CSRF protection, PKCE challenge generation, state validation, and token exchange.
+ * Persists OAuth state records to Firestore (`system_oauth_states`) for multi-instance Cloud Run safety.
  */
 export class OAuthService {
   private stateCache = new Map<string, OAuthStateRecord>();
@@ -34,21 +37,30 @@ export class OAuthService {
 
     const state = `bw_oauth_${crypto.randomBytes(24).toString('hex')}`;
     const codeVerifier = crypto.randomBytes(32).toString('base64url');
-
-    this.stateCache.set(state, {
+    const now = Date.now();
+    const record: OAuthStateRecord = {
       state,
       workspaceId,
       providerId,
       redirectUri,
-      createdAt: Date.now(),
+      createdAt: now,
+      expiresAt: now + this.STATE_TTL_MS,
       codeVerifier,
-    });
+    };
+
+    this.stateCache.set(state, record);
+    // Write-through to Firestore for multi-instance Cloud Run durability
+    db.doc<OAuthStateRecord>(`system_oauth_states/${state}`)
+      .set(record)
+      .catch((err) => {
+        console.warn('[OAUTH_STATE_PERSIST_WARN]', err instanceof Error ? err.message : err);
+      });
 
     return { state, codeVerifier };
   }
 
   /**
-   * Validates state parameter returned from OAuth provider.
+   * Synchronous single-instance validation (preserved for unit test compatibility).
    */
   public validateState(state: string): OAuthStateRecord | null {
     this.cleanExpiredStates();
@@ -56,9 +68,31 @@ export class OAuthService {
     if (!record) {
       return null;
     }
-    // One-time use state parameter
     this.stateCache.delete(state);
+    db.doc(`system_oauth_states/${state}`).delete().catch(() => {});
     return record;
+  }
+
+  /**
+   * Distributed single-use state validation backed by Firestore for multi-instance Cloud Run.
+   */
+  public async validateStateAsync(state: string): Promise<OAuthStateRecord | null> {
+    if (!state || typeof state !== 'string') return null;
+    const local = this.validateState(state);
+    if (local) return local;
+
+    try {
+      const ref = db.doc<OAuthStateRecord>(`system_oauth_states/${state}`);
+      const snap = await ref.get();
+      if (!snap.exists || !snap.data()) return null;
+      const record = snap.data()!;
+      await ref.delete().catch(() => {});
+      const expiresAt = record.expiresAt ?? record.createdAt + this.STATE_TTL_MS;
+      if (Date.now() > expiresAt) return null;
+      return record;
+    } catch {
+      return null;
+    }
   }
 
   /**

@@ -29,6 +29,8 @@ export class KnowledgeGraphRepository {
     const fullEdge: KnowledgeGraphEdgeEntity = {
       ...edge,
       edgeId,
+      sourceId: edge.source.id,
+      targetId: edge.target.id,
       confidence: edge.confidence ?? 1.0,
       provenance: edge.provenance || 'USER_CONFIRMED',
       verificationStatus: edge.verificationStatus || 'VERIFIED',
@@ -69,6 +71,17 @@ export class KnowledgeGraphRepository {
     sourceId: string,
     relationshipType?: GraphRelationshipType
   ): Promise<KnowledgeGraphEdgeEntity[]> {
+    let q = db
+      .collection<KnowledgeGraphEdgeEntity>(this.collectionName(workspaceId))
+      .where('sourceId', '==', sourceId);
+    if (relationshipType) {
+      q = q.where('relationshipType', '==', relationshipType);
+    }
+    const snap = await q.get();
+    if (!snap.empty) {
+      return snap.docs.map((d) => d.data() as unknown as KnowledgeGraphEdgeEntity);
+    }
+    // Backward-compatible fallback for legacy edges written before sourceId index
     const edges = await this.listEdges(workspaceId);
     return edges.filter((e) => {
       const matchSource = e.source.id === sourceId;
@@ -82,6 +95,17 @@ export class KnowledgeGraphRepository {
     targetId: string,
     relationshipType?: GraphRelationshipType
   ): Promise<KnowledgeGraphEdgeEntity[]> {
+    let q = db
+      .collection<KnowledgeGraphEdgeEntity>(this.collectionName(workspaceId))
+      .where('targetId', '==', targetId);
+    if (relationshipType) {
+      q = q.where('relationshipType', '==', relationshipType);
+    }
+    const snap = await q.get();
+    if (!snap.empty) {
+      return snap.docs.map((d) => d.data() as unknown as KnowledgeGraphEdgeEntity);
+    }
+    // Backward-compatible fallback for legacy edges written before targetId index
     const edges = await this.listEdges(workspaceId);
     return edges.filter((e) => {
       const matchTarget = e.target.id === targetId;
@@ -94,8 +118,29 @@ export class KnowledgeGraphRepository {
     workspaceId: string,
     nodeId: string
   ): Promise<KnowledgeGraphEdgeEntity[]> {
-    const edges = await this.listEdges(workspaceId);
-    return edges.filter((e) => e.source.id === nodeId || e.target.id === nodeId);
+    const [outgoing, incoming] = await Promise.all([
+      this.findOutgoingEdges(workspaceId, nodeId),
+      this.findIncomingEdges(workspaceId, nodeId),
+    ]);
+    const seen = new Set<string>();
+    const combined: KnowledgeGraphEdgeEntity[] = [];
+    for (const e of [...outgoing, ...incoming]) {
+      if (!seen.has(e.edgeId)) {
+        seen.add(e.edgeId);
+        combined.push(e);
+      }
+    }
+    return combined;
+  }
+
+  public async deleteEdgesForNode(workspaceId: string, nodeId: string): Promise<number> {
+    const connected = await this.findConnectedEdges(workspaceId, nodeId);
+    let deleted = 0;
+    for (const edge of connected) {
+      const ok = await this.deleteEdge(workspaceId, edge.edgeId);
+      if (ok) deleted++;
+    }
+    return deleted;
   }
 
   /**

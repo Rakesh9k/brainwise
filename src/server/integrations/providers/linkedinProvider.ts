@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { exchangeOAuthCode } from '../oauthHelper';
 import type {
   IIntegrationProvider,
   ProviderMetadata,
@@ -77,18 +78,20 @@ export class LinkedInProvider implements IIntegrationProvider {
 
   public async handleOAuthCallback(
     _workspaceId: string,
-    _code: string,
+    code: string,
     _state: string,
-    _redirectUri: string
+    redirectUri: string
   ): Promise<OAuthTokenResult> {
-    return {
-      accessToken: `li_at_mock_${Date.now()}`,
-      refreshToken: `li_rt_mock_${Date.now()}`,
-      expiresIn: 5184000,
-      tokenType: 'Bearer',
-      scopes: this.metadata.requiredScopes,
+    return exchangeOAuthCode({
+      providerId: this.id,
+      tokenUrl: 'https://www.linkedin.com/oauth/v2/accessToken',
+      code,
+      redirectUri,
+      clientId: process.env.LINKEDIN_CLIENT_ID,
+      clientSecret: process.env.LINKEDIN_CLIENT_SECRET,
+      defaultScopes: this.metadata.requiredScopes,
       extra: { approvalState: 'developer_preview' },
-    };
+    });
   }
 
   public async getAccountInfo(credentials: IntegrationCredentials): Promise<ExternalAccountInfo> {

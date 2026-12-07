@@ -67,45 +67,45 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     });
 
     // Foundations
-    assert.ok(book.bookId.startsWith('bbook_'));
+    assert.ok(book.bookId!.startsWith('bbook_'));
     assert.equal(book.version, 1);
     assert.equal(book.status, 'APPROVED');
-    assert.equal(book.foundations.brandName, 'Artisan Terra');
-    assert.ok(book.foundations.values.length >= 3);
-    assert.ok(book.foundations.audiencePersonas.length >= 2);
+    assert.equal(book.foundations!.brandName, 'Artisan Terra');
+    assert.ok(book.foundations!.values.length >= 3);
+    assert.ok(book.foundations!.audiencePersonas!.length >= 2);
 
     // Logo System
-    assert.ok(book.logoSystem.primaryLogoSvg.startsWith('<svg'));
-    assert.ok(book.logoSystem.invertedLogoSvg.startsWith('<svg'));
-    assert.ok(book.logoSystem.monochromeLogoSvg.startsWith('<svg'));
-    assert.ok(book.logoSystem.clearSpaceRule.includes('1.5x'));
-    assert.equal(book.logoSystem.minimumSizes.digitalPx, 32);
-    assert.equal(book.logoSystem.minimumSizes.printMm, 12);
-    assert.ok(book.logoSystem.incorrectUsageRules.length >= 4);
+    assert.ok(book.logoSystem!.primaryLogoSvg.startsWith('<svg'));
+    assert.ok(book.logoSystem!.invertedLogoSvg!.startsWith('<svg'));
+    assert.ok(book.logoSystem!.monochromeLogoSvg!.startsWith('<svg'));
+    assert.ok(book.logoSystem!.clearSpaceRule!.includes('1.5x'));
+    assert.equal(book.logoSystem!.minimumSizes!.digitalPx, 32);
+    assert.equal(book.logoSystem!.minimumSizes!.printMm, 12);
+    assert.ok(book.logoSystem!.incorrectUsageRules!.length >= 4);
 
     // Colour System
-    assert.ok(book.colorSystem.primaryPalette.primaryHex);
-    assert.ok(book.colorSystem.primaryPalette.cmyk);
-    assert.ok(book.colorSystem.accentPalette.accentHex);
-    assert.ok(book.colorSystem.usageRatios.dominantPrimary.includes('60%'));
-    assert.ok(book.colorSystem.contrastMatrix.length >= 3);
-    for (const c of book.colorSystem.contrastMatrix) {
+    assert.ok(book.colorSystem!.primaryPalette.primaryHex);
+    assert.ok(book.colorSystem!.primaryPalette.cmyk);
+    assert.ok(book.colorSystem!.accentPalette.accentHex);
+    assert.ok(book.colorSystem!.usageRatios!.dominantPrimary.includes('60%'));
+    assert.ok(book.colorSystem!.contrastMatrix.length >= 3);
+    for (const c of book.colorSystem!.contrastMatrix) {
       assert.ok(c.ratio >= 4.5, `Contrast ratio must pass WCAG AA (got ${c.ratio})`);
     }
 
     // Typography Ladder
-    assert.equal(book.typography.primaryFontFamily, 'Plus Jakarta Sans');
-    assert.equal(book.typography.scaleRatio, 1.25);
-    assert.equal(book.typography.typeLadder.h1.sizePx, 48);
-    assert.equal(book.typography.typeLadder.body.sizePx, 16);
+    assert.equal(book.typography!.primaryFontFamily, 'Plus Jakarta Sans');
+    assert.equal(book.typography!.scaleRatio, 1.25);
+    assert.equal(book.typography!.typeLadder.h1.sizePx, 48);
+    assert.equal(book.typography!.typeLadder.body.sizePx, 16);
 
     // Visual Language
-    assert.ok(book.visualLanguage.graphicMotifSvg.startsWith('<svg'));
-    assert.ok(book.visualLanguage.photographyGuidelines.dos.length >= 3);
+    assert.ok(book.visualLanguage!.graphicMotifSvg!.startsWith('<svg'));
+    assert.ok(book.visualLanguage!.photographyGuidelines!.dos.length >= 3);
 
     // Communication
-    assert.ok(book.communication.approvedClaims.length >= 3);
-    assert.ok(book.communication.forbiddenClaims.length >= 3);
+    assert.ok(book.communication!.approvedClaims.length >= 3);
+    assert.ok(book.communication!.forbiddenClaims.length >= 3);
 
     // Applications tailored to DTC Ceramics
     assert.ok(book.applications.packaging);
@@ -121,7 +121,7 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
   it('3. Compiles structured living design tokens across all semantic categories', async () => {
     const ws = `ws_guide_tokens_${Date.now()}`;
 
-    const book = await brandGuidelinesEngine.generateCompleteBrandBook({
+    await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
       createdBy: testUserId,
     });
@@ -170,7 +170,7 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     assert.ok(severities.includes('RECOMMENDED'), 'Must include RECOMMENDED rules');
     assert.ok(severities.includes('CONTEXT_SPECIFIC'), 'Must include CONTEXT_SPECIFIC rules');
 
-    const checkCodes = rules.map((r) => r.checkCode);
+    const checkCodes = rules.map((r) => (r as any).checkCode);
     assert.ok(checkCodes.includes('CHECK_PRIMARY_COLOR'));
     assert.ok(checkCodes.includes('CHECK_PRIMARY_FONT'));
     assert.ok(checkCodes.includes('CHECK_WCAG_CONTRAST'));
@@ -178,10 +178,10 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     assert.ok(checkCodes.includes('CHECK_VIDEO_BANNED'));
 
     // Verify video ban rule is MANDATORY
-    const videoBan = rules.find((r) => r.checkCode === 'CHECK_VIDEO_BANNED');
+    const videoBan = rules.find((r) => (r as any).checkCode === 'CHECK_VIDEO_BANNED');
     assert.ok(videoBan);
     assert.equal(videoBan.severity, 'MANDATORY');
-    assert.ok(videoBan.errorMessage.includes('STRICT VIDEO EXCLUSION'));
+    assert.ok((videoBan as any).errorMessage.includes('STRICT VIDEO EXCLUSION'));
   });
 
   // ===========================================================================
@@ -223,7 +223,7 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     });
     assert.equal(videoReport.overallVerdict, 'FAIL');
     assert.equal(videoReport.status, 'FAILED');
-    assert.ok(videoReport.mandatoryViolationsCount >= 1);
+    assert.ok(videoReport.mandatoryViolationsCount! >= 1);
     const videoViolation = videoReport.violations.find((v) => v.ruleCode === 'CHECK_VIDEO_BANNED');
     assert.ok(videoViolation);
     assert.equal(videoViolation.severity, 'MANDATORY');
@@ -311,14 +311,14 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
 
     assert.equal(impact.workspaceId, ws);
     assert.equal(impact.affectedAssetsCount, 2);
-    assert.ok(impact.affectedAssetIds.includes('asset_1'));
-    assert.ok(impact.affectedAssetIds.includes('asset_2'));
-    assert.ok(impact.remediationAdvice.includes('2 downstream assets'));
+    assert.ok(impact.affectedAssetIds!.includes('asset_1'));
+    assert.ok(impact.affectedAssetIds!.includes('asset_2'));
+    assert.ok(impact.remediationAdvice!.includes('2 downstream assets'));
 
     // Assert that asset_1 and asset_2 were NOT silently modified
     const a1Doc = await db.collection(`workspaces/${ws}/brandAssets`).doc('asset_1').get();
     assert.equal(a1Doc.data()?.version, 1);
-    assert.deepEqual(a1Doc.data()?.metadata?.colorHexes, ['#171717', '#FF7417']);
+    assert.deepEqual((a1Doc.data()?.metadata as any)?.colorHexes, ['#171717', '#FF7417']);
   });
 
   // ===========================================================================
@@ -345,7 +345,7 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
         colorSystem: {
           ...bookV1.colorSystem,
           accentPalette: {
-            ...bookV1.colorSystem.accentPalette,
+            ...bookV1.colorSystem!.accentPalette,
             accentHex: '#D95D00',
           },
         },
@@ -353,8 +353,8 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     });
 
     assert.equal(bookV2.version, 2);
-    assert.equal(bookV2.foundations.positioning, 'Ultra-Luxury Bespoke Architectural Stoneware');
-    assert.equal(bookV2.colorSystem.accentPalette.accentHex, '#D95D00');
+    assert.equal(bookV2.foundations!.positioning, 'Ultra-Luxury Bespoke Architectural Stoneware');
+    assert.equal(bookV2.colorSystem!.accentPalette.accentHex, '#D95D00');
 
     // Verify token was updated in repository
     const token = await brandStudioRepository.getLivingToken(ws, 'color.brand.accent');
@@ -380,7 +380,7 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
       createdBy: testUserId,
     });
 
-    const w3cTokens = await brandGuidelinesEngine.exportDesignTokensJson({ workspaceId: ws });
+    const w3cTokens = (await brandGuidelinesEngine.exportDesignTokensJson({ workspaceId: ws })) as any;
 
     assert.equal(w3cTokens.$schema, 'https://design-tokens.github.io/community-group/format/');
     assert.ok(w3cTokens.color);
@@ -469,8 +469,8 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     const bookA = await brandStudioRepository.getLatestBrandBook(wsA);
     const bookB = await brandStudioRepository.getLatestBrandBook(wsB);
 
-    assert.equal(bookA?.foundations.brandName, 'Tenant A Coffee');
-    assert.equal(bookB?.foundations.brandName, 'Tenant B Cloud');
+    assert.equal(bookA?.foundations!.brandName, 'Tenant A Coffee');
+    assert.equal(bookB?.foundations!.brandName, 'Tenant B Cloud');
 
     // Cross-tenant verification: workspace A cannot retrieve B's tokens
     const tokensA = await brandStudioRepository.listLivingTokens(wsA);

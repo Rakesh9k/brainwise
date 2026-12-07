@@ -74,6 +74,7 @@ export interface IDatabaseService {
   readonly isPersistent: boolean;
   readonly providerName: string;
   collection<T = Record<string, unknown>>(path: string): DbCollectionRef<T>;
+  collectionGroup<T = Record<string, unknown>>(collectionId: string): DbQuery<T>;
   doc<T = Record<string, unknown>>(path: string): DbDocumentRef<T>;
   runTransaction<R>(updateFunction: (transaction: DbTransaction) => Promise<R>): Promise<R>;
   serverTimestamp(): string;
@@ -143,6 +144,11 @@ export class InMemoryDatabase implements IDatabaseService {
     return new InMemoryCollectionRef<T>(this, normPath);
   }
 
+  public collectionGroup<T = Record<string, unknown>>(collectionId: string): DbQuery<T> {
+    const cleanId = this.normalizePath(collectionId);
+    return new InMemoryCollectionRef<T>(this, cleanId, true);
+  }
+
   public doc<T = Record<string, unknown>>(path: string): DbDocumentRef<T> {
     const normPath = this.normalizePath(path);
     const parts = normPath.split('/');
@@ -176,6 +182,25 @@ export class InMemoryDatabase implements IDatabaseService {
         if (!sub.includes('/')) {
           results.push(doc);
         }
+      }
+    }
+    return results;
+  }
+
+  public getAllInCollectionGroup(collectionId: string): StoredDoc[] {
+    const cleanId = this.normalizePath(collectionId);
+    const results: StoredDoc[] = [];
+    const segment = `/${cleanId}/`;
+
+    for (const [key, doc] of this.store.entries()) {
+      const idx = key.lastIndexOf(segment);
+      if (idx !== -1) {
+        const docPart = key.slice(idx + segment.length);
+        if (docPart && !docPart.includes('/')) {
+          results.push(doc);
+        }
+      } else if (key.startsWith(`${cleanId}/`) && !key.slice(cleanId.length + 1).includes('/')) {
+        results.push(doc);
       }
     }
     return results;
@@ -301,10 +326,20 @@ class InMemoryCollectionRef<T = Record<string, unknown>> implements DbCollection
 
   constructor(
     private db: InMemoryDatabase,
-    public path: string
+    public path: string,
+    private isCollectionGroup = false
   ) {
     const parts = path.split('/');
     this.id = parts[parts.length - 1];
+  }
+
+  private cloneQuery(): InMemoryCollectionRef<T> {
+    const query = new InMemoryCollectionRef<T>(this.db, this.path, this.isCollectionGroup);
+    query.filters = [...this.filters];
+    query.order = this.order;
+    query.limitCount = this.limitCount;
+    query.offsetCount = this.offsetCount;
+    return query;
   }
 
   public doc(id?: string): DbDocumentRef<T> {
@@ -324,43 +359,33 @@ class InMemoryCollectionRef<T = Record<string, unknown>> implements DbCollection
     op: '==' | '!=' | '<' | '<=' | '>' | '>=' | 'array-contains',
     value: unknown
   ): DbQuery<T> {
-    const query = new InMemoryCollectionRef<T>(this.db, this.path);
+    const query = this.cloneQuery();
     query.filters = [...this.filters, { field, op, value }];
-    query.order = this.order;
-    query.limitCount = this.limitCount;
-    query.offsetCount = this.offsetCount;
     return query;
   }
 
   public orderBy(field: string, direction: 'asc' | 'desc' = 'asc'): DbQuery<T> {
-    const query = new InMemoryCollectionRef<T>(this.db, this.path);
-    query.filters = [...this.filters];
+    const query = this.cloneQuery();
     query.order = { field, direction };
-    query.limitCount = this.limitCount;
-    query.offsetCount = this.offsetCount;
     return query;
   }
 
   public limit(n: number): DbQuery<T> {
-    const query = new InMemoryCollectionRef<T>(this.db, this.path);
-    query.filters = [...this.filters];
-    query.order = this.order;
+    const query = this.cloneQuery();
     query.limitCount = n;
-    query.offsetCount = this.offsetCount;
     return query;
   }
 
   public offset(n: number): DbQuery<T> {
-    const query = new InMemoryCollectionRef<T>(this.db, this.path);
-    query.filters = [...this.filters];
-    query.order = this.order;
-    query.limitCount = this.limitCount;
+    const query = this.cloneQuery();
     query.offsetCount = n;
     return query;
   }
 
   public async get(): Promise<DbQuerySnapshot<T>> {
-    let docs = this.db.getAllInCollection(this.path);
+    let docs = this.isCollectionGroup
+      ? this.db.getAllInCollectionGroup(this.path)
+      : this.db.getAllInCollection(this.path);
 
     // Apply where filters
     for (const filter of this.filters) {
@@ -458,6 +483,11 @@ export class CloudFirestoreDatabase implements IDatabaseService {
   public collection<T = Record<string, unknown>>(path: string): DbCollectionRef<T> {
     const colRef = this.firestore.collection(path);
     return this.wrapCollectionRef<T>(colRef);
+  }
+
+  public collectionGroup<T = Record<string, unknown>>(collectionId: string): DbQuery<T> {
+    const groupQuery = this.firestore.collectionGroup(collectionId);
+    return this.wrapQuery<T>(groupQuery);
   }
 
   public doc<T = Record<string, unknown>>(path: string): DbDocumentRef<T> {

@@ -20,22 +20,32 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
   const mockContext: AssembledGrowthContext = {
     workspaceId,
     businessName: 'CloudAudit AI',
-    industry: 'B2B DevOps & Compliance SaaS',
     stage: 'Early Traction',
+    businessModel: 'B2B DevOps & Compliance SaaS',
     targetAudience: 'CTOs and VP Engineering at 50-500 person fintechs',
-    primaryGoal: 'Acquire 25 enterprise accounts in 90 days',
+    brandPositioning: 'Automated compliance without long-term lock-in',
+    valueProposition: '14-day automated audit setup',
+    revenueModel: 'Annual B2B subscription',
+    channels: ['Outbound LinkedIn', 'Partner Referrals'],
+    activeGoals: [{ goalId: 'g_unit', title: 'Acquire 25 enterprise accounts in 90 days', category: 'revenue', currentValue: 5, targetValue: 25, unit: 'accounts', deadline: '2026-12-31', status: 'on_track' }],
+    validatedFacts: [
+      { key: 'contract', value: 'Zero long-term contract lock-in', provenance: 'USER_CONFIRMED', confidence: 1 },
+      { key: 'setup', value: '14-day automated audit setup', provenance: 'USER_CONFIRMED', confidence: 1 },
+    ],
     founderCapacityHoursWeekly: 15,
     marketingBudgetMonthly: 12000,
     nearestCompetitor: 'LegacyAudit Corp',
+    competitorWeaknesses: ['Long-term contract lock-in'],
+    marketSignalsCount: 1,
     unitEconomics: {
       averageOrderValue: 850,
       customerAcquisitionCost: 250,
       customerLifetimeValue: 7650,
       grossMarginPercent: 82,
+      monthlyBurnRate: 0,
       currency: 'USD',
     },
-    verifiedFacts: ['Zero long-term contract lock-in', '14-day automated audit setup'],
-    avoidAngles: ['Generic AI buzzwords'],
+    freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 85, missingCriticalFields: [] },
   };
 
   // =========================================================================
@@ -49,7 +59,7 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
         workspaceId,
         title: 'Q2 Outbound B2B Acquisition Wedge',
         strategicRationale: 'Direct contrast outreach against LegacyAudit pricing opacity',
-        department: 'Sales/Acquisition',
+        department: 'Acquisition',
         targetAudience: 'Fintech Engineering VPs',
         timeHorizon: '30_DAYS',
         priority: 'HIGH',
@@ -292,7 +302,7 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
     it('executes Level 1 and Level 2 jobs autonomously with receipts', async () => {
       const job = await growthExecutionQueueService.enqueueJob({
         workspaceId,
-        actionType: 'GENERATE_CAMPAIGN_ASSETS',
+        actionType: 'SYNC_ANALYTICS_DATA',
         level: 1, // Read-only / draft generation
         payload: {
           assetTypes: ['SVG Flyer', '3-slide Carousel Draft'],

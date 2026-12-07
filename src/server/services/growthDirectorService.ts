@@ -6,6 +6,8 @@
 import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 import { taskRepository } from '../repositories/taskRepository';
+import { businessProfileRepository } from '../repositories/businessProfileRepository';
+import { learningEngineService } from './learningEngineService';
 import { departmentEventBus } from '../events/eventBus';
 import { recordStrategicAngle } from '../../utils/strategicMemory';
 import type { GrowthTaskEntity } from '../types/api';
@@ -142,6 +144,42 @@ export class GrowthDirectorService {
   }
 
   /**
+   * Budget Reality Filter:
+   * If monthly marketing budget is < ₹10,000/mo (e.g. '₹0–₹5k'), block paid-ad tasks
+   * and replace them with organic, WhatsApp, referral, and local/community tactics.
+   */
+  public applyBudgetRealityFilter(
+    tasks: GrowthTaskPlan[],
+    monthlyBudgetBand?: string
+  ): GrowthTaskPlan[] {
+    const isLowBudget =
+      !monthlyBudgetBand ||
+      monthlyBudgetBand === '₹0–₹5k' ||
+      (() => {
+        const num = Number(String(monthlyBudgetBand).replace(/[^\d]/g, ''));
+        return Number.isFinite(num) && num > 0 && num < 10000;
+      })();
+
+    if (!isLowBudget) return tasks;
+
+    const paidAdsPattern = /\b(meta\s*ads?|facebook\s*ads?|instagram\s*ads?|google\s*ads?|ppc|paid\s*(ads?|media|acquisition|campaigns?)|sponsored\s*posts?)\b/i;
+
+    return tasks.map((task) => {
+      const combined = `${task.title} ${task.specificAction} ${task.expectedOutcome}`;
+      if (!paidAdsPattern.test(combined)) return task;
+
+      return {
+        ...task,
+        title: `Organic & WhatsApp Referral Sprint (Budget Guardrail: < ₹10k/mo)`,
+        specificAction:
+          'Publish 1 Brand Studio carousel organically, share a direct WhatsApp/DM offer to 20 warm contacts, and launch a customer referral ask. Paid ads blocked by Budget Reality Filter.',
+        expectedOutcome: 'Zero-CAC lead generation and early social proof without paid ad burn.',
+        suggestedTools: ['Brand Studio Launch Kit', 'WhatsApp Broadcast', 'Organic Social'],
+      };
+    });
+  }
+
+  /**
    * Generates a complete multi-horizon operational roadmap and prioritized tasks grounded in the Business Brain
    */
   public async generateOperationalRoadmap(params: {
@@ -149,6 +187,17 @@ export class GrowthDirectorService {
     focusCategory?: GrowthOpportunity['category'];
   }): Promise<OperationalRoadmap> {
     const { workspaceId, focusCategory } = params;
+
+    // Fetch Business Brain budget guardrail if present
+    let monthlyBudgetBand: string | undefined;
+    try {
+      const brainSnap = await db.doc(`workspaces/${workspaceId}/businessBrain/profile`).get();
+      if (brainSnap.exists) {
+        monthlyBudgetBand = (brainSnap.data() as any)?.monthlyMarketingBudget;
+      }
+    } catch {
+      // Non-fatal fallback
+    }
 
     // Execute complete intelligence cycle via Orchestrator
     const intelligence = await growthIntelligenceOrchestrator.orchestrateGrowthIntelligence({
@@ -180,8 +229,8 @@ export class GrowthDirectorService {
       createdAt: opp.createdAt,
     }));
 
-    // Map tasks to compatible format
-    const tasks: GrowthTaskPlan[] = intelligence.roadmap.phases.flatMap((phase) =>
+    // Map tasks to compatible format and enforce Budget Reality Filter
+    const rawTasks: GrowthTaskPlan[] = intelligence.roadmap.phases.flatMap((phase) =>
       phase.tasks.map((t) => {
         let mappedHorizon: TimeHorizon = 'IMMEDIATE_7_DAYS';
         if (t.timeHorizon === 'SHORT_TERM_30_DAYS') mappedHorizon = 'SHORT_TERM_30_DAYS';
@@ -220,6 +269,8 @@ export class GrowthDirectorService {
         };
       })
     );
+
+    const tasks = this.applyBudgetRealityFilter(rawTasks, monthlyBudgetBand);
 
     // Persist tasks to workspace collection and dual-persist to taskRepository
     for (const t of tasks) {
@@ -336,14 +387,25 @@ export class GrowthDirectorService {
         sampleSize: 20,
       });
 
-      // 2. Register legacy strategic memory
-      const initialMemory = {
+      // 2. Persist updated strategic memory to Business Brain
+      const profile = await businessProfileRepository.getProfile(workspaceId).catch(() => null);
+      const existingMemory = profile?.strategicMemory || {
         usedAngles: [],
         fatiguedThemes: [],
         explicitExclusions: [],
         lastUpdated: now.split('T')[0] || '2026-11-22',
       };
-      recordStrategicAngle(initialMemory, currentTask.title, currentTask.department, 'GrowthDirector');
+      const updatedMemory = recordStrategicAngle(
+        existingMemory,
+        currentTask.title,
+        currentTask.department,
+        'GrowthDirector'
+      );
+      if (profile) {
+        await businessProfileRepository
+          .saveProfile({ ...profile, strategicMemory: updatedMemory, lastUpdated: now })
+          .catch(() => {});
+      }
 
       // 3. Persist learned fact to Business Brain
       await db.collection(`workspaces/${workspaceId}/businessFacts`).add({
@@ -377,15 +439,39 @@ export class GrowthDirectorService {
         sampleSize: 20,
       });
 
-      // 2. Register legacy strategic memory
-      const initialMemory = {
+      // 2. Persist fatigued theme & exclusion to Business Brain strategicMemory
+      const profile = await businessProfileRepository.getProfile(workspaceId).catch(() => null);
+      const existingMemory = profile?.strategicMemory || {
         usedAngles: [],
-        fatiguedThemes: [currentTask.title],
-        explicitExclusions: [`Do not repeat unverified premise: ${currentTask.specificAction}`],
+        fatiguedThemes: [],
+        explicitExclusions: [],
         lastUpdated: now.split('T')[0] || '2026-11-22',
       };
-      recordStrategicAngle(initialMemory, currentTask.title, 'UnderperformingAngle', 'GrowthDirector');
+      const recordedMemory = recordStrategicAngle(
+        existingMemory,
+        currentTask.title,
+        'UnderperformingAngle',
+        'GrowthDirector'
+      );
+      const updatedMemory = {
+        ...recordedMemory,
+        fatiguedThemes: Array.from(new Set([...(recordedMemory.fatiguedThemes || []), currentTask.title])),
+        explicitExclusions: Array.from(
+          new Set([
+            ...(recordedMemory.explicitExclusions || []),
+            `Do not repeat unverified premise: ${currentTask.specificAction}`,
+          ])
+        ),
+      };
+      if (profile) {
+        await businessProfileRepository
+          .saveProfile({ ...profile, strategicMemory: updatedMemory, lastUpdated: now })
+          .catch(() => {});
+      }
     }
+
+    // Recompute learned patterns so future Growth Director recommendations adapt immediately
+    await learningEngineService.analyzePatterns(workspaceId).catch(() => []);
 
     // Emit event to department event bus
     try {

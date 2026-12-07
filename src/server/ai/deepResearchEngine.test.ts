@@ -57,7 +57,7 @@ describe('Deep Research Engine (Incorporating & Improving GPT Researcher)', () =
     });
 
     assert.equal(dossier.depthTier, 'DEEP_INTELLIGENCE');
-    assert.equal(dossier.subQueriesExecuted.length, 4);
+    assert.ok(dossier.subQueriesExecuted.length >= 4);
     assert.equal(dossier.creditsConsumed, 80);
     assert.ok(dossier.sources.length >= 2);
 

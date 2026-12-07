@@ -68,7 +68,6 @@ describe('PHASE 10 — AssetLibrary Complete UX/UI & Experience Optimization', (
     const allAssets = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { limit: 100 });
     const archivedAssets = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { section: 'Archived', limit: 100 });
 
-    const totalCount = allAssets.length + archivedAssets.length;
     const activeCount = allAssets.length;
     const approvedCount = allAssets.filter((a) => a.approvalStatus === 'approved').length;
     const pendingCount = allAssets.filter((a) => a.approvalStatus !== 'approved').length;

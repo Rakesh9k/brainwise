@@ -38,6 +38,9 @@ export const BusinessBrainContextBanner: React.FC<{
   const [expanded, setExpanded] = useState(false);
   const comp = calculateBrainCompleteness(state.brain);
   const sharingEnabled = contextKey ? (state.contextSharing?.[contextKey] ?? true) : true;
+  const needsIdeaApprovalFirst =
+    state.brain.activationState === 'DORMANT_SANDBOX' &&
+    contextKey !== 'ideaIntelligence';
 
   if (!sharingEnabled) {
     return (
@@ -93,6 +96,25 @@ export const BusinessBrainContextBanner: React.FC<{
         </button>
       </div>
 
+      {needsIdeaApprovalFirst && (
+        <div className="mt-3 rounded-[10px] border border-[#FED7AA] bg-[#FFFBF5] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2 text-[#52524E] min-w-0">
+            <Sparkles className="w-3.5 h-3.5 text-[#FF7417] shrink-0" />
+            <span className="truncate">
+              <strong className="text-[#171717]">Idea Validation First:</strong> Approve one
+              validated idea so {departmentLabel} auto-loads your real audience, pricing &amp; wedge.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('idea-intelligence')}
+            className="text-xs font-semibold text-[#C44D00] hover:text-[#9E3E00] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Go to Idea Validation →
+          </button>
+        </div>
+      )}
+
       {expanded && (
         <div className="mt-3 pt-3 border-t border-[#F1F1EF] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
@@ -126,7 +148,13 @@ export const JourneyNextStep: React.FC<{
   onBeforeNavigate?: () => void;
 }> = ({ currentRoute, onBeforeNavigate }) => {
   const { state, navigate } = useBrainWise();
-  const next = getNextJourneyStep(currentRoute);
+  const next = getNextJourneyStep(currentRoute, {
+    activationState: state.brain.activationState,
+    hasApprovedIdea: Boolean(
+      state.brain.graduatedFromReportId ||
+        state.reports.some((r) => r.ideaStatus === 'APPROVED_ACTIVE')
+    ),
+  });
   if (!next) return null;
 
   const handleContinue = () => {

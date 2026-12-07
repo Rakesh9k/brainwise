@@ -32,7 +32,6 @@ import { CashfreeProvider } from './billing/providers/cashfreeProvider';
 import { billingManager } from './billing/billingManager';
 import { workspaceService } from './services/workspaceService';
 import { validateSafeExternalUrl } from './utils/ssrfValidator';
-import type { ProductEntity } from './types/api';
 
 test('PHASE 08 — ENTERPRISE RELIABILITY, SECURITY & END-TO-END CERTIFICATION SUITE', async (t) => {
   const wsIdA = `ws_p08_a_${Date.now()}`;
@@ -72,24 +71,29 @@ test('PHASE 08 — ENTERPRISE RELIABILITY, SECURITY & END-TO-END CERTIFICATION S
   await t.test('Journey A: New Business Lifecycle from Registration to Dashboard', async () => {
     // 1. User Registration via userRepository.upsert
     const user = await userRepository.upsert({
-      userId: userIdA,
+      uid: userIdA,
       email: 'founder.solstice@brain-wise.com',
       displayName: 'Aarav Sharma',
+      accountStatus: 'active',
       emailVerified: true,
-      authProvider: 'password',
+      lastLoginAt: new Date().toISOString(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
-    assert.equal(user.userId, userIdA);
+    assert.equal(user.uid, userIdA);
 
     // 2. Workspace Creation
     const ws = await workspaceRepository.create({
       workspaceId: wsIdA,
-      name: 'Solstice Roastery & Lab',
-      slug: `solstice-lab-${Date.now()}`,
+      workspaceName: 'Solstice Roastery & Lab',
+      workspaceSlug: `solstice-lab-${Date.now()}`,
+      workspaceType: 'startup',
       ownerUserId: userIdA,
-      tier: 'pro',
+      planId: 'growth',
       industry: 'Food & Beverage',
+      country: 'India',
+      timezone: 'Asia/Kolkata',
+      currency: 'INR',
       workspaceStatus: 'active',
     });
     assert.equal(ws.workspaceId, wsIdA);
@@ -222,8 +226,8 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
     const dossier = await ideaIntelligenceService.validateIdea({
       workspaceId: wsIdA,
       ideaSummary: prompt,
-      industry: 'Specialty Beverage',
-      geography: 'India',
+      targetIndustry: 'Specialty Beverage',
+      targetGeography: 'India',
       targetAudience: 'Specialty Coffee Lovers',
     });
     assert.ok(dossier.validationId.startsWith('val_'));
@@ -264,13 +268,14 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
       industry: 'Specialty Coffee',
       location: 'Pan-India',
       positioning: 'Leading specialty coffee chain with quick-commerce presence',
-      priceRange: '₹250–₹750',
+      pricingRange: '₹250–₹750',
       strengths: ['Mass retail footprint', 'Q-commerce instant delivery'],
       weaknesses: ['Batch inconsistency in older lots'],
-      differentiators: ['Physical cafe atmosphere'],
-      marketShareEstimate: '18%',
-      targetAudience: 'Urban youth',
-      trackedSince: new Date().toISOString(),
+      marketShare: '18%',
+      monitoringFrequency: 'Weekly',
+      isMonitored: true,
+      lastResearched: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
     assert.equal(comp.name, 'Third Wave Coffee Roasters');
@@ -328,7 +333,7 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
       workspaceId: wsIdA,
       title: 'Launch Office Coffee Tasting Kit Outreach',
       strategicRationale: 'Target tech companies in Indiranagar & Koramangala for recurring subscriptions.',
-      department: 'Growth Director',
+      department: 'Marketing',
       targetAudience: 'Office Managers & Tech Founders',
       timeHorizon: '30_DAYS',
       priority: 'HIGH',
@@ -360,7 +365,7 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
     const idempotencyKey = `idemp_p08_outreach_${Date.now()}`;
     const job1 = await growthExecutionQueueService.enqueueJob({
       workspaceId: wsIdA,
-      actionType: 'SEND_DISPATCH',
+      actionType: 'DISPATCH_OUTREACH_EMAIL',
       level: 2,
       payload: { channel: 'Email', recipient: 'offices@techstartups.com' },
       idempotencyKey,
@@ -371,7 +376,7 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
     // Same idempotencyKey returns existing job
     const job2 = await growthExecutionQueueService.enqueueJob({
       workspaceId: wsIdA,
-      actionType: 'SEND_DISPATCH',
+      actionType: 'DISPATCH_OUTREACH_EMAIL',
       level: 2,
       payload: { channel: 'Email', recipient: 'offices@techstartups.com' },
       idempotencyKey,
@@ -553,15 +558,18 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
       orderId,
       workspaceId: wsIdA,
       userId: userIdA,
-      planId: 'professional',
+      type: 'subscription',
       itemReferenceId: 'professional',
-      amountInr: 4999.00,
-      baseAmountInr: 4236.44,
-      gstAmountInr: 762.56,
+      amount: 4999.00,
+      baseAmount: 4236.44,
+      taxAmount: 762.56,
       currency: 'INR',
       status: 'PENDING',
       paymentSessionId: session.paymentSessionId,
-      cfOrderId: session.cfOrderId,
+      checkoutUrl: 'https://sandbox.cashfree.com/checkout',
+      customerEmail: 'founder@test.com',
+      customerName: 'Test Founder',
+      cfOrderId: session.cfOrderId || '',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
@@ -614,21 +622,26 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
   await t.test('Journey I: Strict Multi-Tenant Boundary Isolation', async () => {
     // Provision User B and Workspace B
     await userRepository.upsert({
-      userId: userIdB,
+      uid: userIdB,
       email: 'competitor@another-company.com',
       displayName: 'Competitor Founder',
+      accountStatus: 'active',
       emailVerified: true,
-      authProvider: 'password',
+      lastLoginAt: new Date().toISOString(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
     await workspaceRepository.create({
       workspaceId: wsIdB,
-      name: 'Unrelated Bakery Co',
-      slug: `unrelated-bakery-${Date.now()}`,
+      workspaceName: 'Unrelated Bakery Co',
+      workspaceSlug: `unrelated-bakery-${Date.now()}`,
+      workspaceType: 'startup',
       ownerUserId: userIdB,
-      tier: 'starter',
+      planId: 'starter',
       industry: 'Bakery',
+      country: 'India',
+      timezone: 'Asia/Kolkata',
+      currency: 'INR',
       workspaceStatus: 'active',
     });
     await creditWalletRepository.initializeWallet(wsIdB, 200);

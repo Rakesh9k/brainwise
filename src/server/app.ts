@@ -11,6 +11,8 @@ import { createApiRouter } from './routes/index';
 
 export function createApp(): Express {
   const app = express();
+  // Trust first proxy hop (Firebase Hosting / Cloud Run load balancer) for accurate req.ip
+  app.set('trust proxy', 1);
 
   // Basic security headers
   app.use((_req, res, next) => {

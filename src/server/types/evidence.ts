@@ -119,6 +119,17 @@ export interface EvidenceFinding {
   contradictionNotes?: string;
   relatedEntityIds?: string[];
   extractedMetrics?: Record<string, string | number>;
+  contentHash?: string;
+  version?: number;
+  expiresAt?: string;
+  revalidationStatus?: 'FRESH' | 'EXPIRING_SOON' | 'EXPIRED';
+  structuredClaims?: {
+    numericValues: number[];
+    currencies: string[];
+    dates: string[];
+    geographicScope?: string;
+  };
+  transparentConfidence?: TransparentConfidenceScore;
 }
 
 export interface ContradictionReport {

@@ -6,7 +6,7 @@
 import { conversationRepository } from '../repositories/conversationRepository';
 import { askYourBusinessRetrievalService } from './askYourBusinessRetrievalService';
 import { creditService } from './creditService';
-import { GeminiProviderAdapter } from '../ai/modelRouter';
+import { aiOrchestrator } from '../ai/orchestrator';
 import { serverConfig } from '../config/index';
 import { executeTruthCheck } from '../../utils/truthCheck';
 import { departmentTaskRepository } from '../repositories/departmentTaskRepository';
@@ -295,7 +295,6 @@ export class AskYourBusinessService {
     // Check if Gemini API key is configured
     if (serverConfig.geminiApiKey && process.env.NODE_ENV !== 'test') {
       try {
-        const provider = new GeminiProviderAdapter();
         const systemInstruction = [
           "You are the BrainWise Business Intelligence Assistant, directly grounded in the user's persistent Business Brain.",
           'Answer questions factually and concisely using ONLY the provided verified facts, calculated metrics, and documents.',
@@ -326,15 +325,20 @@ export class AskYourBusinessService {
           'Assistant:',
         ].join('\n\n');
 
-        const res = await provider.generate({
-          model: modelTier === 'deep_reasoning' ? 'gemini-2.5-pro' : serverConfig.geminiModel,
+        const res = await aiOrchestrator.executeManagedPrompt({
+          workspaceId: params.workspaceId,
+          department: 'BUSINESS_STRATEGY',
+          workflow: 'ask_business',
+          complexity: modelTier === 'deep_reasoning' ? 'HIGH' : 'MEDIUM',
+          modelOverride: modelTier === 'deep_reasoning' ? 'gemini-2.5-pro' : serverConfig.geminiModel,
           prompt: promptText,
           systemInstruction,
           temperature: 0.2,
+          responseFormat: 'text',
         });
 
-        if (res.text && res.text.trim()) {
-          return res.text;
+        if (res.rawText && res.rawText.trim()) {
+          return res.rawText;
         }
       } catch (err) {
         console.warn(

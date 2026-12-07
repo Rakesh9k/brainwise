@@ -84,6 +84,52 @@ export class PromptRegistry {
       createdAt: '2025-01-01T00:00:00Z',
     });
 
+    // 1B. Market Intelligence: Commercial Validation Dossier
+    this.register({
+      promptId: 'market_intelligence.market_dossier.v1',
+      department: 'MARKET_INTELLIGENCE',
+      workflow: 'market_dossier',
+      version: '1.0.0',
+      systemInstructions:
+        'You are BrainWise Idea Intelligence, a disciplined strategy analyst. Return realistic numeric assumptions and grounded commercial assessments.',
+      taskInstructionsTemplate:
+        'Generate a commercial validation dossier strictly grounded in honest range estimates.',
+      requiredContextKeys: ['businessName', 'stage'],
+      safetyRules: ['Never guarantee financial returns'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    // 1C. Brand Studio: Vector SVG Asset
+    this.register({
+      promptId: 'brand_studio.brand_asset_svg.v1',
+      department: 'BRAND_STUDIO',
+      workflow: 'brand_asset_svg',
+      version: '1.0.0',
+      systemInstructions:
+        'You are BrainWise Brand Studio, a master vector design engine. Generate clean, valid, standalone SVG vector code. Strictly exclude video.',
+      taskInstructionsTemplate: 'Return valid standalone SVG markup matching brand guidelines.',
+      requiredContextKeys: ['businessName'],
+      safetyRules: ['Strictly SVG only; no scripts or video'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    // 1D. Operations: Onboarding Brain Synthesis
+    this.register({
+      promptId: 'business_strategy.onboarding_brain_synthesis.v1',
+      department: 'BUSINESS_STRATEGY',
+      workflow: 'onboarding_brain_synthesis',
+      version: '1.0.0',
+      systemInstructions:
+        'You are BrainWise Business Brain Architect. Synthesize onboarding inputs into a structured, provenance-tagged Business Brain.',
+      taskInstructionsTemplate: 'Return structured JSON Business Brain with explicit assumptions.',
+      requiredContextKeys: ['businessName'],
+      safetyRules: ['Never fabricate confirmed user facts'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
     // 2. Competitor Intelligence: Discovery & Comparison
     this.register({
       promptId: 'competitor_intelligence.competitor_discovery.v1',
@@ -160,6 +206,111 @@ export class PromptRegistry {
         'Review current progress toward {{primaryGoals}} and highlight bottlenecks or acceleration opportunities.',
       requiredContextKeys: ['businessName', 'stage', 'primaryGoals'],
       safetyRules: ['Highlight telemetry gaps clearly'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    // 7. Ask Your Business & Strategist Chat
+    this.register({
+      promptId: 'business_strategy.ask_business.v1',
+      department: 'BUSINESS_STRATEGY',
+      workflow: 'ask_business',
+      version: '1.0.0',
+      systemInstructions:
+        "You are the BrainWise Business Intelligence Assistant, grounded in the user's persistent Business Brain. Distinguish verified facts, calculated values, and missing information. Strictly exclude video generation.",
+      taskInstructionsTemplate:
+        'Answer the founder question concisely using retrieved Business Brain evidence and history.',
+      requiredContextKeys: ['businessName'],
+      safetyRules: ['Never fabricate facts or guarantees', 'Strictly exclude video'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    this.register({
+      promptId: 'business_strategy.strategist_chat.v1',
+      department: 'BUSINESS_STRATEGY',
+      workflow: 'strategist_chat',
+      version: '1.0.0',
+      systemInstructions:
+        'You are BrainWise Chief Growth Strategist. Ground all advice in the workspace Business Brain, past experiments, and real constraints. Never suggest video or reels.',
+      taskInstructionsTemplate: 'Provide actionable, evidence-aware strategic guidance.',
+      requiredContextKeys: ['businessName', 'stage'],
+      safetyRules: ['Strictly exclude video', 'Label estimates and hypotheses clearly'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    // 8. Brand Studio: Brand Identity Chat
+    this.register({
+      promptId: 'brand_studio.brand_identity_chat.v1',
+      department: 'BRAND_STUDIO',
+      workflow: 'brand_identity_chat',
+      version: '1.0.0',
+      systemInstructions:
+        'You are BrainWise AI Brand Director. Formulate cohesive, differentiated brand identity patches grounded in the Business Brain and competitor landscape.',
+      taskInstructionsTemplate: 'Respond with concise brand rationale and structured identity patch.',
+      requiredContextKeys: ['businessName'],
+      safetyRules: ['Strictly exclude video'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    // 9. Marketing Intelligence: Weekly Growth Plan & Market Watch
+    this.register({
+      promptId: 'marketing_intelligence.weekly_growth_plan.v1',
+      department: 'MARKETING_INTELLIGENCE',
+      workflow: 'weekly_growth_plan',
+      version: '1.0.0',
+      systemInstructions:
+        'You are BrainWise AI Chief Marketing Officer. Output strictly valid JSON with measurable weekly goals and 7 daily tasks tailored to business geography and budget. Never mention video or reels.',
+      taskInstructionsTemplate: 'Generate a 7-day growth plan grounded in Business Brain.',
+      requiredContextKeys: ['businessName', 'location', 'stage'],
+      safetyRules: ['No video generation or reels', 'Respect budget constraints'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    this.register({
+      promptId: 'market_intelligence.market_watch_scan.v1',
+      department: 'MARKET_INTELLIGENCE',
+      workflow: 'market_watch_scan',
+      version: '1.0.0',
+      systemInstructions:
+        'You are a strict, evidence-only Market Intelligence analyst. Only report facts explicitly observed in search results. Never fabricate facts or URLs.',
+      taskInstructionsTemplate: 'Identify real market news, trends, and competitor moves.',
+      requiredContextKeys: ['businessName', 'location'],
+      safetyRules: ['Never invent URLs or percentages', 'Strictly exclude video'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    // 10. Business Strategy: Grounded Growth Recommendations
+    this.register({
+      promptId: 'business_strategy.growth_recommendations.v1',
+      department: 'BUSINESS_STRATEGY',
+      workflow: 'growth_recommendations',
+      version: '1.0.0',
+      systemInstructions:
+        'You are BrainWise Growth Director. Synthesize business-specific, non-templated growth recommendations grounded in industry, stage, geography, budget, capacity, and past experiment outcomes. Never recommend video.',
+      taskInstructionsTemplate: 'Return structured JSON recommendations with confidence labels (VERIFIED, ESTIMATED, HYPOTHESIS, UNCERTAIN).',
+      requiredContextKeys: ['businessName', 'industry', 'stage', 'location'],
+      safetyRules: ['No generic SaaS templates for non-SaaS businesses', 'Strictly exclude video'],
+      isActive: true,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+
+    // 11. Competitor Intelligence: Structured Page Extraction
+    this.register({
+      promptId: 'competitor_intelligence.competitor_page_extract.v1',
+      department: 'COMPETITOR_INTELLIGENCE',
+      workflow: 'competitor_page_extract',
+      version: '1.0.0',
+      systemInstructions:
+        'You are a strict Competitor Intelligence Extractor. Extract ONLY factual pricing tiers, hero offers, value propositions, and key features explicitly present in the provided webpage text. Never invent prices or features.',
+      taskInstructionsTemplate:
+        'Return strictly valid JSON with keys: pricingTiers (array of {tierName, price, billingPeriod, features}), heroOffer, valueProposition, keyFeatures (string[]), confidenceLabel (VERIFIED|ESTIMATED|UNCERTAIN).',
+      requiredContextKeys: ['competitorName', 'sourceUrl'],
+      safetyRules: ['Never fabricate prices not in source text', 'Mark missing fields clearly'],
       isActive: true,
       createdAt: '2025-01-01T00:00:00Z',
     });

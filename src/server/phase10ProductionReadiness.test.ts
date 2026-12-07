@@ -9,6 +9,7 @@ import { validateSafeExternalUrl } from './utils/ssrfValidator';
 import { executeTruthCheck } from '../utils/truthCheck';
 import { INITIAL_BRAINWISE_STATE } from '../data/mockData';
 import { recordStrategicAngle, FATIGUE_THRESHOLD } from '../utils/strategicMemory';
+import type { StrategicMemory } from '../types/brainwise';
 import { creditService } from './services/creditService';
 import { brandStudioService } from './services/brandStudioService';
 import { growthDirectorService } from './services/growthDirectorService';
@@ -37,7 +38,7 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
     for (const url of maliciousUrls) {
       const result = validateSafeExternalUrl(url);
       assert.equal(result.isSafe, false, `Must block unsafe URL: ${url}`);
-      assert.ok(result.reason.length > 5);
+      assert.ok(result.reason!.length > 5);
     }
 
     // Public valid URLs must pass
@@ -81,7 +82,7 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
   // 3. Anti-Fatigue Memory & Frequency Thresholding
   // ---------------------------------------------------------------------------
   it('3. Enforces Anti-Fatigue Memory guardrail when strategic angle usage hits threshold', () => {
-    let memory = {
+    let memory: StrategicMemory = {
       usedAngles: [],
       fatiguedThemes: [],
       explicitExclusions: [],
@@ -180,7 +181,7 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
   // ---------------------------------------------------------------------------
   it('6. Verifies DPDPA 2023 regional data residency compliance in asia-south1 Mumbai', async () => {
     // Assert Firestore collection path isolation under workspace
-    const testDoc = await db.doc(`workspaces/${workspaceA}/complianceAudit/dpdpa2023`).set({
+    await db.doc(`workspaces/${workspaceA}/complianceAudit/dpdpa2023`).set({
       statutoryAct: 'Digital Personal Data Protection Act 2023',
       dataResidencyRegion: 'asia-south1',
       city: 'Mumbai',
@@ -191,7 +192,7 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
 
     const readBack = await db.doc(`workspaces/${workspaceA}/complianceAudit/dpdpa2023`).get();
     assert.ok(readBack.exists);
-    const data = readBack.data();
+    const data = readBack.data()!;
     assert.equal(data.dataResidencyRegion, 'asia-south1');
     assert.equal(data.country, 'India');
   });

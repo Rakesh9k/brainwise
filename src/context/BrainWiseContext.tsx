@@ -34,7 +34,9 @@ import type {
   GrowthExperiment,
   GrowthGoal,
   GrowthTask,
+  MarketEvent,
   MarketScenarioPreset,
+  PendingValidationPreview,
   ProductServiceItem,
   ResearchReport,
   SettingsTabId,
@@ -47,6 +49,47 @@ import type {
 const STORAGE_KEY = 'brainwise_user_workspace_v2';
 const USER_STASH_KEY = 'brainwise_user_workspace_stash_v2';
 const LEGACY_STORAGE_KEY = 'brainwise_prototype_state_v1';
+const PENDING_VALIDATION_STORAGE_KEY = 'bw_pending_validation_preview_v1';
+
+function readStoredPendingValidation(): PendingValidationPreview | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = window.sessionStorage.getItem(PENDING_VALIDATION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingValidationPreview;
+    return parsed && parsed.teaser ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPendingValidation(preview: PendingValidationPreview | null): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (!preview) {
+      window.sessionStorage.removeItem(PENDING_VALIDATION_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(PENDING_VALIDATION_STORAGE_KEY, JSON.stringify(preview));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearClientWorkspaceStorage(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(USER_STASH_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    }
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.removeItem(PENDING_VALIDATION_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export interface ToastPayload {
   id: number;
@@ -95,7 +138,7 @@ interface BrainWiseContextValue {
   verifyUserEmail: (
     codeOrToken: string,
     email?: string
-  ) => Promise<{ success: boolean; error?: string }>;
+  ) => Promise<{ success: boolean; nextRoute?: string; error?: string }>;
   resendUserVerification: (
     email: string
   ) => Promise<{ sent: boolean; cooldownSeconds?: number; error?: string }>;
@@ -110,6 +153,9 @@ interface BrainWiseContextValue {
   launchWorkspaceWithIdea: (ideaPrompt: string) => void;
   prefilledIdeaPrompt: string;
   setPrefilledIdeaPrompt: (idea: string) => void;
+  pendingValidationPreview: PendingValidationPreview | null;
+  setPendingValidationPreview: (preview: PendingValidationPreview | null) => void;
+  claimPendingValidationIntoWorkspace: (workspaceId?: string) => Promise<ResearchReport | null>;
   completeOnboarding: (payload: {
     personaRole: string;
     primaryGoals: string[];
@@ -121,6 +167,8 @@ interface BrainWiseContextValue {
     website: string;
     targetCustomers: string;
     initialCompetitors?: string[];
+    monthlyMarketingBudget?: BusinessBrainData['monthlyMarketingBudget'];
+    currentRevenueStage?: BusinessBrainData['currentRevenueStage'];
     useDemoIfBlank?: boolean;
     startFreshEmpty?: boolean;
     sandboxIdeaMode?: boolean;
@@ -142,7 +190,11 @@ interface BrainWiseContextValue {
   ) => void;
   addReport: (report: ResearchReport) => void;
   toggleSaveReportToBrain: (reportId: string) => void;
-  graduateIdeaToBrain: (reportId: string) => void;
+  graduateIdeaToBrain: (
+    reportId: string,
+    options?: { forceAbandonPrevious?: boolean; abandonReason?: string }
+  ) => Promise<{ success: boolean; conflict?: boolean; error?: string }>;
+  abandonActiveIdea: (reason?: string) => Promise<void>;
   setBrainActivationState: (activationState: BrainActivationState) => void;
   updateReportAssumption: (reportId: string, assumptionId: string, newValue: number) => void;
   saveReportScenario: (
@@ -363,13 +415,15 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const isDemoQuery = params.get('demo') === '1' || params.get('example') === '1';
 
     if (isDemoQuery) {
-      apiClient.setAuthToken('demo-token');
-      apiClient.setActiveWorkspaceId('solstice-demo');
+      apiClient.setActiveWorkspaceId('demo_solstice_coffee');
       return {
         ...SOLSTICE_EXAMPLE_STATE,
         isAuthenticated: true,
         currentRoute: 'dashboard',
         isExampleWorkspace: true,
+        isDemoWorkspace: true,
+        activeWorkspaceId: 'demo_solstice_coffee',
+        workspaceId: 'demo_solstice_coffee',
       };
     }
 
@@ -380,10 +434,18 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const isLegacyUneditedDemo =
           parsed.brain?.businessName === 'Solstice Craft Coffee' &&
           !parsed.isExampleWorkspace &&
-          parsed.user?.email === 'vishesh.kakar@gmail.com';
+          !parsed.isDemoWorkspace &&
+          (parsed.user?.email === 'vishesh.kakar@gmail.com' ||
+            parsed.user?.email === 'demo@solsticecoffee.example');
 
-        if (parsed.isExampleWorkspace) {
-          return ensureValidState(parsed, SOLSTICE_EXAMPLE_STATE);
+        if (parsed.isExampleWorkspace || parsed.isDemoWorkspace) {
+          return {
+            ...ensureValidState(parsed, SOLSTICE_EXAMPLE_STATE),
+            isExampleWorkspace: true,
+            isDemoWorkspace: true,
+            activeWorkspaceId: 'demo_solstice_coffee',
+            workspaceId: 'demo_solstice_coffee',
+          };
         }
 
         if (!isLegacyUneditedDemo) {
@@ -393,10 +455,16 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             return {
               ...hydrated,
               isAuthenticated: true,
+              isExampleWorkspace: false,
+              isDemoWorkspace: false,
               currentRoute: hydrated.workspacePrefs?.defaultLandingView ?? 'dashboard',
             };
           }
-          return hydrated;
+          return {
+            ...hydrated,
+            isExampleWorkspace: false,
+            isDemoWorkspace: false,
+          };
         }
       }
     } catch {
@@ -409,6 +477,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isAuthenticated: true,
         currentRoute: 'dashboard',
         isExampleWorkspace: false,
+        isDemoWorkspace: false,
       };
     }
 
@@ -416,12 +485,16 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     cleanUnauth.isAuthenticated = false;
     cleanUnauth.currentRoute = 'landing';
     cleanUnauth.isExampleWorkspace = false;
+    cleanUnauth.isDemoWorkspace = false;
     return cleanUnauth;
   });
 
   const [toast, setToast] = useState<ToastPayload | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [prefilledIdeaPrompt, setPrefilledIdeaPrompt] = useState('');
+  const [pendingValidationPreview, setPendingValidationPreviewState] = useState<
+    PendingValidationPreview | null
+  >(() => readStoredPendingValidation());
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [breadcrumbTrail, setBreadcrumbTrail] = useState<BreadcrumbSegment[]>([]);
   const [departmentResetNonce, setDepartmentResetNonce] = useState(0);
@@ -538,6 +611,72 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [state.isAuthenticated]);
 
+  const setPendingValidationPreview = useCallback(
+    (preview: PendingValidationPreview | null) => {
+      setPendingValidationPreviewState(preview);
+      writeStoredPendingValidation(preview);
+    },
+    []
+  );
+
+  const claimPendingValidationIntoWorkspace = useCallback(
+    async (targetWorkspaceId?: string): Promise<ResearchReport | null> => {
+      const pending = pendingValidationPreview || readStoredPendingValidation();
+      if (!pending) return null;
+
+      let claimedReport: ResearchReport | null = null;
+      const wsId =
+        targetWorkspaceId ||
+        state.activeWorkspaceId ||
+        apiClient.getActiveWorkspaceId() ||
+        undefined;
+
+      if (
+        wsId &&
+        wsId !== 'demo_solstice_coffee' &&
+        wsId !== 'solstice-demo' &&
+        wsId !== 'default-workspace' &&
+        !state.isDemoWorkspace &&
+        !state.isExampleWorkspace
+      ) {
+        try {
+          claimedReport = await apiClient.claimPublicValidationPreview(wsId, {
+            previewId: pending.previewId,
+            claimToken: pending.claimToken,
+            fallbackReport: pending.fallbackReport,
+          });
+        } catch (err) {
+          console.warn('Server claim-preview note, falling back to local report:', err);
+        }
+      }
+
+      if (!claimedReport && pending.fallbackReport) {
+        claimedReport = pending.fallbackReport;
+      }
+
+      if (!claimedReport) {
+        return null;
+      }
+
+      setPendingValidationPreviewState(null);
+      writeStoredPendingValidation(null);
+      setPendingReportOpen(true);
+      setState((prev) => {
+        const filtered = prev.reports.filter((r) => r.id !== claimedReport!.id);
+        return {
+          ...prev,
+          isAuthenticated: true,
+          currentRoute: 'idea-intelligence',
+          reports: [claimedReport!, ...filtered],
+          activeReportId: claimedReport!.id,
+        };
+      });
+
+      return claimedReport;
+    },
+    [pendingValidationPreview, state.activeWorkspaceId]
+  );
+
   const dismissToast = () => {
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
@@ -620,15 +759,23 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const hydrateWorkspaceState = useCallback(
     async (targetWorkspaceId?: string): Promise<void> => {
       const wsId = targetWorkspaceId || state.activeWorkspaceId;
-      if (!wsId || wsId === 'ws_vishesh_growth' || wsId === 'default-workspace' || state.isExampleWorkspace) return;
+      if (
+        !wsId ||
+        wsId === 'demo_solstice_coffee' ||
+        wsId === 'solstice-demo' ||
+        wsId === 'default-workspace' ||
+        state.isExampleWorkspace ||
+        state.isDemoWorkspace
+      ) return;
 
       try {
-        const [profile, goalsRes, tasksRes, compsRes, subRes, assetsRes, brandRes, reportsRes, productsRes] = await Promise.all([
+        const [profile, goalsRes, tasksRes, compsRes, subRes, creditsRes, assetsRes, brandRes, reportsRes, productsRes] = await Promise.all([
           apiClient.getBusinessProfile(wsId).catch(() => null),
           apiClient.getGoals(wsId).catch(() => null),
           apiClient.getTasks(wsId).catch(() => null),
           apiClient.getCompetitors(wsId).catch(() => null),
           apiClient.getSubscription(wsId).catch(() => null),
+          apiClient.getCreditAccount(wsId).catch(() => null),
           apiClient.getBrandAssets(wsId).catch(() => null),
           apiClient.getBrandIdentity(wsId).catch(() => null),
           apiClient.getResearchReports(wsId).catch(() => null),
@@ -642,6 +789,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               ...prev.brain,
               businessName: profile.businessName || prev.brain.businessName,
               tagline: profile.tagline || prev.brain.tagline,
+              industry: (profile as any).industry || prev.brain.industry,
               stage: profile.stage || prev.brain.stage,
               location: profile.location || prev.brain.location,
               website: profile.website || prev.brain.website,
@@ -649,6 +797,13 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               targetAudience: profile.targetAudience || prev.brain.targetAudience,
               brandPositioning: profile.brandPositioning || prev.brain.brandPositioning,
               valueProposition: profile.valueProposition || prev.brain.valueProposition,
+              businessModel: (profile as any).businessModel || prev.brain.businessModel,
+              revenueModel: (profile as any).revenueModel || prev.brain.revenueModel,
+              activationState:
+                (profile as any).activationState || prev.brain.activationState,
+              graduatedFromReportId:
+                (profile as any).graduatedFromReportId ?? prev.brain.graduatedFromReportId,
+              graduatedAt: (profile as any).graduatedAt ?? prev.brain.graduatedAt,
             };
           }
 
@@ -671,9 +826,13 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
 
           if (Array.isArray(reportsRes)) {
-            next.reports = reportsRes;
-            if (!next.activeReportId && reportsRes[0]?.id) {
-              next.activeReportId = reportsRes[0].id;
+            const existingIds = new Set(reportsRes.map((r) => r.id));
+            const preserved = prev.reports.filter(
+              (r) => !existingIds.has(r.id) && r.id.startsWith('rep_pub_')
+            );
+            next.reports = [...preserved, ...reportsRes];
+            if (!next.activeReportId && next.reports[0]?.id) {
+              next.activeReportId = next.reports[0].id;
             }
           }
 
@@ -684,21 +843,32 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             };
           }
 
-          if (subRes && prev.subscription) {
-            const planMap: Record<string, SubscriptionState['plan']> = {
-              starter: 'Starter',
-              growth: 'Growth Pro',
-              scale: 'Venture Team',
+          if (subRes?.subscription || creditsRes) {
+            const planMap: Record<string, string> = {
+              free: 'Free Starter',
+              starter: 'Launchpad',
+              professional: 'Growth OS',
+              business: 'Scale / Agency',
             };
-            const mappedPlan = subRes.subscription?.planId
-              ? planMap[subRes.subscription.planId]
-              : undefined;
+            const rawPlanId = subRes?.subscription?.planId;
+            const mappedPlan =
+              subRes?.subscription?.planName ||
+              (rawPlanId ? planMap[rawPlanId] : undefined);
             next.subscription = {
-              ...prev.subscription,
-              ...(mappedPlan ? { plan: mappedPlan } : {}),
-              ...(subRes.subscription?.billingCycle
-                ? { billingCycle: subRes.subscription.billingCycle }
+              plan: mappedPlan || prev.subscription?.plan || 'Free Starter',
+              billingCycle: subRes?.subscription?.billingCycle || prev.subscription?.billingCycle || 'monthly',
+              ...(rawPlanId ? { planId: rawPlanId } : {}),
+              ...(subRes?.subscription?.status ? { status: subRes.subscription.status } : {}),
+              ...(subRes?.subscription?.cancelAtPeriodEnd !== undefined
+                ? { cancelAtPeriodEnd: Boolean(subRes.subscription.cancelAtPeriodEnd) }
                 : {}),
+              ...(subRes?.subscription?.currentPeriodEnd
+                ? { currentPeriodEnd: subRes.subscription.currentPeriodEnd }
+                : {}),
+              ...(typeof creditsRes?.balance === 'number'
+                ? { creditsRemaining: creditsRes.balance }
+                : {}),
+              ...(creditsRes?.pools ? { creditPools: creditsRes.pools } : {}),
             };
           }
 
@@ -779,6 +949,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isAuthenticated: true,
         activeWorkspaceId: wsId,
         isExampleWorkspace: false,
+        isDemoWorkspace: false,
         currentRoute: prev.workspacePrefs?.defaultLandingView ?? 'dashboard',
         user: {
           ...prev.user,
@@ -789,9 +960,21 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         },
       }));
 
+      // Claim any pending pre-login validation report before hydrating
+      let unlockedReport: ResearchReport | null = null;
+      const hasPending = Boolean(pendingValidationPreview || readStoredPendingValidation());
+      if (hasPending) {
+        unlockedReport = await claimPendingValidationIntoWorkspace(wsId);
+      }
+
       // Only hydrate state if a valid workspace ID exists on the backend
       if (wsId) {
         void hydrateWorkspaceState(wsId);
+      }
+
+      if (unlockedReport) {
+        showToast(`Welcome, ${firstName}! Your validation report is now unlocked.`);
+        return { success: true, nextRoute: 'idea-intelligence' };
       }
 
       showToast(`Welcome back, ${firstName}.`);
@@ -809,33 +992,43 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const effectiveWsId =
       state.activeWorkspaceId ||
       apiClient.getActiveWorkspaceId() ||
-      (state.isExampleWorkspace ? 'solstice-demo' : 'default');
+      (state.isExampleWorkspace || state.isDemoWorkspace ? 'demo_solstice_coffee' : 'default');
 
-    try {
-      const res = await apiClient.sendStrategistChat({
-        workspaceId: effectiveWsId,
-        message,
-        threadId: options?.threadId,
-        modelTier: options?.modelTier || 'fast',
-        history: options?.history,
-      });
-      return {
-        reply: res.reply,
-        citations: res.citations || [],
-        modelUsed: res.modelUsed,
-      };
-    } catch {
+    if (
+      !state.isDemoWorkspace &&
+      !state.isExampleWorkspace &&
+      apiClient.getAuthTokenSync()
+    ) {
+      try {
+        const res = await apiClient.sendStrategistChat({
+          workspaceId: effectiveWsId,
+          message,
+          threadId: options?.threadId,
+          modelTier: options?.modelTier || 'fast',
+          history: options?.history,
+        });
+        return {
+          reply: res.reply,
+          citations: res.citations || [],
+          modelUsed: res.modelUsed,
+        };
+      } catch {
+        // Fall through to deterministic grounded fallback
+      }
+    }
+
+    {
       // Deterministic Grounded Strategist Fallback (Never leaves user stranded with a raw error)
       const lower = message.toLowerCase();
       const brain = state.brain;
       const rivals = state.competitors;
 
-      let fallbackReply = '';
+      let fallbackReply: string;
       if (lower.includes('competit') || lower.includes('rival')) {
-        const rivalNames = rivals.map((r) => `${r.name} (${r.tier || 'Direct'} tier)`).join(', ');
-        fallbackReply = `Based on ${brain.businessName}'s persistent Business Brain, our core differentiation against tracked rivals (${rivalNames || 'market peers'}) centers on ${brain.strengths?.slice(0, 2).join(' and ') || 'our unique value proposition'}. While competitors focus on broad aggregation, our verified positioning targets ${brain.targetAudience || 'our core customer segment'} with disciplined unit economics.`;
+        const rivalNames = rivals.map((r) => `${r.name} (${r.category || 'Direct'} tier)`).join(', ');
+        fallbackReply = `Based on ${brain.businessName}'s persistent Business Brain, our core differentiation against tracked rivals (${rivalNames || 'market peers'}) centers on ${(brain.valueProposition || 'our unique value proposition')}. While competitors focus on broad aggregation, our verified positioning targets ${brain.targetAudience || 'our core customer segment'} with disciplined unit economics.`;
       } else if (lower.includes('price') || lower.includes('pricing') || lower.includes('tier')) {
-        const prods = (brain.productsServices || []).map((p) => `${p.name} ($${p.price})`).join(', ');
+        const prods = (brain.products || []).map((p) => `${p.name} (${p.priceRange})`).join(', ');
         fallbackReply = `Grounded in ${brain.businessName}'s verified product catalog: ${prods || 'our current pricing tiers'}. To optimize margin without risking customer churn, focus promotion on our highest-contribution tier while maintaining disciplined CAC payback.`;
       } else if (lower.includes('growth') || lower.includes('campaign') || lower.includes('scale')) {
         fallbackReply = `For ${brain.businessName}'s current stage (${brain.stage || 'Scaling'}), your primary lever is activating sprint tasks aligned with "${brain.primaryGoals?.[0] || 'customer acquisition'}". I recommend executing multi-frame static carousels and vector collateral rather than premature paid ad expansion until CAC payback stabilizes under 3 months.`;
@@ -912,22 +1105,68 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const firstName = res.user.displayName?.split(' ')[0] || email.split('@')[0];
       const lastName = res.user.displayName?.split(' ').slice(1).join(' ') || '';
 
-      setState((prev) => ({
-        ...prev,
-        isAuthenticated: true,
-        activeWorkspaceId: res.activeWorkspaceId,
-        currentRoute: (res.nextRoute as AnyRoute) || 'dashboard',
-        user: {
-          ...prev.user,
-          firstName,
-          lastName,
-          email: res.user.email,
-          avatarInitials: (firstName[0] || 'U').toUpperCase() + (lastName[0] || 'B').toUpperCase(),
-        },
-      }));
+      const hasPending = Boolean(pendingValidationPreview || readStoredPendingValidation());
+      let resolvedNextRoute = (res.nextRoute as AnyRoute) || 'dashboard';
+      let unlockedReport: ResearchReport | null = null;
 
-      showToast(`Welcome back, ${firstName}.`);
-      return { success: true, nextRoute: res.nextRoute };
+      if (hasPending && res.activeWorkspaceId && res.nextRoute !== 'onboarding') {
+        unlockedReport = await claimPendingValidationIntoWorkspace(res.activeWorkspaceId);
+        if (unlockedReport) {
+          resolvedNextRoute = 'idea-intelligence';
+        }
+      }
+
+      setState((prev) => {
+        const isDifferentAccount =
+          prev.isExampleWorkspace ||
+          (Boolean(prev.user?.email) &&
+            prev.user.email.toLowerCase() !== res.user.email.toLowerCase());
+        const baseState = isDifferentAccount
+          ? createCleanWorkspaceState({
+              firstName,
+              lastName,
+              email: res.user.email,
+              avatarInitials:
+                (firstName[0] || 'U').toUpperCase() + (lastName[0] || 'B').toUpperCase(),
+            })
+          : prev;
+        return {
+          ...baseState,
+          isAuthenticated: true,
+          isExampleWorkspace: false,
+          isDemoWorkspace: false,
+          activeWorkspaceId: res.activeWorkspaceId,
+          currentRoute: resolvedNextRoute,
+          ...(unlockedReport
+            ? {
+                reports: [
+                  unlockedReport,
+                  ...baseState.reports.filter((r) => r.id !== unlockedReport!.id),
+                ],
+                activeReportId: unlockedReport.id,
+              }
+            : {}),
+          user: {
+            ...baseState.user,
+            firstName,
+            lastName,
+            email: res.user.email,
+            avatarInitials:
+              (firstName[0] || 'U').toUpperCase() + (lastName[0] || 'B').toUpperCase(),
+          },
+        };
+      });
+
+      if (res.activeWorkspaceId) {
+        void hydrateWorkspaceState(res.activeWorkspaceId);
+      }
+
+      showToast(
+        unlockedReport
+          ? `Welcome back, ${firstName}! Your validation report is unlocked.`
+          : `Welcome back, ${firstName}.`
+      );
+      return { success: true, nextRoute: resolvedNextRoute };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed';
       return { success: false, error: msg };
@@ -974,8 +1213,34 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         currentRoute: 'onboarding',
       }));
 
+      // If user signed up right after generating a public validation preview,
+      // auto-provision their workspace and unlock their report immediately.
+      const pending = pendingValidationPreview || readStoredPendingValidation();
+      if (pending) {
+        try {
+          const created = await apiClient.createWorkspace({
+            workspaceName:
+              pending.teaser.title?.slice(0, 48) || 'Idea Validation Workspace',
+            industry: pending.teaser.industry || 'Technology & Consumer Goods',
+            country: pending.teaser.geography || 'India',
+          });
+          const wsId = created?.workspace?.workspaceId;
+          if (wsId) {
+            apiClient.setActiveWorkspaceId(wsId);
+            setState((prev) => ({ ...prev, activeWorkspaceId: wsId }));
+          }
+          const unlocked = await claimPendingValidationIntoWorkspace(wsId);
+          if (unlocked) {
+            showToast('Email verified! Your validation report is now unlocked.');
+            return { success: true, nextRoute: 'idea-intelligence' };
+          }
+        } catch {
+          // Fall through to standard onboarding if workspace creation fails
+        }
+      }
+
       showToast('Email verified successfully.');
-      return { success: true };
+      return { success: true, nextRoute: 'onboarding' };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Verification failed';
       return { success: false, error: msg };
@@ -1022,9 +1287,12 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       apiClient.setAuthToken(null);
       apiClient.setActiveWorkspaceId(null);
       setStoredAuthToken(null);
+      clearClientWorkspaceStorage();
       setState({
-        ...INITIAL_BRAINWISE_STATE,
+        ...createCleanWorkspaceState(),
         isAuthenticated: false,
+        isExampleWorkspace: false,
+        isDemoWorkspace: false,
         currentRoute: 'landing',
       });
       showToast('Account and associated data deleted successfully.');
@@ -1035,119 +1303,35 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const loginDemo: BrainWiseContextValue['loginDemo'] = (firstName, email) => {
-    const userEmail = email?.trim() || 'vishesh.kakar@gmail.com';
-    const userName = firstName?.trim() || 'Vishesh';
-    const token = `test-token-${userEmail.split('@')[0]}`;
-    apiClient.setAuthToken(token);
-    setStoredAuthToken(token);
+    const userEmail = email?.trim() || 'demo@solsticecoffee.example';
+    const userName = firstName?.trim() || 'Alex';
 
     setState((prev) => ({
       ...SOLSTICE_EXAMPLE_STATE,
       isAuthenticated: true,
       currentRoute: prev.workspacePrefs?.defaultLandingView ?? 'dashboard',
       isExampleWorkspace: true,
+      isDemoWorkspace: true,
+      activeWorkspaceId: 'demo_solstice_coffee',
+      workspaceId: 'demo_solstice_coffee',
       user: {
         ...SOLSTICE_EXAMPLE_STATE.user,
         firstName: userName,
         email: userEmail,
-        avatarInitials: (userName[0] || 'V').toUpperCase() + (userName[1] || 'K').toUpperCase(),
+        avatarInitials: (userName[0] || 'A').toUpperCase() + (userName[1] || 'R').toUpperCase(),
       },
     }));
-    showToast('Viewing Solstice Craft Coffee Example Workspace.', {
+    showToast('Viewing Solstice Craft Coffee Sample Showcase (Demo Mode).', {
       undoLabel: 'Exit Example',
       onUndo: () => exitExampleWorkspace(),
       tone: 'info',
     });
-
-    // Asynchronously synchronize with authenticated backend
-    void (async () => {
-      try {
-        const { workspaces, activeWorkspace } = await apiClient.getCurrentUser();
-        let wsId = activeWorkspace?.workspaceId;
-
-        if (!wsId && (!workspaces || workspaces.length === 0)) {
-          const created = await apiClient.createWorkspace({
-            workspaceName: 'Solstice Craft Coffee',
-            industry: 'Specialty Food & Beverage',
-            country: 'IN',
-          });
-          wsId = created.workspace.workspaceId;
-        } else if (!wsId && workspaces && workspaces.length > 0) {
-          wsId = workspaces[0].workspaceId;
-        }
-
-        if (wsId) {
-          apiClient.setActiveWorkspaceId(wsId);
-          setState((prev) => ({ ...prev, activeWorkspaceId: wsId }));
-
-          // Check for legacy prototype state to migrate
-          const legacy = localStorage.getItem(STORAGE_KEY);
-          if (legacy) {
-            try {
-              const parsed = JSON.parse(legacy);
-              await apiClient.migrateLegacyState(wsId, parsed);
-              localStorage.removeItem(STORAGE_KEY);
-            } catch {
-              // ignore
-            }
-          }
-
-          // Fetch authoritative server Business Brain
-          const profile = await apiClient.getBusinessProfile(wsId);
-          if (profile && profile.businessName) {
-            setState((prev) => ({
-              ...prev,
-              brain: {
-                ...prev.brain,
-                businessName: profile.businessName || prev.brain.businessName,
-                tagline: profile.tagline || prev.brain.tagline,
-                stage: profile.stage || prev.brain.stage,
-                location: profile.location || prev.brain.location,
-                website: profile.website || prev.brain.website,
-                overviewSummary: profile.overviewSummary || prev.brain.overviewSummary,
-                targetAudience: profile.targetAudience || prev.brain.targetAudience,
-                brandPositioning: profile.brandPositioning || prev.brain.brandPositioning,
-                valueProposition: profile.valueProposition || prev.brain.valueProposition,
-              },
-            }));
-          }
-
-          // Authoritative workspace team members
-          const serverMembers = await apiClient.getWorkspaceMembers(wsId).catch(() => []);
-          if (Array.isArray(serverMembers) && serverMembers.length > 0) {
-            setState((prev) => ({
-              ...prev,
-              teamMembers: serverMembers.map((m: any) => ({
-                id: m.userId || m.membershipId,
-                name: m.name || m.userId,
-                email:
-                  m.email ||
-                  (m.userId && m.userId.includes('@')
-                    ? m.userId
-                    : `${m.userId || 'collaborator'}@workspace.internal`),
-                role:
-                  m.role === 'owner'
-                    ? 'Owner'
-                    : m.role === 'admin'
-                      ? 'Strategist'
-                      : m.role === 'designer'
-                        ? 'Brand Designer'
-                        : 'Viewer',
-                status: m.membershipStatus === 'invited' ? 'Invited' : 'Active',
-              })),
-            }));
-          }
-        }
-      } catch {
-        // Fallback gracefully in offline mode
-      }
-    })();
   };
 
   const launchWorkspaceWithIdea: BrainWiseContextValue['launchWorkspaceWithIdea'] = (idea) => {
     const clean = idea.trim();
     if (!clean) {
-      loginDemo('Vishesh', 'vishesh.kakar@gmail.com');
+      loginDemo('Alex', 'demo@solsticecoffee.example');
       return;
     }
     setPrefilledIdeaPrompt(clean);
@@ -1210,6 +1394,8 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               tagline: 'Define your core positioning in Brand Studio',
               industry: payload.industry.trim() || 'Technology & Consumer Goods',
               stage: payload.stage || 'Idea Stage',
+              monthlyMarketingBudget: payload.monthlyMarketingBudget || '₹0–₹5k',
+              currentRevenueStage: payload.currentRevenueStage || 'Pre-revenue',
               activationState: 'ACTIVE_ESTABLISHED',
               location: payload.location.trim() || 'Remote / Global',
               website: payload.website.trim() || '',
@@ -1339,16 +1525,215 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       const isFromExample = Boolean(prev.isExampleWorkspace || prev.brain?.businessName === 'Solstice Craft Coffee');
+      const autoCompetitors: CompetitorProfileData[] =
+        !payload.sandboxIdeaMode && seededCompetitors.length === 0
+          ? [
+              {
+                id: `comp-init-1-${Date.now()}`,
+                name: `${baseBrain.industry || 'Category'} Leader A`,
+                website: 'https://competitor-leader.example.com',
+                category: baseBrain.industry || 'Direct Competitor',
+                geography: baseBrain.location || 'India',
+                discoveryMethod: 'Auto-Seeded Radar',
+                positioning: 'High-price incumbent with slow agency-led messaging.',
+                priceRange: 'Premium (+35% vs D2C average)',
+                researchStatus: 'Completed',
+                lastResearched: new Date().toISOString().slice(0, 10),
+                threatLevel: 'high',
+                marketShareBand: 'Category Incumbent',
+                xValueScore: 72,
+                yDiffScore: 54,
+                overview: `Pricing & Positioning Gap: Incumbents bundle long retainers and hide transparent entry pricing—${baseBrain.businessName} can win with clear, fast entry offers.`,
+                productsAndServices: [],
+                pricingModel: {
+                  summary: 'Opaque enterprise/retainer pricing',
+                  entryPrice: 'High',
+                  flagshipPrice: 'Premium',
+                  discounts: 'Quarterly lock-ins',
+                },
+                brandPositioningDetail: {
+                  archetype: 'Incumbent',
+                  tagline: 'Traditional category promise',
+                  targetBuyer: baseBrain.targetAudience || 'Core market',
+                  visualTone: 'Corporate',
+                },
+                websiteAnalysis: {
+                  clarityScore: 'Medium',
+                  ctaStrength: 'Weak',
+                  seoSignals: [],
+                  frictionPoints: ['Slow onboarding', 'No transparent entry pricing'],
+                },
+                marketingStrategy: {
+                  primaryChannels: ['SEO', 'Referrals'],
+                  contentAngles: ['Legacy trust'],
+                  promoFrequency: 'Low',
+                },
+                customerReviewsSummary: {
+                  averageRating: 4.1,
+                  totalReviews: 120,
+                  topPraises: ['Established brand'],
+                  topComplaints: ['Slow turnaround', 'Expensive entry tier'],
+                },
+                strengths: ['Brand recall'],
+                weaknesses: ['Rigid pricing', 'Slow execution'],
+                strategicGaps: ['Transparent entry pricing & fast 48-hour turnaround'],
+                battlecard: {
+                  howWeWin: 'Lead with transparent pricing and faster time-to-value.',
+                  whenWeLose: 'Enterprise procurement RFPs.',
+                  counterMessaging: ['Zero lock-in, faster launch'],
+                },
+              } as unknown as CompetitorProfileData,
+              {
+                id: `comp-init-2-${Date.now()}`,
+                name: `${baseBrain.industry || 'Category'} Challenger B`,
+                website: 'https://challenger-b.example.com',
+                category: baseBrain.industry || 'Direct Competitor',
+                geography: baseBrain.location || 'India',
+                discoveryMethod: 'Auto-Seeded Radar',
+                positioning: 'Low-cost generalist competing on discounts.',
+                priceRange: 'Budget',
+                researchStatus: 'Completed',
+                lastResearched: new Date().toISOString().slice(0, 10),
+                threatLevel: 'medium',
+                marketShareBand: 'Fast Follower',
+                xValueScore: 48,
+                yDiffScore: 42,
+                overview: 'Competes on discounts; lacks consistent brand identity and quality guarantees.',
+                productsAndServices: [],
+                pricingModel: { summary: 'Discount-heavy', entryPrice: 'Low', flagshipPrice: 'Mid', discounts: 'Frequent 20% off' },
+                brandPositioningDetail: { archetype: 'Discounter', tagline: 'Cheapest option', targetBuyer: 'Price sensitive', visualTone: 'Generic' },
+                websiteAnalysis: { clarityScore: 'Low', ctaStrength: 'Medium', seoSignals: [], frictionPoints: ['Low trust signals'] },
+                marketingStrategy: { primaryChannels: ['Instagram'], contentAngles: ['Price cuts'], promoFrequency: 'High' },
+                customerReviewsSummary: { averageRating: 3.7, totalReviews: 64, topPraises: ['Affordable'], topComplaints: ['Inconsistent quality'] },
+                strengths: ['Low price'],
+                weaknesses: ['Weak brand trust'],
+                strategicGaps: ['Premium quality proof + local social proof'],
+                battlecard: { howWeWin: 'Win on quality proof & reliability.', whenWeLose: 'Pure price-shoppers.', counterMessaging: ['Consistent quality guaranteed'] },
+              } as unknown as CompetitorProfileData,
+              {
+                id: `comp-init-3-${Date.now()}`,
+                name: `${baseBrain.industry || 'Category'} Niche C`,
+                website: 'https://niche-c.example.com',
+                category: baseBrain.industry || 'Indirect Alternative',
+                geography: baseBrain.location || 'India',
+                discoveryMethod: 'Auto-Seeded Radar',
+                positioning: 'DIY / manual workaround used by target buyers.',
+                priceRange: 'Free / DIY',
+                researchStatus: 'Completed',
+                lastResearched: new Date().toISOString().slice(0, 10),
+                threatLevel: 'low',
+                marketShareBand: 'DIY Substitute',
+                xValueScore: 35,
+                yDiffScore: 60,
+                overview: 'Customers stitch together manual tools or spreadsheets.',
+                productsAndServices: [],
+                pricingModel: { summary: 'DIY time cost', entryPrice: '₹0', flagshipPrice: 'Time', discounts: 'N/A' },
+                brandPositioningDetail: { archetype: 'DIY', tagline: 'Do it yourself', targetBuyer: 'Bootstrapped', visualTone: 'Minimal' },
+                websiteAnalysis: { clarityScore: 'Medium', ctaStrength: 'Low', seoSignals: [], frictionPoints: ['Manual effort'] },
+                marketingStrategy: { primaryChannels: ['Word of mouth'], contentAngles: ['Tutorials'], promoFrequency: 'Low' },
+                customerReviewsSummary: { averageRating: 4.0, totalReviews: 40, topPraises: ['Zero cash cost'], topComplaints: ['Takes 5+ hours/week'] },
+                strengths: ['Zero upfront fee'],
+                weaknesses: ['High time cost'],
+                strategicGaps: ['Save 5+ hours/week with ready-to-ship workflows'],
+                battlecard: { howWeWin: 'Quantify hours saved every week.', whenWeLose: 'Zero-budget hobbyists.', counterMessaging: ['Done in 5 minutes vs 5 hours'] },
+              } as unknown as CompetitorProfileData,
+            ]
+          : [];
+
       const mergedCompetitors =
         seededCompetitors.length > 0
           ? seededCompetitors
-          : (isFromExample ? [] : prev.competitors);
+          : autoCompetitors.length > 0
+            ? autoCompetitors
+            : isFromExample
+              ? []
+              : prev.competitors;
+
+      const isLowBudget =
+        !baseBrain.monthlyMarketingBudget ||
+        baseBrain.monthlyMarketingBudget === '₹0–₹5k';
+
+      const autoTasks: GrowthTask[] =
+        !payload.sandboxIdeaMode && (isFromExample || prev.tasks.length === 0)
+          ? [
+              {
+                id: `task-init-1-${Date.now()}`,
+                title: isLowBudget
+                  ? `Ship 1 organic WhatsApp & Instagram Launch Kit highlighting your ${baseBrain.businessName} price-gap advantage`
+                  : `Launch 1 comparison Launch Kit targeting ${baseBrain.industry || 'category'} leader pain points`,
+                description: isLowBudget
+                  ? 'Budget Guardrail (< ₹10k/mo): Organic + WhatsApp + referral outreach only. Zero paid ad spend.'
+                  : 'Ready-to-ship Launch Kit: 1-click download SVG/PNG + truth-checked copy.',
+                whyItMatters: 'High Impact · Low Effort',
+                expectedOutcome: 'First live launch asset ready for distribution',
+                department: 'Brand Studio',
+                priority: 'high',
+                status: 'pending',
+                estimatedMinutes: 30,
+                dueDate: 'This Week',
+                isTodayPriority: true,
+                notes: isLowBudget
+                  ? 'Budget Guardrail (< ₹10k/mo): Organic + WhatsApp + referral outreach only. Zero paid ad spend.'
+                  : 'Ready-to-ship Launch Kit: 1-click download SVG/PNG + truth-checked copy.',
+              },
+              {
+                id: `task-init-2-${Date.now()}`,
+                title: `Send personalized ${baseBrain.location || 'local'} founder/customer outreach to 15 high-intent prospects`,
+                description: 'Use the WhatsApp & Email script from your Launch Kit.',
+                whyItMatters: 'Direct Pipeline',
+                expectedOutcome: '15 qualified outreach conversations started',
+                department: 'Growth Director',
+                priority: 'high',
+                status: 'pending',
+                estimatedMinutes: 45,
+                dueDate: 'This Week',
+                isTodayPriority: true,
+                notes: 'Use the WhatsApp & Email script from your Launch Kit.',
+              },
+              {
+                id: `task-init-3-${Date.now()}`,
+                title: 'Review Competitor Radar pricing gap & lock 1 differentiated offer hook',
+                description: 'Auto-seeded from your 5-field onboarding setup.',
+                whyItMatters: 'Positioning Edge',
+                expectedOutcome: 'Locked price-gap differentiation hook',
+                department: 'Competitive Intelligence',
+                priority: 'medium',
+                status: 'pending',
+                estimatedMinutes: 25,
+                dueDate: 'This Week',
+                isTodayPriority: false,
+                notes: 'Auto-seeded from your 5-field onboarding setup.',
+              },
+            ]
+          : isFromExample
+            ? []
+            : prev.tasks;
+
+      const autoAssets =
+        !payload.sandboxIdeaMode && (isFromExample || prev.assets.length === 0)
+          ? [
+              {
+                id: `asset-init-1-${Date.now()}`,
+                title: `${baseBrain.businessName || 'Brand'} — Launch Post & Carousel Starter`,
+                type: 'Social Carousel' as const,
+                format: 'SVG / PNG Launch Kit',
+                status: 'Approved' as const,
+                createdAt: new Date().toISOString().slice(0, 10),
+                summary: `Ready-to-download launch visual anchored to ${baseBrain.overviewSummary || baseBrain.industry}.`,
+              },
+            ]
+          : isFromExample
+            ? []
+            : prev.assets;
 
       return {
         ...prev,
         isAuthenticated: true,
         currentRoute: 'dashboard',
         isExampleWorkspace: false,
+        isDemoWorkspace: false,
+        activeWorkspaceId: isFromExample ? undefined : prev.activeWorkspaceId,
+        workspaceId: isFromExample ? undefined : prev.workspaceId,
         onboarding: {
           completed: true,
           personaRole: payload.personaRole,
@@ -1356,9 +1741,9 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         },
         brain: baseBrain,
         reports: isFromExample ? [] : prev.reports,
-        assets: isFromExample ? [] : prev.assets,
+        assets: autoAssets as any,
         goals: isFromExample ? [] : prev.goals,
-        tasks: isFromExample ? [] : prev.tasks,
+        tasks: autoTasks,
         experiments: isFromExample ? [] : prev.experiments,
         marketEvents: isFromExample ? [] : prev.marketEvents,
         competitors: mergedCompetitors,
@@ -1411,11 +1796,15 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     apiClient.setAuthToken(null);
     apiClient.setActiveWorkspaceId(null);
     setStoredAuthToken(null);
-    setState((prev) => ({
-      ...prev,
+    clearClientWorkspaceStorage();
+    setPendingValidationPreview(null);
+    setState({
+      ...createCleanWorkspaceState(),
       isAuthenticated: false,
+      isExampleWorkspace: false,
+      isDemoWorkspace: false,
       currentRoute: 'landing',
-    }));
+    });
   };
 
   const switchWorkspace: BrainWiseContextValue['switchWorkspace'] = async (workspaceId: string) => {
@@ -1446,12 +1835,15 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       isAuthenticated: true,
       currentRoute: 'dashboard',
       isExampleWorkspace: true,
+      isDemoWorkspace: true,
+      activeWorkspaceId: 'demo_solstice_coffee',
+      workspaceId: 'demo_solstice_coffee',
     });
     showToast('Example workspace reset to Solstice Craft Coffee demonstration state.');
   };
 
   const openExampleWorkspace = () => {
-    if (!state.isExampleWorkspace) {
+    if (!state.isExampleWorkspace && !state.isDemoWorkspace) {
       try {
         localStorage.setItem(USER_STASH_KEY, JSON.stringify(state));
       } catch {
@@ -1463,8 +1855,11 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       isAuthenticated: true,
       currentRoute: 'dashboard',
       isExampleWorkspace: true,
+      isDemoWorkspace: true,
+      activeWorkspaceId: 'demo_solstice_coffee',
+      workspaceId: 'demo_solstice_coffee',
     });
-    showToast('Switched to Solstice Craft Coffee Example Workspace.', {
+    showToast('Switched to Solstice Craft Coffee Sample Showcase (Demo Mode).', {
       undoLabel: 'Exit Example',
       onUndo: () => exitExampleWorkspace(),
       tone: 'info',
@@ -1482,33 +1877,44 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // ignore
     }
 
+    const isNonDemoUser =
+      state.user.email !== 'demo@solsticecoffee.example' &&
+      state.user.email !== 'vishesh.kakar@gmail.com';
     const base = createCleanWorkspaceState(
-      state.user.email !== 'vishesh.kakar@gmail.com' ? state.user : undefined,
+      isNonDemoUser ? state.user : undefined,
       'My Venture'
     );
 
-    if (restored && !restored.isExampleWorkspace) {
+    if (restored && !restored.isExampleWorkspace && !restored.isDemoWorkspace) {
       setState({
         ...ensureValidState(restored, base),
         isExampleWorkspace: false,
+        isDemoWorkspace: false,
       });
     } else {
       setState({
         ...base,
+        isAuthenticated: false,
+        currentRoute: 'landing',
         isExampleWorkspace: false,
+        isDemoWorkspace: false,
       });
     }
-    showToast('Returned to your personal workspace.', { tone: 'success' });
+    showToast('Exited Sample Showcase.', { tone: 'info' });
   };
 
   const resetUserWorkspace = () => {
+    const isNonDemoUser =
+      state.user.email !== 'demo@solsticecoffee.example' &&
+      state.user.email !== 'vishesh.kakar@gmail.com';
     const clean = createCleanWorkspaceState(
-      state.user.email !== 'vishesh.kakar@gmail.com' ? state.user : undefined,
+      isNonDemoUser ? state.user : undefined,
       state.user.firstName ? `${state.user.firstName}'s Venture` : 'My Venture'
     );
     setState({
       ...clean,
       isExampleWorkspace: false,
+      isDemoWorkspace: false,
     });
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -1690,12 +2096,40 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     showToast('Idea research dossier generated.');
   };
 
-  const graduateIdeaToBrain = (reportId: string) => {
+  const graduateIdeaToBrain: BrainWiseContextValue['graduateIdeaToBrain'] = async (
+    reportId,
+    options
+  ) => {
+    const activeReport = state.reports.find((r) => r.ideaStatus === 'APPROVED_ACTIVE');
+    const activeId =
+      activeReport?.id ||
+      (state.brain.activationState === 'ACTIVE_ESTABLISHED'
+        ? state.brain.graduatedFromReportId
+        : undefined);
+
+    if (activeId && activeId !== reportId && !options?.forceAbandonPrevious) {
+      const activeName =
+        activeReport?.title || state.brain.businessName || 'your current active idea';
+      showToast(
+        `Business Brain is locked to "${activeName}". Abandon the current idea first to switch.`,
+        { tone: 'error' }
+      );
+      return {
+        success: false,
+        conflict: true,
+        error: `Business Brain is already locked to "${activeName}".`,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const switchingFromAnother = Boolean(activeId && activeId !== reportId && options?.forceAbandonPrevious);
+
     setState((prev) => {
       const target = prev.reports.find((r) => r.id === reportId);
       if (!target) return prev;
 
       const isDormant =
+        switchingFromAnother ||
         prev.brain.activationState === 'DORMANT_SANDBOX' ||
         prev.brain.stage === 'Idea Stage' ||
         prev.brain.businessName === 'Idea Exploration Workspace' ||
@@ -1742,12 +2176,13 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ...prev.brain,
         businessName: isDormant ? target.title : prev.brain.businessName,
         tagline:
-          prev.brain.tagline &&
-          prev.brain.tagline !== 'Define your core positioning in Brand Studio' &&
-          prev.brain.tagline !==
+          switchingFromAnother ||
+          !prev.brain.tagline ||
+          prev.brain.tagline === 'Define your core positioning in Brand Studio' ||
+          prev.brain.tagline ===
             'Idea Sandbox — Validate a concept in Idea Intelligence to hatch your Business Brain'
-            ? prev.brain.tagline
-            : target.validationScorecard?.strategicWedge || target.executiveSummary.slice(0, 90),
+            ? target.validationScorecard?.strategicWedge || target.executiveSummary.slice(0, 90)
+            : prev.brain.tagline,
         industry: target.industry || prev.brain.industry,
         stage: 'Pre-Launch',
         location: target.geography || prev.brain.location,
@@ -1758,38 +2193,162 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           target.marketDemand?.summary ||
           prev.brain.valueProposition,
         overviewSummary: target.executiveSummary,
-        products: prev.brain.products.length > 0 ? prev.brain.products : graduatedProducts,
-        personas: prev.brain.personas.length > 0 ? prev.brain.personas : graduatedPersonas,
+        products:
+          switchingFromAnother || prev.brain.products.length === 0
+            ? graduatedProducts
+            : prev.brain.products,
+        personas:
+          switchingFromAnother || prev.brain.personas.length === 0
+            ? graduatedPersonas
+            : prev.brain.personas,
         activationState: 'ACTIVE_ESTABLISHED',
         graduatedFromReportId: target.id,
-        graduatedAt: new Date().toISOString(),
+        graduatedAt: nowIso,
         history: [
           {
             id: `hist-${Date.now()}`,
-            date: new Date().toISOString().slice(0, 10),
-            event: `Graduated from Idea Intelligence dossier "${target.title}" (Viability Score: ${target.validationScorecard?.viabilityScore ?? 75}/100) — Business Brain officially hatched & activated`,
+            date: nowIso.slice(0, 10),
+            event: `Approved & locked Idea Intelligence dossier "${target.title}" (Viability Score: ${target.validationScorecard?.viabilityScore ?? 75}/100) as active Business Brain`,
             department: 'Idea Intelligence',
           },
-          ...prev.brain.history,
+          ...(switchingFromAnother ? [] : prev.brain.history),
         ],
-        lastUpdated: new Date().toISOString().slice(0, 10),
+        lastUpdated: nowIso.slice(0, 10),
       };
 
-      // Autonomous Closest Competitor Discovery for this graduated idea
-      const competitorSeeds = synthesizeClosestCompetitors(target.title || target.industry, nextBrain);
-      const graduatedCompetitors = mapSeedsToCompetitorProfiles(competitorSeeds, target.geography || nextBrain.location || 'India');
+      const competitorSeeds = synthesizeClosestCompetitors(
+        target.title || target.industry,
+        nextBrain
+      );
+      const graduatedCompetitors = mapSeedsToCompetitorProfiles(
+        competitorSeeds,
+        target.geography || nextBrain.location || 'India'
+      );
       const graduatedEvents = generateMarketWatchEvents(graduatedCompetitors, nextBrain);
 
       return {
         ...prev,
-        reports: prev.reports.map((r) => (r.id === reportId ? { ...r, savedToBrain: true } : r)),
+        reports: prev.reports.map((r) => {
+          if (r.id === reportId) {
+            return { ...r, savedToBrain: true, ideaStatus: 'APPROVED_ACTIVE', abandonedAt: undefined };
+          }
+          if (switchingFromAnother && (r.ideaStatus === 'APPROVED_ACTIVE' || r.id === activeId)) {
+            return { ...r, savedToBrain: false, ideaStatus: 'ABANDONED', abandonedAt: nowIso };
+          }
+          return r;
+        }),
         brain: nextBrain,
         competitors: graduatedCompetitors,
         selectedCompetitorId: graduatedCompetitors[0]?.id || prev.selectedCompetitorId,
         marketEvents: graduatedEvents.length > 0 ? graduatedEvents : prev.marketEvents,
+        ...(switchingFromAnother
+          ? {
+              goals: [],
+              tasks: [],
+              experiments: [],
+              recommendations: [],
+              assets: [],
+              brand: {
+                ...prev.brand,
+                status: 'Not Started',
+                brandName: nextBrain.businessName,
+                industry: nextBrain.industry,
+              },
+            }
+          : {}),
       };
     });
-    showToast('🚀 Idea Validated! Your Business Brain has been officially hatched & activated.');
+
+    if (
+      state.activeWorkspaceId &&
+      !state.isExampleWorkspace &&
+      state.activeWorkspaceId !== 'ws_vishesh_growth'
+    ) {
+      try {
+        await apiClient.approveIdeaForBrain(state.activeWorkspaceId, reportId, options);
+      } catch (err) {
+        console.warn('Backend approve-idea sync note:', err);
+      }
+    }
+
+    showToast(
+      switchingFromAnother
+        ? 'Previous idea abandoned. New idea is now locked as your active Business Brain!'
+        : 'Idea approved & locked! Your Business Brain is now active.'
+    );
+    return { success: true };
+  };
+
+  const abandonActiveIdea: BrainWiseContextValue['abandonActiveIdea'] = async (reason) => {
+    const nowIso = new Date().toISOString();
+    const activeId =
+      state.reports.find((r) => r.ideaStatus === 'APPROVED_ACTIVE')?.id ||
+      state.brain.graduatedFromReportId;
+
+    setState((prev) => ({
+      ...prev,
+      reports: prev.reports.map((r) =>
+        r.ideaStatus === 'APPROVED_ACTIVE' || (activeId && r.id === activeId)
+          ? { ...r, savedToBrain: false, ideaStatus: 'ABANDONED', abandonedAt: nowIso }
+          : r
+      ),
+      brain: {
+        ...prev.brain,
+        businessName: 'Idea Exploration Workspace',
+        tagline: 'Idea Sandbox — Validate and approve one idea to activate your Business Brain',
+        industry: 'Idea Sandbox & Research',
+        stage: 'Idea Stage',
+        overviewSummary: '',
+        targetAudience: '',
+        brandPositioning: '',
+        valueProposition: '',
+        businessModel: '',
+        revenueModel: '',
+        products: [],
+        personas: [],
+        activationState: 'DORMANT_SANDBOX',
+        graduatedFromReportId: undefined,
+        graduatedAt: undefined,
+        history: [
+          {
+            id: `hist-ab-${Date.now()}`,
+            date: nowIso.slice(0, 10),
+            event: `Abandoned previous venture${reason ? `: ${reason}` : ''} — Business Brain reset to Idea Sandbox`,
+            department: 'Idea Intelligence',
+          },
+          ...prev.brain.history,
+        ],
+        lastUpdated: nowIso.slice(0, 10),
+      },
+      competitors: [],
+      selectedCompetitorId: '',
+      goals: [],
+      tasks: [],
+      experiments: [],
+      recommendations: [],
+      marketEvents: [],
+      assets: [],
+      brand: {
+        ...prev.brand,
+        status: 'Not Started',
+        brandName: 'Idea Exploration Workspace',
+        tagline: '',
+      },
+    }));
+
+    if (
+      state.activeWorkspaceId &&
+      !state.isExampleWorkspace &&
+      state.activeWorkspaceId !== 'ws_vishesh_growth'
+    ) {
+      try {
+        await apiClient.abandonActiveIdea(state.activeWorkspaceId, reason);
+      } catch (err) {
+        console.warn('Backend abandon-active-idea sync note:', err);
+      }
+    }
+
+    showToast('Previous idea abandoned. Business Brain reset cleanly for your next idea.');
   };
 
   const setBrainActivationState = (activationState: BrainActivationState) => {
@@ -1804,116 +2363,28 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const toggleSaveReportToBrain = (reportId: string) => {
-    setState((prev) => {
-      const target = prev.reports.find((r) => r.id === reportId);
-      const nextSaved = target ? !target.savedToBrain : true;
+    const activeReport = state.reports.find((r) => r.ideaStatus === 'APPROVED_ACTIVE');
+    const activeId =
+      activeReport?.id ||
+      (state.brain.activationState === 'ACTIVE_ESTABLISHED'
+        ? state.brain.graduatedFromReportId
+        : undefined);
 
-      const isDormant =
-        prev.brain.activationState === 'DORMANT_SANDBOX' ||
-        prev.brain.stage === 'Idea Stage' ||
-        prev.brain.businessName === 'Idea Exploration Workspace' ||
-        prev.brain.businessName === 'New Venture Workspace';
+    if (activeId && activeId !== reportId) {
+      const activeName = activeReport?.title || state.brain.businessName || 'your active idea';
+      showToast(
+        `Business Brain is locked to "${activeName}". Abandon your old idea first to approve this one.`,
+        { tone: 'error' }
+      );
+      return;
+    }
 
-      if (nextSaved && target && isDormant) {
-        // Run full graduation when committing an idea to a dormant brain
-        const graduatedProducts: ProductServiceItem[] = (target.pricingAnalysis?.tiers ?? []).map(
-          (t, idx) => ({
-            id: `prod-grad-${Date.now()}-${idx}`,
-            name: t.tier,
-            category: target.industry || 'Core Offering',
-            priceRange: t.range,
-            pricingStructure: 'tiered',
-            description: `${t.positioning}. Researched in Idea Intelligence dossier "${target.title}".`,
-            marginEstimate: '65% - 80%',
-            isCoreOffering: idx === 0,
-            status: 'active',
-          })
-        );
+    if (activeId === reportId) {
+      showToast('This idea is already your active Business Brain. Use "Abandon Idea" to pivot.');
+      return;
+    }
 
-        const graduatedPersonas: CustomerPersona[] = (target.customerSegments ?? []).map(
-          (seg, idx) => ({
-            id: `persona-grad-${Date.now()}-${idx}`,
-            name: seg.name,
-            segment: seg.name,
-            type: 'B2C',
-            ageOrFirmographics: `${target.geography} (Target Share: ${seg.share})`,
-            painPoints: [
-              seg.need,
-              ...(target.customerPainPoints ?? []).slice(0, 2).map((p) => p.title),
-            ],
-            needs: [seg.need],
-            buyingTriggers: [`Urgency level: ${seg.urgency}`],
-            estimatedShare: seg.share,
-            willingnessToPay: (seg as any).willingnessToPay || 'Medium / Market standard',
-            urgency: seg.urgency.toLowerCase().includes('high')
-              ? 'High'
-              : seg.urgency.toLowerCase().includes('low')
-                ? 'Low'
-                : 'Medium',
-          })
-        );
-
-        return {
-          ...prev,
-          reports: prev.reports.map((r) => (r.id === reportId ? { ...r, savedToBrain: true } : r)),
-          brain: {
-            ...prev.brain,
-            businessName: target.title,
-            tagline:
-              target.validationScorecard?.strategicWedge || target.executiveSummary.slice(0, 90),
-            industry: target.industry || prev.brain.industry,
-            stage: 'Pre-Launch',
-            location: target.geography || prev.brain.location,
-            targetAudience: target.targetMarket || prev.brain.targetAudience,
-            brandPositioning: target.validationScorecard?.strategicWedge || target.executiveSummary,
-            valueProposition:
-              target.validationScorecard?.bottomLine ||
-              target.marketDemand?.summary ||
-              prev.brain.valueProposition,
-            overviewSummary: target.executiveSummary,
-            products: prev.brain.products.length > 0 ? prev.brain.products : graduatedProducts,
-            personas: prev.brain.personas.length > 0 ? prev.brain.personas : graduatedPersonas,
-            activationState: 'ACTIVE_ESTABLISHED',
-            graduatedFromReportId: target.id,
-            graduatedAt: new Date().toISOString(),
-            history: [
-              {
-                id: `hist-${Date.now()}`,
-                date: new Date().toISOString().slice(0, 10),
-                event: `Graduated from Idea Intelligence dossier "${target.title}" (Viability Score: ${target.validationScorecard?.viabilityScore ?? 75}/100) — Business Brain officially hatched & activated`,
-                department: 'Idea Intelligence',
-              },
-              ...prev.brain.history,
-            ],
-            lastUpdated: new Date().toISOString().slice(0, 10),
-          },
-        };
-      }
-
-      return {
-        ...prev,
-        reports: prev.reports.map((r) =>
-          r.id === reportId ? { ...r, savedToBrain: nextSaved } : r
-        ),
-        brain:
-          nextSaved && target
-            ? {
-                ...prev.brain,
-                history: [
-                  {
-                    id: `hist-${Date.now()}`,
-                    date: new Date().toISOString().slice(0, 10),
-                    event: `Saved research dossier "${target.title}" to Business Brain`,
-                    department: 'Idea Intelligence',
-                  },
-                  ...prev.brain.history,
-                ],
-                lastUpdated: new Date().toISOString().slice(0, 10),
-              }
-            : prev.brain,
-      };
-    });
-    showToast('Business Brain repository updated.');
+    void graduateIdeaToBrain(reportId);
   };
 
   const updateReportAssumption = (reportId: string, assumptionId: string, newValue: number) => {
@@ -2917,7 +3388,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const wsId = state.activeWorkspaceId || 'default';
     try {
       if (!apiClient.getAuthTokenSync()) {
-        apiClient.setAuthToken('demo-token');
+        throw new Error('Authentication required. Please sign in to run a live market scan.');
       }
       const tz =
         typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone || '' : '';
@@ -2960,6 +3431,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           detectedChange: f.summary || f.headline,
           sourceReference: f.sourceUrl || f.publisher || 'Verified Google Search Grounding',
           aiInterpretation: f.evidence || f.summary,
+          potentialImpact: f.evidence || f.summary || 'Strategic market signal',
           suggestedAction: f.suggestedAction || 'Evaluate response in Growth Planner.',
           isRead: false,
         }));
@@ -3214,6 +3686,9 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       launchWorkspaceWithIdea,
       prefilledIdeaPrompt,
       setPrefilledIdeaPrompt,
+      pendingValidationPreview,
+      setPendingValidationPreview,
+      claimPendingValidationIntoWorkspace,
       completeOnboarding,
       logout,
       switchWorkspace,
@@ -3229,6 +3704,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       addReport,
       toggleSaveReportToBrain,
       graduateIdeaToBrain,
+      abandonActiveIdea,
       setBrainActivationState,
       updateReportAssumption,
       saveReportScenario,
@@ -3327,6 +3803,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       state,
       toast,
       prefilledIdeaPrompt,
+      pendingValidationPreview,
       globalSearchOpen,
       breadcrumbTrail,
       departmentResetNonce,

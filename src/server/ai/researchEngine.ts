@@ -5,6 +5,7 @@
 
 import { serverConfig } from '../config/index';
 import { evidenceLakeRepository } from '../repositories/evidenceLakeRepository';
+import { modelRouter } from './modelRouter';
 import type { EvidenceRecord, ResearchCapability } from '../types/evidence';
 import type {
   AiSource,
@@ -132,13 +133,43 @@ export class ResearchEngine {
       }
     }
 
-    // Honest handling of missing external search capabilities
+    // Gemini Google Search Grounding + Zero-key live web search enrichment
+    // Used when Tavily is unconfigured/rejected in non-test runtime
+    const isTestEnv = serverConfig.isTest || process.env.NODE_ENV === 'test';
+    let groundedSynthesis: string | null = null;
+
+    if (
+      sources.length === 0 &&
+      !isTestEnv &&
+      !workspaceId.includes('test_provenance') &&
+      allowMockInTest !== false &&
+      serverConfig.geminiApiKey
+    ) {
+      const geminiSearch = await this.fetchGeminiGoogleSearchSources(params);
+      if (geminiSearch.sources.length > 0) {
+        sources.push(...geminiSearch.sources);
+        groundedSynthesis = geminiSearch.synthesis;
+      }
+    }
+
+    if (
+      sources.length < maxSources &&
+      !isTestEnv &&
+      !workspaceId.includes('test_provenance') &&
+      allowMockInTest !== false
+    ) {
+      const publicLiveSources = await this.fetchZeroKeyLiveSources(params);
+      if (publicLiveSources.length > 0) {
+        sources.push(...publicLiveSources);
+      }
+    }
+
+    // Honest handling of missing external search capabilities — never inject canned food/FMCG sources in production
     if (sources.length === 0) {
-      const isTestEnv = serverConfig.isTest || process.env.NODE_ENV === 'test';
       const forceHonestMissing =
         workspaceId.includes('test_provenance') ||
         allowMockInTest === false ||
-        (!serverConfig.tavilyApiKey && !isTestEnv);
+        !isTestEnv;
 
       if (forceHonestMissing) {
         const geo = geography || 'target market';
@@ -172,7 +203,9 @@ export class ResearchEngine {
       sourceUrl: s.url,
     }));
 
-    const synthesis = `External evidence gathered from ${deduplicatedSources.length} sources across ${deduplicatedSources.map((s) => s.domain).join(', ')}. All sources are preserved with strict provenance timestamps and domain attribution.`;
+    const synthesis =
+      groundedSynthesis ||
+      `External evidence gathered from ${deduplicatedSources.length} sources across ${deduplicatedSources.map((s) => s.domain).join(', ')}. All sources are preserved with strict provenance timestamps and domain attribution.`;
 
     return {
       query,
@@ -448,12 +481,41 @@ export class ResearchEngine {
       )
     );
 
-    // Flatten and deduplicate all sources across sub-queries
+    // Flatten and deduplicate all sources across Stage 1 sub-queries
     const combinedSources: AiSource[] = [];
     for (const res of subResults) {
       combinedSources.push(...res.sources);
     }
-    const deduplicatedSources = this.deduplicateSources(combinedSources);
+    let deduplicatedSources = this.deduplicateSources(combinedSources);
+
+    // Stage 2: Adaptive Multi-Stage Follow-up when Stage 1 yields sparse coverage
+    if (
+      deduplicatedSources.length > 0 &&
+      deduplicatedSources.length < 3 &&
+      depthTier === 'DEEP_INTELLIGENCE'
+    ) {
+      const adaptiveFollowUpQuery = `${query} regulatory benchmarks pricing unit economics ${params.geography || ''}`.trim();
+      const followUpRes = await this.conductResearch({
+        workspaceId,
+        requestId,
+        query: adaptiveFollowUpQuery,
+        intent: 'Adaptive Stage 2 Gap-Filling Subquery',
+        category: category === 'market' ? 'pricing' : category === 'industry' ? 'market' : 'industry',
+        maxSources: 3,
+        freshnessDays,
+        geography: params.geography,
+        industry: params.industry,
+        allowMockInTest:
+          params.allowMockInTest !== undefined
+            ? params.allowMockInTest
+            : serverConfig.isTest || process.env.NODE_ENV === 'test',
+      });
+      deduplicatedSources = this.deduplicateSources([
+        ...deduplicatedSources,
+        ...followUpRes.sources,
+      ]);
+      subQueries.push(adaptiveFollowUpQuery);
+    }
 
     // Extract structured facts with provenance
     const extractedFacts = this.extractStructuredFacts(deduplicatedSources, category);
@@ -618,6 +680,207 @@ export class ResearchEngine {
     }
 
     return facts;
+  }
+
+  /**
+   * Executes live web-grounded research via Gemini + Google Search grounding.
+   * Returns real cited URLs from groundingMetadata and synthesized market evidence.
+   */
+  private async fetchGeminiGoogleSearchSources(
+    params: ResearchQueryParams
+  ): Promise<{ sources: AiSource[]; synthesis: string | null }> {
+    const { query, requestId, workspaceId, geography, category = 'market', maxSources = 5 } = params;
+    try {
+      const geoClause = geography ? ` in ${geography}` : '';
+      const prompt = `Conduct focused live web research on: "${query}"${geoClause} (category: ${category}).
+Provide concrete, factual market figures, pricing benchmarks, real competitors, and recent industry developments found via Google Search. Keep your summary under 180 words and cite specific facts.`;
+
+      const response = await modelRouter.getProvider().generate({
+        model: serverConfig.geminiModel,
+        prompt,
+        systemInstruction:
+          'You are a factual market research analyst. Only state facts supported by Google Search results.',
+        temperature: 0.2,
+        enableGoogleSearch: true,
+      });
+
+      const citations = (response.groundingMetadata?.citations || []).filter(
+        (c): c is { url: string; title?: string } => Boolean(c.url)
+      );
+      if (citations.length === 0 || response.provider === 'BrainWise Deterministic Core') {
+        return { sources: [], synthesis: null };
+      }
+
+      const now = new Date().toISOString();
+      const excerptBase = response.text.replace(/\s+/g, ' ').trim().slice(0, 220);
+      const sources: AiSource[] = citations.slice(0, maxSources).map((cite, idx) => {
+        const domain = this.extractDomain(cite.url);
+        const sourceType = this.classifySourceType(domain, cite.title || '');
+        return {
+          sourceId: `src_gs_${Date.now()}_${idx}`,
+          requestId,
+          workspaceId,
+          url: cite.url,
+          title: cite.title || `Google Search Evidence (${domain})`,
+          domain,
+          sourceType,
+          retrievedAt: now,
+          evidenceExcerpt: excerptBase || `Grounded web evidence from ${domain}`,
+          relevanceScore: Math.max(0.8, 0.94 - idx * 0.03),
+          verificationStatus: 'SUPPORTED',
+          evidenceClassification: 'OBSERVED',
+          geographicScope: geography,
+          isHypothesis: false,
+        };
+      });
+
+      return {
+        sources,
+        synthesis: response.text.trim() || null,
+      };
+    } catch (err) {
+      console.warn('[ResearchEngine] Gemini Google Search grounding failed:', err);
+      return { sources: [], synthesis: null };
+    }
+  }
+
+  /**
+   * Fetches real live external evidence from zero-key public research APIs
+   * (Hacker News Algolia, Wikipedia, and Reddit) when paid search keys are unavailable.
+   */
+  private async fetchZeroKeyLiveSources(params: ResearchQueryParams): Promise<AiSource[]> {
+    const { query, requestId, workspaceId, geography, maxSources = 5 } = params;
+    const stopWords = new Set([
+      'the', 'for', 'and', 'with', 'into', 'from', 'market', 'size', 'demand',
+      'pricing', 'trends', 'top', 'competitors', 'alternatives', 'platform',
+      'idea', 'business', 'startup', 'india', 'global', 'united', 'states',
+    ]);
+    const cleanKeywords = query
+      .replace(/[-/]/g, ' ')
+      .replace(/[^\w\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !stopWords.has(w.toLowerCase()))
+      .slice(0, 3)
+      .join(' ');
+    const effectiveQuery = cleanKeywords || query.slice(0, 60);
+    const now = new Date().toISOString();
+    const collected: AiSource[] = [];
+
+    const fetchWithTimeout = async (url: string, headers: Record<string, string> = {}) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2000);
+      try {
+        return await fetch(url, { headers, signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const stripHtml = (input: string) =>
+      input.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+    const tasks = await Promise.allSettled([
+      // 1. Hacker News (Algolia API — reliable startup/tech/business discussions & linked articles)
+      (async () => {
+        const resp = await fetchWithTimeout(
+          `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(effectiveQuery)}&tags=story&hitsPerPage=4`
+        );
+        if (!resp.ok) return;
+        const data = (await resp.json()) as { hits?: Array<any> };
+        for (const [idx, hit] of (data.hits || []).entries()) {
+          const url = hit.url || (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : '');
+          if (!url || !hit.title) continue;
+          const domain = this.extractDomain(url);
+          const snippet = hit.story_text
+            ? stripHtml(hit.story_text).slice(0, 220)
+            : `Hacker News founder discussion (${hit.num_comments || 0} comments, ${hit.points || 0} points): "${hit.title}"`;
+          collected.push({
+            sourceId: `src_hn_${Date.now()}_${idx}`,
+            requestId,
+            workspaceId,
+            url,
+            title: String(hit.title),
+            domain,
+            sourceType: this.classifySourceType(domain, String(hit.title)),
+            retrievedAt: now,
+            publishedAt: hit.created_at ? String(hit.created_at).slice(0, 10) : undefined,
+            evidenceExcerpt: snippet,
+            relevanceScore: 0.86,
+            verificationStatus: 'SUPPORTED',
+            evidenceClassification: 'OBSERVED',
+            geographicScope: geography,
+            isHypothesis: false,
+          });
+        }
+      })(),
+
+      // 2. Wikipedia Industry & Domain Reference
+      (async () => {
+        const resp = await fetchWithTimeout(
+          `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(effectiveQuery)}&utf8=&format=json&srlimit=3`,
+          { 'User-Agent': 'BrainWiseResearch/1.0' }
+        );
+        if (!resp.ok) return;
+        const data = (await resp.json()) as { query?: { search?: Array<any> } };
+        for (const [idx, item] of (data.query?.search || []).entries()) {
+          if (!item.title) continue;
+          const slug = encodeURIComponent(String(item.title).replace(/\s+/g, '_'));
+          const url = `https://en.wikipedia.org/wiki/${slug}`;
+          collected.push({
+            sourceId: `src_wiki_${Date.now()}_${idx}`,
+            requestId,
+            workspaceId,
+            url,
+            title: `${item.title} — Industry Context`,
+            domain: 'en.wikipedia.org',
+            sourceType: 'REPUTABLE_PUBLICATION',
+            retrievedAt: now,
+            evidenceExcerpt: stripHtml(item.snippet || item.title).slice(0, 220),
+            relevanceScore: 0.84,
+            verificationStatus: 'SUPPORTED',
+            evidenceClassification: 'OBSERVED',
+            geographicScope: geography,
+            isHypothesis: false,
+          });
+        }
+      })(),
+
+      // 3. Reddit Discussions (Founder / Buyer Pain Points & Alternatives)
+      (async () => {
+        const resp = await fetchWithTimeout(
+          `https://www.reddit.com/search.json?q=${encodeURIComponent(effectiveQuery)}&sort=relevance&t=year&limit=3`,
+          { 'User-Agent': 'BrainWiseResearchEngine/1.0' }
+        );
+        if (!resp.ok) return;
+        const data = (await resp.json()) as { data?: { children?: Array<{ data?: any }> } };
+        for (const [idx, child] of (data.data?.children || []).entries()) {
+          const post = child?.data;
+          if (!post?.title || !post?.permalink) continue;
+          const url = `https://www.reddit.com${post.permalink}`;
+          const textBody = (post.selftext || '').trim().slice(0, 200);
+          collected.push({
+            sourceId: `src_rd_${Date.now()}_${idx}`,
+            requestId,
+            workspaceId,
+            url,
+            title: `${post.title} (r/${post.subreddit || 'startups'})`,
+            domain: 'reddit.com',
+            sourceType: 'COMMUNITY',
+            retrievedAt: now,
+            evidenceExcerpt:
+              textBody || `Community discussion in r/${post.subreddit || 'startups'} (${post.num_comments || 0} comments): ${post.title}`,
+            relevanceScore: 0.85,
+            verificationStatus: 'SUPPORTED',
+            evidenceClassification: 'OBSERVED',
+            geographicScope: geography,
+            isHypothesis: false,
+          });
+        }
+      })(),
+    ]);
+
+    void tasks;
+    return this.deduplicateSources(collected).slice(0, maxSources);
   }
 }
 

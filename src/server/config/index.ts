@@ -13,6 +13,8 @@ export interface ServerConfig {
   isTest: boolean;
   geminiApiKey: string | null;
   geminiModel: string;
+  geminiLiteModel: string;
+  geminiProModel: string;
   tavilyApiKey: string | null;
   firebaseProjectId: string;
   gcsBucketName: string;
@@ -41,10 +43,16 @@ export function loadServerConfig(): ServerConfig {
   const isDevelopment = nodeEnv === 'development';
 
   const port = Number(process.env.PORT) || 3000;
+  const isPlaceholderSecret = (val: string) =>
+    !val || /^(MY_|YOUR_|NOT_CONFIGURED|PLACEHOLDER|CHANGEME)/i.test(val);
+
   const rawKey = process.env.GEMINI_API_KEY?.trim() || '';
-  const geminiApiKey = rawKey && rawKey !== 'MY_GEMINI_API_KEY' ? rawKey : null;
+  const geminiApiKey = isPlaceholderSecret(rawKey) ? null : rawKey;
   const geminiModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
-  const tavilyApiKey = process.env.TAVILY_API_KEY?.trim() || null;
+  const geminiLiteModel = process.env.GEMINI_LITE_MODEL?.trim() || 'gemini-3.5-flash-lite';
+  const geminiProModel = process.env.GEMINI_PRO_MODEL?.trim() || 'gemini-pro-latest';
+  const rawTavily = process.env.TAVILY_API_KEY?.trim() || '';
+  const tavilyApiKey = isPlaceholderSecret(rawTavily) ? null : rawTavily;
   const firebaseProjectId =
     process.env.FIREBASE_PROJECT_ID?.trim() ||
     process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
@@ -88,6 +96,8 @@ export function loadServerConfig(): ServerConfig {
     isTest,
     geminiApiKey,
     geminiModel,
+    geminiLiteModel,
+    geminiProModel,
     tavilyApiKey,
     firebaseProjectId,
     gcsBucketName,

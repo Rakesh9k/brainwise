@@ -13,8 +13,6 @@ import {
   Compass,
   FileText,
   Presentation,
-  CheckCircle2,
-  Activity,
 } from 'lucide-react';
 import { Drawer } from './Overlay';
 import { exportExecutivePdf, exportExecutiveSlides } from './contextualLedgerUtils';
@@ -60,6 +58,7 @@ export interface UniversalExecutiveLayerProps {
     label: string;
     tone?: 'emerald' | 'amber' | 'neutral' | 'blue' | 'purple';
     icon?: React.ReactNode;
+    onClick?: () => void;
   }>;
   primaryAction?: {
     label: string;
@@ -143,7 +142,16 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
             <span className="text-xs sm:text-sm font-bold text-[#18181B] tracking-tight">
               {sectionTitle}
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" title="Operational & Synchronized" />
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                proofTelemetry.isStandby ? 'bg-[#F59E0B]' : 'bg-[#10B981]'
+              }`}
+              title={
+                proofTelemetry.isStandby
+                  ? 'Standby · Click a prompt below to get started'
+                  : 'Operational & Synchronized'
+              }
+            />
           </div>
 
           {/* Action Buttons Cluster */}
@@ -151,6 +159,7 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
             {secondaryAction && (
               <button
                 type="button"
+                data-tour="exec-secondary-action"
                 onClick={secondaryAction.onClick}
                 className="h-8 sm:h-9 px-3 sm:px-3.5 rounded-lg border border-[#E4E4DF] bg-[#FAF9F5] hover:bg-[#F0EFEA] hover:border-[#D4D4D0] text-xs font-semibold text-[#3F3F46] transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-2xs focus-ring"
               >
@@ -162,6 +171,7 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
             {primaryAction && (
               <button
                 type="button"
+                data-tour="exec-primary-action"
                 onClick={primaryAction.onClick}
                 disabled={primaryAction.disabled || primaryAction.loading}
                 className="h-8 sm:h-9 px-3.5 sm:px-4 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-xs font-semibold text-[#FFFFFF] transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-xs hover:shadow-sm focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
@@ -179,6 +189,7 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
             {/* Inspect Proof Button (Layer 3 Trigger) */}
             <button
               type="button"
+              data-tour="exec-proof-drawer"
               onClick={() => setProofOpen(true)}
               aria-label="Inspect deep mathematical proof and RAG evidence"
               title="Inspect evidence (Shortcut: Cmd+I / Ctrl+I)"
@@ -202,18 +213,36 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
 
         {/* Bottom Row: Real-Time Operational Status Chips */}
         {statusPills && statusPills.length > 0 && (
-          <div className="pt-2.5 border-t border-[#F5F5F3] flex items-center gap-1.5 flex-wrap">
-            {statusPills.map((pill, idx) => (
-              <span
-                key={idx}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border ${toneClasses(
-                  pill.tone
-                )}`}
-              >
-                {pill.icon}
-                {pill.label}
-              </span>
-            ))}
+          <div
+            data-tour="exec-status-pills"
+            className="pt-2.5 border-t border-[#F5F5F3] flex items-center gap-1.5 flex-wrap"
+          >
+            {statusPills.map((pill, idx) =>
+              pill.onClick ? (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={pill.onClick}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all cursor-pointer hover:brightness-95 hover:shadow-2xs focus-ring ${toneClasses(
+                    pill.tone
+                  )}`}
+                >
+                  {pill.icon}
+                  <span>{pill.label}</span>
+                  <ArrowRight className="w-3 h-3 opacity-70" />
+                </button>
+              ) : (
+                <span
+                  key={idx}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border ${toneClasses(
+                    pill.tone
+                  )}`}
+                >
+                  {pill.icon}
+                  {pill.label}
+                </span>
+              )
+            )}
           </div>
         )}
       </div>

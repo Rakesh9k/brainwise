@@ -8,9 +8,12 @@ import { db } from '../db/firestore';
 import { serverConfig } from '../config/index';
 import { competitorRepository } from '../repositories/competitorRepository';
 import { competitorTrackingService } from './competitorTrackingService';
+import { competitorExtractorService, type ExtractionStatus } from './competitorExtractor';
 import { validateSafeExternalUrl } from '../utils/ssrfValidator';
 import { creditService } from './creditService';
 import { departmentEventBus } from '../events/eventBus';
+import { sharedBusinessContextService } from './sharedBusinessContextService';
+import { aiOrchestrator } from '../ai/orchestrator';
 import { businessContextEngine } from './businessContextEngine';
 import { competitorDiscoveryEngine } from './competitorDiscoveryEngine';
 import { productAndPricingEngine } from './productAndPricingEngine';
@@ -136,8 +139,20 @@ export class CompetitiveIntelligenceService {
     });
 
     try {
-      // 2. Module 1: Business Context Understanding & Dynamic Research Planning
+      // 2. Module 1: Ground in SharedBusinessContextService + Dynamic Research Planning
+      const sharedContext = await sharedBusinessContextService
+        .getBusinessContext({ workspaceId, taskType: 'STRATEGY' })
+        .catch(() => null);
       const context = await businessContextEngine.analyzeBusinessContext(businessPrompt);
+      if (sharedContext) {
+        if (
+          sharedContext.industry &&
+          sharedContext.industry !== 'General' &&
+          context.industry === 'Consumer Products'
+        ) {
+          context.industry = sharedContext.industry;
+        }
+      }
 
       // 3. Module 2: Intelligent Competitor Discovery
       const discovered = await competitorDiscoveryEngine.discoverCompetitors(workspaceId, context);
@@ -362,7 +377,18 @@ export class CompetitiveIntelligenceService {
         },
       });
 
-      // 11. Settle reserved credits
+      // 11. Record canonical AI execution telemetry & settle reserved credits
+      await aiOrchestrator.recordWorkflowStepExecution({
+        workspaceId,
+        workflowId: projectId,
+        department: 'COMPETITOR_INTELLIGENCE',
+        workflow: 'competitor_discovery',
+        provider: 'CanonicalAiOrchestrator',
+        model: serverConfig.geminiModel || 'BrainWise Multi-Agent Intelligence Engine',
+        startedAt: now,
+        complexity: 'COMPLEX',
+      });
+
       await creditService.settleCredits({
         workspaceId,
         reservation,
@@ -523,31 +549,103 @@ export class CompetitiveIntelligenceService {
    * COMPETITOR WATCH: Executes an operational monitoring run
    * Compares snapshots, detects material changes, and generates structured 6-factor alerts
    */
-  public async executeCompetitorWatchRun(workspaceId: string): Promise<{
+  public async executeCompetitorWatchRun(
+    workspaceId: string,
+    options: { forceExtraction?: boolean } = {}
+  ): Promise<{
     monitoredCount: number;
     diffsDetected: CompetitorDiff[];
     alertsGenerated: CompetitorWatchAlert[];
+    extractionStatuses: Array<{
+      competitorId: string;
+      competitorName: string;
+      status: ExtractionStatus | 'SKIPPED_NO_URL';
+      errorMessage?: string;
+    }>;
   }> {
     const competitors = await this.getCompetitors(workspaceId);
     const monitored = competitors.filter((c) => c.isMonitored);
 
     const diffsDetected: CompetitorDiff[] = [];
     const alertsGenerated: CompetitorWatchAlert[] = [];
+    const extractionStatuses: Array<{
+      competitorId: string;
+      competitorName: string;
+      status: ExtractionStatus | 'SKIPPED_NO_URL';
+      errorMessage?: string;
+    }> = [];
 
     for (const comp of monitored) {
+      let pricingTiers = comp.pricingTiers;
+      let heroOffer = comp.positioning;
+      let valueProposition = comp.businessDescription;
+      let keyFeatures = comp.productsAndServices.map((p) => p.name);
+
       if (comp.website) {
         const ssrf = validateSafeExternalUrl(comp.website);
-        if (!ssrf.isSafe) continue; // Respect SSRF defense
+        if (!ssrf.isSafe) {
+          extractionStatuses.push({
+            competitorId: comp.competitorId,
+            competitorName: comp.companyName,
+            status: 'SSRF_BLOCKED',
+            errorMessage: ssrf.reason,
+          });
+          continue; // Respect SSRF defense & never emit false diff
+        }
+
+        const priorSnapshot = await competitorTrackingService.getLatestSnapshot(
+          workspaceId,
+          comp.competitorId
+        );
+        const extracted = await competitorExtractorService.extractCompetitorPage({
+          workspaceId,
+          competitorName: comp.companyName,
+          url: comp.website,
+          lastCapturedAt: priorSnapshot?.capturedAt,
+          force: options.forceExtraction,
+        });
+
+        extractionStatuses.push({
+          competitorId: comp.competitorId,
+          competitorName: comp.companyName,
+          status: extracted.status,
+          errorMessage: extracted.errorMessage,
+        });
+
+        if (
+          extracted.status === 'EXTRACTION_FAILED' ||
+          extracted.status === 'ROBOTS_BLOCKED' ||
+          extracted.status === 'SSRF_BLOCKED' ||
+          extracted.status === 'RATE_LIMITED'
+        ) {
+          // Distinguish extraction failure / rate limit from competitor change: never emit false diffs
+          continue;
+        }
+
+        if (extracted.status === 'SUCCESS') {
+          if (extracted.pricingTiers.length > 0) pricingTiers = extracted.pricingTiers;
+          if (extracted.heroOffer) heroOffer = extracted.heroOffer;
+          if (extracted.valueProposition) valueProposition = extracted.valueProposition;
+          if (extracted.keyFeatures.length > 0) keyFeatures = extracted.keyFeatures;
+        }
+        // Note: if status === 'PROVIDER_UNAVAILABLE' (no TAVILY_API_KEY in test/dev),
+        // we fall through to snapshot comparison against stored competitor profile fields.
+      } else {
+        extractionStatuses.push({
+          competitorId: comp.competitorId,
+          competitorName: comp.companyName,
+          status: 'SKIPPED_NO_URL',
+        });
       }
 
       // Capture and analyze snapshot diff
       const result = await competitorTrackingService.captureAndAnalyze(workspaceId, {
         competitorId: comp.competitorId,
         competitorName: comp.companyName,
-        pricingTiers: comp.pricingTiers,
-        heroOffer: comp.positioning,
-        valueProposition: comp.businessDescription,
-        keyFeatures: comp.productsAndServices.map((p) => p.name),
+        pricingTiers,
+        heroOffer,
+        valueProposition,
+        keyFeatures,
         sourceUrl: comp.website,
       });
 
@@ -603,6 +701,7 @@ export class CompetitiveIntelligenceService {
       monitoredCount: monitored.length,
       diffsDetected,
       alertsGenerated,
+      extractionStatuses,
     };
   }
 

@@ -502,7 +502,7 @@ test('PHASE 2 — MASTER UNIFIED INTELLIGENCE, KNOWLEDGE GRAPH & MEMORY SUITE', 
         const docCitation = searchResult.citations.find((c) => c.sourceType === 'DOCUMENT');
         assert.ok(docCitation);
         assert.ok(docCitation.confidence >= 0.8);
-        assert.equal(docCitation.documentId, 'doc_wholesale_ratecard');
+        assert.equal((docCitation as any).documentId, 'doc_wholesale_ratecard');
       }
     );
 

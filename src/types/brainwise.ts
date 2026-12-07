@@ -22,6 +22,8 @@ export type AppRoute =
   | 'settings'
   | 'help-support';
 
+export type NavPageId = AppRoute;
+
 export type AnyRoute = PublicRoute | AppRoute;
 
 export interface BreadcrumbSegment {
@@ -430,6 +432,8 @@ export interface BusinessBrainData {
   businessSize?:
     'Solo Founder' | '2-10 Employees' | '11-50 Employees' | '51-200 Employees' | '200+ Employees';
   stage: 'Idea Stage' | 'Pre-Launch' | 'Early Traction' | 'Growing Business' | 'Established';
+  monthlyMarketingBudget?: '₹0–₹5k' | '₹5k–₹25k' | '₹25k–₹1L' | '₹1L+';
+  currentRevenueStage?: 'Pre-revenue' | 'First 100 customers' | 'Scaling';
   activationState?: BrainActivationState;
   graduatedFromReportId?: string;
   graduatedAt?: string;
@@ -459,6 +463,7 @@ export interface BusinessBrainData {
   logoUrl?: string;
   brandExclusions?: string[];
   verificationQueue?: VerificationQueueItem[];
+  multiDocDiscrepancies?: MultiDocDiscrepancyItem[];
   lastUpdated: string;
   provenance?: Record<string, FactProvenanceItem>;
   strategicMemory?: StrategicMemory;
@@ -535,6 +540,8 @@ export interface ResearchReport {
   overallConfidence: 'High' | 'Moderate' | 'Exploratory';
   viabilitySignal: 'Strong Fit' | 'Promising with Niche Focus' | 'Needs Pivot';
   savedToBrain: boolean;
+  ideaStatus?: 'EXPLORATORY' | 'APPROVED_ACTIVE' | 'ABANDONED';
+  abandonedAt?: string;
   executiveSummary: string;
   validationScorecard?: ValidationScorecard;
   criticalAssumptions?: KillSwitchAssumption[];
@@ -630,6 +637,65 @@ export interface IdeaUnderstandingResult {
   importantResearchQuestions: string[];
   keyAssumptions: string[];
   missingInformation: string[];
+}
+
+export type TrendingForumSource = 'Reddit' | 'Quora' | 'HackerNews' | 'IndieHackers' | 'Forums';
+
+export interface TrendingStartupIdea {
+  id: string;
+  label: string;
+  prompt: string;
+  sourcePlatform: TrendingForumSource;
+  sourceCommunity?: string;
+  discussionTitle?: string;
+  sourceUrl?: string;
+  trendSignal?: string;
+}
+
+export interface TrendingStartupIdeasResponse {
+  ideas: TrendingStartupIdea[];
+  sourceMode: 'LIVE_FORUMS' | 'AI_GROUNDED' | 'CURATED_FALLBACK';
+  platformsQueried: string[];
+  cached: boolean;
+  refreshedAt: string;
+}
+
+export interface PublicValidationTeaser {
+  title: string;
+  ideaSummary: string;
+  industry: string;
+  geography: string;
+  targetMarket: string;
+  viabilityScore: number;
+  viabilitySignal: ResearchReport['viabilitySignal'];
+  verdictLabel: string;
+  tamLabel: string;
+  samLabel: string;
+  somLabel: string;
+  executiveSummaryPreview: string;
+  competitorsCount: number;
+  opportunitiesCount: number;
+  experimentsCount: number;
+  sectionsGenerated: number;
+  frameworksCount: number;
+  topCompetitors: string[];
+  topHighlights: string[];
+}
+
+export interface PublicValidationPreviewResponse {
+  previewId: string;
+  claimToken: string;
+  expiresAt: string;
+  modelUsed: string;
+  teaser: PublicValidationTeaser;
+}
+
+export interface PendingValidationPreview {
+  previewId?: string;
+  claimToken?: string;
+  createdAt: string;
+  teaser: PublicValidationTeaser;
+  fallbackReport?: ResearchReport;
 }
 
 export interface OpportunityAttractivenessCard {
@@ -855,6 +921,9 @@ export interface BrandAsset {
   status: 'Approved' | 'Draft' | 'Archived';
   headlineText: string;
   subtext: string;
+  description?: string;
+  dimensions?: { width: number; height: number };
+  fileFormat?: string;
   accentHex: string;
   darkVariant?: boolean;
   aiGenerated?: boolean;
@@ -1055,8 +1124,19 @@ export interface ContextSharingConfig {
 }
 
 export interface SubscriptionState {
-  plan: 'Starter' | 'Growth Pro' | 'Venture Team';
+  planId?: string;
+  plan: string;
+  status?: string;
   billingCycle: 'monthly' | 'annual';
+  creditsRemaining?: number;
+  creditPools?: {
+    welcome: number;
+    subscription: number;
+    purchased: number;
+    promotional: number;
+  };
+  cancelAtPeriodEnd?: boolean;
+  currentPeriodEnd?: string;
 }
 
 export interface IntegrationItem {
@@ -1103,6 +1183,7 @@ export interface BrainWiseState {
   workspaceId?: string;
   prototypeNoticeDismissed: boolean;
   isExampleWorkspace?: boolean;
+  isDemoWorkspace?: boolean;
 }
 
 // =============================================================================

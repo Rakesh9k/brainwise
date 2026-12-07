@@ -10,6 +10,8 @@ import { growthCapacityEngine } from './growthCapacityEngine';
 import { growthRoadmapEngine } from './growthRoadmapEngine';
 import { growthStrategicMemoryEngine } from './growthStrategicMemoryEngine';
 import { growthRecommendationEngine, type GroundedRecommendationItem } from './growthRecommendationEngine';
+import { dataIngestionService } from '../../integrations/dataIngestionService';
+import { learningEngineService } from '../learningEngineService';
 import type {
   AdaptiveRoadmapVersion,
   AssembledGrowthContext,
@@ -61,13 +63,50 @@ export class GrowthIntelligenceOrchestrator {
     // 1. Retrieve & Assemble Business Context
     const context = await growthContextEngine.assembleContext(workspaceId);
 
-    // 2. Retrieve Strategic Memories and Fatigued Themes
-    const { memories, fatiguedThemesByCategory } =
-      await growthStrategicMemoryEngine.getActiveMemories(workspaceId);
-    const fatiguedThemes = Object.values(fatiguedThemesByCategory).flat();
+    // 1B. Auto-hydrate live GA4 telemetry if caller did not pass explicit metrics
+    let effectiveMetrics = metrics;
+    if (!effectiveMetrics) {
+      try {
+        const ga4Records = await dataIngestionService.getWorkspaceRecords(workspaceId, {
+          integrationId: 'google-analytics-4',
+          limit: 5,
+        });
+        if (ga4Records.length > 0) {
+          const totalVisitors = ga4Records.reduce(
+            (sum, r) => sum + Number(r.metrics?.activeUsers || r.metrics?.totalUsers || 0),
+            0
+          );
+          const totalConversions = ga4Records.reduce(
+            (sum, r) => sum + Number(r.metrics?.conversions || 0),
+            0
+          );
+          if (totalVisitors > 0) {
+            effectiveMetrics = {
+              monthlyVisitors: totalVisitors,
+              signupsOrLeads: totalConversions,
+              trackedConversionRate: Number(((totalConversions / totalVisitors) * 100).toFixed(2)),
+            };
+          }
+        }
+      } catch {
+        // Non-fatal: GrowthDiagnosisEngine will report INSUFFICIENT_EVIDENCE
+      }
+    }
+
+    // 2. Retrieve Strategic Memories, Fatigued Themes & Learned Patterns
+    const [{ memories, fatiguedThemesByCategory }, learnedPatterns] = await Promise.all([
+      growthStrategicMemoryEngine.getActiveMemories(workspaceId),
+      learningEngineService.analyzePatterns(workspaceId).catch(() => []),
+    ]);
+    const fatiguedThemes = [
+      ...Object.values(fatiguedThemesByCategory).flat(),
+      ...learnedPatterns
+        .filter((p) => p.category === 'UNDERPERFORMING_STRATEGY')
+        .map((p) => p.title.replace(/^Underperforming Channel:\s*/i, '').trim()),
+    ];
 
     // 3. Growth Diagnosis
-    const diagnoses = growthDiagnosisEngine.diagnoseBottlenecks(context, metrics);
+    const diagnoses = growthDiagnosisEngine.diagnoseBottlenecks(context, effectiveMetrics);
 
     // 4. Growth Opportunities
     let opportunities = growthOpportunityEngine.synthesizeOpportunities(context, diagnoses);

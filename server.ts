@@ -11,6 +11,10 @@ import { fileURLToPath } from 'url';
 import express, { type Request, type Response } from 'express';
 import { createApp } from './src/server/app';
 import { serverConfig } from './src/server/config/index';
+import { validateSecurityConfig } from './src/server/middleware/auth';
+import { automationScheduler } from './src/server/automation/automationScheduler';
+import { backgroundJobService } from './src/server/services/backgroundJobService';
+import './src/server/integrations/credentialManager';
 import { db } from './src/server/db/firestore';
 import { MigrationManager, SYSTEM_MIGRATIONS } from './src/server/db/migrations';
 import { dbLogger } from './src/server/db/dbLogger';
@@ -21,6 +25,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function startServer(): Promise<void> {
+  // Enforce fail-fast security configuration validation in production
+  validateSecurityConfig();
+
   // Execute database bootstrap & schema migrations before listening
   try {
     dbLogger.info('Verifying database initialization and applying pending migrations...', {
@@ -107,11 +114,16 @@ async function startServer(): Promise<void> {
     console.log(
       `[BRAINWISE_SERVER] Environment: ${serverConfig.nodeEnv} | Gemini Model: ${serverConfig.geminiModel}`
     );
+    if (!serverConfig.isTest) {
+      automationScheduler.start(60000);
+      backgroundJobService.recoverStaleJobs().catch(() => {});
+    }
   });
 
   // Graceful shutdown handling for Cloud Run & container lifecycle
   const gracefulShutdown = (signal: string) => {
     console.log(`[BRAINWISE_SERVER] Received ${signal}. Commencing graceful shutdown...`);
+    automationScheduler.stop();
     server.close(() => {
       console.log('[BRAINWISE_SERVER] HTTP server terminated successfully. Exiting process.');
       process.exit(0);

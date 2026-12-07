@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { db } from '../db/firestore';
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
 import { businessBrainVersionRepository } from '../repositories/businessBrainVersionRepository';
 import { userRepository } from '../repositories/userRepository';
@@ -13,6 +14,7 @@ import { aiOrchestrationService } from './aiOrchestrationService';
 import { departmentEventBus } from '../events/eventBus';
 import { departmentCoordinationService } from './departmentCoordinationService';
 import { documentExtractionService } from './documentExtractionService';
+import { sharedBusinessContextService } from './sharedBusinessContextService';
 import type {
   BusinessProfileEntity,
   FactProvenanceItem,
@@ -24,6 +26,9 @@ import type {
   StandardDepartmentTaskEntity,
   MultiDocDiscrepancyMatrix,
   MultiDocDiscrepancyItem,
+  CanonicalFactEntity,
+  FactLifecycleStatus,
+  GraphNodeType,
 } from '../types/api';
 
 export class BusinessBrainService {
@@ -77,6 +82,7 @@ export class BusinessBrainService {
       lastUpdated: now,
     };
     const saved = await businessProfileRepository.saveProfile(updated);
+    sharedBusinessContextService.invalidateCache(workspaceId);
 
     await businessBrainVersionRepository.createVersion({
       versionId: `ver_${Date.now()}_v${newVersion}`,
@@ -152,6 +158,7 @@ export class BusinessBrainService {
 
   public async deleteProfile(workspaceId: string): Promise<void> {
     await businessProfileRepository.deleteProfile(workspaceId);
+    sharedBusinessContextService.invalidateCache(workspaceId);
   }
 
   /**
@@ -296,6 +303,7 @@ export class BusinessBrainService {
     };
 
     const saved = await businessProfileRepository.saveProfile(updated);
+    sharedBusinessContextService.invalidateCache(workspaceId);
 
     const versionId = `ver_${Date.now()}_v${saved.version}`;
     await businessBrainVersionRepository.createVersion({
@@ -367,6 +375,7 @@ export class BusinessBrainService {
     };
 
     const saved = await businessProfileRepository.saveProfile(updated);
+    sharedBusinessContextService.invalidateCache(workspaceId);
 
     const versionId = `ver_${Date.now()}_v${saved.version}`;
     await businessBrainVersionRepository.createVersion({
@@ -1003,6 +1012,160 @@ export class BusinessBrainService {
       conflictDetected: false,
       timestamp: now,
     };
+  }
+
+  // ===========================================================================
+  // CANONICAL FACT LIFECYCLE & VERSIONED HISTORY (PHASE 2)
+  // ===========================================================================
+
+  public async upsertFact(params: {
+    workspaceId: string;
+    entityType: GraphNodeType;
+    entityId?: string;
+    attribute: string;
+    value: unknown;
+    status?: FactLifecycleStatus;
+    provenance?: CanonicalFactEntity['provenance'];
+    confidence?: number;
+    evidenceIds?: string[];
+    expiresAt?: string;
+    updatedBy?: string;
+  }): Promise<CanonicalFactEntity> {
+    const {
+      workspaceId,
+      entityType,
+      entityId,
+      attribute,
+      value,
+      status = 'PROPOSED',
+      provenance = 'AI_INFERRED',
+      confidence = provenance === 'USER_CONFIRMED' ? 1.0 : 0.75,
+      evidenceIds = [],
+      expiresAt,
+      updatedBy = 'system',
+    } = params;
+
+    // Never auto-promote unbacked AI inferences to VERIFIED
+    const safeStatus: FactLifecycleStatus =
+      provenance === 'AI_INFERRED' && (status === 'VERIFIED' || status === 'CONFIRMED') && evidenceIds.length === 0
+        ? 'PROPOSED'
+        : status;
+
+    const now = new Date().toISOString();
+    const factKey = `${entityType}_${entityId || 'root'}_${attribute}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const factRef = db.doc<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFacts/${factKey}`);
+    const existingSnap = await factRef.get();
+    const existing = existingSnap.exists ? existingSnap.data() : undefined;
+
+    let nextVersion = 1;
+    if (existing) {
+      nextVersion = (existing.version || 1) + 1;
+      const histId = `${factKey}_v${existing.version}_${Date.now()}`;
+      await db
+        .doc<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFactHistory/${histId}`)
+        .set({
+          ...existing,
+          isCurrent: false,
+          supersededByFactId: factKey,
+        });
+    }
+
+    const fact: CanonicalFactEntity = {
+      factId: factKey,
+      workspaceId,
+      entityType,
+      entityId,
+      attribute,
+      value,
+      status: safeStatus,
+      provenance,
+      confidence,
+      version: nextVersion,
+      isCurrent: true,
+      evidenceIds,
+      expiresAt,
+      updatedBy,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+
+    await factRef.set(fact);
+    sharedBusinessContextService.invalidateCache(workspaceId);
+    return fact;
+  }
+
+  public async transitionFactStatus(params: {
+    workspaceId: string;
+    factId: string;
+    newStatus: FactLifecycleStatus;
+    updatedBy?: string;
+    evidenceIds?: string[];
+  }): Promise<CanonicalFactEntity> {
+    const { workspaceId, factId, newStatus, updatedBy = 'founder', evidenceIds } = params;
+    const factRef = db.doc<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFacts/${factId}`);
+    const snap = await factRef.get();
+    if (!snap.exists || !snap.data()) {
+      throw new Error(`FACT_NOT_FOUND: ${factId}`);
+    }
+    const existing = snap.data()!;
+    const now = new Date().toISOString();
+
+    const histId = `${factId}_v${existing.version}_${Date.now()}`;
+    await db
+      .doc<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFactHistory/${histId}`)
+      .set({
+        ...existing,
+        isCurrent: false,
+        supersededByFactId: factId,
+      });
+
+    const updated: CanonicalFactEntity = {
+      ...existing,
+      status: newStatus,
+      version: (existing.version || 1) + 1,
+      evidenceIds: evidenceIds ? Array.from(new Set([...(existing.evidenceIds || []), ...evidenceIds])) : existing.evidenceIds,
+      updatedBy,
+      updatedAt: now,
+    };
+    await factRef.set(updated);
+    sharedBusinessContextService.invalidateCache(workspaceId);
+    return updated;
+  }
+
+  public async listFacts(
+    workspaceId: string,
+    options?: {
+      currentOnly?: boolean;
+      includeHistorical?: boolean;
+      status?: FactLifecycleStatus;
+      entityType?: GraphNodeType;
+    }
+  ): Promise<{ current: CanonicalFactEntity[]; historical: CanonicalFactEntity[] }> {
+    const currentSnap = await db.collection<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFacts`).get();
+    let current = currentSnap.docs.map((d) => d.data()).filter((d): d is CanonicalFactEntity => Boolean(d));
+
+    if (options?.status) {
+      current = current.filter((f) => f.status === options.status);
+    }
+    if (options?.entityType) {
+      current = current.filter((f) => f.entityType === options.entityType);
+    }
+
+    let historical: CanonicalFactEntity[] = [];
+    if (options?.includeHistorical && options?.currentOnly !== true) {
+      const histSnap = await db
+        .collection<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFactHistory`)
+        .get();
+      historical = histSnap.docs.map((d) => d.data()).filter((d): d is CanonicalFactEntity => Boolean(d));
+      if (options?.status) {
+        historical = historical.filter((f) => f.status === options.status);
+      }
+      if (options?.entityType) {
+        historical = historical.filter((f) => f.entityType === options.entityType);
+      }
+    }
+
+    return { current, historical };
   }
 }
 

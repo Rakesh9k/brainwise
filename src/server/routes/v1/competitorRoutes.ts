@@ -14,6 +14,7 @@ import { departmentEventBus } from '../../events/eventBus';
 import { creditService } from '../../services/creditService';
 import { validateSafeExternalUrl } from '../../utils/ssrfValidator';
 import { competitiveIntelligenceService } from '../../services/competitiveIntelligenceService';
+import { entitlementEngine } from '../../billing/entitlementEngine';
 import { db } from '../../db/firestore';
 import type {
   CompetitorEntity,
@@ -43,6 +44,10 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
 router.post(
   '/',
   requireWorkspaceRole(['owner', 'admin', 'member']),
+  entitlementEngine.createMiddleware('competitorsMax', async (_req, wsId) => {
+    const existing = await competitorRepository.listByWorkspace(wsId);
+    return existing.length;
+  }),
   async (req: Request, res: Response): Promise<void> => {
     const {
       name,

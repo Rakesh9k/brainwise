@@ -74,10 +74,20 @@ export const IntegrationManagerView: React.FC = () => {
   const [selectedAutomation, setSelectedAutomation] = useState<any | null>(null);
   const [executions, setExecutions] = useState<any[]>([]);
 
+  const isDemoMode = Boolean(state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync());
+
   // Load integration data
   const loadData = async () => {
     try {
       setLoading(true);
+      if (isDemoMode) {
+        setIntegrations([]);
+        setAutomations([]);
+        setTemplates([]);
+        setAuditLogs([]);
+        setTelemetryRecords([]);
+        return;
+      }
       const [intResp, autoResp, tmplResp, auditResp, teleResp] = await Promise.all([
         apiClient.getIntegrations(workspaceId).catch(() => []),
         apiClient.getAutomations(workspaceId).catch(() => []),
@@ -104,6 +114,10 @@ export const IntegrationManagerView: React.FC = () => {
 
   // Connect Flow
   const handleOpenConnect = (provider: any) => {
+    if (isDemoMode) {
+      showToast('Sample Showcase is read-only. Sign in to connect external integrations.', { tone: 'info' });
+      return;
+    }
     setSelectedProvider(provider);
     setConsentAgreed(false);
     setCashfreeAppId('');

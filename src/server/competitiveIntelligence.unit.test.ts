@@ -11,7 +11,6 @@ import { businessContextEngine } from './services/businessContextEngine';
 import { competitorDiscoveryEngine } from './services/competitorDiscoveryEngine';
 import { productAndPricingEngine } from './services/productAndPricingEngine';
 import { marketingAndVoiceEngine } from './services/marketingAndVoiceEngine';
-import { financialAndTrendsEngine } from './services/financialAndTrendsEngine';
 import { competitiveStrategyEngine } from './services/competitiveStrategyEngine';
 import { competitiveEvidenceService } from './services/competitiveEvidenceService';
 

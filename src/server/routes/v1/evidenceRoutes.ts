@@ -4,10 +4,15 @@
  */
 
 import { Router, type Request, type Response } from 'express';
+import { authenticateToken } from '../../middleware/auth';
+import { requireWorkspaceMember } from '../../middleware/workspace';
 import { evidenceEngineService } from '../../services/evidenceEngineService';
 import type { EvidenceClassification, EvidenceDepartment } from '../../types/evidence';
 
 export const evidenceRoutes = Router({ mergeParams: true });
+
+evidenceRoutes.use(authenticateToken);
+evidenceRoutes.use(requireWorkspaceMember);
 
 /**
  * GET /api/v1/workspaces/:workspaceId/evidence
@@ -15,7 +20,7 @@ export const evidenceRoutes = Router({ mergeParams: true });
  */
 evidenceRoutes.get('/', async (req: Request, res: Response) => {
   try {
-    const workspaceId = req.params.workspaceId;
+    const workspaceId = req.workspace!.workspaceId;
     const { department, classification, topic, limit } = req.query;
 
     const findings = await evidenceEngineService.getFindings(workspaceId, {
@@ -41,7 +46,7 @@ evidenceRoutes.get('/', async (req: Request, res: Response) => {
  */
 evidenceRoutes.post('/', async (req: Request, res: Response) => {
   try {
-    const workspaceId = req.params.workspaceId;
+    const workspaceId = req.workspace!.workspaceId;
     const {
       topic,
       sourceTitle,
@@ -125,7 +130,7 @@ evidenceRoutes.post('/reconcile', async (req: Request, res: Response) => {
  */
 evidenceRoutes.post('/graph/edges', async (req: Request, res: Response) => {
   try {
-    const workspaceId = req.params.workspaceId;
+    const workspaceId = req.workspace!.workspaceId;
     const {
       sourceNodeId,
       sourceNodeType,
@@ -170,7 +175,7 @@ evidenceRoutes.post('/graph/edges', async (req: Request, res: Response) => {
  */
 evidenceRoutes.get('/graph/edges', async (req: Request, res: Response) => {
   try {
-    const workspaceId = req.params.workspaceId;
+    const workspaceId = req.workspace!.workspaceId;
     const { nodeId } = req.query;
 
     const edges = await evidenceEngineService.getEvidenceGraphEdges(

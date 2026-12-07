@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BarChart3,
@@ -12,9 +14,12 @@ import {
   FileSpreadsheet,
   Globe,
   Layers,
+  Loader2,
+  Lock,
   Paperclip,
   Plus,
   Presentation,
+  RefreshCw,
   Save,
   ShieldCheck,
   SlidersHorizontal,
@@ -39,15 +44,25 @@ import {
 import { exportExecutiveSlides, triggerFileDownload } from '../../components/ui/contextualLedgerUtils';
 import {
   generateAiDossier,
+  demoValidateIdeaApi,
   understandIdeaApi,
+  fetchTrendingStartupIdeasApi,
   sendConversationalResearchApi,
   finalizeIdeaApi,
 } from '../../utils/aiClient';
+import {
+  INDIA_FIRST_GEO_PRESETS,
+  isExplicitNonIndiaGeography,
+  isIndiaGeography,
+  resolveIdeaGeography,
+} from '../../utils/geography';
+import { buildLocalIdeaUnderstanding } from '../../utils/ideaUnderstandingFallback';
 import type {
   MarketScenarioPreset,
   ResearchReport,
   IdeaUnderstandingResult,
   ConversationalResearchMessage,
+  TrendingStartupIdea,
 } from '../../types/brainwise';
 import {
   ActionFeedbackBanner,
@@ -76,6 +91,7 @@ import { typeClass } from '../../theme/typography';
 import { ValidationVerdictScorecard } from '../../components/intelligence/ValidationVerdictScorecard';
 import { GoStopSignalsSection } from '../../components/intelligence/GoStopSignalsSection';
 import { UniversalExecutiveLayer } from '../../components/ui/UniversalExecutiveLayer';
+import { ValidationProgressPanel } from '../../components/ui/ValidationProgressPanel';
 import { Drawer } from '../../components/ui/Overlay';
 import {
   ValidationTabNavigation,
@@ -83,6 +99,13 @@ import {
 } from '../../components/intelligence/ValidationTabNavigation';
 import { KillSwitchesSection } from '../../components/intelligence/KillSwitchesSection';
 import { IdeaValidationFrameworkHub } from '../../components/intelligence/IdeaValidationFrameworkHub';
+
+const UNDERSTANDING_STAGES = [
+  'Parsing core concept & industry',
+  'Mapping geography & demand signals',
+  'Profiling target buyer segments',
+  'Preparing validation assumptions',
+];
 
 const RESEARCH_STAGES = [
   'Understanding the idea',
@@ -95,6 +118,41 @@ const RESEARCH_STAGES = [
   'Preparing the final report',
 ];
 
+const FALLBACK_TRENDING_IDEA_PRESETS: TrendingStartupIdea[] = [
+  {
+    id: 'preset-telemedicine',
+    label: 'Telemedicine in rural areas',
+    prompt: 'Telemedicine platform for rural areas in India with offline clinic sync',
+    sourcePlatform: 'Quora',
+    sourceCommunity: 'Quora Startups',
+    trendSignal: 'Popular healthcare access topic on Quora',
+  },
+  {
+    id: 'preset-ai-accounting',
+    label: 'AI accounting for SMEs',
+    prompt: 'Automated AI bookkeeping and invoice reconciliation for boutique agencies',
+    sourcePlatform: 'Reddit',
+    sourceCommunity: 'r/SaaS',
+    trendSignal: 'Trending B2B pain point on r/SaaS',
+  },
+  {
+    id: 'preset-artisan-chocolate',
+    label: 'Artisanal chocolate D2C',
+    prompt: 'Direct-to-consumer single-origin bean-to-bar chocolate subscription',
+    sourcePlatform: 'Reddit',
+    sourceCommunity: 'r/Entrepreneur',
+    trendSignal: 'Active D2C niche discussion on r/Entrepreneur',
+  },
+  {
+    id: 'preset-coffee-sub',
+    label: 'Specialty coffee subscription',
+    prompt: 'White-label specialty cold brew subscription for boutique co-working spaces',
+    sourcePlatform: 'IndieHackers',
+    sourceCommunity: 'IndieHackers',
+    trendSignal: 'Discussed B2B subscription model',
+  },
+];
+
 export const IdeaIntelligencePage: React.FC = () => {
   const {
     state,
@@ -102,6 +160,7 @@ export const IdeaIntelligencePage: React.FC = () => {
     addReport,
     toggleSaveReportToBrain,
     graduateIdeaToBrain,
+    abandonActiveIdea,
     updateReportAssumption,
     saveReportScenario,
     deleteReportScenario,
@@ -122,14 +181,29 @@ export const IdeaIntelligencePage: React.FC = () => {
   );
 
   // Idea Understanding & Deep Research State
+  const reduced = useReducedMotion();
   const [ideaUnderstanding, setIdeaUnderstanding] = useState<IdeaUnderstandingResult | null>(null);
   const [isUnderstandingLoading, setIsUnderstandingLoading] = useState(false);
+  const [understandingStageIdx, setUnderstandingStageIdx] = useState(0);
+  const [understandingCompleting, setUnderstandingCompleting] = useState(false);
+  const [quickErrorMsg, setQuickErrorMsg] = useState<string | null>(null);
+  const [isQuickShaking, setIsQuickShaking] = useState(false);
+  const [stage2CustomGeo, setStage2CustomGeo] = useState('');
+  const [isRecalibratingGeo, setIsRecalibratingGeo] = useState(false);
+  const heroBoxRef = useRef<HTMLDivElement | null>(null);
+  const quickInputRef = useRef<HTMLInputElement | null>(null);
+  const understandingRunRef = useRef(0);
+  const geoRecalibrateRunRef = useRef(0);
   const [isChatDrawerOpen, setIsChatDrawerOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [isSendingChat, setIsSendingChat] = useState(false);
   const [isFinalizeModalOpen, setIsFinalizeModalOpen] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [finalizationApproved, setFinalizationApproved] = useState(false);
+  const [isAbandonModalOpen, setIsAbandonModalOpen] = useState(false);
+  const [abandonTargetReportId, setAbandonTargetReportId] = useState<string | null>(null);
+  const [abandonReason, setAbandonReason] = useState('');
+  const [isAbandoning, setIsAbandoning] = useState(false);
 
   // Multi-Scenario Persistence & Mini-Financial Sensitivity State
   const [isSavingScenario, setIsSavingScenario] = useState(false);
@@ -150,7 +224,7 @@ export const IdeaIntelligencePage: React.FC = () => {
   const [ideaPrompt, setIdeaPrompt] = useState('');
   const [industry, setIndustry] = useState(state.brain.industry);
   const [targetMarket, setTargetMarket] = useState(state.brain.targetAudience);
-  const [geography, setGeography] = useState('India (Tier-1 Metros)');
+  const [geography, setGeography] = useState('India (Pan-India)');
   const [depth, setDepth] = useState<ResearchReport['depth']>('Deep Market Dossier');
   const [progressStageIdx, setProgressStageIdx] = useState(0);
   const [synthesisError, setSynthesisError] = useState<string | null>(null);
@@ -160,9 +234,69 @@ export const IdeaIntelligencePage: React.FC = () => {
   const [activeValidationTab, setActiveValidationTab] = useState<ValidationTabKey>('summary');
   const [validationViewMode, setValidationViewMode] = useState<'frameworks' | 'dossier'>('frameworks');
   const [isContextDrawerOpen, setIsContextDrawerOpen] = useState(false);
-  const [contextGeography, setContextGeography] = useState('India (Tier-1 Metros)');
+  const [contextGeography, setContextGeography] = useState('India (Pan-India)');
+  const [hasCustomContextGeo, setHasCustomContextGeo] = useState(false);
   const [contextAudience, setContextAudience] = useState('');
   const [contextBudget, setContextBudget] = useState('Bootstrapped (Lean Pilot)');
+  const [trendingIdeas, setTrendingIdeas] = useState<TrendingStartupIdea[]>(
+    FALLBACK_TRENDING_IDEA_PRESETS
+  );
+  const [trendingSourceMode, setTrendingSourceMode] = useState<
+    'LIVE_FORUMS' | 'AI_GROUNDED' | 'CURATED_FALLBACK'
+  >('CURATED_FALLBACK');
+  const [isLoadingTrendingIdeas, setIsLoadingTrendingIdeas] = useState(false);
+
+  const loadTrendingIdeas = async (forceRefresh = false) => {
+    setIsLoadingTrendingIdeas(true);
+    try {
+      const wsId =
+        state.activeWorkspaceId?.trim() ||
+        state.workspaceId?.trim() ||
+        apiClient?.getActiveWorkspaceId?.()?.trim() ||
+        undefined;
+      const result = await fetchTrendingStartupIdeasApi({
+        workspaceId: wsId,
+        refresh: forceRefresh,
+      });
+      if (result && Array.isArray(result.ideas) && result.ideas.length > 0) {
+        setTrendingIdeas(result.ideas);
+        setTrendingSourceMode(result.sourceMode || 'LIVE_FORUMS');
+      }
+    } catch (err) {
+      console.warn('Trending forum ideas fetch fallback to curated presets:', err);
+    } finally {
+      setIsLoadingTrendingIdeas(false);
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    const wsId =
+      state.activeWorkspaceId?.trim() ||
+      state.workspaceId?.trim() ||
+      apiClient?.getActiveWorkspaceId?.()?.trim() ||
+      undefined;
+
+    setIsLoadingTrendingIdeas(true);
+    fetchTrendingStartupIdeasApi({ workspaceId: wsId })
+      .then((result) => {
+        if (cancelled) return;
+        if (result && Array.isArray(result.ideas) && result.ideas.length > 0) {
+          setTrendingIdeas(result.ideas);
+          setTrendingSourceMode(result.sourceMode || 'LIVE_FORUMS');
+        }
+      })
+      .catch((err) => {
+        console.warn('Initial trending forum ideas fetch note:', err);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingTrendingIdeas(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.activeWorkspaceId, state.workspaceId]);
 
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     '00': true,
@@ -233,6 +367,54 @@ export const IdeaIntelligencePage: React.FC = () => {
   };
 
   const activeReport = state.reports.find((r) => r.id === selectedReportId) ?? state.reports[0];
+
+  const activeApprovedReport =
+    state.reports.find((r) => r.ideaStatus === 'APPROVED_ACTIVE') ||
+    (state.brain.activationState === 'ACTIVE_ESTABLISHED' && state.brain.graduatedFromReportId
+      ? state.reports.find((r) => r.id === state.brain.graduatedFromReportId)
+      : undefined);
+
+  const activeApprovedReportId =
+    activeApprovedReport?.id ||
+    (state.brain.activationState === 'ACTIVE_ESTABLISHED'
+      ? state.brain.graduatedFromReportId
+      : undefined);
+
+  const activeVentureTitle =
+    activeApprovedReport?.title || state.brain.businessName || 'Your Active Business Brain';
+
+  const isCurrentReportActive = Boolean(
+    activeReport && activeApprovedReportId && activeReport.id === activeApprovedReportId
+  );
+
+  const isBlockedByAnotherActiveIdea = Boolean(
+    activeReport && activeApprovedReportId && activeReport.id !== activeApprovedReportId
+  );
+
+  const openAbandonModal = (switchToReportId: string | null = null) => {
+    setAbandonTargetReportId(switchToReportId);
+    setAbandonReason('');
+    setIsAbandonModalOpen(true);
+  };
+
+  const handleConfirmAbandon = async () => {
+    setIsAbandoning(true);
+    try {
+      if (abandonTargetReportId) {
+        await graduateIdeaToBrain(abandonTargetReportId, {
+          forceAbandonPrevious: true,
+          abandonReason: abandonReason.trim() || undefined,
+        });
+      } else {
+        await abandonActiveIdea(abandonReason.trim() || undefined);
+      }
+      setIsAbandonModalOpen(false);
+      setAbandonTargetReportId(null);
+      setAbandonReason('');
+    } finally {
+      setIsAbandoning(false);
+    }
+  };
 
   useEffect(() => {
     if (prefilledIdeaPrompt.trim()) {
@@ -311,40 +493,72 @@ export const IdeaIntelligencePage: React.FC = () => {
 
     const isLiveBackendViable = Boolean(
       effectiveWsId &&
+      effectiveWsId !== 'default' &&
+      effectiveWsId !== 'local_demo' &&
       effectiveWsId !== 'null' &&
       effectiveWsId !== 'undefined' &&
       state.isAuthenticated &&
-      !state.isExampleWorkspace
+      !state.isExampleWorkspace &&
+      apiClient.getAuthTokenSync()
     );
 
+    const compileFallbackReport = () =>
+      buildDynamicDossier({
+        ideaSummary: ideaPrompt,
+        industry,
+        targetMarket,
+        geography,
+        depth,
+        brain: state.brain,
+        ideaUnderstanding: ideaUnderstanding ?? undefined,
+      });
+
     if (!isLiveBackendViable) {
-      // Offline, unauthenticated, example mode, or local workspace:
-      // Smoothly advance through the research pipeline and compile verified dossier
-      const completionTimer = window.setTimeout(() => {
-        if (cancelled) return;
-        window.clearInterval(interval);
-        setProgressStageIdx(RESEARCH_STAGES.length - 1);
-        window.setTimeout(() => {
+      // Demo / unauthenticated mode: invoke live zero-mutation AI + Web Research endpoint first
+      demoValidateIdeaApi({
+        ideaSummary: ideaPrompt,
+        industry,
+        targetMarket,
+        geography,
+        depth,
+        budgetConstraint: contextBudget,
+      })
+        .then(({ report, model, liveSourcesCount }) => {
           if (cancelled) return;
-          const report = buildDynamicDossier({
-            ideaSummary: ideaPrompt,
-            industry,
-            targetMarket,
-            geography,
-            depth,
-            brain: state.brain,
-          });
-          addReport(report);
-          setSelectedReportId(report.id);
-          setView('report');
-          showToast('Dossier generated using verified architecture model.');
-        }, 280);
-      }, 1400);
+          window.clearInterval(interval);
+          setProgressStageIdx(RESEARCH_STAGES.length - 1);
+          window.setTimeout(() => {
+            if (cancelled) return;
+            addReport(report);
+            setSelectedReportId(report.id);
+            setView('report');
+            if (model && !model.includes('Deterministic')) {
+              showToast(
+                liveSourcesCount > 0
+                  ? `Researched live via ${model} with ${liveSourcesCount} external web sources.`
+                  : `Synthesized live via ${model}.`
+              );
+            }
+          }, 260);
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          console.warn('Demo AI web research offline fallback:', err);
+          window.clearInterval(interval);
+          setProgressStageIdx(RESEARCH_STAGES.length - 1);
+          window.setTimeout(() => {
+            if (cancelled) return;
+            const report = compileFallbackReport();
+            addReport(report);
+            setSelectedReportId(report.id);
+            setView('report');
+            showToast('Dossier compiled via local fallback (network offline).');
+          }, 260);
+        });
 
       return () => {
         cancelled = true;
         window.clearInterval(interval);
-        window.clearTimeout(completionTimer);
       };
     }
 
@@ -357,37 +571,98 @@ export const IdeaIntelligencePage: React.FC = () => {
       depth,
       brain: state.brain,
     })
-      .then(({ report }) => {
+      .then(async ({ report }) => {
         if (cancelled) return;
         window.clearInterval(interval);
         setProgressStageIdx(RESEARCH_STAGES.length - 1);
+
+        // Guard against legacy hardcoded chocolate/compounding template responses
+        const isNonChocolateIdea = !/\b(chocolate|chocolates|cacao|cocoa|confectionery)\b/i.test(
+          ideaPrompt
+        );
+        const wedge = report.validationScorecard?.strategicWedge || '';
+        const bottom = report.validationScorecard?.bottomLine || '';
+        const good = report.validationScorecard?.goodNews || '';
+        const catchText = report.validationScorecard?.theCatch || '';
+        const hasStaleTemplateLeak =
+          isNonChocolateIdea &&
+          (wedge.includes('Corporate Festive Gifting and D2C Tasting Flights') ||
+            bottom.includes('Outsource initial batch compounding to certified facilities') ||
+            good.includes('Surging consumer willingness-to-pay for clean-label, artisan quality') ||
+            catchText.includes('thermal packaging reliability'));
+
+        let finalReport = report;
+        if (hasStaleTemplateLeak) {
+          try {
+            const liveDemo = await demoValidateIdeaApi({
+              ideaSummary: ideaPrompt,
+              industry,
+              targetMarket,
+              geography,
+              depth,
+              budgetConstraint: contextBudget,
+            });
+            finalReport = {
+              ...liveDemo.report,
+              id: report.id || liveDemo.report.id,
+              reportId: report.reportId || report.id || liveDemo.report.id,
+            };
+          } catch {
+            const cleanSynthesized = compileFallbackReport();
+            const liveServerSources = (report.sources || []).filter(
+              (s) => s.domain && !/brainwise|internal|local|modelled/i.test(s.domain)
+            );
+            finalReport = {
+              ...cleanSynthesized,
+              id: report.id || cleanSynthesized.id,
+              reportId: report.reportId || report.id || cleanSynthesized.id,
+              sources: liveServerSources.length > 0 ? liveServerSources : cleanSynthesized.sources,
+            };
+          }
+        }
+
         window.setTimeout(() => {
           if (cancelled) return;
-          addReport(report);
-          setSelectedReportId(report.id);
+          addReport(finalReport);
+          setSelectedReportId(finalReport.id);
           setView('report');
         }, 280);
       })
-      .catch((err) => {
+      .catch(async (err) => {
+        if (cancelled) return;
+        console.warn('Workspace AI orchestration fallback to live research:', err);
+        try {
+          const liveDemo = await demoValidateIdeaApi({
+            ideaSummary: ideaPrompt,
+            industry,
+            targetMarket,
+            geography,
+            depth,
+            budgetConstraint: contextBudget,
+          });
+          if (cancelled) return;
+          window.clearInterval(interval);
+          setProgressStageIdx(RESEARCH_STAGES.length - 1);
+          window.setTimeout(() => {
+            if (cancelled) return;
+            addReport(liveDemo.report);
+            setSelectedReportId(liveDemo.report.id);
+            setView('report');
+          }, 260);
+          return;
+        } catch {
+          // Offline last-resort fallback
+        }
         if (cancelled) return;
         window.clearInterval(interval);
-        console.warn('Live AI synthesis failed, compiling verified architecture dossier:', err);
-        // Seamless fallback so the user is never stranded
-        const report = buildDynamicDossier({
-          ideaSummary: ideaPrompt,
-          industry,
-          targetMarket,
-          geography,
-          depth,
-          brain: state.brain,
-        });
+        const report = compileFallbackReport();
         setProgressStageIdx(RESEARCH_STAGES.length - 1);
         window.setTimeout(() => {
           if (cancelled) return;
           addReport(report);
           setSelectedReportId(report.id);
           setView('report');
-          showToast('Dossier generated using verified architecture model.');
+          showToast('Dossier generated using local fallback engine.');
         }, 280);
       });
 
@@ -399,9 +674,11 @@ export const IdeaIntelligencePage: React.FC = () => {
     view,
     synthesisAttempt,
     addReport,
+    contextBudget,
     depth,
     geography,
     ideaPrompt,
+    ideaUnderstanding,
     industry,
     state.brain,
     state.activeWorkspaceId,
@@ -420,6 +697,7 @@ export const IdeaIntelligencePage: React.FC = () => {
       geography,
       depth,
       brain: state.brain,
+      ideaUnderstanding: ideaUnderstanding ?? undefined,
     });
     addReport(created);
     setSelectedReportId(created.id);
@@ -436,6 +714,14 @@ export const IdeaIntelligencePage: React.FC = () => {
 
   const handleConvertFindingsToTasks = () => {
     if (!activeReport) return;
+    if (isBlockedByAnotherActiveIdea) {
+      showToast(
+        `Growth Planner belongs to "${activeVentureTitle}". Abandon the old idea first to push tasks from this report.`,
+        { tone: 'error' }
+      );
+      openAbandonModal(activeReport.id);
+      return;
+    }
     activeReport.validationExperiments.forEach((ex, idx) => {
       addTask({
         title: `Validate: ${ex.title}`,
@@ -457,7 +743,15 @@ export const IdeaIntelligencePage: React.FC = () => {
     const tamVal = activeReport.tamSamSom?.assumptions?.[0]?.value ?? 2.6;
     const samVal = activeReport.tamSamSom?.assumptions?.[1]?.value ?? 12;
     const somVal = activeReport.tamSamSom?.assumptions?.[2]?.value ?? 0.8;
-    const dynamicBands = estimateMarketSizing(tamVal, samVal, somVal);
+    const dynamicBands = estimateMarketSizing(
+      tamVal,
+      samVal,
+      somVal,
+      !isExplicitNonIndiaGeography(activeReport.geography) &&
+        (isIndiaGeography(activeReport.geography) || /₹|\bCr\b/i.test(activeReport.tamSamSom?.tamLabel || ''))
+        ? 'INR'
+        : 'USD'
+    );
     const sensitivity = calculateCacChurnSensitivityMatrix(
       dynamicBands.somMidpointMillion,
       22,
@@ -480,7 +774,7 @@ export const IdeaIntelligencePage: React.FC = () => {
 
   const handleExportPitchDeckSlides = () => {
     if (!activeReport) return;
-    const score = activeReport.validationScorecard?.score ?? 85;
+    const score = activeReport.validationScorecard?.viabilityScore ?? 85;
     const verdict = activeReport.validationScorecard?.verdictLabel ?? 'GO — High-Margin Wedge';
     const payload = {
       series: [
@@ -518,181 +812,194 @@ export const IdeaIntelligencePage: React.FC = () => {
     }, 200);
   };
 
+  const handleCancelAutonomousResearch = () => {
+    understandingRunRef.current = 0;
+    setIsUnderstandingLoading(false);
+    setUnderstandingCompleting(false);
+    window.setTimeout(() => quickInputRef.current?.focus(), 60);
+  };
+
   const handleStartAutonomousResearch = async (promptText: string) => {
     const clean = promptText.trim();
     if (!clean) {
-      startGuidedResearch('');
+      setQuickErrorMsg(
+        'Type your startup idea above—or click any trending Reddit/Quora chip below to test one instantly.'
+      );
+      setIsQuickShaking(true);
+      window.setTimeout(() => setIsQuickShaking(false), 380);
+      quickInputRef.current?.focus();
       return;
     }
+
+    setQuickErrorMsg(null);
+    setQuickIdeaInput(clean);
     setIdeaPrompt(clean);
     setIsUnderstandingLoading(true);
+    setUnderstandingStageIdx(0);
+    setUnderstandingCompleting(false);
+    heroBoxRef.current?.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'center',
+    });
+
+    const runId = Date.now();
+    understandingRunRef.current = runId;
+    const startedAt = Date.now();
+
+    const timer = window.setInterval(() => {
+      if (understandingRunRef.current !== runId) return;
+      setUnderstandingStageIdx((curr) =>
+        curr < UNDERSTANDING_STAGES.length - 1 ? curr + 1 : curr
+      );
+    }, 320);
+
+    const transitionToUnderstanding = (
+      result: IdeaUnderstandingResult,
+      resolvedIndustry: string,
+      resolvedMarket: string,
+      resolvedGeo: string
+    ) => {
+      const elapsed = Date.now() - startedAt;
+      const minCadenceDelay = Math.max(0, 950 - elapsed);
+      window.setTimeout(() => {
+        if (understandingRunRef.current !== runId) return;
+        window.clearInterval(timer);
+        setUnderstandingStageIdx(UNDERSTANDING_STAGES.length - 1);
+        setUnderstandingCompleting(true);
+        window.setTimeout(() => {
+          if (understandingRunRef.current !== runId) return;
+          setIdeaUnderstanding(result);
+          setIndustry(resolvedIndustry);
+          setTargetMarket(resolvedMarket);
+          setGeography(resolvedGeo);
+          setUnderstandingCompleting(false);
+          setIsUnderstandingLoading(false);
+          setView('understanding');
+        }, 320);
+      }, minCadenceDelay);
+    };
+
+    const explicitGeo = hasCustomContextGeo ? contextGeography.trim() || undefined : undefined;
+    const expectedGeo = resolveIdeaGeography(clean, explicitGeo);
+
     try {
       // 1. Always invoke live API first (works for authenticated, demo, and preview sessions)
       try {
         const wsId = state.activeWorkspaceId || 'default';
-        const res = await understandIdeaApi(clean, wsId);
-        if (res && res.businessConcept && res.industry) {
-          setIdeaUnderstanding(res);
-          setIndustry(res.industry);
-          setTargetMarket(res.potentialCustomerGroups?.[0] || 'Target Audience');
-          setGeography(res.geographicContext?.assumedLocation || 'India (Pan-India)');
-          setView('understanding');
+        const res = await understandIdeaApi(clean, wsId, explicitGeo);
+        if (understandingRunRef.current !== runId) {
+          window.clearInterval(timer);
+          return;
+        }
+        const serverGeo = res?.geographicContext?.assumedLocation || '';
+        const serverHasOldUsHijack =
+          !expectedGeo.isUserSpecified &&
+          /^united states$/i.test(serverGeo.trim());
+        const serverIgnoredOverride =
+          Boolean(explicitGeo) &&
+          serverGeo.trim().toLowerCase() !== expectedGeo.assumedLocation.trim().toLowerCase();
+
+        const localFallback = buildLocalIdeaUnderstanding(clean, explicitGeo);
+        const serverMisclassifiedGeneric =
+          res?.industry === 'Consumer Goods & Retail' &&
+          localFallback.industry !== 'Consumer Goods & Retail';
+
+        if (
+          res &&
+          res.businessConcept &&
+          res.industry &&
+          !serverHasOldUsHijack &&
+          !serverIgnoredOverride &&
+          !serverMisclassifiedGeneric
+        ) {
+          setStage2CustomGeo('');
+          transitionToUnderstanding(
+            res,
+            res.industry,
+            res.potentialCustomerGroups?.[0] || 'Target Audience',
+            serverGeo || expectedGeo.assumedLocation
+          );
           return;
         }
       } catch (err) {
         console.debug('Online idea understanding note (falling back to semantic engine):', err);
       }
 
+      if (understandingRunRef.current !== runId) {
+        window.clearInterval(timer);
+        return;
+      }
+
       // 2. High-fidelity domain-aware client fallback
-      const lower = clean.toLowerCase();
-      let fallbackGeo = 'India (Pan-India)';
-      let isUserSpecifiedGeo = false;
-      let geoReason = 'Domestic primary market assumed based on platform default.';
+      const fallbackUnderstanding = buildLocalIdeaUnderstanding(clean, explicitGeo);
+      setStage2CustomGeo('');
 
-      if (lower.includes('hyderabad')) {
-        fallbackGeo = 'Hyderabad, Telangana, India';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Identified specific regional metro from prompt.';
-      } else if (lower.includes('bengaluru') || lower.includes('bangalore')) {
-        fallbackGeo = 'Bengaluru, Karnataka, India';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Identified tech capital from prompt.';
-      } else if (lower.includes('mumbai')) {
-        fallbackGeo = 'Mumbai, Maharashtra, India';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Identified financial capital from prompt.';
-      } else if (lower.includes('delhi') || lower.includes('ncr')) {
-        fallbackGeo = 'Delhi NCR, India';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Identified national capital territory from prompt.';
-      } else if (lower.includes('chennai')) {
-        fallbackGeo = 'Chennai, Tamil Nadu, India';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Identified specific metro hub from prompt.';
-      } else if (lower.includes('pune')) {
-        fallbackGeo = 'Pune, Maharashtra, India';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Identified regional automotive & IT hub from prompt.';
-      } else if (lower.includes('dubai') || lower.includes('uae')) {
-        fallbackGeo = 'Dubai, United Arab Emirates';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Explicit Middle East territory.';
-      } else if (lower.includes('us') || lower.includes('usa') || lower.includes('united states')) {
-        fallbackGeo = 'United States';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Explicit North America territory.';
-      } else if (lower.includes('uk') || lower.includes('london')) {
-        fallbackGeo = 'United Kingdom';
-        isUserSpecifiedGeo = true;
-        geoReason = 'Explicit UK market.';
-      }
-
-      let fallbackIndustry = 'Consumer Goods & Retail';
-      let fallbackSubIndustry = 'Specialty Retail & Commerce';
-      let fallbackCat = 'Commercial Service';
-      let fallbackGroups = ['Urban aspirational professionals', 'Enterprise decision makers', 'Digital-first consumers'];
-      let fallbackCompetitors = ['Regional Market Leaders', 'Emerging Boutique Innovators'];
-      let fallbackModels = ['Direct Commercial Sales', 'B2B Enterprise Retainer', 'Subscription Commerce'];
-      let fallbackQuestions = [
-        'What is the customer willingness-to-pay for specialized differentiation?',
-        'Which distribution channel delivers the lowest customer acquisition cost?',
-        'What are the minimum capital expenditures required for initial market validation?',
-      ];
-
-      if (/\b(chocolate|chocolates|confectionery|cacao|cocoa)\b/i.test(lower)) {
-        fallbackIndustry = 'Specialty Food & Confectionery';
-        fallbackSubIndustry = 'Artisan & Premium Chocolate';
-        fallbackCat = 'Craft Food & Beverage';
-        fallbackGroups = ['Affluent urban millennials', 'Corporate gifting managers', 'Wedding gift curators'];
-        fallbackCompetitors = ['Paul And Mike', 'Cadbury Bournville', 'Fabelle', 'Manam Chocolate'];
-        fallbackModels = ['D2C Online E-Commerce', 'B2B Corporate Gifting', 'Modern Trade Consignment'];
-      } else if (/\b(mental|wellness|therapy|mindfulness|meditation|counseling|psychology|stress|anxiety|depression|mood|psychiatry)\b/i.test(lower)) {
-        fallbackIndustry = 'Healthcare & Life Sciences';
-        fallbackSubIndustry = 'Digital Mental Health & Behavioral Wellness';
-        fallbackCat = 'Mobile Mental Health Application & Tele-Counseling';
-        fallbackGroups = ['Urban working professionals managing stress and burnout', 'Young adults seeking accessible confidential therapy', 'Corporate HR leaders seeking employee wellness programs'];
-        fallbackCompetitors = ['Wysa', 'Headspace', 'Calm', 'BetterHelp', 'Amaha Health (InnerHour)'];
-        fallbackModels = ['Monthly/Annual Premium In-App Subscription', 'B2B Corporate Employee Wellness Licenses', 'Pay-per-Session Verified Tele-Therapy'];
-        fallbackQuestions = [
-          'What is the Day-30 customer retention rate and daily session engagement frequency?',
-          'What clinical or self-help differentiation wins users over free meditation podcasts?',
-          'Can corporate B2B sales cycles be kept under 60 days via pilot demonstrations?',
-        ];
-      } else if (/\b(accounting|software|saas|ai tool|fintech|invoice|invoicing|crm|erp)\b/i.test(lower)) {
-        fallbackIndustry = 'B2B Software & Commercial Technology';
-        fallbackSubIndustry = 'Cloud Application SaaS & FinTech';
-        fallbackCat = 'SaaS Application';
-        fallbackGroups = ['MSME business owners', 'Chartered accountants', 'Digital agency founders'];
-        fallbackCompetitors = ['Zoho Books', 'TallyPrime', 'Khatabook', 'QuickBooks'];
-        fallbackModels = ['Monthly/Annual Tiered Subscription', 'Usage-Based API add-ons'];
-      } else if (/\b(drone|drones|uav|aviation)\b/i.test(lower)) {
-        fallbackIndustry = 'Aerospace & Autonomous Logistics';
-        fallbackSubIndustry = 'Autonomous Drone Delivery & Fleet Solutions';
-        fallbackCat = 'Autonomous Air Logistics';
-        fallbackGroups = ['District hospitals & diagnostic lab chains', 'Rural emergency healthcare centers', 'Express e-commerce operators'];
-        fallbackCompetitors = ['Skye Air Mobility', 'TechEagle Innovations', 'Redwing Labs', 'IdeaForge'];
-        fallbackModels = ['Per-Flight Autonomous Transport Contracts', 'Turnkey Fleet Leasing'];
-      } else if (/\b(solar|clean energy|renewable|photovoltaic|charging station)\b/i.test(lower) || /\b(ev|evs|electric vehicle)\b/i.test(lower)) {
-        fallbackIndustry = 'Clean Energy & Sustainable Infrastructure';
-        fallbackSubIndustry = /\b(ev|evs|electric vehicle|charging)\b/i.test(lower) ? 'EV Mobility & Charging Infrastructure' : 'Rooftop Solar & Distributed Power';
-        fallbackCat = 'CleanTech Infrastructure';
-        fallbackGroups = ['Commercial complex & warehouse operators', 'Residential apartment RWAs', 'Urban fleet operators'];
-        fallbackCompetitors = /\b(ev|evs|electric vehicle)\b/i.test(lower) ? ['Ather Grid', 'BluSmart', 'Ola Electric', 'Statiq'] : ['Tata Power Solar', 'Freyr Energy', 'Waaree Energies'];
-        fallbackModels = ['Zero-Capex RESCO / PPA', 'Turnkey EPC with Long-Term O&M'];
-      } else if (/\b(salon|salons|spa|spas|beauty|skincare|cosmetics)\b/i.test(lower)) {
-        fallbackIndustry = 'Personal Care & Wellness Services';
-        fallbackSubIndustry = 'Premium Salon & Aesthetics';
-        fallbackCat = 'Brick-and-Mortar Consumer Services';
-        fallbackGroups = ['High-net-worth urban professionals', 'Bridal & event styling clients'];
-        fallbackCompetitors = ['Toni & Guy', 'Bounce Salon & Spa', 'Looks Salon'];
-        fallbackModels = ['High-Margin In-Salon Appointments', 'Annual Privilege Membership'];
-      } else if (/\b(coffee|roastery|cafe|cafes|espresso)\b/i.test(lower)) {
-        fallbackIndustry = 'Food & Beverage Services';
-        fallbackSubIndustry = 'Specialty Coffee & Roastery';
-        fallbackCat = 'Food Hospitality';
-        fallbackGroups = ['Urban office workers & specialty coffee connoisseurs', 'Remote workers seeking cafe work hubs'];
-        fallbackCompetitors = ['Blue Tokai Coffee Roasters', 'Third Wave Coffee', 'Subko Coffee'];
-        fallbackModels = ['Omnichannel Cafe + Bean Subscription', 'Direct D2C E-Commerce'];
-      } else if (/\b(pet|pets|dog|dogs|cat|cats|puppy|puppies|kitten|kittens|veterinary|vet|vets)\b/i.test(lower)) {
-        fallbackIndustry = 'Pet Care & Veterinary Services';
-        fallbackSubIndustry = 'Premium Pet Nutrition & Veterinary Telehealth';
-        fallbackCat = 'Pet Lifestyle & Animal Health';
-        fallbackGroups = ['Urban pet parents seeking clean nutrition', 'First-time pet adopters'];
-        fallbackCompetitors = ['Heads Up For Tails', 'Supertails', 'Zigly', 'Wiggles.in'];
-        fallbackModels = ['Recurring Monthly Nutrition Subscription', 'On-Demand Mobile Grooming'];
-      }
-
-      const fallbackUnderstanding: IdeaUnderstandingResult = {
-        rawPrompt: clean,
-        businessConcept: clean,
-        industry: fallbackIndustry,
-        subIndustry: fallbackSubIndustry,
-        productServiceCategory: fallbackCat,
-        potentialCustomerGroups: fallbackGroups,
-        geographicContext: {
-          assumedLocation: fallbackGeo,
-          isUserSpecified: isUserSpecifiedGeo,
-          assumptionReason: geoReason,
-        },
-        possibleBusinessModels: fallbackModels,
-        likelyMarketCategory: fallbackIndustry,
-        relevantCompetitors: fallbackCompetitors,
-        importantResearchQuestions: fallbackQuestions,
-        keyAssumptions: [
-          'Target buyers are willing to pay a premium for verified quality and differentiation.',
-          'Initial market validation can be completed within 14 to 30 days.',
-        ],
-        missingInformation: ['Target pricing tier', 'Initial distribution model preference'],
-      };
-
-      setIdeaUnderstanding(fallbackUnderstanding);
-      setIndustry(fallbackUnderstanding.industry);
-      setTargetMarket(fallbackUnderstanding.potentialCustomerGroups[0]);
-      setGeography(fallbackUnderstanding.geographicContext.assumedLocation);
-      setView('understanding');
-    } finally {
+      transitionToUnderstanding(
+        fallbackUnderstanding,
+        fallbackUnderstanding.industry,
+        fallbackUnderstanding.potentialCustomerGroups[0],
+        fallbackUnderstanding.geographicContext.assumedLocation
+      );
+    } catch {
+      window.clearInterval(timer);
       setIsUnderstandingLoading(false);
+      setUnderstandingCompleting(false);
     }
+  };
+
+  const handleChangeStage2Geography = async (rawNextGeo: string) => {
+    const nextGeo = rawNextGeo.trim();
+    if (!nextGeo || !ideaUnderstanding) return;
+
+    const recalRunId = Date.now();
+    geoRecalibrateRunRef.current = recalRunId;
+    setIsRecalibratingGeo(true);
+    setGeography(nextGeo);
+    setContextGeography(nextGeo);
+    setHasCustomContextGeo(true);
+    setStage2CustomGeo('');
+
+    // Optimistic update so UI responds instantaneously
+    setIdeaUnderstanding((prev) =>
+      prev
+        ? {
+            ...prev,
+            geographicContext: {
+              assumedLocation: nextGeo,
+              isUserSpecified: true,
+              assumptionReason: 'Target geography updated — calibrating competitors & market benchmarks.',
+            },
+          }
+        : prev
+    );
+
+    const promptForRecal =
+      ideaUnderstanding.rawPrompt || ideaPrompt || ideaUnderstanding.businessConcept;
+    const wsId = state.activeWorkspaceId || 'default';
+
+    try {
+      const updated = await understandIdeaApi(promptForRecal, wsId, nextGeo);
+      if (geoRecalibrateRunRef.current !== recalRunId) return;
+      const updatedGeo = updated?.geographicContext?.assumedLocation?.trim().toLowerCase() || '';
+      if (updated && updated.businessConcept && updatedGeo === nextGeo.toLowerCase()) {
+        setIdeaUnderstanding(updated);
+        setGeography(updated.geographicContext.assumedLocation);
+        showToast(`Market scope calibrated for ${nextGeo}`);
+        return;
+      }
+    } catch (err) {
+      console.debug('Offline/sample Stage 2 geo recalibration fallback:', err);
+    } finally {
+      if (geoRecalibrateRunRef.current === recalRunId) {
+        setIsRecalibratingGeo(false);
+      }
+    }
+
+    if (geoRecalibrateRunRef.current !== recalRunId) return;
+    const localRecal = buildLocalIdeaUnderstanding(promptForRecal, nextGeo);
+    setIdeaUnderstanding(localRecal);
+    setGeography(localRecal.geographicContext.assumedLocation);
+    showToast(`Market scope calibrated for ${nextGeo}`);
   };
 
   const handleLaunchAutonomousResearch = () => {
@@ -785,6 +1092,11 @@ export const IdeaIntelligencePage: React.FC = () => {
 
   const handleFinalizeBlueprint = async () => {
     if (!activeReport) return;
+    if (isBlockedByAnotherActiveIdea) {
+      setIsFinalizeModalOpen(false);
+      openAbandonModal(activeReport.id);
+      return;
+    }
     setIsFinalizing(true);
     try {
       const blueprint = await finalizeIdeaApi({
@@ -792,13 +1104,12 @@ export const IdeaIntelligencePage: React.FC = () => {
         reportId: activeReport.id,
       });
       activeReport.finalizationBlueprint = blueprint;
-      graduateIdeaToBrain(activeReport.id);
+      await graduateIdeaToBrain(activeReport.id);
       setIsFinalizeModalOpen(false);
-      showToast('🎉 Idea Officially Finalized and Graduated to Business Brain!');
+      showToast('Idea officially approved & locked as your active Business Brain!');
     } catch {
-      graduateIdeaToBrain(activeReport.id);
+      await graduateIdeaToBrain(activeReport.id);
       setIsFinalizeModalOpen(false);
-      showToast('🎉 Idea Graduated to Business Brain!');
     } finally {
       setIsFinalizing(false);
     }
@@ -855,27 +1166,97 @@ export const IdeaIntelligencePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Geographic Scope & Disclosed Assumption */}
-          <div className="rounded-[10px] border border-[#E6E6E2] bg-[#FAFAF9] p-4 space-y-2">
-            <div className="flex items-center justify-between">
+          {/* Geographic Scope & Inline Market Switcher */}
+          <div className="rounded-[12px] border border-[#E6E6E2] bg-[#FAFAF9] p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#242424] flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-[#FF7417]" />
-                Geographic Focus & Assumption Disclosure
+                Geographic Focus &amp; Market Scope
               </span>
-              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-[5px] ${
-                ideaUnderstanding.geographicContext.isUserSpecified
-                  ? 'bg-[#EBF7EE] text-[#24724E]'
-                  : 'bg-[#FFF0E5] text-[#C44D00]'
-              }`}>
-                {ideaUnderstanding.geographicContext.isUserSpecified ? 'Specified by you' : 'Domestic Baseline Assumed'}
-              </span>
+              {isRecalibratingGeo ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-[5px] bg-[#FFF0E5] text-[#C44D00]">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Recalibrating competitors &amp; pricing...
+                </span>
+              ) : (
+                <span
+                  className={`text-[11px] font-medium px-2 py-0.5 rounded-[5px] ${
+                    ideaUnderstanding.geographicContext.isUserSpecified
+                      ? 'bg-[#EBF7EE] text-[#24724E]'
+                      : 'bg-[#FFF0E5] text-[#C44D00]'
+                  }`}
+                >
+                  {ideaUnderstanding.geographicContext.isUserSpecified
+                    ? 'Selected by you'
+                    : 'India-First Default'}
+                </span>
+              )}
             </div>
-            <p className="text-sm font-semibold text-[#171717]">
-              {ideaUnderstanding.geographicContext.assumedLocation}
-            </p>
-            <p className="text-xs text-[#686864] leading-relaxed">
-              {ideaUnderstanding.geographicContext.assumptionReason}
-            </p>
+
+            <div>
+              <p className="text-sm font-semibold text-[#171717]">
+                {ideaUnderstanding.geographicContext.assumedLocation}
+              </p>
+              <p className="text-xs text-[#686864] leading-relaxed mt-0.5">
+                {ideaUnderstanding.geographicContext.assumptionReason}
+              </p>
+            </div>
+
+            {/* Quick Market Presets (India-first, Global, US, UK/EU, UAE) */}
+            <div className="pt-2 border-t border-[#E6E6E2]/80 space-y-2.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#686864]">
+                Switch target market (updates competitors, pricing currency &amp; dossier):
+              </span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Target market presets">
+                {INDIA_FIRST_GEO_PRESETS.map((preset) => {
+                  const isActive =
+                    ideaUnderstanding.geographicContext.assumedLocation.toLowerCase() ===
+                    preset.label.toLowerCase();
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      disabled={isRecalibratingGeo}
+                      aria-pressed={isActive}
+                      onClick={() => handleChangeStage2Geography(preset.label)}
+                      className={`px-2.5 py-1 rounded-[7px] text-xs border transition-colors cursor-pointer disabled:opacity-60 ${
+                        isActive
+                          ? 'border-[#FF7417] bg-[#FFF0E5] text-[#C44D00] font-semibold shadow-[0_1px_2px_rgba(255,116,23,0.16)]'
+                          : 'border-[#E6E6E2] bg-white text-[#52524E] hover:border-[#FF7417]/50 hover:text-[#171717]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Custom city / state / country entry */}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={stage2CustomGeo}
+                  onChange={(e) => setStage2CustomGeo(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && stage2CustomGeo.trim()) {
+                      e.preventDefault();
+                      handleChangeStage2Geography(stage2CustomGeo);
+                    }
+                  }}
+                  aria-label="Enter any custom city, state, or country"
+                  placeholder="Or type any city, state, or country (e.g. Bengaluru, Jaipur, Singapore)..."
+                  className="flex-1 h-8 px-3 rounded-[7px] border border-[#E6E6E2] bg-white text-xs text-[#171717] placeholder:text-[#8E8E8A] focus:outline-none focus:border-[#FF7417]"
+                />
+                <button
+                  type="button"
+                  disabled={!stage2CustomGeo.trim() || isRecalibratingGeo}
+                  onClick={() => handleChangeStage2Geography(stage2CustomGeo)}
+                  className="h-8 px-3.5 rounded-[7px] text-xs font-semibold bg-[#171717] hover:bg-[#2E2E2B] disabled:opacity-40 text-white cursor-pointer transition-colors shrink-0"
+                >
+                  Apply Location
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Target Customers & Business Models Grid */}
@@ -1081,23 +1462,18 @@ export const IdeaIntelligencePage: React.FC = () => {
                 className="w-full h-10 px-3.5 text-sm border border-[#E6E6E2] rounded-[10px] bw-surface-inset focus:outline-none focus:border-[#FF7417]"
               />
               <div className="flex flex-wrap gap-2">
-                {[
-                  'India (Tier-1 Metros)',
-                  'North America',
-                  'United Kingdom & Europe',
-                  'Global Remote',
-                ].map((g) => (
+                {INDIA_FIRST_GEO_PRESETS.slice(0, 6).map((preset) => (
                   <button
-                    key={g}
+                    key={preset.label}
                     type="button"
-                    onClick={() => setGeography(g)}
+                    onClick={() => setGeography(preset.label)}
                     className={`px-3 py-1.5 text-xs rounded-[8px] border cursor-pointer transition-colors ${
-                      geography === g
+                      geography === preset.label
                         ? 'border-[#FF7417] bg-[#FFF0E5] text-[#C44D00] font-medium'
                         : 'border-[#E6E6E2] bg-[#F5F5F4] text-[#242424] hover:bg-[#ECECE9]'
                     }`}
                   >
-                    {g}
+                    {preset.label}
                   </button>
                 ))}
               </div>
@@ -1357,7 +1733,15 @@ export const IdeaIntelligencePage: React.FC = () => {
     const tamVal = activeReport.tamSamSom?.assumptions?.[0]?.value ?? 2.6;
     const samVal = activeReport.tamSamSom?.assumptions?.[1]?.value ?? 12;
     const somVal = activeReport.tamSamSom?.assumptions?.[2]?.value ?? 0.8;
-    const dynamicBands = estimateMarketSizing(tamVal, samVal, somVal);
+    const dynamicBands = estimateMarketSizing(
+      tamVal,
+      samVal,
+      somVal,
+      !isExplicitNonIndiaGeography(activeReport.geography) &&
+        (isIndiaGeography(activeReport.geography) || /₹|\bCr\b/i.test(activeReport.tamSamSom?.tamLabel || ''))
+        ? 'INR'
+        : 'USD'
+    );
 
     return (
       <LiquidSkeletonReveal
@@ -1370,6 +1754,47 @@ export const IdeaIntelligencePage: React.FC = () => {
           departmentLabel="Idea Intelligence"
           contextKey="ideaIntelligence"
         />
+
+        {/* Single-Venture Clarity Banner */}
+        {isCurrentReportActive && (
+          <div className="rounded-[12px] border border-[#CEE8DA] bg-[#ECF7F1] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-start sm:items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#24724E] shrink-0 mt-0.5 sm:mt-0" />
+              <span className="text-[#171717]">
+                <strong>Active Business Brain:</strong> This is the single approved idea powering
+                your Business Brain, Brand Studio, Competitors, and Growth Planner.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => openAbandonModal(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#E5B8B8] bg-white hover:bg-[#FFF5F5] text-[#BC3E3E] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Abandon This Idea
+            </button>
+          </div>
+        )}
+
+        {isBlockedByAnotherActiveIdea && (
+          <div className="rounded-[12px] border border-[#FED7AA] bg-[#FFFBF5] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-start sm:items-center gap-2.5">
+              <Lock className="w-4 h-4 text-[#C44D00] shrink-0 mt-0.5 sm:mt-0" />
+              <span className="text-[#52524E]">
+                <strong className="text-[#171717]">Exploratory Draft:</strong> Your Business Brain
+                is currently locked on <strong className="text-[#171717]">{activeVentureTitle}</strong>.
+                BrainWise supports one active Business Brain at a time — abandon the old idea to switch to this one.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => openAbandonModal(activeReport.id)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#FF7417] hover:bg-[#E55F08] text-white font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Abandon Old Idea &amp; Switch Here
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
@@ -1408,31 +1833,38 @@ export const IdeaIntelligencePage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => toggleSaveReportToBrain(activeReport.id)}
+              data-tour="idea-approve-btn"
+              onClick={() => {
+                if (isBlockedByAnotherActiveIdea) {
+                  openAbandonModal(activeReport.id);
+                } else if (isCurrentReportActive) {
+                  openAbandonModal(null);
+                } else {
+                  toggleSaveReportToBrain(activeReport.id);
+                }
+              }}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-[8px] border cursor-pointer ${
-                activeReport.savedToBrain
+                isCurrentReportActive
                   ? 'bg-[#ECF7F1] text-[#24724E] border-[#CEE8DA]'
-                  : state.brain.activationState === 'DORMANT_SANDBOX' ||
-                      state.brain.stage === 'Idea Stage'
-                    ? 'bg-[#FF7417] text-white hover:bg-[#E55F08] border-[#FF7417] shadow-xs'
-                    : 'bg-[#FFFFFF] text-[#242424] border-[#E6E6E2] hover:bg-[#F5F5F4]'
+                  : isBlockedByAnotherActiveIdea
+                    ? 'bg-[#FFF0E5] text-[#C44D00] border-[#FED7AA] hover:bg-[#FFE4CC]'
+                    : 'bg-[#FF7417] text-white hover:bg-[#E55F08] border-[#FF7417] shadow-xs'
               }`}
             >
               <BookmarkCheck className="w-3.5 h-3.5" />
-              {activeReport.savedToBrain
-                ? state.brain.graduatedFromReportId === activeReport.id
-                  ? 'Business Brain Hatched & Active'
-                  : 'Saved to Business Brain'
-                : state.brain.activationState === 'DORMANT_SANDBOX' ||
-                    state.brain.stage === 'Idea Stage'
-                  ? 'Graduate Idea to Business Brain 🚀'
-                  : 'Save to Business Brain'}
+              {isCurrentReportActive
+                ? 'Active Business Brain ✓'
+                : isBlockedByAnotherActiveIdea
+                  ? 'Abandon Old Idea & Approve This'
+                  : 'Approve & Activate Business Brain'}
             </button>
-            <InsightSavedBeacon saved={Boolean(activeReport.savedToBrain)} label="Synced" />
+            <InsightSavedBeacon saved={Boolean(isCurrentReportActive)} label="Active Idea" />
             <button
               type="button"
               onClick={handleConvertFindingsToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#FFFFFF] border border-[#E6E6E2] hover:bg-[#F5F5F4] rounded-[8px] cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#FFFFFF] border border-[#E6E6E2] hover:bg-[#F5F5F4] rounded-[8px] cursor-pointer ${
+                isBlockedByAnotherActiveIdea ? 'opacity-65' : ''
+              }`}
             >
               <Compass className="w-3.5 h-3.5 text-[#FF7417]" />
               Convert Findings to Tasks
@@ -1447,11 +1879,21 @@ export const IdeaIntelligencePage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setIsFinalizeModalOpen(true)}
+              onClick={() => {
+                if (isBlockedByAnotherActiveIdea) {
+                  openAbandonModal(activeReport.id);
+                } else {
+                  setIsFinalizeModalOpen(true);
+                }
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#171717] hover:bg-[#252525] rounded-[8px] cursor-pointer shadow-xs"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[#4FA87B]" />
-              Finalize Direction
+              {isBlockedByAnotherActiveIdea
+                ? 'Switch & Finalize Direction'
+                : isCurrentReportActive
+                  ? 'View Finalized Direction'
+                  : 'Finalize Direction'}
             </button>
             <button
               type="button"
@@ -2816,14 +3258,16 @@ export const IdeaIntelligencePage: React.FC = () => {
                             aria-label={`Verify evidence from ${s.publisher} on ${domainName}`}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-[#E6E6E2] bg-[#FFFFFF] hover:bg-[#FFF0E5] hover:border-[#FF7417] text-[#242424] transition-all group max-w-full"
                           >
-                            <img
-                              src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
-                              alt=""
-                              className="w-3.5 h-3.5 rounded-xs shrink-0 bg-white"
-                              onError={(e) => {
-                                (e.target as HTMLElement).style.display = 'none';
-                              }}
-                            />
+                            {!domainName.includes('brainwise') && !domainName.includes('.local') && (
+                              <img
+                                src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
+                                alt=""
+                                className="w-3.5 h-3.5 rounded-xs shrink-0 bg-white"
+                                onError={(e) => {
+                                  (e.target as HTMLElement).style.display = 'none';
+                                }}
+                              />
+                            )}
                             <span className="font-semibold text-[11px] text-[#242424] group-hover:text-[#C44D00] truncate">
                               {s.publisher || domainName}
                             </span>
@@ -2899,14 +3343,16 @@ export const IdeaIntelligencePage: React.FC = () => {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <img
-                              src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
-                              alt=""
-                              className="w-4 h-4 rounded-xs shrink-0 bg-[#FAFAF9]"
-                              onError={(e) => {
-                                (e.target as HTMLElement).style.display = 'none';
-                              }}
-                            />
+                            {!domainName.includes('brainwise') && !domainName.includes('.local') && (
+                              <img
+                                src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
+                                alt=""
+                                className="w-4 h-4 rounded-xs shrink-0 bg-[#FAFAF9]"
+                                onError={(e) => {
+                                  (e.target as HTMLElement).style.display = 'none';
+                                }}
+                              />
+                            )}
                             <span className="font-semibold text-xs text-[#242424] truncate">
                               {s.publisher}
                             </span>
@@ -3123,8 +3569,14 @@ export const IdeaIntelligencePage: React.FC = () => {
                   </div>
                   <div className="p-3 rounded-[8px] border border-[#E6E6E2]">
                     <span className="text-[#858585] block font-semibold mb-1">Pricing & Initial Capital</span>
-                    <strong className="text-[#242424] block">₹299 – ₹899 / unit (68%+ Gross Margin)</strong>
-                    <span className="text-[#24724E] font-medium">₹5 Lakh Lean Launch Pilot</span>
+                    <strong className="text-[#242424] block">
+                      {activeReport.pricingAnalysis?.tiers?.[0]?.range ||
+                        activeReport.validationScorecard?.willingnessToPay?.estimatedPriceRange ||
+                        'Tiered Value Pricing'}
+                    </strong>
+                    <span className="text-[#24724E] font-medium">
+                      {activeReport.startupCostEstimates?.[0]?.range || 'Lean Launch Pilot'}
+                    </span>
                   </div>
                 </div>
 
@@ -3133,15 +3585,22 @@ export const IdeaIntelligencePage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                     <div className="p-2 rounded-[6px] bg-[#FAFAF9]">
                       <strong className="text-[#C44D00] block mb-1">Day 1–30: Validation</strong>
-                      <span className="text-[#52524E]">FSSAI/GST setup, contract batch deposit, and 14-day pre-order test.</span>
+                      <span className="text-[#52524E]">
+                        {activeReport.validationExperiments?.[0]?.title ||
+                          'Confirm ICP, pricing willingness-to-pay, and launch lean smoke test.'}
+                      </span>
                     </div>
                     <div className="p-2 rounded-[6px] bg-[#FAFAF9]">
                       <strong className="text-[#C44D00] block mb-1">Day 31–60: Acquisition</strong>
-                      <span className="text-[#52524E]">D2C storefront launch, Meta ad pilot, and 50 corporate gift samples.</span>
+                      <span className="text-[#52524E]">
+                        Convert early pilot users, validate core wedge, and track rivals in Market Watch.
+                      </span>
                     </div>
                     <div className="p-2 rounded-[6px] bg-[#FAFAF9]">
                       <strong className="text-[#C44D00] block mb-1">Day 61–90: Scale</strong>
-                      <span className="text-[#52524E]">Fulfill first 500 orders, lock 3 corporate contracts, review unit metrics.</span>
+                      <span className="text-[#52524E]">
+                        Audit CAC/LTV payback, refine onboarding, and scale repeatable channels.
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -3194,6 +3653,80 @@ export const IdeaIntelligencePage: React.FC = () => {
         <div id="section-journey">
           <JourneyNextStep currentRoute="idea-intelligence" />
         </div>
+
+        {/* Abandon Active Idea Confirmation Modal */}
+        {isAbandonModalOpen && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+            <div className="w-full max-w-lg bg-white rounded-[14px] border border-[#E6E6E2] shadow-2xl p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E6E6E2]">
+                <div className="flex items-center gap-2 text-[#BC3E3E]">
+                  <AlertTriangle className="w-5 h-5" />
+                  <h3 className="font-heading text-base font-bold text-[#171717]">
+                    {abandonTargetReportId
+                      ? 'Abandon Current Idea & Switch Business Brain'
+                      : 'Abandon Current Active Idea'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAbandonModalOpen(false)}
+                  className="p-1 rounded-[6px] text-[#858585] hover:text-[#171717] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs text-[#52524E] leading-relaxed">
+                <p>
+                  BrainWise operates on <strong>one Business Brain at a time</strong>. Abandoning{' '}
+                  <strong className="text-[#171717]">{activeVentureTitle}</strong> will mark its
+                  report as <strong>Abandoned</strong> and clear the old Business Brain&apos;s
+                  products, personas, competitors, brand identity, tasks, goals, and experiments.
+                </p>
+                {abandonTargetReportId && (
+                  <p className="text-[#24724E] font-medium">
+                    After clearing, this report will immediately become your new Active Business
+                    Brain.
+                  </p>
+                )}
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                    Reason for pivoting (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={abandonReason}
+                    onChange={(e) => setAbandonReason(e.target.value)}
+                    placeholder="e.g. Pivoting to higher-margin B2B niche..."
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-[#E6E6E2]">
+                <button
+                  type="button"
+                  onClick={() => setIsAbandonModalOpen(false)}
+                  className="px-4 py-2 text-xs font-medium text-[#686864] hover:text-[#171717] cursor-pointer"
+                >
+                  Keep Current Idea
+                </button>
+                <button
+                  type="button"
+                  disabled={isAbandoning}
+                  onClick={() => void handleConfirmAbandon()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#BC3E3E] hover:bg-[#991B1B] rounded-[8px] cursor-pointer disabled:opacity-50"
+                >
+                  {isAbandoning
+                    ? 'Updating...'
+                    : abandonTargetReportId
+                      ? 'Abandon Old Idea & Activate This'
+                      : 'Abandon Idea & Reset Brain'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </LiquidSkeletonReveal>
     );
   }
@@ -3211,29 +3744,51 @@ export const IdeaIntelligencePage: React.FC = () => {
         departmentCode="DEP-05"
         sectionTitle="Idea & Market Validation Intelligence"
         oneLiner="Autonomous market validation: test business concepts, size addressable markets (TAM/SAM/SOM), and benchmark real competitor unit economics."
-        statusPills={[
-          {
-            label: 'Anti-Fatigue: 0% Repetition · Fresh',
-            tone: 'emerald',
-            icon: <Compass className="w-3 h-3 text-[#10B981]" />,
-          },
-          {
-            label: `${state.reports.length} Market Scenarios Tested`,
-            tone: 'blue',
-          },
-          {
-            label: 'Deterministic Truth: Grounded',
-            tone: 'neutral',
-          },
-        ]}
+        statusPills={(() => {
+          const isIdeaApproved = state.brain.activationState !== 'DORMANT_SANDBOX';
+          return [
+            !isIdeaApproved
+              ? {
+                  label:
+                    state.reports.length === 0
+                      ? 'Idea Not Validated Yet · Run Test Below'
+                      : `${state.reports.length} Draft Tested · Approve 1 to Unlock Brain`,
+                  tone: 'amber' as const,
+                  icon: <Compass className="w-3 h-3 text-[#C44D00]" />,
+                }
+              : {
+                  label: 'Active Approved Venture · Brain Unlocked',
+                  tone: 'emerald' as const,
+                  icon: <Compass className="w-3 h-3 text-[#10B981]" />,
+                },
+            {
+              label:
+                state.reports.length === 0
+                  ? '0 Market Scenarios Tested'
+                  : `${state.reports.length} Market Scenario${state.reports.length === 1 ? '' : 's'} Tested`,
+              tone: state.reports.length === 0 ? ('neutral' as const) : ('blue' as const),
+            },
+            {
+              label:
+                state.reports.length === 0
+                  ? 'Anti-Fatigue Guardrail: Armed'
+                  : 'Deterministic Truth: Grounded',
+              tone: 'neutral' as const,
+            },
+          ];
+        })()}
         secondaryAction={{
           label: 'Market Sizing Model',
-          onClick: () => setScenarioModalOpen(true),
+          onClick: () => document.getElementById('market-sizing-section')?.scrollIntoView({ behavior: 'smooth' }),
           icon: <BarChart3 className="w-3.5 h-3.5 text-[#71717A]" />,
         }}
         proofTelemetry={(() => {
           const hasIdeaData = Boolean(activeReport || state.reports.length > 0);
-          const score = hasIdeaData ? (activeReport?.viabilityScore || (state.reports[0]?.viabilityScore) || 88) : 0;
+          const score = hasIdeaData
+            ? (activeReport?.validationScorecard?.viabilityScore ||
+                state.reports[0]?.validationScorecard?.viabilityScore ||
+                0)
+            : 0;
           return {
             confidenceScore: score,
             confidenceLabel: hasIdeaData
@@ -3270,10 +3825,10 @@ export const IdeaIntelligencePage: React.FC = () => {
             lineageItems: state.reports.slice(0, 3).map((r) => ({
               title: r.ideaSummary,
               source: 'Deep Market Validation Engine',
-              timestamp: r.date,
-              confidence: (r.viabilityScore || 85) / 100,
+              timestamp: r.createdAt,
+              confidence: (r.validationScorecard?.viabilityScore || 0) / 100,
               type: 'GROUND_TRUTH' as any,
-              details: `TAM: ${r.tamSamSom?.tamLabel || (r as any).marketSizing?.tam || 'Verified'} · CAC/LTV: ${r.cacLtvRatio || '3.5x'}`,
+              details: `TAM: ${r.tamSamSom?.tamLabel || (r as any).marketSizing?.tam || 'See Sizing Tab'} · CAC/LTV: ${(r as any).unitEconomics?.ltvCacRatio || 'See Financial Model'}`,
             })),
             guardrails: {
               truthCheckStatus: 'PASSED',
@@ -3294,125 +3849,232 @@ export const IdeaIntelligencePage: React.FC = () => {
         })()}
       />
 
+      {/* Single-Venture Active Brain Clarity Strip */}
+      {activeApprovedReportId ? (
+        <div className="rounded-[14px] border border-[#CEE8DA] bg-[#ECF7F1]/75 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-[#24724E] shrink-0 mt-0.5 sm:mt-0" />
+            <span className="text-[#52524E]">
+              <strong className="text-[#171717]">Active Business Brain:</strong> {activeVentureTitle}.
+              You can explore other ideas below, and switch anytime by abandoning your current idea first.
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {activeApprovedReport && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedReportId(activeApprovedReport.id);
+                  setView('report');
+                }}
+                className="px-3 py-1.5 rounded-[8px] border border-[#CEE8DA] bg-white hover:bg-[#F5F5F4] text-[#24724E] font-semibold cursor-pointer"
+              >
+                Open Active Report
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openAbandonModal(null)}
+              className="px-3 py-1.5 rounded-[8px] border border-[#E5B8B8] bg-white hover:bg-[#FFF5F5] text-[#BC3E3E] font-semibold cursor-pointer"
+            >
+              Abandon Current Idea
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-[14px] border border-[#FED7AA] bg-[#FFFBF5] px-4 py-3 flex items-center gap-2.5 text-xs text-[#52524E]">
+          <Sparkles className="w-4 h-4 text-[#FF7417] shrink-0" />
+          <span>
+            <strong className="text-[#171717]">Exploration Mode:</strong> Validate and compare as
+            many ideas as you want, then approve <strong>one</strong> report to activate your
+            Business Brain.
+          </span>
+        </div>
+      )}
+
       {/* Hero Omnibar Launchpad (IdeaProof-style UX) */}
-      <div className="rounded-[20px] border border-[#E6E6E2] bg-gradient-to-b from-[#FFFFFF] via-[#FAFAF9] to-[#F5F5F4] p-6 sm:p-10 shadow-sm text-center relative overflow-hidden">
+      <div
+        ref={heroBoxRef}
+        className="rounded-[20px] border border-[#E6E6E2] bg-gradient-to-b from-[#FFFFFF] via-[#FAFAF9] to-[#F5F5F4] p-6 sm:p-10 shadow-sm text-center relative overflow-hidden"
+      >
         {/* Soft background grid texture */}
         <div className="absolute inset-0 bg-[radial-gradient(#E5E7EB_1px,transparent_1px)] [background-size:16px_16px] opacity-40 pointer-events-none" />
 
-        <div className="relative max-w-3xl mx-auto space-y-6">
-          {/* Trust & Social Proof Header */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E6E2] shadow-2xs text-xs">
-            <div className="flex -space-x-1.5 overflow-hidden">
-              <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#FF7417]/20 text-[9px] font-bold text-[#FF7417] text-center leading-4">B</span>
-              <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#1E6543]/20 text-[9px] font-bold text-[#1E6543] text-center leading-4">W</span>
-              <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#2563EB]/20 text-[9px] font-bold text-[#2563EB] text-center leading-4">AI</span>
-            </div>
-            <span className="text-[#FF7417] font-bold">★★★★★</span>
-            <span className="text-[#52524E] font-medium">10,000+ Business Scenarios Validated</span>
-          </div>
-
-          {/* Hero Headline */}
-          <div className="space-y-2.5">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] tracking-tight leading-tight">
-              Don&apos;t build products <br />
-              <span className="text-[#FF7417]">nobody wants.</span>
-            </h1>
-            <p className="text-sm sm:text-base text-[#686864] max-w-xl mx-auto leading-relaxed">
-              Join founders who validated first. Market sizing, competitor breakdown, viability score, and risk flags—all in the time it takes to finish your coffee.
-            </p>
-          </div>
-
-          {/* Omnibar Input Card */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const prompt = quickIdeaInput.trim();
-              if (prompt) {
-                handleStartAutonomousResearch(prompt);
-              }
-            }}
-            className="rounded-[16px] border border-[#E6E6E2] bg-white p-2 sm:p-2.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)] hover:border-[#FF7417]/50 focus-within:border-[#FF7417] focus-within:ring-2 focus-within:ring-[#FF7417]/15 transition-all text-left"
-          >
-            <div className="flex flex-col sm:flex-row items-center gap-2">
-              <div className="flex items-center gap-2 w-full flex-1 px-2.5">
-                <Sparkles className="w-5 h-5 text-[#FF7417] shrink-0" />
-                <button
-                  type="button"
-                  title="Attach extra context or assumptions"
-                  onClick={() => setIsContextDrawerOpen((prev) => !prev)}
-                  className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
-                    isContextDrawerOpen || contextAudience || contextGeography !== 'India (Tier-1 Metros)'
-                      ? 'bg-[#FFF0E5] text-[#FF7417] border-[#FF7417]/30'
-                      : 'text-[#858585] border-transparent hover:bg-[#F5F5F4]'
-                  }`}
-                >
-                  <Paperclip className="w-4 h-4" />
-                </button>
-                <input
-                  type="text"
-                  value={quickIdeaInput}
-                  onChange={(e) => setQuickIdeaInput(e.target.value)}
-                  aria-label="Enter your business idea"
-                  placeholder="e.g. Telemedicine platform for rural areas..."
-                  className="w-full h-11 bg-transparent text-sm sm:text-base text-[#171717] placeholder:text-[#8E8E8A] focus:outline-none"
-                />
+        <AnimatePresence mode="wait">
+          {isUnderstandingLoading ? (
+            <ValidationProgressPanel
+              key="app-understanding-progress"
+              ideaPrompt={quickIdeaInput || ideaPrompt}
+              stages={UNDERSTANDING_STAGES}
+              stageIdx={understandingStageIdx}
+              badgeText="Analyzing Idea Architecture"
+              subtitle="Structuring industry dimensions, customer groups, and regional demand signals…"
+              isComplete={understandingCompleting}
+              onCancel={handleCancelAutonomousResearch}
+            />
+          ) : (
+            <motion.div
+              key="app-understanding-idle"
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+              className="relative max-w-3xl mx-auto space-y-6"
+            >
+              {/* Trust & Social Proof Header */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E6E2] shadow-2xs text-xs">
+                <div className="flex -space-x-1.5 overflow-hidden">
+                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#FF7417]/20 text-[9px] font-bold text-[#FF7417] text-center leading-4">B</span>
+                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#1E6543]/20 text-[9px] font-bold text-[#1E6543] text-center leading-4">W</span>
+                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#2563EB]/20 text-[9px] font-bold text-[#2563EB] text-center leading-4">AI</span>
+                </div>
+                <span className="text-[#FF7417] font-bold">★★★★★</span>
+                <span className="text-[#52524E] font-medium">10,000+ Business Scenarios Validated</span>
               </div>
 
-              <button
-                type="submit"
-                disabled={isUnderstandingLoading}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 h-11 text-sm font-bold text-white bg-[#FF7417] hover:bg-[#E55F08] rounded-[12px] cursor-pointer shadow-[0_2px_8px_rgba(255,116,23,0.32)] transition-all shrink-0"
+              {/* Hero Headline */}
+              <div className="space-y-2.5">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] tracking-tight leading-tight">
+                  Don&apos;t build products <br />
+                  <span className="text-[#FF7417]">nobody wants.</span>
+                </h1>
+                <p className="text-sm sm:text-base text-[#686864] max-w-xl mx-auto leading-relaxed">
+                  Join founders who validated first. Market sizing, competitor breakdown, viability score, and risk flags—all in the time it takes to finish your coffee.
+                </p>
+              </div>
+
+              {/* Omnibar Input Card */}
+              <motion.form
+                animate={
+                  isQuickShaking && !reduced
+                    ? { x: [0, -7, 7, -5, 5, -2, 2, 0] }
+                    : { x: 0 }
+                }
+                transition={{ duration: 0.36 }}
+                data-tour="idea-prompt-box"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleStartAutonomousResearch(quickIdeaInput);
+                }}
+                className={`rounded-[16px] border bg-white p-2 sm:p-2.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)] transition-all text-left ${
+                  quickErrorMsg
+                    ? 'border-[#BC3E3E] ring-2 ring-[#BC3E3E]/15'
+                    : 'border-[#E6E6E2] hover:border-[#FF7417]/50 focus-within:border-[#FF7417] focus-within:ring-2 focus-within:ring-[#FF7417]/15'
+                }`}
               >
-                {isUnderstandingLoading ? (
-                  <>
-                    <IntelligenceOrb size="sm" state="thinking" />
-                    Validating...
-                  </>
-                ) : (
-                  <>
-                    <span>Validate My Idea</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </div>
+                <div className="flex flex-col sm:flex-row items-center gap-2">
+                  <div className="flex items-center gap-2 w-full flex-1 px-2.5">
+                    <Sparkles className="w-5 h-5 text-[#FF7417] shrink-0" />
+                    <button
+                      type="button"
+                      title="Attach extra context or assumptions"
+                      onClick={() => setIsContextDrawerOpen((prev) => !prev)}
+                      className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                        isContextDrawerOpen || contextAudience || hasCustomContextGeo || contextGeography !== 'India (Pan-India)'
+                          ? 'bg-[#FFF0E5] text-[#FF7417] border-[#FF7417]/30'
+                          : 'text-[#858585] border-transparent hover:bg-[#F5F5F4]'
+                      }`}
+                    >
+                      <Paperclip className="w-4 h-4" />
+                    </button>
+                    <input
+                      ref={quickInputRef}
+                      type="text"
+                      value={quickIdeaInput}
+                      onChange={(e) => {
+                        setQuickIdeaInput(e.target.value);
+                        if (quickErrorMsg) setQuickErrorMsg(null);
+                      }}
+                      aria-label="Enter your business idea"
+                      placeholder="e.g. Telemedicine platform for rural areas..."
+                      className="w-full h-11 bg-transparent text-sm sm:text-base text-[#171717] placeholder:text-[#8E8E8A] focus:outline-none"
+                    />
+                  </div>
 
-            {/* Expandable Context Drawer */}
-            {isContextDrawerOpen && (
-              <div className="mt-3 pt-3 border-t border-[#EAEAE7] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs animate-in fade-in duration-150">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#686864] mb-1">Target Geography</label>
-                  <input
-                    type="text"
-                    value={contextGeography}
-                    onChange={(e) => setContextGeography(e.target.value)}
-                    placeholder="e.g. Tier-1 Metros India, US East Coast..."
-                    className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
-                  />
+                  <button
+                    type="submit"
+                    disabled={isUnderstandingLoading}
+                    aria-busy={isUnderstandingLoading}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 h-11 text-sm font-bold text-white bg-[#FF7417] hover:bg-[#E55F08] active:scale-[0.98] disabled:opacity-70 rounded-[12px] cursor-pointer shadow-[0_2px_8px_rgba(255,116,23,0.32)] transition-all shrink-0"
+                  >
+                    {isUnderstandingLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Validating…</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Validate My Idea</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#686864] mb-1">Target Customer / Persona</label>
-                  <input
-                    type="text"
-                    value={contextAudience}
-                    onChange={(e) => setContextAudience(e.target.value)}
-                    placeholder="e.g. Busy mothers, SME law firms..."
-                    className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#686864] mb-1">Initial Budget / Capital</label>
-                  <input
-                    type="text"
-                    value={contextBudget}
-                    onChange={(e) => setContextBudget(e.target.value)}
-                    placeholder="e.g. ₹5 Lakh, Bootstrapped, $50k..."
-                    className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
-                  />
-                </div>
-              </div>
-            )}
-          </form>
+
+                {/* Expandable Context Drawer */}
+                {isContextDrawerOpen && (
+                  <div className="mt-3 pt-3 border-t border-[#EAEAE7] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs animate-in fade-in duration-150">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">Target Geography</label>
+                      <input
+                        type="text"
+                        value={contextGeography}
+                        onChange={(e) => {
+                          setContextGeography(e.target.value);
+                          setHasCustomContextGeo(true);
+                        }}
+                        placeholder="e.g. India (Pan-India), Global, Austin..."
+                        className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                      />
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {INDIA_FIRST_GEO_PRESETS.slice(0, 4).map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => {
+                              setContextGeography(preset.label);
+                              setHasCustomContextGeo(true);
+                            }}
+                            className={`px-2 py-0.5 rounded text-[10px] border cursor-pointer transition-colors ${
+                              contextGeography === preset.label
+                                ? 'border-[#FF7417] bg-[#FFF0E5] text-[#C44D00] font-semibold'
+                                : 'border-[#E6E6E2] bg-white text-[#686864] hover:text-[#171717]'
+                            }`}
+                          >
+                            {preset.shortLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">Target Customer / Persona</label>
+                      <input
+                        type="text"
+                        value={contextAudience}
+                        onChange={(e) => setContextAudience(e.target.value)}
+                        placeholder="e.g. Busy mothers, SME law firms..."
+                        className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">Initial Budget / Capital</label>
+                      <input
+                        type="text"
+                        value={contextBudget}
+                        onChange={(e) => setContextBudget(e.target.value)}
+                        placeholder="e.g. ₹5 Lakh, Bootstrapped, $50k..."
+                        className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </motion.form>
+
+              {quickErrorMsg && (
+                <p className="text-xs font-medium text-[#BC3E3E]" role="alert">
+                  {quickErrorMsg}
+                </p>
+              )}
 
           {/* Micro Trust Indicators & Sample Pickers */}
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#858585]">
@@ -3435,29 +4097,57 @@ export const IdeaIntelligencePage: React.FC = () => {
             </span>
           </div>
 
-          {/* Sample Ideas Quick Presets */}
+          {/* Sample Ideas Quick Presets (Dynamic Trending Forum Ideas) */}
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="text-[#858585]">No ideas? Try one:</span>
-            {[
-              { label: 'Telemedicine in rural areas', prompt: 'Telemedicine platform for rural areas in India with offline clinic sync' },
-              { label: 'AI accounting for SMEs', prompt: 'Automated AI bookkeeping and invoice reconciliation for boutique agencies' },
-              { label: 'Artisanal chocolate D2C', prompt: 'Direct-to-consumer single-origin bean-to-bar chocolate subscription' },
-              { label: 'Specialty coffee subscription', prompt: 'White-label specialty cold brew subscription for boutique co-working spaces' },
-            ].map((preset) => (
+            <span
+              className="text-[#858585] inline-flex items-center gap-1"
+              title={
+                trendingSourceMode === 'LIVE_FORUMS'
+                  ? 'Live trending startup discussions from Reddit, Quora & founder forums'
+                  : trendingSourceMode === 'AI_GROUNDED'
+                    ? 'AI-grounded startup trends from Reddit & Quora'
+                    : 'Curated founder forum startup ideas'
+              }
+            >
+              No ideas? Try one:
+            </span>
+            {trendingIdeas.map((preset) => (
               <button
-                key={preset.label}
+                key={preset.id}
                 type="button"
+                title={
+                  preset.trendSignal
+                    ? `${preset.sourcePlatform}${preset.sourceCommunity ? ` (${preset.sourceCommunity})` : ''} — ${preset.trendSignal}`
+                    : preset.prompt
+                }
                 onClick={() => {
                   setQuickIdeaInput(preset.prompt);
                   handleStartAutonomousResearch(preset.prompt);
                 }}
-                className="px-2.5 py-1 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#52524E] cursor-pointer transition-colors shadow-2xs"
+                className="px-2.5 py-1 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#52524E] cursor-pointer transition-colors shadow-2xs inline-flex items-center gap-1.5"
               >
-                {preset.label} →
+                {preset.sourcePlatform && (
+                  <span className="text-[10px] font-semibold text-[#858585]">
+                    {preset.sourcePlatform}
+                  </span>
+                )}
+                <span>{preset.label} →</span>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => loadTrendingIdeas(true)}
+              disabled={isLoadingTrendingIdeas}
+              title="Refresh trending startup ideas from Reddit, Quora & founder forums"
+              aria-label="Refresh trending startup ideas"
+              className="p-1.5 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#858585] cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3 h-3 ${isLoadingTrendingIdeas ? 'animate-spin' : ''}`} />
+            </button>
           </div>
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Previous Research Projects (Hairline Ledger) */}
@@ -3476,53 +4166,134 @@ export const IdeaIntelligencePage: React.FC = () => {
           />
         ) : (
           <div className="rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] divide-y divide-[#E6E6E2] overflow-hidden">
-            {state.reports.map((rep) => (
-              <div
-                key={rep.id}
-                className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#FAFAF9]/70 transition-colors"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#686864]">
-                    <span>{rep.depth}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono-num">{rep.createdAt}</span>
-                    <span aria-hidden="true">·</span>
-                    <StatusBadge
-                      status={rep.viabilitySignal}
-                      tone={rep.viabilitySignal === 'Strong Fit' ? 'success' : 'accent'}
-                    />
+            {state.reports.map((rep) => {
+              const isRepActive = rep.id === activeApprovedReportId;
+              const isRepAbandoned = rep.ideaStatus === 'ABANDONED';
+              return (
+                <div
+                  key={rep.id}
+                  className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#FAFAF9]/70 transition-colors"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#686864]">
+                      <span>{rep.depth}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono-num">{rep.createdAt}</span>
+                      <span aria-hidden="true">·</span>
+                      <StatusBadge
+                        status={rep.viabilitySignal}
+                        tone={rep.viabilitySignal === 'Strong Fit' ? 'success' : 'accent'}
+                      />
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                          isRepActive
+                            ? 'bg-[#ECF7F1] text-[#24724E] border-[#CEE8DA]'
+                            : isRepAbandoned
+                              ? 'bg-[#F5F5F4] text-[#858585] border-[#E6E6E2]'
+                              : 'bg-[#FFF0E5] text-[#C44D00] border-[#FED7AA]'
+                        }`}
+                      >
+                        {isRepActive
+                          ? 'Active Business Brain'
+                          : isRepAbandoned
+                            ? 'Abandoned'
+                            : 'Exploratory Draft'}
+                      </span>
+                    </div>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">{rep.title}</h3>
+                    <p className="text-xs text-[#686864] leading-relaxed line-clamp-1">
+                      {rep.executiveSummary}
+                    </p>
                   </div>
-                  <h3 className="font-heading text-base font-bold text-[#242424]">{rep.title}</h3>
-                  <p className="text-xs text-[#686864] leading-relaxed line-clamp-1">
-                    {rep.executiveSummary}
-                  </p>
-                </div>
 
-                <div className="flex items-center justify-between md:justify-end gap-5 shrink-0">
-                  <div className="text-xs text-[#686864]">
-                    <span className="block text-[11px] text-[#858585]">TAM Band</span>
-                    <strong className="font-mono-num text-[#242424]">
-                      {rep.tamSamSom.tamLabel}
-                    </strong>
+                  <div className="flex items-center justify-between md:justify-end gap-4 shrink-0">
+                    <div className="text-xs text-[#686864]">
+                      <span className="block text-[11px] text-[#858585]">TAM Band</span>
+                      <strong className="font-mono-num text-[#242424]">
+                        {rep.tamSamSom.tamLabel}
+                      </strong>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedReportId(rep.id);
+                        setView('report');
+                      }}
+                      className="text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] whitespace-nowrap cursor-pointer"
+                    >
+                      View 15-Section Report →
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedReportId(rep.id);
-                      setView('report');
-                    }}
-                    className="text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] whitespace-nowrap cursor-pointer"
-                  >
-                    View 15-Section Report →
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
 
       <JourneyNextStep currentRoute="idea-intelligence" />
+
+      {/* Abandon Active Idea Modal (accessible from Home View) */}
+      {isAbandonModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+          <div className="w-full max-w-lg bg-white rounded-[14px] border border-[#E6E6E2] shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E6E2]">
+              <div className="flex items-center gap-2 text-[#BC3E3E]">
+                <AlertTriangle className="w-5 h-5" />
+                <h3 className="font-heading text-base font-bold text-[#171717]">
+                  Abandon Current Active Idea
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAbandonModalOpen(false)}
+                className="p-1 rounded-[6px] text-[#858585] hover:text-[#171717] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-[#52524E] leading-relaxed">
+              <p>
+                BrainWise operates on <strong>one Business Brain at a time</strong>. Abandoning{' '}
+                <strong className="text-[#171717]">{activeVentureTitle}</strong> will mark its
+                report as <strong>Abandoned</strong> and reset your Business Brain, competitors,
+                brand identity, tasks, goals, and experiments cleanly for your next idea.
+              </p>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                  Reason for pivoting (optional)
+                </label>
+                <input
+                  type="text"
+                  value={abandonReason}
+                  onChange={(e) => setAbandonReason(e.target.value)}
+                  placeholder="e.g. Pivoting to higher-margin B2B niche..."
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-[#E6E6E2]">
+              <button
+                type="button"
+                onClick={() => setIsAbandonModalOpen(false)}
+                className="px-4 py-2 text-xs font-medium text-[#686864] hover:text-[#171717] cursor-pointer"
+              >
+                Keep Current Idea
+              </button>
+              <button
+                type="button"
+                disabled={isAbandoning}
+                onClick={() => void handleConfirmAbandon()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#BC3E3E] hover:bg-[#991B1B] rounded-[8px] cursor-pointer disabled:opacity-50"
+              >
+                {isAbandoning ? 'Resetting...' : 'Abandon Idea & Reset Brain'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

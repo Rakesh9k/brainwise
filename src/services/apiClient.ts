@@ -16,6 +16,7 @@ import type {
   BrandAsset,
   IdeaUnderstandingResult,
   FinalizedBusinessBlueprint,
+  TrendingStartupIdeasResponse,
 } from '../types/brainwise';
 import type {
   BusinessIntelligenceScore,
@@ -123,7 +124,7 @@ export class BrainWiseApiClient {
 
   constructor(options: ApiClientOptions = {}) {
     this.baseUrl = options.baseUrl ?? '';
-    this.timeoutMs = options.timeoutMs ?? 25000;
+    this.timeoutMs = options.timeoutMs ?? 45000;
     this.getAuthToken = options.getAuthToken ?? (async () => getStoredAuthToken());
     this.activeWorkspaceId = options.activeWorkspaceId;
   }
@@ -1036,6 +1037,28 @@ export class BrainWiseApiClient {
     payload?: Record<string, any>
   ): Promise<any> {
     return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/scan`, 'POST', payload);
+  }
+
+  public async getMarketWatchNotifications(workspaceId: string): Promise<any[]> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/notifications`, 'GET');
+  }
+
+  public async markMarketWatchNotificationRead(
+    workspaceId: string,
+    notificationId: string
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/market-watch/notifications/${notificationId}/read`,
+      'POST'
+    );
+  }
+
+  public async getMorningGrowthBriefing(workspaceId: string): Promise<any> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/briefing`, 'GET');
+  }
+
+  public async getLearningSummary(workspaceId: string): Promise<any> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/learning/summary`, 'GET');
   }
 
   public async convertFindingToExperiment(workspaceId: string, findingId: string): Promise<any> {
@@ -3742,12 +3765,133 @@ export class BrainWiseApiClient {
   // RESEARCH & IDEA INTELLIGENCE METHODS
   // ==========================================
 
+  public async getTrendingStartupIdeas(
+    workspaceId?: string,
+    refresh?: boolean
+  ): Promise<TrendingStartupIdeasResponse> {
+    const query = refresh ? '?refresh=true' : '';
+    const path = workspaceId
+      ? `/api/v1/workspaces/${workspaceId}/research/trending-ideas${query}`
+      : `/api/v1/research/trending-ideas${query}`;
+    const res = await this.request<{ success: boolean; data: TrendingStartupIdeasResponse }>(
+      path,
+      'GET'
+    );
+    return (res as any)?.data ?? (res as unknown as TrendingStartupIdeasResponse);
+  }
+
   public async getResearchReports(workspaceId: string): Promise<ResearchReport[]> {
-    const res = await this.request<{ success: boolean; data: ResearchReport[] }>(
+    const res = await this.request<{ success: boolean; data: any[] }>(
       `/api/v1/workspaces/${workspaceId}/research`,
       'GET'
     );
-    return Array.isArray(res) ? res : (res as any)?.data || [];
+    const rawList = Array.isArray(res) ? res : (res as any)?.data || [];
+    return rawList.map((item: any): ResearchReport => {
+      if (item?.dossierData && typeof item.dossierData === 'object' && item.dossierData.tamSamSom) {
+        return {
+          ...item.dossierData,
+          id: item.dossierData.id || item.reportId,
+          reportId: item.reportId || item.dossierData.reportId,
+          savedToBrain: Boolean(item.isSavedToBrain ?? item.dossierData.savedToBrain),
+          ideaStatus:
+            item.ideaStatus ||
+            item.dossierData.ideaStatus ||
+            (item.isSavedToBrain ? 'APPROVED_ACTIVE' : 'EXPLORATORY'),
+          abandonedAt: item.abandonedAt || item.dossierData.abandonedAt,
+        } as ResearchReport;
+      }
+      if (item?.tamSamSom) {
+        return {
+          ...item,
+          ideaStatus: item.ideaStatus || (item.savedToBrain ? 'APPROVED_ACTIVE' : 'EXPLORATORY'),
+        } as ResearchReport;
+      }
+      return {
+        id: item.reportId || item.id || `rep_${Date.now()}`,
+        reportId: item.reportId || item.id,
+        title: item.title || 'Market Research Dossier',
+        ideaSummary: item.title || '',
+        industry: item.subtitle?.split('·')?.[0]?.trim() || 'Commercial Venture',
+        targetMarket: 'Target Segment',
+        geography: item.subtitle?.split('·')?.[1]?.trim() || 'India',
+        depth: item.depth || 'Deep Market Dossier',
+        createdAt: (item.createdAt || new Date().toISOString()).slice(0, 10),
+        overallConfidence: 'Moderate',
+        viabilitySignal: 'Strong Fit',
+        savedToBrain: Boolean(item.isSavedToBrain),
+        executiveSummary: item.executiveSummary || '',
+        marketOverview: { text: item.executiveSummary || '', factType: 'estimate', sources: [] },
+        tamSamSom: {
+          tamLabel: item.tamValue || 'Sized',
+          tamBasis: 'Top-down market estimate',
+          samLabel: item.samValue || 'Sized',
+          samBasis: 'Serviceable segment share',
+          somLabel: item.somValue || 'Sized',
+          somBasis: 'Obtainable capture target',
+          assumptions: [],
+        },
+        marketDemand: { summary: '', signals: [] },
+        customerSegments: [],
+        customerPainPoints: [],
+        competitorLandscapeSummary: '',
+        pricingAnalysis: { tiers: [], recommendation: '' },
+        marketOpportunities: item.growthDrivers || [],
+        businessModelOptions: [],
+        revenuePotential: { year1Conservative: '', year1Target: '', unitEconomicsNote: '', factType: 'estimate' },
+        startupCostEstimates: [],
+        risksAndChallenges: [],
+        validationExperiments: [],
+        finalRecommendation: { verdict: 'GO', nextSteps: [] },
+        sources: [],
+      };
+    });
+  }
+
+  public async claimPublicValidationPreview(
+    workspaceId: string,
+    payload: {
+      previewId?: string;
+      claimToken?: string;
+      fallbackReport?: ResearchReport;
+    }
+  ): Promise<ResearchReport> {
+    const res = await this.request<{ success: boolean; data: ResearchReport }>(
+      `/api/v1/workspaces/${workspaceId}/research/claim-preview`,
+      'POST',
+      payload
+    );
+    return (res as any)?.data ?? (res as unknown as ResearchReport);
+  }
+
+  public async approveIdeaForBrain(
+    workspaceId: string,
+    reportId: string,
+    options?: { forceAbandonPrevious?: boolean; abandonReason?: string }
+  ): Promise<{ profile: any; report: any; competitors: any[] }> {
+    const res = await this.request<{
+      success: boolean;
+      data: { profile: any; report: any; competitors: any[] };
+    }>(
+      `/api/v1/workspaces/${workspaceId}/research/${reportId}/approve-idea`,
+      'POST',
+      options || {}
+    );
+    return (res as any)?.data ?? (res as any);
+  }
+
+  public async abandonActiveIdea(
+    workspaceId: string,
+    reason?: string
+  ): Promise<{ profile: any; abandonedReportIds: string[]; abandonedAt: string; archiveId: string }> {
+    const res = await this.request<{
+      success: boolean;
+      data: { profile: any; abandonedReportIds: string[]; abandonedAt: string; archiveId: string };
+    }>(
+      `/api/v1/workspaces/${workspaceId}/research/abandon-active-idea`,
+      'POST',
+      { reason }
+    );
+    return (res as any)?.data ?? (res as any);
   }
 
   public async understandIdea(
@@ -3839,6 +3983,79 @@ export class BrainWiseApiClient {
       { question }
     );
     return res.data || res;
+  }
+
+  // ==========================================
+  // INTELLIGENCE FOUNDATION & PRIVACY METHODS
+  // ==========================================
+
+  public async getBusinessBrainFacts(
+    workspaceId: string,
+    includeHistorical = true
+  ): Promise<{ current: any[]; historical: any[] }> {
+    const res = await this.request<any>(
+      `/api/v1/workspaces/${workspaceId}/business-brain/facts?includeHistorical=${includeHistorical}`,
+      'GET'
+    );
+    return res.data || { current: [], historical: [] };
+  }
+
+  public async transitionFactStatus(
+    workspaceId: string,
+    factId: string,
+    status: string
+  ): Promise<any> {
+    const res = await this.request<any>(
+      `/api/v1/workspaces/${workspaceId}/business-brain/facts/${factId}/status`,
+      'PATCH',
+      { status }
+    );
+    return res.data || res;
+  }
+
+  public async getKnowledgeGraphEdges(workspaceId: string): Promise<any[]> {
+    const res = await this.request<any>(
+      `/api/v1/workspaces/${workspaceId}/business-brain/knowledge-graph`,
+      'GET'
+    );
+    const data = res.data || res;
+    return Array.isArray(data) ? data : data?.edges || [];
+  }
+
+  public async getPrivacyConsents(workspaceId: string): Promise<any[]> {
+    const res = await this.request<any>(
+      `/api/v1/workspaces/${workspaceId}/privacy/consent`,
+      'GET'
+    );
+    return res.data || [];
+  }
+
+  public async updatePrivacyConsent(
+    workspaceId: string,
+    payload: { purpose: string; granted: boolean }
+  ): Promise<any> {
+    const res = await this.request<any>(
+      `/api/v1/workspaces/${workspaceId}/privacy/consent`,
+      'POST',
+      payload
+    );
+    return res.data || res;
+  }
+
+  public async exportWorkspacePrivacyData(workspaceId: string): Promise<any> {
+    const res = await this.request<any>(
+      `/api/v1/workspaces/${workspaceId}/privacy/export`,
+      'GET'
+    );
+    return res.data || res;
+  }
+
+  public async getPrivacyAuditLogs(workspaceId: string): Promise<any[]> {
+    const res = await this.request<any>(
+      `/api/v1/workspaces/${workspaceId}/privacy/audit-logs`,
+      'GET'
+    );
+    return res.data || [];
   }
 }
 

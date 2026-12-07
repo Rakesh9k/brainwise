@@ -140,8 +140,8 @@ test('PHASE 8 — SUITE 3: Provider Registry & Multi-Provider Ingestion Capabili
     assert.ok(ids.includes('google-search-console'));
     assert.ok(ids.includes('google-business-profile'));
     assert.ok(ids.includes('email-service'));
-    assert.ok(ids.includes('meta-instagram'));
-    assert.ok(ids.includes('linkedin-marketing'));
+    assert.ok(!ids.includes('meta-instagram'));
+    assert.ok(!ids.includes('linkedin-marketing'));
     assert.ok(ids.includes('youtube-data'));
     assert.ok(ids.includes('google-drive'));
     assert.ok(ids.includes('cashfree-payments'));
@@ -152,7 +152,7 @@ test('PHASE 8 — SUITE 3: Provider Registry & Multi-Provider Ingestion Capabili
     assert.ok(analytics.length >= 2, 'Must include GA4 and GSC');
 
     const marketing = providerRegistry.listByCategory('social_media');
-    assert.ok(marketing.length >= 2, 'Must include Meta and LinkedIn');
+    assert.ok(marketing.length >= 1, 'Must include social analytics provider');
 
     const research = providerRegistry.listByCategory('research');
     assert.ok(research.length >= 1, 'Must include Google Research');

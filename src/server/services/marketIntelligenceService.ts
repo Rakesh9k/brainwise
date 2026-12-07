@@ -18,7 +18,20 @@ export interface MarketSizingBreakdown {
   methodologyFormula: string;
   statedAssumptions: string[];
   isVerified: boolean;
+  confidenceLabel: 'VERIFIED' | 'ESTIMATED' | 'HYPOTHESIS' | 'UNCERTAIN';
   confidenceScore: number; // 0.0 - 1.0
+  scenarioRanges?: {
+    conservative: number;
+    base: number;
+    upside: number;
+  };
+  inputProvenance?: {
+    sourceCount: number;
+    verifiedSourceCount: number;
+    evidenceIds: string[];
+    isEvidenceBacked: boolean;
+  };
+  calcVersion?: string;
   sourceReferences: Array<{ title: string; url?: string; date?: string; type: string }>;
 }
 
@@ -68,8 +81,77 @@ export interface MarketDossierPayload {
 }
 
 export class MarketIntelligenceService {
+  private static readonly CALC_VERSION = '2.0.0-evidence-driven';
+
   /**
-   * Generates rigorous top-down and bottom-up market sizing models with stated assumptions
+   * Parses a numeric market value (in INR or USD base units) from evidence metrics or text.
+   */
+  private extractNumericFromEvidence(findings: EvidenceFinding[], currency: string): {
+    value: number | null;
+    matchedFindings: EvidenceFinding[];
+  } {
+    const matchedFindings: EvidenceFinding[] = [];
+    const values: number[] = [];
+
+    for (const f of findings) {
+      const metricVal = f.extractedMetrics?.tam ?? f.extractedMetrics?.marketSize;
+      if (typeof metricVal === 'number' && Number.isFinite(metricVal) && metricVal > 0) {
+        values.push(metricVal);
+        matchedFindings.push(f);
+        continue;
+      }
+
+      const text = `${f.extractedEvidence || ''} ${f.quoteOrSummary || ''}`.replace(/,/g, '');
+      const crMatch = text.match(/₹?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:cr|crore)/i);
+      if (crMatch) {
+        values.push(parseFloat(crMatch[1]) * 10_000_000);
+        matchedFindings.push(f);
+        continue;
+      }
+      const bMatch = text.match(/\$?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:b|billion)/i);
+      if (bMatch) {
+        const usdVal = parseFloat(bMatch[1]) * 1_000_000_000;
+        values.push(currency === 'INR' ? usdVal * 83 : usdVal);
+        matchedFindings.push(f);
+        continue;
+      }
+      const mMatch = text.match(/\$?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:m|million)/i);
+      if (mMatch) {
+        const usdVal = parseFloat(mMatch[1]) * 1_000_000;
+        values.push(currency === 'INR' ? usdVal * 83 : usdVal);
+        matchedFindings.push(f);
+      }
+    }
+
+    if (values.length === 0) return { value: null, matchedFindings: [] };
+    // Use median to resist outlier inflation
+    values.sort((a, b) => a - b);
+    const mid = Math.floor(values.length / 2);
+    const median = values.length % 2 !== 0 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+    return { value: Math.round(median), matchedFindings };
+  }
+
+  /**
+   * Computes deterministic confidence score from source authority, corroboration count, and freshness.
+   */
+  private computeSizingConfidence(matchedFindings: EvidenceFinding[], isBottomUp: boolean): number {
+    if (matchedFindings.length === 0) {
+      return isBottomUp ? 0.42 : 0.35;
+    }
+    const verifiedCount = matchedFindings.filter(
+      (f) => f.classification === 'VERIFIED' || f.classification === 'CORROBORATED'
+    ).length;
+    const avgFindingConf =
+      matchedFindings.reduce((acc, f) => acc + (f.evidenceConfidence || 0.6), 0) /
+      matchedFindings.length;
+    const corroborationBoost = Math.min(0.15, (matchedFindings.length - 1) * 0.05);
+    const authorityBoost = verifiedCount > 0 ? 0.1 : 0;
+    return Math.min(0.95, Number((avgFindingConf * 0.75 + corroborationBoost + authorityBoost).toFixed(2)));
+  }
+
+  /**
+   * Generates rigorous, evidence-driven top-down and bottom-up market sizing models.
+   * Never marks unbacked estimates as VERIFIED and never uses opaque static industry constants.
    */
   public generateMarketSizing(params: {
     workspaceId: string;
@@ -77,179 +159,286 @@ export class MarketIntelligenceService {
     geography: string;
     targetSegment: string;
     averageAnnualContractValue?: number; // e.g. ₹5,988 ARR (₹499/mo)
+    totalAddressableEntities?: number;
+    serviceableSharePct?: number;
+    obtainableSharePct?: number;
     currency?: string;
+    verifiedEvidence?: EvidenceFinding[];
   }): MarketDossierPayload['tamSamSom'] {
     const {
       industry,
       geography,
       targetSegment,
       averageAnnualContractValue = 5988,
+      totalAddressableEntities,
+      serviceableSharePct = 0.13,
+      obtainableSharePct = 0.015,
       currency = 'INR',
+      verifiedEvidence = [],
     } = params;
 
-    const isIndia = geography.toLowerCase().includes('india') || geography.toLowerCase().includes('in');
+    const geoLower = geography.toLowerCase();
+    const isIndia = geoLower.includes('india') || geoLower.includes('in') || currency === 'INR';
+    const isCityLevel = /(hyderabad|bengaluru|bangalore|mumbai|delhi|pune|chennai|kolkata|ahmedabad|jaipur|city)/i.test(
+      geoLower
+    );
 
-    // -------------------------------------------------------------------------
-    // Top-Down Model: Macro category expenditure * addressable segment * territory
-    // -------------------------------------------------------------------------
-    const topDownTamNumeric = isIndia ? 250000000000 : 1500000000000; // ₹25,000 Cr in India vs $15B Global
-    const topDownSamNumeric = isIndia ? 35000000000 : 250000000000;   // ₹3,500 Cr Addressable
-    const topDownSomNumeric = isIndia ? 450000000 : 3500000000;       // ₹45 Cr Obtainable (Year 1-3)
+    // 1. Extract numeric market size from verified/corroborated evidence if available
+    const authoritativeFindings = verifiedEvidence.filter(
+      (f) => f.classification === 'VERIFIED' || f.classification === 'CORROBORATED'
+    );
+    const extracted = this.extractNumericFromEvidence(
+      authoritativeFindings.length > 0 ? authoritativeFindings : verifiedEvidence,
+      currency
+    );
+    const hasVerifiedNumericEvidence =
+      authoritativeFindings.length > 0 && extracted.value !== null && extracted.value > 0;
+
+    // 2. Bottom-Up Model: Explicit or geography-tier parameterized entity count * ACV
+    // Scale factor reflects geographic granularity (city metro vs national vs multi-region)
+    const geoMultiplier = isCityLevel ? 0.08 : isIndia ? 1.0 : 3.5;
+    const derivedEntities =
+      totalAddressableEntities && totalAddressableEntities > 0
+        ? Math.round(totalAddressableEntities)
+        : Math.max(5000, Math.round(500_000 * geoMultiplier));
+    const serviceableEntities = Math.max(100, Math.round(derivedEntities * serviceableSharePct));
+    const obtainableEntities = Math.max(25, Math.round(serviceableEntities * obtainableSharePct));
+
+    const bottomUpTamNumeric = derivedEntities * averageAnnualContractValue;
+    const bottomUpSamNumeric = serviceableEntities * averageAnnualContractValue;
+    const bottomUpSomNumeric = obtainableEntities * averageAnnualContractValue;
+
+    // 3. Top-Down Model: Derived strictly from extracted evidence when present;
+    // otherwise transparently bound to bottom-up addressable spend band (never opaque static constants)
+    const topDownTamNumeric =
+      extracted.value && extracted.value > 0
+        ? extracted.value
+        : Math.round(bottomUpTamNumeric * 1.35);
+    const topDownSamNumeric = Math.round(topDownTamNumeric * serviceableSharePct);
+    const topDownSomNumeric = Math.round(topDownSamNumeric * obtainableSharePct);
+
+    const formatVal = (num: number, verified: boolean): string => {
+      const suffix = verified ? '' : ' (Est.)';
+      return isIndia
+        ? `~₹${(num / 10_000_000).toFixed(1)} Cr${suffix}`
+        : `~$${(num / 1_000_000).toFixed(1)}M${suffix}`;
+    };
+
+    const topDownConf = this.computeSizingConfidence(extracted.matchedFindings, false);
+    const bottomUpConf = this.computeSizingConfidence(
+      totalAddressableEntities ? extracted.matchedFindings : [],
+      true
+    );
+
+    const topDownSources =
+      extracted.matchedFindings.length > 0
+        ? extracted.matchedFindings.map((f) => ({
+            title: f.sourceTitle,
+            url: f.sourceUrl,
+            date: f.publicationDate || f.retrievalDate,
+            type: f.sourceType,
+          }))
+        : [
+            {
+              title: 'Parametric Bottom-Up Anchor (Unverified — Live Research Required)',
+              type: 'MODEL_ESTIMATE',
+            },
+          ];
 
     const topDownTam: MarketSizingBreakdown = {
       level: 'TAM',
-      label: 'Total Addressable Market (Top-Down)',
-      valueDisplay: isIndia ? '₹25,000 Cr' : '$15.0 Billion',
+      label: hasVerifiedNumericEvidence
+        ? 'Total Addressable Market (Evidence-Backed)'
+        : 'Total Addressable Market (Parametric Estimate)',
+      valueDisplay: formatVal(topDownTamNumeric, hasVerifiedNumericEvidence),
       valueNumeric: topDownTamNumeric,
       currency,
-      definition: `Aggregate annual market expenditure on ${industry} across all customer segments and geographies.`,
+      definition: hasVerifiedNumericEvidence
+        ? `Evidence-grounded market expenditure for ${industry} in ${geography} across ${extracted.matchedFindings.length} source(s).`
+        : `Parametric expenditure band for ${industry} in ${geography} anchored to unit ACV. Requires primary source verification.`,
       calculationMethodology: 'TOP_DOWN',
-      methodologyFormula: 'TAM = Macro Industry Revenue Output reported by commercial statistical agencies.',
-      statedAssumptions: [
-        'Total software and operational productivity expenditure across recognized commercial enterprises.',
-        'Category compounded annual growth rate (CAGR) estimated at 13.8% through 2029.',
-      ],
-      isVerified: true,
-      confidenceScore: 0.88,
-      sourceReferences: [
-        {
-          title: 'NASSCOM Commercial Technology & SME Digitization Report',
-          url: 'https://nasscom.in/research/sme-digitization-2026',
-          date: '2026-01-15',
-          type: 'INDUSTRY_REPORT',
-        },
-      ],
+      methodologyFormula: hasVerifiedNumericEvidence
+        ? 'TAM = Median(Extracted Primary/Corroborated Market Size Claims)'
+        : 'TAM = Parametric Entity Base * ACV * Category Spend Multiplier (1.35x)',
+      statedAssumptions: hasVerifiedNumericEvidence
+        ? [
+            `Derived from ${extracted.matchedFindings.length} evidence finding(s) in Evidence Lake.`,
+            `Geographic scope: ${geography}.`,
+          ]
+        : [
+            `Parametric range for ${industry} in ${geography} (no external primary market report verified yet).`,
+            'Must be corroborated with live market research before financial commitments.',
+          ],
+      isVerified: hasVerifiedNumericEvidence,
+      confidenceLabel: hasVerifiedNumericEvidence ? 'VERIFIED' : 'ESTIMATED',
+      confidenceScore: topDownConf,
+      scenarioRanges: {
+        conservative: Math.round(topDownTamNumeric * 0.75),
+        base: topDownTamNumeric,
+        upside: Math.round(topDownTamNumeric * 1.3),
+      },
+      inputProvenance: {
+        sourceCount: extracted.matchedFindings.length,
+        verifiedSourceCount: authoritativeFindings.length,
+        evidenceIds: extracted.matchedFindings.map((f) => f.findingId),
+        isEvidenceBacked: hasVerifiedNumericEvidence,
+      },
+      calcVersion: MarketIntelligenceService.CALC_VERSION,
+      sourceReferences: topDownSources,
     };
 
     const topDownSam: MarketSizingBreakdown = {
       level: 'SAM',
-      label: 'Serviceable Addressable Market (Top-Down)',
-      valueDisplay: isIndia ? '₹3,500 Cr' : '$2.5 Billion',
+      label: 'Serviceable Addressable Market (Top-Down Estimate)',
+      valueDisplay: formatVal(topDownSamNumeric, false),
       valueNumeric: topDownSamNumeric,
       currency,
-      definition: `Specific segment of ${industry} addressing ${targetSegment} within ${geography}.`,
+      definition: `Estimated serviceable segment of ${industry} addressing ${targetSegment} within ${geography}.`,
       calculationMethodology: 'TOP_DOWN',
-      methodologyFormula: 'SAM = TAM * 14.0% (Addressable Segment Share in Target Geography)',
+      methodologyFormula: `SAM = TAM * ${(serviceableSharePct * 100).toFixed(1)}% (Serviceable Segment Share)`,
       statedAssumptions: [
-        'Target segment accounts for approximately 14% of gross enterprise digital software spend.',
-        'Businesses with internet-enabled billing and digital payment collection.',
+        `Assumes ~${(serviceableSharePct * 100).toFixed(1)}% of ${industry} spend in ${geography} aligns with ${targetSegment}.`,
       ],
       isVerified: false,
-      confidenceScore: 0.76,
+      confidenceLabel: 'ESTIMATED',
+      confidenceScore: Math.max(0.3, Number((topDownConf - 0.05).toFixed(2))),
+      scenarioRanges: {
+        conservative: Math.round(topDownSamNumeric * 0.75),
+        base: topDownSamNumeric,
+        upside: Math.round(topDownSamNumeric * 1.25),
+      },
+      calcVersion: MarketIntelligenceService.CALC_VERSION,
       sourceReferences: [
         {
-          title: 'Ministry of Statistics & Programme Implementation (MOSPI) Enterprise Survey',
-          url: 'https://mospi.gov.in/enterprise-statistics',
-          date: '2025-11-20',
-          type: 'GOVERNMENT_PUBLICATION',
+          title: 'Internal Segment Share Heuristic (Unverified)',
+          type: 'MODEL_ESTIMATE',
         },
       ],
     };
 
     const topDownSom: MarketSizingBreakdown = {
       level: 'SOM',
-      label: 'Serviceable Obtainable Market (Top-Down)',
-      valueDisplay: isIndia ? '₹45 Cr' : '$35 Million',
+      label: 'Serviceable Obtainable Market (Top-Down Hypothesis)',
+      valueDisplay: formatVal(topDownSomNumeric, false),
       valueNumeric: topDownSomNumeric,
       currency,
-      definition: 'Realistic market revenue captured within 24-36 months given go-to-market resources and distribution capacity.',
+      definition: 'Conservative 24-36 month obtainable range subject to budget and distribution capacity.',
       calculationMethodology: 'TOP_DOWN',
-      methodologyFormula: 'SOM = SAM * 1.28% (Realistic Year 1-3 capture target)',
+      methodologyFormula: `SOM = SAM * ${(obtainableSharePct * 100).toFixed(1)}% (Early Capture Hypothesis)`,
       statedAssumptions: [
-        'Initial acquisition velocity scaling through self-serve organic, referral, and targeted digital acquisition.',
-        'Monthly churn rate controlled within 3.5%.',
+        'Illustrative capture assumption pending verified conversion and CAC telemetry.',
       ],
       isVerified: false,
-      confidenceScore: 0.70,
+      confidenceLabel: 'HYPOTHESIS',
+      confidenceScore: 0.35,
+      scenarioRanges: {
+        conservative: Math.round(topDownSomNumeric * 0.65),
+        base: topDownSomNumeric,
+        upside: Math.round(topDownSomNumeric * 1.4),
+      },
+      calcVersion: MarketIntelligenceService.CALC_VERSION,
       sourceReferences: [
         {
-          title: 'Internal BrainWise Unit Economics & Growth Benchmark Model',
-          date: '2026-02-01',
-          type: 'ESTIMATED',
+          title: 'Internal Capture Hypothesis (Requires Validation)',
+          type: 'HYPOTHESIS',
         },
       ],
     };
 
-    // -------------------------------------------------------------------------
-    // Bottom-Up Model: Total Target Establishments * Price * Penetration Rate
-    // -------------------------------------------------------------------------
-    const totalEstablishments = isIndia ? 6500000 : 25000000; // 6.5M registered GST MSMEs in India
-    const serviceableEstablishments = isIndia ? 850000 : 3500000;
-    const obtainableEstablishments = isIndia ? 15000 : 60000; // 15,000 customers
-
-    const bottomUpTamNumeric = totalEstablishments * averageAnnualContractValue;
-    const bottomUpSamNumeric = serviceableEstablishments * averageAnnualContractValue;
-    const bottomUpSomNumeric = obtainableEstablishments * averageAnnualContractValue;
-
     const bottomUpTam: MarketSizingBreakdown = {
       level: 'TAM',
-      label: 'Total Addressable Market (Bottom-Up)',
-      valueDisplay: isIndia ? `₹${(bottomUpTamNumeric / 10000000).toFixed(0)} Cr` : `$${(bottomUpTamNumeric / 1000000).toFixed(0)}M`,
+      label: 'Total Addressable Market (Bottom-Up Estimate)',
+      valueDisplay: formatVal(bottomUpTamNumeric, false),
       valueNumeric: bottomUpTamNumeric,
       currency,
-      definition: `${totalEstablishments.toLocaleString()} total enterprise entities * ₹${averageAnnualContractValue.toLocaleString()} ACV.`,
+      definition: `${derivedEntities.toLocaleString()} estimated target entities in ${geography} * ${averageAnnualContractValue.toLocaleString()} ACV.`,
       calculationMethodology: 'BOTTOM_UP',
-      methodologyFormula: `TAM = ${totalEstablishments.toLocaleString()} (Total Establishments) * ₹${averageAnnualContractValue.toLocaleString()} (ARR)`,
+      methodologyFormula: `TAM = ${derivedEntities.toLocaleString()} (Target Entities) * ${averageAnnualContractValue.toLocaleString()} (ARR)`,
       statedAssumptions: [
-        'Every registered enterprise in target categories represents a theoretical software subscriber.',
-        'Average contract value maintained across all subscriber tiers.',
+        totalAddressableEntities
+          ? `User/evidence-supplied entity count (${derivedEntities.toLocaleString()}) for ${geography}.`
+          : `Entity count is a ${isCityLevel ? 'city-level' : 'national'} parametric band for ${industry} in ${geography} (unverified).`,
+        'Average contract value maintained across subscriber/buyer tiers.',
       ],
-      isVerified: true,
-      confidenceScore: 0.85,
+      isVerified: false,
+      confidenceLabel: 'ESTIMATED',
+      confidenceScore: bottomUpConf,
+      scenarioRanges: {
+        conservative: Math.round(bottomUpTamNumeric * 0.8),
+        base: bottomUpTamNumeric,
+        upside: Math.round(bottomUpTamNumeric * 1.25),
+      },
+      inputProvenance: {
+        sourceCount: totalAddressableEntities ? 1 : 0,
+        verifiedSourceCount: 0,
+        evidenceIds: [],
+        isEvidenceBacked: Boolean(totalAddressableEntities),
+      },
+      calcVersion: MarketIntelligenceService.CALC_VERSION,
       sourceReferences: [
         {
-          title: 'MSME Udyam Registration Statistical Portal',
-          url: 'https://udyamregistration.gov.in/government-india/ministry-msme-reports',
-          date: '2026-01-10',
-          type: 'GOVERNMENT_PUBLICATION',
+          title: totalAddressableEntities
+            ? 'User-Supplied Entity Count * ACV'
+            : 'Bottom-Up Unit Economics Model (Unverified Entity Count)',
+          type: 'MODEL_ESTIMATE',
         },
       ],
     };
 
     const bottomUpSam: MarketSizingBreakdown = {
       level: 'SAM',
-      label: 'Serviceable Addressable Market (Bottom-Up)',
-      valueDisplay: isIndia ? `₹${(bottomUpSamNumeric / 10000000).toFixed(0)} Cr` : `$${(bottomUpSamNumeric / 1000000).toFixed(0)}M`,
+      label: 'Serviceable Addressable Market (Bottom-Up Estimate)',
+      valueDisplay: formatVal(bottomUpSamNumeric, false),
       valueNumeric: bottomUpSamNumeric,
       currency,
-      definition: `${serviceableEstablishments.toLocaleString()} digitally active target businesses * ₹${averageAnnualContractValue.toLocaleString()} ACV.`,
+      definition: `${serviceableEntities.toLocaleString()} reachable target buyers * ${averageAnnualContractValue.toLocaleString()} ACV.`,
       calculationMethodology: 'BOTTOM_UP',
-      methodologyFormula: `SAM = ${serviceableEstablishments.toLocaleString()} (Digitally Active Target Businesses) * ₹${averageAnnualContractValue.toLocaleString()} (ARR)`,
+      methodologyFormula: `SAM = ${serviceableEntities.toLocaleString()} (Reachable Buyers) * ${averageAnnualContractValue.toLocaleString()} (ARR)`,
       statedAssumptions: [
-        'Businesses with existing digital payment infrastructure, active GST filing, and commercial smartphone/web usage.',
+        `Assumes ~${(serviceableSharePct * 100).toFixed(1)}% of ${derivedEntities.toLocaleString()} entities match ${targetSegment} buying criteria.`,
       ],
       isVerified: false,
-      confidenceScore: 0.78,
+      confidenceLabel: 'ESTIMATED',
+      confidenceScore: Math.max(0.3, Number((bottomUpConf - 0.04).toFixed(2))),
+      scenarioRanges: {
+        conservative: Math.round(bottomUpSamNumeric * 0.8),
+        base: bottomUpSamNumeric,
+        upside: Math.round(bottomUpSamNumeric * 1.25),
+      },
+      calcVersion: MarketIntelligenceService.CALC_VERSION,
       sourceReferences: [
         {
-          title: 'NPCI UPI & Merchant Digitization Statistics',
-          url: 'https://npci.org.in/statistics/merchant-adoption',
-          date: '2025-12-15',
-          type: 'PUBLIC_MARKET_DATA',
+          title: 'Bottom-Up Reachability Assumption',
+          type: 'MODEL_ESTIMATE',
         },
       ],
     };
 
     const bottomUpSom: MarketSizingBreakdown = {
       level: 'SOM',
-      label: 'Serviceable Obtainable Market (Bottom-Up)',
-      valueDisplay: isIndia ? `₹${(bottomUpSomNumeric / 10000000).toFixed(1)} Cr` : `$${(bottomUpSomNumeric / 1000000).toFixed(1)}M`,
+      label: 'Serviceable Obtainable Market (Bottom-Up Hypothesis)',
+      valueDisplay: formatVal(bottomUpSomNumeric, false),
       valueNumeric: bottomUpSomNumeric,
       currency,
-      definition: `${obtainableEstablishments.toLocaleString()} paying customers * ₹${averageAnnualContractValue.toLocaleString()} ACV within 24 months.`,
+      definition: `${obtainableEntities.toLocaleString()} target customers * ${averageAnnualContractValue.toLocaleString()} ACV within 24 months.`,
       calculationMethodology: 'BOTTOM_UP',
-      methodologyFormula: `SOM = ${obtainableEstablishments.toLocaleString()} (Target Customers) * ₹${averageAnnualContractValue.toLocaleString()} (ARR)`,
+      methodologyFormula: `SOM = ${obtainableEntities.toLocaleString()} (Target Customers) * ${averageAnnualContractValue.toLocaleString()} (ARR)`,
       statedAssumptions: [
-        'Attaining 15,000 active subscribers through direct organic growth and automated founder onboarding.',
-        'Average customer lifetime value (LTV) exceeding 18 months.',
+        'Hypothesis requiring validation through live acquisition experiments.',
       ],
       isVerified: false,
-      confidenceScore: 0.75,
+      confidenceLabel: 'HYPOTHESIS',
+      confidenceScore: 0.38,
+      scenarioRanges: {
+        conservative: Math.round(bottomUpSomNumeric * 0.7),
+        base: bottomUpSomNumeric,
+        upside: Math.round(bottomUpSomNumeric * 1.35),
+      },
+      calcVersion: MarketIntelligenceService.CALC_VERSION,
       sourceReferences: [
         {
-          title: 'Internal Cohort Acquisition & Capacity Model',
-          date: '2026-02-01',
-          type: 'ESTIMATED',
+          title: 'Internal Acquisition Hypothesis',
+          type: 'HYPOTHESIS',
         },
       ],
     };
@@ -265,8 +454,10 @@ export class MarketIntelligenceService {
         sam: bottomUpSam,
         som: bottomUpSom,
       },
-      recommendedBaseline: 'BOTTOM_UP',
-      varianceExplanation: 'Bottom-up sizing reflects operational unit realities (paying customer accounts * contract value) and is recommended as the conservative baseline for strategic planning.',
+      recommendedBaseline: hasVerifiedNumericEvidence ? 'CONSERVATIVE_BOUND' : 'BOTTOM_UP',
+      varianceExplanation: hasVerifiedNumericEvidence
+        ? 'Top-down TAM is grounded in Evidence Lake findings; bottom-up sizing reflects operational unit realities (paying customer accounts * contract value).'
+        : 'Bottom-up sizing reflects operational unit realities (paying customer accounts * contract value) and is recommended as the conservative baseline for strategic planning.',
     };
   }
 
@@ -289,17 +480,18 @@ export class MarketIntelligenceService {
     const dossierId = `mkt_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const now = new Date().toISOString();
 
+    // Evidence Lake retrieval first so sizing is grounded in available evidence
+    const evidenceFindings = await evidenceEngineService.getFindings(workspaceId, {
+      department: 'MARKET',
+      limit: 6,
+    });
+
     const tamSamSom = this.generateMarketSizing({
       workspaceId,
       industry,
       geography,
       targetSegment,
-    });
-
-    // Evidence Lake retrieval
-    const evidenceFindings = await evidenceEngineService.getFindings(workspaceId, {
-      department: 'MARKET',
-      limit: 6,
+      verifiedEvidence: evidenceFindings,
     });
 
     const isIndia = geography.toLowerCase().includes('india') || geography.toLowerCase().includes('in');

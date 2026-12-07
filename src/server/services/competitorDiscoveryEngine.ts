@@ -4,8 +4,8 @@
  */
 
 import crypto from 'node:crypto';
-import { GoogleGenAI } from '@google/genai';
 import { serverConfig } from '../config/index';
+import { aiOrchestrator } from '../ai/orchestrator';
 import type {
   BusinessContextAnalysis,
   DiscoveredCompetitor,
@@ -13,22 +13,10 @@ import type {
   CompetitorRelevanceScore,
 } from '../types/competitiveIntelligence';
 
-function getGeminiClient(): GoogleGenAI | null {
-  if (
-    process.env.NODE_ENV === 'test' ||
-    serverConfig.isTest ||
-    !serverConfig.geminiApiKey
-  ) {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey: serverConfig.geminiApiKey,
-    httpOptions: {
-      timeout: 25000,
-      headers: { 'User-Agent': 'brainwise-backend' },
-    },
-  });
-}
+const isOfflineOrTest = (): boolean =>
+  process.env.NODE_ENV === 'test' ||
+  serverConfig.isTest ||
+  !serverConfig.geminiApiKey;
 
 export class CompetitorDiscoveryEngine {
   /**
@@ -89,12 +77,10 @@ export class CompetitorDiscoveryEngine {
   ): Promise<DiscoveredCompetitor[]> {
     const discoveredList: DiscoveredCompetitor[] = [];
 
-    // 1. Try Gemini AI Discovery if available
-    const client = getGeminiClient();
-    if (client) {
+    // 1. Try Managed AI Discovery via AiOrchestrator if available
+    if (!isOfflineOrTest()) {
       try {
-        const prompt = `You are the Principal Competitive Intelligence Research Architect for BrainWise.
-Analyze the following business and identify REAL, EXISTING competitors across tiers:
+        const prompt = `Analyze the following business and identify REAL, EXISTING competitors across tiers:
 Business Idea: "${context.businessIdea}"
 Industry: "${context.industry}"
 Category: "${context.category}"
@@ -131,16 +117,22 @@ Schema for each competitor object:
   "discoverySource": "Domain Knowledge & Market Graph"
 }`;
 
-        const resp = await client.models.generateContent({
-          model: serverConfig.geminiModel || 'gemini-2.5-flash',
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        const managed = await aiOrchestrator.executeManagedPrompt({
+          workspaceId: 'system_competitor_discovery',
+          department: 'COMPETITOR_INTELLIGENCE',
+          workflow: 'competitor_discovery',
+          complexity: 'MEDIUM',
+          prompt,
         });
 
-        const raw = resp.text || '';
+        const raw = managed.rawText || '';
         const jsonMatch = raw.match(/\[[\s\S]*\]/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+        const parsed = Array.isArray(managed.data)
+          ? managed.data
+          : jsonMatch
+            ? JSON.parse(jsonMatch[0])
+            : null;
+        if (!managed.fallbackUsed && Array.isArray(parsed) && parsed.length > 0) {
             for (const item of parsed) {
               const canonical = this.canonicalizeCompanyName(item.name);
               const relevance = this.calculateRelevanceScore({
@@ -176,7 +168,6 @@ Schema for each competitor object:
               });
             }
           }
-        }
       } catch (err) {
         console.warn('Gemini competitor discovery failed, falling back to deterministic discovery:', err);
       }
