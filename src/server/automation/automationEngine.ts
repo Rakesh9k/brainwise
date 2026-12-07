@@ -9,6 +9,12 @@ import { emailProvider } from '../integrations/providers/emailProvider';
 import { dataIngestionService } from '../integrations/dataIngestionService';
 import { integrationAuditService } from '../integrations/integrationAuditService';
 import { AUTOMATION_TEMPLATES } from './templates';
+import {
+  entitlementEngine,
+  EntitlementError,
+  type EntitlementQuotaState,
+} from '../billing/entitlementEngine';
+import type { SubscriptionRecord } from '../billing/types';
 import type {
   AutomationCreationParams,
   AutomationEntity,
@@ -21,18 +27,26 @@ import type {
  * Survives application restarts through persistent Firestore state.
  */
 export class AutomationEngine {
+  private async countActiveAutomations(workspaceId: string): Promise<number> {
+    const list = await this.listAutomations(workspaceId);
+    return list.filter((a) => a.status === 'active').length;
+  }
+
   /**
    * Creates an automation definition from scratch or from a template.
    */
   public async createAutomation(
     workspaceId: string,
-    params: AutomationCreationParams
+    params: AutomationCreationParams,
+    idempotencyKey?: string
   ): Promise<AutomationEntity> {
     const automationId = `auto_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const now = new Date().toISOString();
 
     const entity: AutomationEntity = {
       ...params,
+      status: params.status || 'active',
+      sourceProviders: Array.isArray(params.sourceProviders) ? params.sourceProviders : [],
       automationId,
       workspaceId,
       executionCount: 0,
@@ -40,21 +54,38 @@ export class AutomationEngine {
       updatedAt: now,
     };
 
-    await db.doc(`workspaces/${workspaceId}/automations/${automationId}`).set(entity);
+    const persistAutomation = async () => {
+      await db.doc(`workspaces/${workspaceId}/automations/${automationId}`).set(entity);
+      await integrationAuditService.logEvent({
+        workspaceId,
+        actorId: 'system',
+        integrationId: entity.sourceProviders?.[0] || 'automation_engine',
+        action: 'CREATE_AUTOMATION',
+        category: 'B_INTERNAL',
+        authorizationBasis: 'WORKSPACE_CONFIGURATION',
+        approvalStatus: 'NOT_REQUIRED',
+        result: 'SUCCESS',
+        metadata: { automationId, name: entity.name },
+      });
+      return entity;
+    };
 
-    await integrationAuditService.logEvent({
-      workspaceId,
-      actorId: 'system',
-      integrationId: entity.sourceProviders[0] || 'automation_engine',
-      action: 'CREATE_AUTOMATION',
-      category: 'B_INTERNAL',
-      authorizationBasis: 'WORKSPACE_CONFIGURATION',
-      approvalStatus: 'NOT_REQUIRED',
-      result: 'SUCCESS',
-      metadata: { automationId, name: entity.name },
-    });
+    if (entity.status === 'active') {
+      return await entitlementEngine.withQuotaSlot(
+        {
+          workspaceId,
+          featureKey: 'activeAutomationsMax',
+          resourceKey: automationId,
+          idempotencyKey,
+          getInitialCounts: async () => ({
+            activeAutomations: await this.countActiveAutomations(workspaceId),
+          }),
+        },
+        persistAutomation
+      );
+    }
 
-    return entity;
+    return await persistAutomation();
   }
 
   /**
@@ -62,23 +93,28 @@ export class AutomationEngine {
    */
   public async createFromTemplate(
     workspaceId: string,
-    templateId: string
+    templateId: string,
+    idempotencyKey?: string
   ): Promise<AutomationEntity> {
     const template = AUTOMATION_TEMPLATES.find((t) => t.templateId === templateId);
     if (!template) {
       throw new Error(`Automation template '${templateId}' not found.`);
     }
 
-    return this.createAutomation(workspaceId, {
-      name: template.name,
-      description: template.description,
-      templateId: template.templateId,
-      trigger: template.suggestedTrigger,
-      sourceProviders: template.sourceProviders,
-      condition: template.suggestedCondition,
-      action: template.suggestedAction,
-      status: 'active',
-    });
+    return this.createAutomation(
+      workspaceId,
+      {
+        name: template.name,
+        description: template.description,
+        templateId: template.templateId,
+        trigger: template.suggestedTrigger,
+        sourceProviders: template.sourceProviders,
+        condition: template.suggestedCondition,
+        action: template.suggestedAction,
+        status: 'active',
+      },
+      idempotencyKey
+    );
   }
 
   /**
@@ -105,37 +141,170 @@ export class AutomationEngine {
   }
 
   /**
-   * Updates an existing automation.
+   * Updates an existing automation atomically with entitlement quota accounting
+   * inside a single Firestore transaction (prevents same-automation reactivation races).
    */
   public async updateAutomation(
     workspaceId: string,
     automationId: string,
     updates: Partial<AutomationEntity>
   ): Promise<AutomationEntity> {
-    const existing = await this.getAutomation(workspaceId, automationId);
-    if (!existing) {
-      throw new Error(`Automation '${automationId}' not found.`);
+    const autoRef = db.doc<AutomationEntity>(`workspaces/${workspaceId}/automations/${automationId}`);
+    const subRef = db.doc<SubscriptionRecord>(`workspaces/${workspaceId}/subscription/current`);
+    const quotaRef = db.doc<EntitlementQuotaState>(
+      `workspaces/${workspaceId}/entitlementQuota/state`
+    );
+
+    const existingQuota = await quotaRef.get();
+    const initialActiveCount = !existingQuota.exists
+      ? await this.countActiveAutomations(workspaceId)
+      : 0;
+
+    let auditEvent: {
+      eventType: 'CONSUME' | 'RECONCILE';
+      limit?: number | 'all';
+      currentUsage: number;
+      reason: string;
+    } | null = null;
+
+    try {
+      const updated = await db.runTransaction(async (tx) => {
+        const [autoSnap, subSnap, quotaSnap] = await Promise.all([
+          tx.get(autoRef),
+          tx.get(subRef),
+          tx.get(quotaRef),
+        ]);
+
+        if (!autoSnap.exists || !autoSnap.data()) {
+          throw new Error(`Automation '${automationId}' not found.`);
+        }
+
+        const existing = autoSnap.data()!;
+        const nextEntity: AutomationEntity = {
+          ...existing,
+          ...updates,
+          automationId,
+          workspaceId,
+          updatedAt: new Date().toISOString(),
+        };
+
+        if (existing.status !== 'active' && nextEntity.status === 'active') {
+          const transition = entitlementEngine.applyQuotaTransitionInTx(tx, {
+            workspaceId,
+            featureKey: 'activeAutomationsMax',
+            delta: 1,
+            resourceKey: automationId,
+            subSnap,
+            quotaSnap,
+            initialCounts: { activeAutomations: initialActiveCount },
+          });
+          auditEvent = {
+            eventType: 'CONSUME',
+            limit: transition.limit,
+            currentUsage: transition.currentUsage,
+            reason: 'Paused/disabled automation reactivated',
+          };
+        } else if (existing.status === 'active' && nextEntity.status !== 'active') {
+          const transition = entitlementEngine.applyQuotaTransitionInTx(tx, {
+            workspaceId,
+            featureKey: 'activeAutomationsMax',
+            delta: -1,
+            resourceKey: automationId,
+            subSnap,
+            quotaSnap,
+            initialCounts: { activeAutomations: initialActiveCount },
+          });
+          auditEvent = {
+            eventType: 'RECONCILE',
+            currentUsage: transition.currentUsage,
+            reason: `Automation transitioned to ${nextEntity.status}`,
+          };
+        }
+
+        tx.set(autoRef, nextEntity, { merge: true });
+        return nextEntity;
+      });
+
+      if (auditEvent) {
+        const evt = auditEvent as {
+          eventType: 'CONSUME' | 'RECONCILE';
+          limit?: number | 'all';
+          currentUsage: number;
+          reason: string;
+        };
+        await entitlementEngine.recordAuditEvent({
+          workspaceId,
+          eventType: evt.eventType,
+          featureKey: 'activeAutomationsMax',
+          resourceKey: automationId,
+          limit: evt.limit,
+          currentUsage: evt.currentUsage,
+          reason: evt.reason,
+        });
+      }
+
+      return updated;
+    } catch (err) {
+      if (err instanceof EntitlementError) {
+        await entitlementEngine.recordAuditEvent({
+          workspaceId,
+          eventType: 'REJECT',
+          featureKey: 'activeAutomationsMax',
+          resourceKey: automationId,
+          limit: err.details.limit,
+          currentUsage: err.details.currentUsage,
+          reason: err.message,
+        });
+      }
+      throw err;
     }
-
-    const updated: AutomationEntity = {
-      ...existing,
-      ...updates,
-      automationId,
-      workspaceId,
-      updatedAt: new Date().toISOString(),
-    };
-
-    await db
-      .doc(`workspaces/${workspaceId}/automations/${automationId}`)
-      .set(updated, { merge: true });
-    return updated;
   }
 
   /**
-   * Deletes an automation and its execution history.
+   * Deletes an automation and decrements active quota atomically in a single transaction.
    */
   public async deleteAutomation(workspaceId: string, automationId: string): Promise<void> {
-    await db.doc(`workspaces/${workspaceId}/automations/${automationId}`).delete();
+    const autoRef = db.doc<AutomationEntity>(`workspaces/${workspaceId}/automations/${automationId}`);
+    const subRef = db.doc<SubscriptionRecord>(`workspaces/${workspaceId}/subscription/current`);
+    const quotaRef = db.doc<EntitlementQuotaState>(
+      `workspaces/${workspaceId}/entitlementQuota/state`
+    );
+
+    const decremented = await db.runTransaction(async (tx) => {
+      const [autoSnap, subSnap, quotaSnap] = await Promise.all([
+        tx.get(autoRef),
+        tx.get(subRef),
+        tx.get(quotaRef),
+      ]);
+      if (!autoSnap.exists || !autoSnap.data()) {
+        return false;
+      }
+      const existing = autoSnap.data()!;
+      tx.delete(autoRef);
+
+      if (existing.status === 'active' && quotaSnap.exists) {
+        entitlementEngine.applyQuotaTransitionInTx(tx, {
+          workspaceId,
+          featureKey: 'activeAutomationsMax',
+          delta: -1,
+          resourceKey: automationId,
+          subSnap,
+          quotaSnap,
+        });
+        return true;
+      }
+      return false;
+    });
+
+    if (decremented) {
+      await entitlementEngine.recordAuditEvent({
+        workspaceId,
+        eventType: 'RECONCILE',
+        featureKey: 'activeAutomationsMax',
+        resourceKey: automationId,
+        reason: 'Active automation deleted',
+      });
+    }
   }
 
   /**

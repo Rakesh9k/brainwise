@@ -14,7 +14,7 @@ import { departmentEventBus } from '../../events/eventBus';
 import { creditService } from '../../services/creditService';
 import { validateSafeExternalUrl } from '../../utils/ssrfValidator';
 import { competitiveIntelligenceService } from '../../services/competitiveIntelligenceService';
-import { entitlementEngine } from '../../billing/entitlementEngine';
+import { entitlementEngine, sendEntitlementErrorResponse } from '../../billing/entitlementEngine';
 import { db } from '../../db/firestore';
 import type {
   CompetitorEntity,
@@ -44,10 +44,6 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
 router.post(
   '/',
   requireWorkspaceRole(['owner', 'admin', 'member']),
-  entitlementEngine.createMiddleware('competitorsMax', async (_req, wsId) => {
-    const existing = await competitorRepository.listByWorkspace(wsId);
-    return existing.length;
-  }),
   async (req: Request, res: Response): Promise<void> => {
     const {
       name,
@@ -113,7 +109,25 @@ router.post(
       updatedAt: now,
     };
 
-    await competitorRepository.create(competitor);
+    try {
+      await entitlementEngine.withQuotaSlot(
+        {
+          workspaceId: req.workspace!.workspaceId,
+          featureKey: 'competitorsMax',
+          resourceKey: competitorId,
+          idempotencyKey: req.headers['x-idempotency-key'] as string | undefined,
+          getInitialCounts: async () => ({
+            competitors: (await competitorRepository.listByWorkspace(req.workspace!.workspaceId)).length,
+          }),
+        },
+        async () => {
+          await competitorRepository.create(competitor);
+        }
+      );
+    } catch (err: unknown) {
+      if (sendEntitlementErrorResponse(res, err)) return;
+      throw err;
+    }
 
     await departmentEventBus.emit({
       workspaceId: req.workspace!.workspaceId,
@@ -372,10 +386,19 @@ router.delete(
   '/:competitorId',
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
-    await competitorRepository.delete(req.workspace!.workspaceId, req.params.competitorId);
+    const workspaceId = req.workspace!.workspaceId;
+    const competitorId = req.params.competitorId;
+    const outcome = await entitlementEngine.deleteQuotaResourceAtomic({
+      workspaceId,
+      featureKey: 'competitorsMax',
+      resourceKey: competitorId,
+      resourcePath: `workspaces/${workspaceId}/competitors/${competitorId}`,
+      verifyOwnership: (data) => data.workspaceId === workspaceId,
+      reason: 'Competitor deleted via API',
+    });
     res.json({
       success: true,
-      data: { deleted: true, competitorId: req.params.competitorId },
+      data: { deleted: outcome.deleted, competitorId },
     });
   }
 );
