@@ -22,6 +22,15 @@ import { getTourForRoute } from '../../utils/tourGuides';
 import type { AppRoute } from '../../types/brainwise';
 import { BW_EASE } from '../motion/LiquidMotion';
 import { Breadcrumbs } from './Breadcrumbs';
+import { apiClient } from '../../services/apiClient';
+
+interface MarketWatchAlert {
+  notificationId: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
 
 export const Header: React.FC<{
   onOpenMobileNav: () => void;
@@ -32,23 +41,69 @@ export const Header: React.FC<{
   const { state, navigate, logout, setGlobalSearchOpen } = useBrainWise();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [journeyMenuOpen, setJourneyMenuOpen] = useState(false);
+  const [marketAlertsOpen, setMarketAlertsOpen] = useState(false);
+  const [marketNotifications, setMarketNotifications] = useState<MarketWatchAlert[]>([]);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    let cancelled = false;
+    const wsId = state.activeWorkspaceId;
+    if (
+      !wsId ||
+      state.isDemoWorkspace ||
+      state.isExampleWorkspace ||
+      !apiClient.getAuthTokenSync()
+    ) {
+      setMarketNotifications([]);
+      return;
+    }
+
+    apiClient
+      .getMarketWatchNotifications(wsId)
+      .then((items) => {
+        if (!cancelled && Array.isArray(items)) {
+          setMarketNotifications(items);
+        }
+      })
+      .catch(() => {
+        // Non-blocking header hydration
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.activeWorkspaceId, state.isDemoWorkspace, state.isExampleWorkspace]);
+
+  const handleMarkMarketAlertRead = async (notificationId: string) => {
+    const wsId = state.activeWorkspaceId;
+    if (!wsId) return;
+    setMarketNotifications((prev) =>
+      prev.map((n) => (n.notificationId === notificationId ? { ...n, read: true } : n))
+    );
+    try {
+      await apiClient.markMarketWatchNotificationRead(wsId, notificationId);
+    } catch {
+      // Keep optimistic state if network transiently fails
+    }
+  };
 
   const nextMove = useMemo(() => computeNextBestMove(state), [state]);
 
   useEffect(() => {
-    if (!profileMenuOpen && !journeyMenuOpen) return;
+    if (!profileMenuOpen && !journeyMenuOpen && !marketAlertsOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setProfileMenuOpen(false);
         setJourneyMenuOpen(false);
+        setMarketAlertsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [profileMenuOpen, journeyMenuOpen]);
+  }, [profileMenuOpen, journeyMenuOpen, marketAlertsOpen]);
 
-  const unreadCount = state.notifications.filter((n) => !n.read).length;
+  const marketUnreadCount = marketNotifications.filter((n) => !n.read).length;
+  const unreadCount = state.notifications.filter((n) => !n.read).length + marketUnreadCount;
 
   return (
     <header
@@ -244,18 +299,102 @@ export const Header: React.FC<{
           </button>
         )}
 
-        {/* Quiet Circular Notification Trigger */}
-        <button
-          type="button"
-          onClick={onOpenNotifications}
-          aria-label={`Open notifications (${unreadCount} unread)`}
-          className="relative w-8 h-8 rounded-full hover:bg-[#EFEFEB]/80 flex items-center justify-center text-[#5C5C58] hover:text-[#171717] transition-colors cursor-pointer focus-ring"
-        >
-          <Bell className="w-4 h-4" />
-          {unreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#FF7417]" />
-          )}
-        </button>
+        {/* Quiet Circular Notification Trigger + MarketWatch Alerts Dropdown */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              if (marketNotifications.length > 0) {
+                setMarketAlertsOpen((prev) => !prev);
+                setProfileMenuOpen(false);
+                setJourneyMenuOpen(false);
+              } else {
+                onOpenNotifications();
+              }
+            }}
+            aria-label={`Open notifications (${unreadCount} unread)`}
+            className="relative w-8 h-8 rounded-full hover:bg-[#EFEFEB]/80 flex items-center justify-center text-[#5C5C58] hover:text-[#171717] transition-colors cursor-pointer focus-ring"
+          >
+            <Bell className="w-4 h-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF7417] text-white text-[9px] font-bold font-mono-num flex items-center justify-center">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+
+          <AnimatePresence>
+            {marketAlertsOpen && marketNotifications.length > 0 && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMarketAlertsOpen(false)}
+                />
+                <motion.div
+                  initial={reduced ? false : { opacity: 0, y: -4, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.16, ease: BW_EASE }}
+                  className="absolute right-0 mt-2 w-80 bg-[#FFFFFF] border border-[#E6E6E2] rounded-[14px] shadow-[0_14px_34px_rgba(17,17,17,0.09)] p-3 z-50"
+                >
+                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#EFEFEB]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#858585]">
+                      MarketWatch Alerts
+                    </span>
+                    {marketUnreadCount > 0 && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#FFF5ED] text-[#C44D00]">
+                        {marketUnreadCount} unread
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 max-h-64 overflow-y-auto mb-2.5">
+                    {marketNotifications.slice(0, 6).map((alert) => (
+                      <div
+                        key={alert.notificationId}
+                        className={`p-2 rounded-[10px] border transition-colors ${
+                          alert.read
+                            ? 'bg-[#FAFAF9] border-transparent opacity-75'
+                            : 'bg-[#FFF5ED]/60 border-[#FFE2CC]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-xs font-semibold text-[#171717] leading-snug">
+                            {alert.title}
+                          </div>
+                          {!alert.read && (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkMarketAlertRead(alert.notificationId)}
+                              className="text-[10px] font-semibold text-[#C44D00] hover:underline shrink-0 cursor-pointer"
+                            >
+                              Mark read
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#5C5C58] mt-0.5 leading-snug line-clamp-2">
+                          {alert.message}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMarketAlertsOpen(false);
+                      onOpenNotifications();
+                    }}
+                    className="w-full py-1.5 px-3 rounded-[10px] bg-[#171717] hover:bg-[#2A2A2A] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <span>View all notifications</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#FF8A36]" />
+                  </button>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Quiet Pill User Profile Dropdown */}
         <div className="relative">

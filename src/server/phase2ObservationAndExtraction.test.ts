@@ -172,4 +172,73 @@ describe('PHASE 2 — COMPETITOR EXTRACTION, 5/5 HISTORICAL RETRIEVAL & REAL AUT
     assert.equal(notifSnap.docs.length, 1);
     assert.equal(notifSnap.docs[0].data()?.title, 'Price Shift Alert');
   });
+
+  it('5. CompetitorExtractorService falls back to CloudRunCrawlerProvider when Tavily returns EXTRACTION_FAILED and CLOUD_RUN_CRAWLER_URL is set', async () => {
+    db.resetForTesting();
+    const wsId = `ws_p2_crawler_fb_${Date.now()}`;
+    const prevCrawlerUrl = process.env.CLOUD_RUN_CRAWLER_URL;
+    const origFetch = globalThis.fetch;
+
+    process.env.CLOUD_RUN_CRAWLER_URL = 'https://crawler-fallback.example.com';
+
+    let crawlerCalled = false;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const urlStr = String(input);
+      if (urlStr.endsWith('/robots.txt')) {
+        return new Response('', { status: 404 });
+      }
+      if (urlStr.startsWith('https://crawler-fallback.example.com/extract')) {
+        crawlerCalled = true;
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            text: 'Starter Plan $29/month. Growth Plan $79/month. AI Workflow Automation.',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+
+    try {
+      const failingTavily: ICompetitorExtractionProvider = {
+        providerName: 'TAVILY_EXTRACT',
+        async extractRaw(sanitizedUrl: string) {
+          return {
+            ok: false,
+            status: 'EXTRACTION_FAILED',
+            sourceUrl: sanitizedUrl,
+            providerName: 'TAVILY_EXTRACT',
+            rawText: '',
+            byteLength: 0,
+            extractedAt: new Date().toISOString(),
+            errorMessage: 'JS-rendered page returned empty text',
+          };
+        },
+      };
+
+      const ServiceCtor = competitorExtractorService.constructor as new (
+        provider?: ICompetitorExtractionProvider
+      ) => typeof competitorExtractorService;
+      const service = new ServiceCtor(failingTavily);
+
+      const result = await service.extractCompetitorPage({
+        workspaceId: wsId,
+        competitorName: 'Acme JS Rival',
+        url: 'https://example.com/pricing',
+        force: true,
+      });
+
+      assert.equal(crawlerCalled, true);
+      assert.equal(result.providerName, 'CLOUD_RUN_CRAWLER');
+      assert.notEqual(result.status, 'EXTRACTION_FAILED');
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevCrawlerUrl === undefined) {
+        delete process.env.CLOUD_RUN_CRAWLER_URL;
+      } else {
+        process.env.CLOUD_RUN_CRAWLER_URL = prevCrawlerUrl;
+      }
+    }
+  });
 });

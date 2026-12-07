@@ -370,11 +370,24 @@ export class CompetitorExtractorService {
       };
     }
 
-    // 4. Raw Extraction via Configured Provider
-    const raw = await this.provider.extractRaw(ssrf.sanitizedUrl, {
+    // 4. Raw Extraction via Configured Provider (with automatic CloudRunCrawlerProvider fallback)
+    let raw = await this.provider.extractRaw(ssrf.sanitizedUrl, {
       timeoutMs: 15000,
       maxBytes: 512 * 1024,
     });
+
+    if (
+      !raw.ok &&
+      (raw.status === 'EXTRACTION_FAILED' || raw.status === 'PROVIDER_UNAVAILABLE') &&
+      this.provider.providerName === 'TAVILY_EXTRACT' &&
+      process.env.CLOUD_RUN_CRAWLER_URL?.trim()
+    ) {
+      const crawlerFallback = new CloudRunCrawlerProvider();
+      raw = await crawlerFallback.extractRaw(ssrf.sanitizedUrl, {
+        timeoutMs: 15000,
+        maxBytes: 512 * 1024,
+      });
+    }
 
     if (!raw.ok) {
       return {

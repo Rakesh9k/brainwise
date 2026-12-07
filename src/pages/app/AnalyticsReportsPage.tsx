@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, FileBarChart2, Info, Search, HelpCircle, X, TrendingUp, BarChart3, Presentation } from 'lucide-react';
+import { Download, FileBarChart2, Info, Search, HelpCircle, X, TrendingUp, BarChart3, Presentation, Sparkles } from 'lucide-react';
 import { useBrainWise, useWorkspaceBreadcrumbs } from '../../context/BrainWiseContext';
+import { apiClient } from '../../services/apiClient';
 import { useAnalyticsIntelligence } from '../../utils/useAnalyticsIntelligence';
 import { exportExecutiveSlides } from '../../components/ui/contextualLedgerUtils';
 import {
@@ -48,6 +49,48 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
   const { state, navigate, showToast, departmentResetNonce } = useBrainWise();
   const [tab, setTab] = useState<'overview' | 'marketing' | 'growth' | 'reports'>(initialTab);
   const [viewState, setViewState] = useState<UIViewState>('default');
+  const [learningSummary, setLearningSummary] = useState<{
+    patternsCount: number;
+    winningChannels: string[];
+    underperformingChannels: string[];
+    evaluatedAt?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const wsId = state.activeWorkspaceId;
+    if (
+      !wsId ||
+      state.isDemoWorkspace ||
+      state.isExampleWorkspace ||
+      !apiClient.getAuthTokenSync()
+    ) {
+      setLearningSummary(null);
+      return;
+    }
+
+    apiClient
+      .getLearningSummary(wsId)
+      .then((res) => {
+        if (!cancelled && res) {
+          setLearningSummary({
+            patternsCount: Number(res.patternsCount || 0),
+            winningChannels: Array.isArray(res.winningChannels) ? res.winningChannels : [],
+            underperformingChannels: Array.isArray(res.underperformingChannels)
+              ? res.underperformingChannels
+              : [],
+            evaluatedAt: res.evaluatedAt,
+          });
+        }
+      })
+      .catch(() => {
+        // Non-blocking learning summary hydration
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.activeWorkspaceId, state.isDemoWorkspace, state.isExampleWorkspace]);
   const [selectedReport, setSelectedReport] = useState('Weekly Business Report');
   const { data: liveAnalytics, askAssistant } = useAnalyticsIntelligence(
     state.activeWorkspaceId,
@@ -611,6 +654,73 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                       <p className="mt-0.5 text-[#686864]">{inspectingMetric.exclusions}</p>
                     </div>
                   </div>
+                </IntelligenceSurface>
+              )}
+
+              {/* What BrainWise Learned (Adaptive Growth Loop Summary) */}
+              {learningSummary && (
+                <IntelligenceSurface variant="light" className="p-5 bg-[#FFFFFF] border border-[#E6E6E2] rounded-[12px] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EFEFEB]">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#FF7417]" />
+                      <h3 className="text-sm font-semibold text-[#171717]">
+                        What BrainWise Learned
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-mono-num font-semibold px-2 py-0.5 rounded-full bg-[#FAFAF9] border border-[#E6E6E2] text-[#5C5C58]">
+                      {learningSummary.patternsCount} learned pattern{learningSummary.patternsCount === 1 ? '' : 's'}
+                    </span>
+                  </div>
+
+                  {learningSummary.patternsCount === 0 &&
+                  learningSummary.winningChannels.length === 0 &&
+                  learningSummary.underperformingChannels.length === 0 ? (
+                    <p className="text-xs text-[#686864]">
+                      BrainWise is actively observing your campaigns and analytics. Channel winners and fatigue patterns will appear here automatically after experiments evaluate.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                      <div className="p-3 rounded-[10px] bg-[#FAFAF9] border border-[#EFEFEB]">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C58] mb-1.5">
+                          Winning Channels
+                        </div>
+                        {learningSummary.winningChannels.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {learningSummary.winningChannels.map((ch) => (
+                              <span
+                                key={ch}
+                                className="px-2 py-0.5 rounded-full bg-[#FFF5ED] border border-[#FFD0B3] text-[#C44D00] font-medium"
+                              >
+                                {ch}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-[#858585]">No winning channels identified yet.</span>
+                        )}
+                      </div>
+
+                      <div className="p-3 rounded-[10px] bg-[#FAFAF9] border border-[#EFEFEB]">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C58] mb-1.5">
+                          Underperforming / Watchlist
+                        </div>
+                        {learningSummary.underperformingChannels.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {learningSummary.underperformingChannels.map((ch) => (
+                              <span
+                                key={ch}
+                                className="px-2 py-0.5 rounded-full bg-[#FFFFFF] border border-[#E6E6E2] text-[#5C5C58] font-medium"
+                              >
+                                {ch}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-[#858585]">None flagged.</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </IntelligenceSurface>
               )}
 
