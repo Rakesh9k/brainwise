@@ -61,7 +61,10 @@ export function getPaidCatalogPlans(plans: CatalogPlan[]): CatalogPlan[] {
     .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99));
 }
 
-export function formatAnnualBillingLabel(plan: CatalogPlan, currency: 'INR' | 'USD' = 'INR'): string {
+export function formatAnnualBillingLabel(
+  plan: CatalogPlan,
+  currency: 'INR' | 'USD' = 'INR'
+): string {
   const tier = plan.pricing?.[currency] || plan.pricing?.INR;
   if (!tier) return 'Billed annually';
   const symbol = currency === 'USD' ? '$' : '₹';
@@ -69,11 +72,14 @@ export function formatAnnualBillingLabel(plan: CatalogPlan, currency: 'INR' | 'U
 }
 
 export function isSubscriptionCancelEligible(
-  subscription: {
-    planId?: string;
-    status?: string;
-    cancelAtPeriodEnd?: boolean;
-  } | null | undefined
+  subscription:
+    | {
+        planId?: string;
+        status?: string;
+        cancelAtPeriodEnd?: boolean;
+      }
+    | null
+    | undefined
 ): boolean {
   if (!subscription) return false;
   if (!subscription.planId || subscription.planId === 'free') return false;

@@ -76,7 +76,10 @@ export class FinancialIntelligenceService {
   /**
    * Calculates dependent unit economics and financial metrics from input assumptions
    */
-  public calculateMetrics(params: StrategyDecisionParameters, currency = 'INR'): CalculatedFinancialMetrics {
+  public calculateMetrics(
+    params: StrategyDecisionParameters,
+    currency = 'INR'
+  ): CalculatedFinancialMetrics {
     const {
       scenarioName,
       priceMonthly,
@@ -98,22 +101,28 @@ export class FinancialIntelligenceService {
     const annualRunRate = monthlyRevenue * 12;
     const grossProfitMonthly = Math.round(monthlyRevenue * marginFraction);
     const contributionMarginMonthly = Math.round(grossProfitMonthly - monthlyMarketingBudget);
-    
+
     const unitGrossProfitMonthly = price * marginFraction;
-    const breakEvenCustomers = Math.ceil((monthlyOperatingCosts + monthlyMarketingBudget) / Math.max(1, unitGrossProfitMonthly));
-    
+    const breakEvenCustomers = Math.ceil(
+      (monthlyOperatingCosts + monthlyMarketingBudget) / Math.max(1, unitGrossProfitMonthly)
+    );
+
     const customerLifetimeMonths = Math.round((100 / churn) * 10) / 10;
     const customerLtv = Math.round(unitGrossProfitMonthly * customerLifetimeMonths);
     const ltvCacRatio = Math.round((customerLtv / cac) * 100) / 100;
     const paybackMonths = Math.round((cac / Math.max(1, unitGrossProfitMonthly)) * 10) / 10;
 
-    const monthlyNetBurn = (monthlyOperatingCosts + monthlyMarketingBudget) - grossProfitMonthly;
+    const monthlyNetBurn = monthlyOperatingCosts + monthlyMarketingBudget - grossProfitMonthly;
     const cashRunwayRequired = monthlyNetBurn > 0 ? monthlyNetBurn * 6 : 0; // 6 months safety runway
 
     let healthZone: 'healthy' | 'moderate' | 'high_risk' = 'moderate';
     if (ltvCacRatio >= 3.0 && paybackMonths <= 12 && contributionMarginMonthly > 0) {
       healthZone = 'healthy';
-    } else if (ltvCacRatio < 2.0 || paybackMonths > 18 || contributionMarginMonthly < -monthlyOperatingCosts * 0.5) {
+    } else if (
+      ltvCacRatio < 2.0 ||
+      paybackMonths > 18 ||
+      contributionMarginMonthly < -monthlyOperatingCosts * 0.5
+    ) {
       healthZone = 'high_risk';
     }
 
@@ -157,10 +166,14 @@ export class FinancialIntelligenceService {
     const monthlyRevenueDelta = metricsB.monthlyRevenue - metricsA.monthlyRevenue;
     const grossProfitDelta = metricsB.grossProfitMonthly - metricsA.grossProfitMonthly;
     const breakEvenCustomerDelta = metricsB.breakEvenCustomers - metricsA.breakEvenCustomers;
-    const paybackMonthsDelta = Math.round((metricsB.paybackMonths - metricsA.paybackMonths) * 10) / 10;
+    const paybackMonthsDelta =
+      Math.round((metricsB.paybackMonths - metricsA.paybackMonths) * 10) / 10;
 
     let recommendedDecision: string;
-    if (metricsB.ltvCacRatio >= metricsA.ltvCacRatio && metricsB.contributionMarginMonthly >= metricsA.contributionMarginMonthly) {
+    if (
+      metricsB.ltvCacRatio >= metricsA.ltvCacRatio &&
+      metricsB.contributionMarginMonthly >= metricsA.contributionMarginMonthly
+    ) {
       recommendedDecision = `Option B (${decisionB.scenarioName}) delivers superior unit contribution and faster payback. Recommended strategy.`;
     } else if (metricsA.breakEvenCustomers < metricsB.breakEvenCustomers * 0.7) {
       recommendedDecision = `Option A (${decisionA.scenarioName}) has a substantially lower customer acquisition hurdle to reach profitability. Safer entry strategy.`;
@@ -209,7 +222,11 @@ export class FinancialIntelligenceService {
     };
 
     // Save simulation record to Firestore
-    await db.doc<StrategySimulationComparison>(`workspaces/${workspaceId}/financial_simulations/${simulationId}`).set(comparison);
+    await db
+      .doc<StrategySimulationComparison>(
+        `workspaces/${workspaceId}/financial_simulations/${simulationId}`
+      )
+      .set(comparison);
 
     return comparison;
   }
@@ -226,8 +243,16 @@ export class FinancialIntelligenceService {
 
     const capitalExpenditure = isIndia
       ? [
-          { item: 'Company Registration & MCA Statutory Filing', cost: 12000, category: 'Legal & Compliance' },
-          { item: 'Brand Identity & Trademark Filing (Class 35/42)', cost: 15000, category: 'Intellectual Property' },
+          {
+            item: 'Company Registration & MCA Statutory Filing',
+            cost: 12000,
+            category: 'Legal & Compliance',
+          },
+          {
+            item: 'Brand Identity & Trademark Filing (Class 35/42)',
+            cost: 15000,
+            category: 'Intellectual Property',
+          },
           { item: 'Domain, SSL & Core Infrastructure Setup', cost: 8000, category: 'Technology' },
         ]
       : [
@@ -238,9 +263,17 @@ export class FinancialIntelligenceService {
 
     const operationalExpenditureMonthly = isIndia
       ? [
-          { item: 'Cloud Server & Firestore Infrastructure (Mumbai asia-south1)', cost: 6500, category: 'Hosting' },
+          {
+            item: 'Cloud Server & Firestore Infrastructure (Mumbai asia-south1)',
+            cost: 6500,
+            category: 'Hosting',
+          },
           { item: 'Cashfree PG & Payment Gateway Maintenance', cost: 1500, category: 'Billing' },
-          { item: 'Initial Digital Customer Acquisition (Meta/Google Search)', cost: 15000, category: 'Marketing' },
+          {
+            item: 'Initial Digital Customer Acquisition (Meta/Google Search)',
+            cost: 15000,
+            category: 'Marketing',
+          },
           { item: 'Accounting & GST Compliance Filing', cost: 3500, category: 'Accounting' },
         ]
       : [
@@ -253,7 +286,7 @@ export class FinancialIntelligenceService {
     const totalInitialCapEx = capitalExpenditure.reduce((acc, c) => acc + c.cost, 0);
     const monthlyOpExBurn = operationalExpenditureMonthly.reduce((acc, o) => acc + o.cost, 0);
     const recommendedRunwayMonths = 6;
-    const totalWorkingCapitalNeeded = totalInitialCapEx + (monthlyOpExBurn * recommendedRunwayMonths);
+    const totalWorkingCapitalNeeded = totalInitialCapEx + monthlyOpExBurn * recommendedRunwayMonths;
 
     return {
       workspaceId,
@@ -287,14 +320,30 @@ export class FinancialIntelligenceService {
     const d = simulation.deltaAnalysis;
 
     lines.push(`Scenario Title,"${a.scenarioName}","${b.scenarioName}",-`);
-    lines.push(`Monthly Revenue,${cur}${a.monthlyRevenue},${cur}${b.monthlyRevenue},${cur}${d.monthlyRevenueDelta}`);
-    lines.push(`Annual Run Rate (ARR),${cur}${a.annualRunRate},${cur}${b.annualRunRate},${cur}${d.monthlyRevenueDelta * 12}`);
-    lines.push(`Gross Profit Monthly,${cur}${a.grossProfitMonthly},${cur}${b.grossProfitMonthly},${cur}${d.grossProfitDelta}`);
-    lines.push(`Contribution Margin,${cur}${a.contributionMarginMonthly},${cur}${b.contributionMarginMonthly},${cur}${b.contributionMarginMonthly - a.contributionMarginMonthly}`);
-    lines.push(`Break-Even Customers,${a.breakEvenCustomers},${b.breakEvenCustomers},${d.breakEvenCustomerDelta}`);
-    lines.push(`Customer LTV,${cur}${a.customerLtv},${cur}${b.customerLtv},${cur}${b.customerLtv - a.customerLtv}`);
-    lines.push(`LTV:CAC Ratio,${a.ltvCacRatio}x,${b.ltvCacRatio}x,${(b.ltvCacRatio - a.ltvCacRatio).toFixed(2)}x`);
-    lines.push(`Payback Horizon,${a.paybackMonths} mo,${b.paybackMonths} mo,${d.paybackMonthsDelta} mo`);
+    lines.push(
+      `Monthly Revenue,${cur}${a.monthlyRevenue},${cur}${b.monthlyRevenue},${cur}${d.monthlyRevenueDelta}`
+    );
+    lines.push(
+      `Annual Run Rate (ARR),${cur}${a.annualRunRate},${cur}${b.annualRunRate},${cur}${d.monthlyRevenueDelta * 12}`
+    );
+    lines.push(
+      `Gross Profit Monthly,${cur}${a.grossProfitMonthly},${cur}${b.grossProfitMonthly},${cur}${d.grossProfitDelta}`
+    );
+    lines.push(
+      `Contribution Margin,${cur}${a.contributionMarginMonthly},${cur}${b.contributionMarginMonthly},${cur}${b.contributionMarginMonthly - a.contributionMarginMonthly}`
+    );
+    lines.push(
+      `Break-Even Customers,${a.breakEvenCustomers},${b.breakEvenCustomers},${d.breakEvenCustomerDelta}`
+    );
+    lines.push(
+      `Customer LTV,${cur}${a.customerLtv},${cur}${b.customerLtv},${cur}${b.customerLtv - a.customerLtv}`
+    );
+    lines.push(
+      `LTV:CAC Ratio,${a.ltvCacRatio}x,${b.ltvCacRatio}x,${(b.ltvCacRatio - a.ltvCacRatio).toFixed(2)}x`
+    );
+    lines.push(
+      `Payback Horizon,${a.paybackMonths} mo,${b.paybackMonths} mo,${d.paybackMonthsDelta} mo`
+    );
     lines.push(`Health Zone,${a.healthZone},${b.healthZone},-`);
     lines.push('');
 
@@ -304,10 +353,16 @@ export class FinancialIntelligenceService {
     const real = simulation.threeTierBands.realistic;
     const pess = simulation.threeTierBands.pessimistic;
 
-    lines.push(`Monthly Revenue,${cur}${opt.monthlyRevenue},${cur}${real.monthlyRevenue},${cur}${pess.monthlyRevenue}`);
-    lines.push(`Gross Profit,${cur}${opt.grossProfitMonthly},${cur}${real.grossProfitMonthly},${cur}${pess.grossProfitMonthly}`);
+    lines.push(
+      `Monthly Revenue,${cur}${opt.monthlyRevenue},${cur}${real.monthlyRevenue},${cur}${pess.monthlyRevenue}`
+    );
+    lines.push(
+      `Gross Profit,${cur}${opt.grossProfitMonthly},${cur}${real.grossProfitMonthly},${cur}${pess.grossProfitMonthly}`
+    );
     lines.push(`LTV:CAC Ratio,${opt.ltvCacRatio}x,${real.ltvCacRatio}x,${pess.ltvCacRatio}x`);
-    lines.push(`Payback Months,${opt.paybackMonths} mo,${real.paybackMonths} mo,${pess.paybackMonths} mo`);
+    lines.push(
+      `Payback Months,${opt.paybackMonths} mo,${real.paybackMonths} mo,${pess.paybackMonths} mo`
+    );
     lines.push('');
 
     lines.push(`"Strategic Recommendation","${d.recommendedDecision.replace(/"/g, '""')}"`);

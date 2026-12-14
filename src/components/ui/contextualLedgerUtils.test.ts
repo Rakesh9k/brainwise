@@ -93,7 +93,10 @@ test('generateExecutiveSlideDeckHtml produces 16:9 presentation deck with contro
     'Executive Review',
     {
       completionRate: 100,
-      series: [{ label: 'W1', value: 0 }, { label: 'Now', value: 100 }],
+      series: [
+        { label: 'W1', value: 0 },
+        { label: 'Now', value: 100 },
+      ],
     },
     'Chocolatier Studio'
   );
@@ -104,4 +107,3 @@ test('generateExecutiveSlideDeckHtml produces 16:9 presentation deck with contro
   assert.ok(deck.includes('toggleFullscreen'));
   assert.ok(deck.includes('Export PDF Deck'));
 });
-

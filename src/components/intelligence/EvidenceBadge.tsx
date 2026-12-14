@@ -75,13 +75,9 @@ export const EvidenceBadge: React.FC<EvidenceBadgeProps> = ({
       <Icon className="w-3.5 h-3.5" />
       <span className="font-medium">{label}</span>
       {formattedConfidence && (
-        <span className="opacity-75 pl-0.5 border-l border-current/20">
-          {formattedConfidence}
-        </span>
+        <span className="opacity-75 pl-0.5 border-l border-current/20">{formattedConfidence}</span>
       )}
-      {sourceUrl && onClickInspect && (
-        <ExternalLink className="w-3 h-3 opacity-60 ml-0.5" />
-      )}
+      {sourceUrl && onClickInspect && <ExternalLink className="w-3 h-3 opacity-60 ml-0.5" />}
     </div>
   );
 };

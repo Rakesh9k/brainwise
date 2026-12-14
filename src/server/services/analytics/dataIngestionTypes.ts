@@ -16,7 +16,8 @@ export type ConnectorSyncStatus =
 export interface ConnectorHealthEntity {
   connectorId: string;
   workspaceId: string;
-  provider: 'STRIPE' | 'SHOPIFY' | 'GA4' | 'GOOGLE_ADS' | 'META_ADS' | 'MANUAL_CSV' | 'GENERIC_WEBHOOK';
+  provider:
+    'STRIPE' | 'SHOPIFY' | 'GA4' | 'GOOGLE_ADS' | 'META_ADS' | 'MANUAL_CSV' | 'GENERIC_WEBHOOK';
   status: ConnectorSyncStatus;
   authValid: boolean;
   lastSuccessfulSyncAt: string | null;
@@ -69,6 +70,7 @@ export interface ReconciliationReport {
   sourceTotalGross: number;
   importedTotalGross: number;
   varianceAmount: number;
-  reconciliationState: 'RECONCILED_MATCH' | 'DISCREPANCY_DETECTED' | 'UNRECONCILED_GAPS' | 'PENDING_SOURCE_DATA';
+  reconciliationState:
+    'RECONCILED_MATCH' | 'DISCREPANCY_DETECTED' | 'UNRECONCILED_GAPS' | 'PENDING_SOURCE_DATA';
   discrepancies: ReconciliationDiscrepancy[];
 }

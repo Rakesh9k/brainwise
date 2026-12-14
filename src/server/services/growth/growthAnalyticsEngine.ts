@@ -17,7 +17,12 @@ export interface GrowthMetricSnapshot {
   dataFreshnessHours: number;
   dataCompletenessScorePercent: number;
   missingFields: string[];
-  source: 'GA4_GSC_INGESTED' | 'STRIPE_INGESTED' | 'PAYMENT_GATEWAY' | 'MANUAL_LOGGED' | 'MODELED_BASELINE';
+  source:
+    | 'GA4_GSC_INGESTED'
+    | 'STRIPE_INGESTED'
+    | 'PAYMENT_GATEWAY'
+    | 'MANUAL_LOGGED'
+    | 'MODELED_BASELINE';
   confidence: number;
 }
 
@@ -62,7 +67,11 @@ export class GrowthAnalyticsEngine {
     let populatedCount = 0;
 
     for (const f of coreFields) {
-      if (currentMetrics[f] !== undefined && currentMetrics[f] !== null && currentMetrics[f] !== 0) {
+      if (
+        currentMetrics[f] !== undefined &&
+        currentMetrics[f] !== null &&
+        currentMetrics[f] !== 0
+      ) {
         populatedCount++;
       } else {
         missingFields.push(f);
@@ -70,7 +79,11 @@ export class GrowthAnalyticsEngine {
     }
 
     const dataCompletenessScorePercent = Math.round((populatedCount / coreFields.length) * 100);
-    const sampleSize = currentMetrics.sampleSize || currentMetrics.monthlyVisitors || currentMetrics.signupsOrLeads || 0;
+    const sampleSize =
+      currentMetrics.sampleSize ||
+      currentMetrics.monthlyVisitors ||
+      currentMetrics.signupsOrLeads ||
+      0;
     const isStatisticallySignificant = sampleSize >= 30;
     const dataFreshnessHours = currentMetrics.dataFreshnessHours || 0;
 
@@ -79,11 +92,11 @@ export class GrowthAnalyticsEngine {
       monthlyVisitors: currentMetrics.monthlyVisitors || 0,
       signupsOrLeads: currentMetrics.signupsOrLeads || 0,
       payingCustomers: currentMetrics.payingCustomers || 0,
-      conversionRatePercent: currentMetrics.conversionRatePercent || (
-        currentMetrics.monthlyVisitors && currentMetrics.signupsOrLeads
+      conversionRatePercent:
+        currentMetrics.conversionRatePercent ||
+        (currentMetrics.monthlyVisitors && currentMetrics.signupsOrLeads
           ? Math.round((currentMetrics.signupsOrLeads / currentMetrics.monthlyVisitors) * 1000) / 10
-          : 0
-      ),
+          : 0),
       monthlyRevenue: currentMetrics.monthlyRevenue || 0,
       blendedCac: currentMetrics.blendedCac || 0,
       retentionRate90Day: currentMetrics.retentionRate90Day || 0,
@@ -105,7 +118,9 @@ export class GrowthAnalyticsEngine {
       snapshot.monthlyVisitors < previousMetrics.monthlyVisitors * 0.8
     ) {
       const dropPercent = Math.round(
-        ((previousMetrics.monthlyVisitors - snapshot.monthlyVisitors) / previousMetrics.monthlyVisitors) * 100
+        ((previousMetrics.monthlyVisitors - snapshot.monthlyVisitors) /
+          previousMetrics.monthlyVisitors) *
+          100
       );
       alerts.push({
         alertId: `alt_${Date.now()}_traffic_drop`,
@@ -114,7 +129,8 @@ export class GrowthAnalyticsEngine {
         severity: isStatisticallySignificant ? 'WARNING' : 'INFO',
         changeDescription: `Monthly traffic dropped by ${dropPercent}% (from ${previousMetrics.monthlyVisitors} to ${snapshot.monthlyVisitors}).`,
         likelyCause: 'Algorithm update on organic search channels or seasonal demand dip.',
-        recommendedAction: 'Deploy a multi-slide static carousel on LinkedIn and distribute to community partners.',
+        recommendedAction:
+          'Deploy a multi-slide static carousel on LinkedIn and distribute to community partners.',
         detectedAt: now,
         isStatisticallySignificant,
         sampleSizeNotice: isStatisticallySignificant
@@ -124,10 +140,7 @@ export class GrowthAnalyticsEngine {
     }
 
     // Anomaly 2: Rising CAC > 25%
-    if (
-      previousMetrics?.blendedCac &&
-      snapshot.blendedCac > previousMetrics.blendedCac * 1.25
-    ) {
+    if (previousMetrics?.blendedCac && snapshot.blendedCac > previousMetrics.blendedCac * 1.25) {
       const spikePercent = Math.round(
         ((snapshot.blendedCac - previousMetrics.blendedCac) / previousMetrics.blendedCac) * 100
       );
@@ -137,7 +150,8 @@ export class GrowthAnalyticsEngine {
         metricName: 'Blended CAC',
         severity: isStatisticallySignificant ? 'CRITICAL' : 'WARNING',
         changeDescription: `Blended Customer Acquisition Cost rose by ${spikePercent}% (from ${previousMetrics.blendedCac} to ${snapshot.blendedCac}).`,
-        likelyCause: 'Audience fatigue or increased bid competition on primary acquisition channel.',
+        likelyCause:
+          'Audience fatigue or increased bid competition on primary acquisition channel.',
         recommendedAction: 'Pause underperforming ads and pivot to founder outbound wedge.',
         detectedAt: now,
         isStatisticallySignificant,
@@ -159,7 +173,8 @@ export class GrowthAnalyticsEngine {
         severity: isStatisticallySignificant ? 'CRITICAL' : 'WARNING',
         changeDescription: `Funnel conversion rate dropped from ${previousMetrics.conversionRatePercent}% to ${snapshot.conversionRatePercent}%.`,
         likelyCause: 'Checkout friction, recent copy changes, or unverified pricing changes.',
-        recommendedAction: 'Run a 14-day CRO test restoring Evidence Badges and transparent pricing proof.',
+        recommendedAction:
+          'Run a 14-day CRO test restoring Evidence Badges and transparent pricing proof.',
         detectedAt: now,
         isStatisticallySignificant,
       });

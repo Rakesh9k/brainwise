@@ -43,9 +43,13 @@ export class ContradictionDetectionEngine {
         conflictingFindings: findings || [],
         dateComparison: {},
         credibilityComparison: {
-          explanation: findings.length === 1 ? 'Single source provided; corroboration recommended.' : 'No sources provided.',
+          explanation:
+            findings.length === 1
+              ? 'Single source provided; corroboration recommended.'
+              : 'No sources provided.',
         },
-        reconciliationVerdict: findings.length === 1 ? 'Accepted on single-source basis.' : 'Insufficient data.',
+        reconciliationVerdict:
+          findings.length === 1 ? 'Accepted on single-source basis.' : 'Insufficient data.',
         recommendedPresentation: 'PRESENT_RANGE',
       };
     }
@@ -53,7 +57,8 @@ export class ContradictionDetectionEngine {
     // 1. Extract numeric values if present in claims/metrics
     const extractedValues = findings.map((f) => ({
       finding: f,
-      numericValue: this.parseNumericMetric(f.extractedEvidence) ?? this.parseNumericMetric(f.quoteOrSummary),
+      numericValue:
+        this.parseNumericMetric(f.extractedEvidence) ?? this.parseNumericMetric(f.quoteOrSummary),
       credibility: ContradictionDetectionEngine.SOURCE_CREDIBILITY_SCORES[f.sourceType] ?? 0.5,
     }));
 
@@ -78,7 +83,9 @@ export class ContradictionDetectionEngine {
     let geographicDifference: ContradictionReport['geographicDifference'] = undefined;
     if (geos.length > 1) {
       const findingA = findings[0];
-      const findingB = findings.find((f) => f.geographicRelevance.toUpperCase() !== findingA.geographicRelevance.toUpperCase())!;
+      const findingB = findings.find(
+        (f) => f.geographicRelevance.toUpperCase() !== findingA.geographicRelevance.toUpperCase()
+      )!;
       geographicDifference = {
         findingIdA: findingA.findingId,
         geoA: findingA.geographicRelevance,
@@ -91,7 +98,9 @@ export class ContradictionDetectionEngine {
     // 3. Publication Date Comparison
     const sortedByDate = [...findings]
       .filter((f) => Boolean(f.publicationDate))
-      .sort((a, b) => new Date(b.publicationDate!).getTime() - new Date(a.publicationDate!).getTime());
+      .sort(
+        (a, b) => new Date(b.publicationDate!).getTime() - new Date(a.publicationDate!).getTime()
+      );
 
     const dateComparison: ContradictionReport['dateComparison'] = {};
     if (sortedByDate.length > 0) {
@@ -106,7 +115,8 @@ export class ContradictionDetectionEngine {
     const credibilityExplanation = `Highest authority source is "${highestCred.finding.sourceTitle}" (${highestCred.finding.sourceType}) with credibility score ${(highestCred.credibility * 100).toFixed(0)}%.`;
 
     // 5. Contradiction Detection Evaluation
-    const hasContradiction = hasNumericConflict || Boolean(geographicDifference && hasNumericConflict);
+    const hasContradiction =
+      hasNumericConflict || Boolean(geographicDifference && hasNumericConflict);
 
     let reconciliationVerdict: string;
     let recommendedPresentation: ContradictionReport['recommendedPresentation'];
@@ -120,7 +130,8 @@ export class ContradictionDetectionEngine {
     } else if (
       dateComparison.newestDate &&
       dateComparison.oldestDate &&
-      new Date(dateComparison.newestDate).getFullYear() > new Date(dateComparison.oldestDate).getFullYear()
+      new Date(dateComparison.newestDate).getFullYear() >
+        new Date(dateComparison.oldestDate).getFullYear()
     ) {
       reconciliationVerdict = `Temporal variance detected. Newer report (${dateComparison.newestDate}) reflects updated market conditions over earlier report (${dateComparison.oldestDate}).`;
       recommendedPresentation = 'PREFER_NEWER';

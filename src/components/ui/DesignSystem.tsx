@@ -484,7 +484,9 @@ export const Button: React.FC<
     loading?: boolean;
     success?: boolean;
   }
-> = (props) => <LiquidButton {...props} variant={props.variant === 'outline' ? 'secondary' : props.variant} />;
+> = (props) => (
+  <LiquidButton {...props} variant={props.variant === 'outline' ? 'secondary' : props.variant} />
+);
 
 export const Field: React.FC<{
   label: string;
@@ -727,7 +729,9 @@ export const StatusBadge: React.FC<{
   );
 };
 
-export const PriorityBadge: React.FC<{ priority?: PriorityLevel | string }> = ({ priority = 'medium' }) => {
+export const PriorityBadge: React.FC<{ priority?: PriorityLevel | string }> = ({
+  priority = 'medium',
+}) => {
   const normalized = String(priority || 'medium').toLowerCase();
   const config: Record<string, { label: string; text: string; dot: string }> = {
     critical: { label: 'Critical Priority', text: 'text-[#BC3E3E]', dot: 'bg-[#DC2626]' },

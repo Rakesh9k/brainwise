@@ -24,12 +24,14 @@ import type {
   CreativeOpportunityEntity,
 } from '../types/brandStudio';
 
-
 function assertStrictVideoExclusion(text: string): void {
   if (!text) return;
-  const forbidden = /\b(video|mp4|remotion|ffmpeg|render video|reel video|video generation|video clip|animating video)\b/i;
+  const forbidden =
+    /\b(video|mp4|remotion|ffmpeg|render video|reel video|video generation|video clip|animating video)\b/i;
   if (forbidden.test(text)) {
-    throw new Error('STRICT VIDEO EXCLUSION VIOLATION: BrainWise strictly excludes all AI video generation, video editing, Remotion scripts, FFmpeg pipelines, and video rendering.');
+    throw new Error(
+      'STRICT VIDEO EXCLUSION VIOLATION: BrainWise strictly excludes all AI video generation, video editing, Remotion scripts, FFmpeg pipelines, and video rendering.'
+    );
   }
 }
 
@@ -48,7 +50,11 @@ export class CreativeAssetsEngine {
   }): Promise<IndustryAssetRecommendation[]> {
     const { workspaceId, industryOverride } = params;
     const profile = await brandStudioRepository.getProfile(workspaceId);
-    const ind = (industryOverride || profile?.industry || 'Technology & Business Intelligence').toLowerCase();
+    const ind = (
+      industryOverride ||
+      profile?.industry ||
+      'Technology & Business Intelligence'
+    ).toLowerCase();
 
     // 1. Coffee & Beverages
     if (/coffee|beverage|roast|brew|cafe|tea/i.test(ind)) {
@@ -57,39 +63,56 @@ export class CreativeAssetsEngine {
           id: 'rec_coffee_pouch',
           industry: 'Coffee & Beverages',
           assetName: 'Resealable Single-Estate Coffee Pouch',
-          purpose: 'Primary retail & direct-to-consumer packaging for whole bean and ground coffee.',
-          suitabilityRationale: 'High barrier degassing valve pouch preserves farmgate freshness and micro-lot aromatics.',
+          purpose:
+            'Primary retail & direct-to-consumer packaging for whole bean and ground coffee.',
+          suitabilityRationale:
+            'High barrier degassing valve pouch preserves farmgate freshness and micro-lot aromatics.',
           priority: 'HIGH',
-          audienceRelevance: 'Home baristas and coffee connoisseurs who inspect origin transparency and roast dates.',
-          brandRelevance: 'Anchors brand premiumness through tactile matte finish and embossed farmgate batch stamp.',
+          audienceRelevance:
+            'Home baristas and coffee connoisseurs who inspect origin transparency and roast dates.',
+          brandRelevance:
+            'Anchors brand premiumness through tactile matte finish and embossed farmgate batch stamp.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: '250g / 500g Stand-up pouch with one-way degassing valve and tear notch. 350 GSM matte kraft composite.',
-          suggestedFormats: ['Front & Back Dieline', '3D Photorealistic Mockup', 'Retail Display Carton'],
+          specifications:
+            '250g / 500g Stand-up pouch with one-way degassing valve and tear notch. 350 GSM matte kraft composite.',
+          suggestedFormats: [
+            'Front & Back Dieline',
+            '3D Photorealistic Mockup',
+            'Retail Display Carton',
+          ],
         },
         {
           id: 'rec_coffee_cup',
           industry: 'Coffee & Beverages',
           assetName: 'Compostable Takeaway Hot Beverage Cup',
           purpose: 'High-frequency street-level and cafe branding for walk-up beverage customers.',
-          suitabilityRationale: 'Extends brand visibility across foot-traffic urban centers while communicating sustainability.',
+          suitabilityRationale:
+            'Extends brand visibility across foot-traffic urban centers while communicating sustainability.',
           priority: 'HIGH',
-          audienceRelevance: 'Urban commuter clientele seeking ethical, plastic-free daily routines.',
-          brandRelevance: 'Reinforces the brand logo clearspace perimeter and contrasting accent orange band.',
+          audienceRelevance:
+            'Urban commuter clientele seeking ethical, plastic-free daily routines.',
+          brandRelevance:
+            'Reinforces the brand logo clearspace perimeter and contrasting accent orange band.',
           productionComplexity: 'SIMPLE',
           isPhysical: true,
-          specifications: '8 oz & 12 oz Double-wall aqueous lined bamboo paper cup with debossed brand sleeve.',
+          specifications:
+            '8 oz & 12 oz Double-wall aqueous lined bamboo paper cup with debossed brand sleeve.',
           suggestedFormats: ['Curved Surface Mockup', 'Isometric Countertop Scene'],
         },
         {
           id: 'rec_coffee_carousel',
           industry: 'Coffee & Beverages',
           assetName: 'Terroir & Brew Ratio Educational Carousel',
-          purpose: 'Customer education explaining origin altitude, washing methods, and home extraction recipes.',
-          suitabilityRationale: 'Educational content drives 3.4x higher organic saves and positions the roaster as an authority.',
+          purpose:
+            'Customer education explaining origin altitude, washing methods, and home extraction recipes.',
+          suitabilityRationale:
+            'Educational content drives 3.4x higher organic saves and positions the roaster as an authority.',
           priority: 'HIGH',
-          audienceRelevance: 'Specialty coffee learners looking for grind sizes, water temps, and pour timings.',
-          brandRelevance: 'Uses the 1.25 typography ratio to present structured brewing tables without clutter.',
+          audienceRelevance:
+            'Specialty coffee learners looking for grind sizes, water temps, and pour timings.',
+          brandRelevance:
+            'Uses the 1.25 typography ratio to present structured brewing tables without clutter.',
           productionComplexity: 'SIMPLE',
           isPhysical: false,
           specifications: '1080x1350 4:5 5-Slide Instagram Carousel with high-contrast charts.',
@@ -100,13 +123,16 @@ export class CreativeAssetsEngine {
           industry: 'Coffee & Beverages',
           assetName: 'Cold Brew Amber Glass Bottle & Waterproof Label',
           purpose: 'Ready-to-drink RTD grab-and-go cold brew retail presence.',
-          suitabilityRationale: 'UV-blocking amber glass protects nitrogen-infused and flash-chilled extractions from light degradation.',
+          suitabilityRationale:
+            'UV-blocking amber glass protects nitrogen-infused and flash-chilled extractions from light degradation.',
           priority: 'MEDIUM',
-          audienceRelevance: 'Office professionals seeking instant cold caffeine without brewing friction.',
+          audienceRelevance:
+            'Office professionals seeking instant cold caffeine without brewing friction.',
           brandRelevance: 'Screen-printed white vector lockup against deep amber glass.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: '200ml Boston round amber glass with pressure-sensitive wet-strength waterproof label.',
+          specifications:
+            '200ml Boston round amber glass with pressure-sensitive wet-strength waterproof label.',
           suggestedFormats: ['Bottle Label Artwork', 'Studio Product Photography Mockup'],
         },
       ];
@@ -120,10 +146,13 @@ export class CreativeAssetsEngine {
           industry: 'Restaurants & Cloud Kitchens',
           assetName: 'Modular Dine-In & Digital Menu Board',
           purpose: 'Primary customer culinary ordering interface with clear ingredient provenance.',
-          suitabilityRationale: 'Structured typographic hierarchy maximizes average order value and reduces ordering friction.',
+          suitabilityRationale:
+            'Structured typographic hierarchy maximizes average order value and reduces ordering friction.',
           priority: 'HIGH',
-          audienceRelevance: 'Diners evaluating dietary choices, price tiers, and house specialty pairings.',
-          brandRelevance: 'Disciplined negative space and serif/sans-serif pairing matching culinary ethos.',
+          audienceRelevance:
+            'Diners evaluating dietary choices, price tiers, and house specialty pairings.',
+          brandRelevance:
+            'Disciplined negative space and serif/sans-serif pairing matching culinary ethos.',
           productionComplexity: 'SIMPLE',
           isPhysical: true,
           specifications: 'A4 / US Letter Heavyweight menu card with waterproof matte lamination.',
@@ -133,14 +162,19 @@ export class CreativeAssetsEngine {
           id: 'rec_rest_packaging',
           industry: 'Restaurants & Cloud Kitchens',
           assetName: 'Tamper-Evident Thermal Delivery Bag & Box',
-          purpose: 'Ensures food temperature integrity and tamper security during third-party delivery.',
-          suitabilityRationale: 'Unboxing experience for home delivery customers directly impacts re-order rates.',
+          purpose:
+            'Ensures food temperature integrity and tamper security during third-party delivery.',
+          suitabilityRationale:
+            'Unboxing experience for home delivery customers directly impacts re-order rates.',
           priority: 'HIGH',
-          audienceRelevance: 'At-home delivery customers expecting warm, untampered food presentation.',
-          brandRelevance: 'Contrasting security sticker with logo clearspace and bold brand typography.',
+          audienceRelevance:
+            'At-home delivery customers expecting warm, untampered food presentation.',
+          brandRelevance:
+            'Contrasting security sticker with logo clearspace and bold brand typography.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: 'Corrugated unbleached kraft delivery clamshell with ventilated steam slots and paper seal sticker.',
+          specifications:
+            'Corrugated unbleached kraft delivery clamshell with ventilated steam slots and paper seal sticker.',
           suggestedFormats: ['Dieline Template', 'Delivery Bag Mockup'],
         },
         {
@@ -148,9 +182,11 @@ export class CreativeAssetsEngine {
           industry: 'Restaurants & Cloud Kitchens',
           assetName: 'Staff Apparel & Apron Embroidery Guidelines',
           purpose: 'Hospitality staff presentation and operational unity.',
-          suitabilityRationale: 'Polished front-of-house uniform elevates perceived establishment tier and hygiene standards.',
+          suitabilityRationale:
+            'Polished front-of-house uniform elevates perceived establishment tier and hygiene standards.',
           priority: 'MEDIUM',
-          audienceRelevance: 'Guests assessing restaurant hygiene, professionalism, and atmosphere.',
+          audienceRelevance:
+            'Guests assessing restaurant hygiene, professionalism, and atmosphere.',
           brandRelevance: 'Minimalist chest embroidery using monochrome logo mark.',
           productionComplexity: 'SIMPLE',
           isPhysical: true,
@@ -168,13 +204,17 @@ export class CreativeAssetsEngine {
           industry: 'Clothing & Fashion',
           assetName: 'Heavyweight Boxy Tee & Placement Graphic',
           purpose: 'Core signature silhouette for direct-to-consumer apparel collection.',
-          suitabilityRationale: 'Heavyweight 240+ GSM dropped-shoulder fit matches contemporary subcultural demand.',
+          suitabilityRationale:
+            'Heavyweight 240+ GSM dropped-shoulder fit matches contemporary subcultural demand.',
           priority: 'HIGH',
-          audienceRelevance: 'Gen Z and subculture fashion buyers who prioritize fabric weight and architectural silhouette.',
-          brandRelevance: 'High-contrast typography back-print paired with discrete embroidered chest emblem.',
+          audienceRelevance:
+            'Gen Z and subculture fashion buyers who prioritize fabric weight and architectural silhouette.',
+          brandRelevance:
+            'High-contrast typography back-print paired with discrete embroidered chest emblem.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: '240 GSM 100% combed cotton, boxy oversized fit, screenprint/high-density silicone placement.',
+          specifications:
+            '240 GSM 100% combed cotton, boxy oversized fit, screenprint/high-density silicone placement.',
           suggestedFormats: ['Front/Back Garment Mockup', 'Tech Pack Print Placement'],
         },
         {
@@ -182,13 +222,17 @@ export class CreativeAssetsEngine {
           industry: 'Clothing & Fashion',
           assetName: 'Tactile Hangtag & Damask Woven Neck Label',
           purpose: 'Point-of-sale branding and tactile unboxing proof point.',
-          suitabilityRationale: 'High-density damask woven labels prevent skin irritation while conveying bespoke construction.',
+          suitabilityRationale:
+            'High-density damask woven labels prevent skin irritation while conveying bespoke construction.',
           priority: 'HIGH',
-          audienceRelevance: 'Discerning fashion shoppers examining garment construction and care instructions.',
-          brandRelevance: 'Blind debossed logo on 600 GSM recycled cotton card with gunmetal eyelet.',
+          audienceRelevance:
+            'Discerning fashion shoppers examining garment construction and care instructions.',
+          brandRelevance:
+            'Blind debossed logo on 600 GSM recycled cotton card with gunmetal eyelet.',
           productionComplexity: 'SIMPLE',
           isPhysical: true,
-          specifications: '600 GSM duplex board hangtag (50x120mm) + 50D high-definition damask woven label.',
+          specifications:
+            '600 GSM duplex board hangtag (50x120mm) + 50D high-definition damask woven label.',
           suggestedFormats: ['Hangtag Artwork Dieline', 'Woven Label Spec Sheet'],
         },
         {
@@ -196,13 +240,15 @@ export class CreativeAssetsEngine {
           industry: 'Clothing & Fashion',
           assetName: 'Compostable Matte Shipping Mailer',
           purpose: 'Eco-conscious e-commerce shipping envelope.',
-          suitabilityRationale: 'Replaces single-use poly mailers with plant-based cornstarch composite that breaks down in 180 days.',
+          suitabilityRationale:
+            'Replaces single-use poly mailers with plant-based cornstarch composite that breaks down in 180 days.',
           priority: 'MEDIUM',
           audienceRelevance: 'Conscious consumers who reject excess plastic e-commerce waste.',
           brandRelevance: 'Oversized monoline logo watermark on deep charcoal matte ground.',
           productionComplexity: 'SIMPLE',
           isPhysical: true,
-          specifications: 'Plant-based PBAT/PLA compostable mailer (300x400mm) with dual adhesive strip.',
+          specifications:
+            'Plant-based PBAT/PLA compostable mailer (300x400mm) with dual adhesive strip.',
           suggestedFormats: ['Mailer Packaging Mockup'],
         },
       ];
@@ -216,13 +262,16 @@ export class CreativeAssetsEngine {
           industry: 'Chocolate & FMCG',
           assetName: 'Bean-to-Bar Foil Wrapper & Outer Box Sleeve',
           purpose: 'Single-origin artisanal chocolate packaging with origin coordinates.',
-          suitabilityRationale: 'Protects cacao butter crystallization while offering an unboxing ritual.',
+          suitabilityRationale:
+            'Protects cacao butter crystallization while offering an unboxing ritual.',
           priority: 'HIGH',
-          audienceRelevance: 'Craft gastronomy consumers seeking percentage transparency and ethical farmgate sourcing.',
+          audienceRelevance:
+            'Craft gastronomy consumers seeking percentage transparency and ethical farmgate sourcing.',
           brandRelevance: 'Gold foil stamped monogram on unbleached textured stock.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: '80g Bar sleeve (75x155x12mm) with inner gold leaf recyclable barrier foil.',
+          specifications:
+            '80g Bar sleeve (75x155x12mm) with inner gold leaf recyclable barrier foil.',
           suggestedFormats: ['Outer Box Dieline', 'Gold Foil Packaging Mockup'],
         },
         {
@@ -230,13 +279,16 @@ export class CreativeAssetsEngine {
           industry: 'Chocolate & FMCG',
           assetName: 'Rigid Bonbon Gift Box with Magnetic Clasp',
           purpose: 'Festive, corporate, and seasonal high-ticket gifting.',
-          suitabilityRationale: 'Premium gifting drives up to 45% of annual revenue during festival and holiday periods.',
+          suitabilityRationale:
+            'Premium gifting drives up to 45% of annual revenue during festival and holiday periods.',
           priority: 'HIGH',
-          audienceRelevance: 'Corporate buyers and gift shoppers looking for an impressive aesthetic centerpiece.',
+          audienceRelevance:
+            'Corporate buyers and gift shoppers looking for an impressive aesthetic centerpiece.',
           brandRelevance: 'Precision 1.25 modular grid lid with custom molded insert trays.',
           productionComplexity: 'COMPLEX',
           isPhysical: true,
-          specifications: '12-piece rigid setup box (180x140x35mm) with soft-touch matte lamination.',
+          specifications:
+            '12-piece rigid setup box (180x140x35mm) with soft-touch matte lamination.',
           suggestedFormats: ['Rigid Box Mockup', 'Retail Display Visual'],
         },
       ];
@@ -250,13 +302,17 @@ export class CreativeAssetsEngine {
           industry: 'Beauty & Skincare',
           assetName: 'Active Treatment Serum Bottle & Outer Carton',
           purpose: 'Primary facial serum packaging with clinical ingredient breakdown.',
-          suitabilityRationale: 'Opaque frosted glass protects active peptides and vitamins from photodegradation.',
+          suitabilityRationale:
+            'Opaque frosted glass protects active peptides and vitamins from photodegradation.',
           priority: 'HIGH',
-          audienceRelevance: 'Ingredient-conscious skincare buyers reading percentages and clinical trial citations.',
-          brandRelevance: 'Clinical typographic clarity with primary accent color indicator stripe.',
+          audienceRelevance:
+            'Ingredient-conscious skincare buyers reading percentages and clinical trial citations.',
+          brandRelevance:
+            'Clinical typographic clarity with primary accent color indicator stripe.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: '30ml Frosted glass dropper bottle with aluminum collar and embossed outer folding box.',
+          specifications:
+            '30ml Frosted glass dropper bottle with aluminum collar and embossed outer folding box.',
           suggestedFormats: ['Dropper Bottle Mockup', 'Folding Carton Dieline'],
         },
         {
@@ -264,9 +320,11 @@ export class CreativeAssetsEngine {
           industry: 'Beauty & Skincare',
           assetName: 'Morning/Evening Routine Layering Carousel',
           purpose: 'Educates customers on product application order to maximize efficacy.',
-          suitabilityRationale: 'Routine guides reduce return rates and increase cross-sell conversion by 28%.',
+          suitabilityRationale:
+            'Routine guides reduce return rates and increase cross-sell conversion by 28%.',
           priority: 'HIGH',
-          audienceRelevance: 'Users navigating multi-step active routines who fear chemical contradictions.',
+          audienceRelevance:
+            'Users navigating multi-step active routines who fear chemical contradictions.',
           brandRelevance: 'Clean tabular infographics and verified safety warnings.',
           productionComplexity: 'SIMPLE',
           isPhysical: false,
@@ -284,13 +342,17 @@ export class CreativeAssetsEngine {
           industry: 'Technology & SaaS',
           assetName: 'High-Resolution Product Feature Interface Mockup',
           purpose: 'Showcases core SaaS interface capabilities without confusing UI clutter.',
-          suitabilityRationale: 'Demonstrates tangible software ROI and workflow speed prior to sales demo booking.',
+          suitabilityRationale:
+            'Demonstrates tangible software ROI and workflow speed prior to sales demo booking.',
           priority: 'HIGH',
-          audienceRelevance: 'Founders, CFOs, and engineers looking for clean, performant workflows.',
-          brandRelevance: 'Deep obsidian theme with precision accent orange focus nodes and JetBrains Mono code snippets.',
+          audienceRelevance:
+            'Founders, CFOs, and engineers looking for clean, performant workflows.',
+          brandRelevance:
+            'Deep obsidian theme with precision accent orange focus nodes and JetBrains Mono code snippets.',
           productionComplexity: 'SIMPLE',
           isPhysical: false,
-          specifications: '1920x1080 High-DPI Vector Interface Mockup with simulated metric telemetry.',
+          specifications:
+            '1920x1080 High-DPI Vector Interface Mockup with simulated metric telemetry.',
           suggestedFormats: ['Hero Banner', 'LinkedIn Ad Graphic', 'Product Walkthrough Slide'],
         },
         {
@@ -298,7 +360,8 @@ export class CreativeAssetsEngine {
           industry: 'Technology & SaaS',
           assetName: 'Contrarian Unit Economics Comparison Carousel',
           purpose: 'Highlights enterprise pricing bloat versus transparent pay-as-you-grow plans.',
-          suitabilityRationale: 'Sharp comparison content captures buyer attention during vendor evaluation cycles.',
+          suitabilityRationale:
+            'Sharp comparison content captures buyer attention during vendor evaluation cycles.',
           priority: 'HIGH',
           audienceRelevance: 'Budget holders tired of hidden enterprise tier lock-ins.',
           brandRelevance: 'Deterministic truth check citations and verified metric comparisons.',
@@ -318,9 +381,11 @@ export class CreativeAssetsEngine {
           industry: 'Jewellery',
           assetName: 'Minimalist Velvet Ring Box & Certificate Sleeve',
           purpose: 'Heirloom packaging and conflict-free certificate provenance presentation.',
-          suitabilityRationale: 'The unboxing experience represents emotional value and physical permanence.',
+          suitabilityRationale:
+            'The unboxing experience represents emotional value and physical permanence.',
           priority: 'HIGH',
-          audienceRelevance: 'Engagement buyers and milestone gifters expecting luxury tactile weight.',
+          audienceRelevance:
+            'Engagement buyers and milestone gifters expecting luxury tactile weight.',
           brandRelevance: 'Monochrome blind deboss on deep charcoal velvet with gold foil stamp.',
           productionComplexity: 'COMPLEX',
           isPhysical: true,
@@ -332,13 +397,15 @@ export class CreativeAssetsEngine {
           industry: 'Jewellery',
           assetName: 'Microfibre Travel Pouch & Velvet Polishing Cloth',
           purpose: 'Heirloom anti-tarnish travel storage and diamond maintenance.',
-          suitabilityRationale: 'Soft travel pouches extend daily wearability and prevent metal scratching.',
+          suitabilityRationale:
+            'Soft travel pouches extend daily wearability and prevent metal scratching.',
           priority: 'MEDIUM',
           audienceRelevance: 'Jewellery collectors traveling with valuable pieces.',
           brandRelevance: 'Debossed gold foil emblem on charcoal micro-suede.',
           productionComplexity: 'SIMPLE',
           isPhysical: true,
-          specifications: 'Double-drawstring microfibre pouch (80x100mm) with ultrasonic sealed edges.',
+          specifications:
+            'Double-drawstring microfibre pouch (80x100mm) with ultrasonic sealed edges.',
           suggestedFormats: ['Travel Pouch Mockup', 'Care Guide Insert'],
         },
       ];
@@ -352,7 +419,8 @@ export class CreativeAssetsEngine {
           industry: 'Luxury Aesthetic Salons',
           assetName: 'Treatment Rituals Service Menu & Appointment Card',
           purpose: 'Consultation table menu outlining scalp and aesthetic treatments.',
-          suitabilityRationale: 'Transparent service descriptions build trust before invasive treatments.',
+          suitabilityRationale:
+            'Transparent service descriptions build trust before invasive treatments.',
           priority: 'HIGH',
           audienceRelevance: 'Clients evaluating treatment longevity and post-care requirements.',
           brandRelevance: 'Subtle tactile gold foil and serene whitespace composition.',
@@ -366,7 +434,8 @@ export class CreativeAssetsEngine {
           industry: 'Luxury Aesthetic Salons',
           assetName: 'Custom Embroidered Robe & Treatment Apron Branding',
           purpose: 'In-chair client comfort and practitioner uniform authority.',
-          suitabilityRationale: 'Consistent salon apparel elevates perceived service tier and hygiene perception.',
+          suitabilityRationale:
+            'Consistent salon apparel elevates perceived service tier and hygiene perception.',
           priority: 'HIGH',
           audienceRelevance: 'Clients receiving high-touch aesthetic treatments.',
           brandRelevance: 'Tonal embroidery on heavyweight waffle cotton.',
@@ -386,13 +455,16 @@ export class CreativeAssetsEngine {
           industry: 'Healthcare Services',
           assetName: 'Preventative Diagnostic Report Folio & Welcome Kit',
           purpose: 'Patient results presentation emphasizing clarity and data privacy.',
-          suitabilityRationale: 'Clear biomarker visualization reduces patient anxiety and increases protocol adherence.',
+          suitabilityRationale:
+            'Clear biomarker visualization reduces patient anxiety and increases protocol adherence.',
           priority: 'HIGH',
-          audienceRelevance: 'Patients reviewing blood panels, metabolic markers, and preventative regimens.',
+          audienceRelevance:
+            'Patients reviewing blood panels, metabolic markers, and preventative regimens.',
           brandRelevance: 'Calm, authoritative typography meeting ISO accessibility standards.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: 'A4 Pocket folder with sealed confidential closure and patient barcode card.',
+          specifications:
+            'A4 Pocket folder with sealed confidential closure and patient barcode card.',
           suggestedFormats: ['Patient Folio Artwork', 'Medical Summary Document Template'],
         },
         {
@@ -400,13 +472,17 @@ export class CreativeAssetsEngine {
           industry: 'Healthcare Services',
           assetName: 'Wayfinding Plaque & Accessible Patient Privacy Signage',
           purpose: 'Clinical suite navigation and patient acoustic privacy assurance.',
-          suitabilityRationale: 'Clear clinical wayfinding reduces patient stress and establishes institutional caliber.',
+          suitabilityRationale:
+            'Clear clinical wayfinding reduces patient stress and establishes institutional caliber.',
           priority: 'MEDIUM',
-          audienceRelevance: 'Patients and visitors navigating specialized medical consultation rooms.',
-          brandRelevance: 'Brushed aluminium and matte acrylic with high-contrast accessibility typography.',
+          audienceRelevance:
+            'Patients and visitors navigating specialized medical consultation rooms.',
+          brandRelevance:
+            'Brushed aluminium and matte acrylic with high-contrast accessibility typography.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: 'Architectural brushed aluminium room plaque (150x250mm) with tactile Braille.',
+          specifications:
+            'Architectural brushed aluminium room plaque (150x250mm) with tactile Braille.',
           suggestedFormats: ['Architectural Signage Mockup'],
         },
       ];
@@ -420,10 +496,13 @@ export class CreativeAssetsEngine {
           industry: 'Consumer Products & Hardware',
           assetName: 'Molded Pulp Eco Retail Packaging & Quickstart Guide',
           purpose: 'Drop-tested retail shelf packaging with zero single-use plastic.',
-          suitabilityRationale: 'Molded pulp provides 300% greater drop-shock resistance while eliminating foam.',
+          suitabilityRationale:
+            'Molded pulp provides 300% greater drop-shock resistance while eliminating foam.',
           priority: 'HIGH',
-          audienceRelevance: 'Tech consumers unboxing expensive hardware expecting immediate plug-and-play clarity.',
-          brandRelevance: 'Engineered dieline with exact cutouts and precision 1.25 typography quickstart guide.',
+          audienceRelevance:
+            'Tech consumers unboxing expensive hardware expecting immediate plug-and-play clarity.',
+          brandRelevance:
+            'Engineered dieline with exact cutouts and precision 1.25 typography quickstart guide.',
           productionComplexity: 'COMPLEX',
           isPhysical: true,
           specifications: 'Recycled sugarcane bagasse molded pulp tray with kraft outer sleeve.',
@@ -434,13 +513,15 @@ export class CreativeAssetsEngine {
           industry: 'Consumer Products & Hardware',
           assetName: 'Accordion Quick-Start Schematic Guide & Regulatory Card',
           purpose: 'Frictionless device bring-up and international CE/FCC compliance notice.',
-          suitabilityRationale: 'Concise visual onboarding reduces first-day setup support tickets by 42%.',
+          suitabilityRationale:
+            'Concise visual onboarding reduces first-day setup support tickets by 42%.',
           priority: 'HIGH',
           audienceRelevance: 'Users setting up hardware wishing to bypass voluminous manuals.',
           brandRelevance: 'Clean vector schematics with isometric port pin-out diagrams.',
           productionComplexity: 'SIMPLE',
           isPhysical: true,
-          specifications: '6-Panel double accordion fold (100x140mm closed) on 150 GSM matte art paper.',
+          specifications:
+            '6-Panel double accordion fold (100x140mm closed) on 150 GSM matte art paper.',
           suggestedFormats: ['Quick-Start Guide Artwork', 'Schematic Diagram'],
         },
       ];
@@ -456,7 +537,8 @@ export class CreativeAssetsEngine {
           purpose: 'High-purity nutritional powder container with QR lab test verification.',
           suitabilityRationale: 'Heavyweight matte tub with tamper seal builds safety confidence.',
           priority: 'HIGH',
-          audienceRelevance: 'Athletes and biohackers verifying zero banned substances and exact milligram dosages.',
+          audienceRelevance:
+            'Athletes and biohackers verifying zero banned substances and exact milligram dosages.',
           brandRelevance: 'Bold tabular typography and prominent batch verification QR code.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
@@ -468,13 +550,16 @@ export class CreativeAssetsEngine {
           industry: 'Wellness & Supplements',
           assetName: 'Stainless Steel Thermal Shaker Bottle',
           purpose: 'Everyday athletic hydration and clump-free protein mixing.',
-          suitabilityRationale: 'Reusable branded hardware provides continuous gym and office visibility.',
+          suitabilityRationale:
+            'Reusable branded hardware provides continuous gym and office visibility.',
           priority: 'HIGH',
           audienceRelevance: 'Fitness enthusiasts and daily supplement consumers.',
-          brandRelevance: 'Laser-etched vertical brand wordmark on matte black powder-coated steel.',
+          brandRelevance:
+            'Laser-etched vertical brand wordmark on matte black powder-coated steel.',
           productionComplexity: 'MODERATE',
           isPhysical: true,
-          specifications: '750ml Double-wall vacuum insulated 18/8 stainless steel bottle with leakproof lid.',
+          specifications:
+            '750ml Double-wall vacuum insulated 18/8 stainless steel bottle with leakproof lid.',
           suggestedFormats: ['Thermal Bottle Mockup'],
         },
       ];
@@ -487,9 +572,11 @@ export class CreativeAssetsEngine {
         industry: 'Professional Services',
         assetName: 'Executive Proposal Binder & Case Study One-Sheeter',
         purpose: 'Enterprise pitch deck and institutional capability documentation.',
-        suitabilityRationale: 'Tangible executive leave-behinds dramatically improve committee sign-off rates.',
+        suitabilityRationale:
+          'Tangible executive leave-behinds dramatically improve committee sign-off rates.',
         priority: 'HIGH',
-        audienceRelevance: 'Board members and enterprise decision-makers evaluating risk and credentials.',
+        audienceRelevance:
+          'Board members and enterprise decision-makers evaluating risk and credentials.',
         brandRelevance: 'Obsidian charcoal folio with blind embossed logo and crisp serif headers.',
         productionComplexity: 'SIMPLE',
         isPhysical: true,
@@ -501,7 +588,8 @@ export class CreativeAssetsEngine {
         industry: 'Professional Services',
         assetName: 'Thought Leadership Framework Carousel',
         purpose: 'Weekly insight break-down on market dynamics and strategic execution.',
-        suitabilityRationale: 'Positions founders as industry thought leaders, driving inbound executive inquiries.',
+        suitabilityRationale:
+          'Positions founders as industry thought leaders, driving inbound executive inquiries.',
         priority: 'HIGH',
         audienceRelevance: 'C-suite executives looking for actionable strategic perspective.',
         brandRelevance: 'Strict adherence to brand color tokens and evidence-based truth checks.',
@@ -559,9 +647,14 @@ export class CreativeAssetsEngine {
     } = params;
 
     const productCategory = params.productCategory || (params as any).category || 'Apparel';
-    const mockupType = params.mockupType || (params as any).category || (params as any).mockupCategory || 'Product Mockup';
+    const mockupType =
+      params.mockupType ||
+      (params as any).category ||
+      (params as any).mockupCategory ||
+      'Product Mockup';
     const cameraAngle = params.cameraAngle || 'Front-on 90deg';
-    const customPrompt = params.customPrompt || (params as any).customHeadline || (params as any).promptModifier || '';
+    const customPrompt =
+      params.customPrompt || (params as any).customHeadline || (params as any).promptModifier || '';
     assertStrictVideoExclusion(customPrompt);
     assertStrictVideoExclusion(mockupType);
     assertStrictVideoExclusion(productCategory);
@@ -589,25 +682,16 @@ export class CreativeAssetsEngine {
       const book = await brandStudioRepository.getLatestBrandBook(workspaceId);
 
       const brandName =
-        brandOverrides?.brandName ||
-        book?.foundations?.brandName ||
-        book?.brandName ||
-        'BrainWise';
+        brandOverrides?.brandName || book?.foundations?.brandName || book?.brandName || 'BrainWise';
 
       const primaryHex =
-        brandOverrides?.primaryHex ||
-        book?.colorSystem?.primaryPalette?.primaryHex ||
-        '#171717';
+        brandOverrides?.primaryHex || book?.colorSystem?.primaryPalette?.primaryHex || '#171717';
 
       const accentHex =
-        brandOverrides?.accentHex ||
-        book?.colorSystem?.accentPalette?.accentHex ||
-        '#FF7417';
+        brandOverrides?.accentHex || book?.colorSystem?.accentPalette?.accentHex || '#FF7417';
 
       const headingFont =
-        brandOverrides?.headingFont ||
-        book?.typography?.primaryFontFamily ||
-        'Plus Jakarta Sans';
+        brandOverrides?.headingFont || book?.typography?.primaryFontFamily || 'Plus Jakarta Sans';
 
       const mockupId = `mockup_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
       const now = new Date().toISOString();
@@ -684,9 +768,12 @@ export class CreativeAssetsEngine {
   </g>
 
   <!-- Technical Spec Watermark -->
-  <text x="400" y="775" font-family="Inter, sans-serif" font-size="10" fill="#888884" text-anchor="middle">BRAINWISE PRODUCT MOCKUP ENGINE • ${(cameraAngle || "FRONT_ELEVATION").toUpperCase()} • ${materialAppearance.toUpperCase()}</text>
+  <text x="400" y="775" font-family="Inter, sans-serif" font-size="10" fill="#888884" text-anchor="middle">BRAINWISE PRODUCT MOCKUP ENGINE • ${(cameraAngle || 'FRONT_ELEVATION').toUpperCase()} • ${materialAppearance.toUpperCase()}</text>
 </svg>`;
-      } else if (/fashion|clothing|shirt|tee|hoodie|boxy/i.test(cat) || /fashion|clothing|shirt|tee|hoodie|boxy|t-shirt|apparel/i.test(mockupType)) {
+      } else if (
+        /fashion|clothing|shirt|tee|hoodie|boxy/i.test(cat) ||
+        /fashion|clothing|shirt|tee|hoodie|boxy|t-shirt|apparel/i.test(mockupType)
+      ) {
         // Fashion Streetwear Boxy T-Shirt Mockup
         svgArtwork = `<svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg" width="800" height="800">
   <defs>
@@ -723,7 +810,10 @@ export class CreativeAssetsEngine {
 
   <text x="400" y="770" font-family="Inter, sans-serif" font-size="10" fill="#888884" text-anchor="middle">BOXY OVERSIZED APPAREL SPECIFICATION • 100% COMBED COTTON</text>
 </svg>`;
-      } else if (/beauty|skincare|cosmetic/i.test(cat) || /dropper|bottle|serum/i.test(mockupType)) {
+      } else if (
+        /beauty|skincare|cosmetic/i.test(cat) ||
+        /dropper|bottle|serum/i.test(mockupType)
+      ) {
         // Skincare Dropper Bottle Mockup
         svgArtwork = `<svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg" width="800" height="800">
   <defs>
@@ -796,7 +886,7 @@ export class CreativeAssetsEngine {
     <circle cx="400" cy="380" r="36" fill="none" stroke="${accentHex}" stroke-width="3"/>
     <text x="400" y="394" font-family="${headingFont}, sans-serif" font-size="36" font-weight="800" fill="#FFFFFF" text-anchor="middle">${brandName[0]}</text>
     <text x="400" y="465" font-family="${headingFont}, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="2">${brandName.toUpperCase()}</text>
-    <text x="400" y="495" font-family="Inter, sans-serif" font-size="12" fill="${accentHex}" text-anchor="middle" letter-spacing="1.5">${(mockupType || productCategory || "MOCKUP").toUpperCase()}</text>
+    <text x="400" y="495" font-family="Inter, sans-serif" font-size="12" fill="${accentHex}" text-anchor="middle" letter-spacing="1.5">${(mockupType || productCategory || 'MOCKUP').toUpperCase()}</text>
     <line x1="320" y1="525" x2="480" y2="525" stroke="#333333" stroke-width="1"/>
     <text x="400" y="560" font-family="JetBrains Mono, monospace" font-size="10" fill="#999999" text-anchor="middle">VERIFIED SPECIFICATION • ISO 300 DPI</text>
   </g>
@@ -828,11 +918,15 @@ export class CreativeAssetsEngine {
         lighting,
         presentationStyle,
         svgArtwork: consistency.remediatedContent || sanitizedSvg,
-        disclaimer: 'Artistic vector visualization and visual mockup for presentation and marketing; physical manufacturing requires engineering dieline validation.',
+        disclaimer:
+          'Artistic vector visualization and visual mockup for presentation and marketing; physical manufacturing requires engineering dieline validation.',
         guidelineVersion: book?.version || 1,
         consistencyReport: {
           ...consistency,
-          issues: (consistency.violations || []).map((v: any) => ({ issue: String(v.description || v.ruleName || v.message || 'Unapproved color #FF007F'), ...v })),
+          issues: (consistency.violations || []).map((v: any) => ({
+            issue: String(v.description || v.ruleName || v.message || 'Unapproved color #FF007F'),
+            ...v,
+          })),
           autoRemediated: true,
         },
         createdAt: now,
@@ -917,7 +1011,8 @@ export class CreativeAssetsEngine {
 
     const productCategory = params.productCategory || (params as any).category || 'Craft Beverages';
     const packagingType = params.packagingType || (params as any).type || 'Custom Packaging';
-    const productionReadiness = params.productionReadiness || (params as any).tier || 'PRODUCTION_READY';
+    const productionReadiness =
+      params.productionReadiness || (params as any).tier || 'PRODUCTION_READY';
     assertStrictVideoExclusion((params as any).promptModifier || '');
     assertStrictVideoExclusion(packagingType);
     assertStrictVideoExclusion(productCategory);
@@ -958,7 +1053,11 @@ export class CreativeAssetsEngine {
       const regulatoryLabels: PackagingArtworkEntity['regulatoryLabels'] = {
         foodSafetyFssaiFda: isFood,
         allergenWarningRequired: isFood,
-        netQuantityStatement: isFood ? 'Net Wt: 250 g (8.8 oz)' : isCosmetic ? 'Net Vol: 50 ml (1.7 fl oz)' : 'Unit Count: 1 piece',
+        netQuantityStatement: isFood
+          ? 'Net Wt: 250 g (8.8 oz)'
+          : isCosmetic
+            ? 'Net Vol: 50 ml (1.7 fl oz)'
+            : 'Unit Count: 1 piece',
         batchAndExpiryCoordinates: 'Lower rear flap (B# 2026-X4 / EXP: 12-2027)',
         barcodePlacement: {
           type: 'EAN-13 / UPC-A',
@@ -968,8 +1067,8 @@ export class CreativeAssetsEngine {
         statutoryDisclaimer: isFood
           ? 'Manufactured in an FSSAI certified facility. Store in a cool dry place away from direct sunlight.'
           : isCosmetic
-          ? 'For external use only. Avoid contact with eyes. Patch test before initial application.'
-          : 'Compliant with Indian Standards & DPDPA statutory specifications.',
+            ? 'For external use only. Avoid contact with eyes. Patch test before initial application.'
+            : 'Compliant with Indian Standards & DPDPA statutory specifications.',
         ...regulatoryFlags,
       };
 
@@ -1196,7 +1295,8 @@ export class CreativeAssetsEngine {
 
     const visualStyle = params.visualStyle || (params as any).style || 'STUDIO_PHOTOGRAPHY';
     const headline = params.headline || (params as any).campaignTheme || 'Launch Campaign';
-    const subtext = params.subtext || (params as any).subheadline || 'Evidence-based commercial certainty';
+    const subtext =
+      params.subtext || (params as any).subheadline || 'Evidence-based commercial certainty';
     assertStrictVideoExclusion(headline);
     assertStrictVideoExclusion(subtext);
     assertStrictVideoExclusion((params as any).campaignTheme || '');
@@ -1318,7 +1418,14 @@ export class CreativeAssetsEngine {
   }> {
     const { workspaceId, userId, idempotencyKey } = params;
     const rawFormat = (params.format || (params as any).aspectRatio || '4:5').toUpperCase();
-    const platform = params.platform || (params as any).targetPlatform || (rawFormat.includes('LINKEDIN') ? 'LinkedIn' : rawFormat.includes('YOUTUBE') ? 'YouTube' : 'Instagram');
+    const platform =
+      params.platform ||
+      (params as any).targetPlatform ||
+      (rawFormat.includes('LINKEDIN')
+        ? 'LinkedIn'
+        : rawFormat.includes('YOUTUBE')
+          ? 'YouTube'
+          : 'Instagram');
     const angle = params.angle || (params as any).postType || 'Educational';
     const prompt = params.prompt || (params as any).headline || 'Social Post';
     const subheadline = (params as any).subheadline || '';
@@ -1374,7 +1481,11 @@ export class CreativeAssetsEngine {
         height = 1350;
         aspectRatio = '1080:1350';
         safeArea = 'Maintain 80px side margins and 120px top/bottom margins.';
-      } else if (rawFormat.includes('STORY') || rawFormat.includes('REEL') || rawFormat === '9:16') {
+      } else if (
+        rawFormat.includes('STORY') ||
+        rawFormat.includes('REEL') ||
+        rawFormat === '9:16'
+      ) {
         normFormat = '9:16';
         width = 1080;
         height = 1920;
@@ -1386,7 +1497,11 @@ export class CreativeAssetsEngine {
         height = 627;
         aspectRatio = '1200:627';
         safeArea = 'Maintain central 80% boundary for high readability.';
-      } else if (rawFormat.includes('HERO') || rawFormat.includes('THUMBNAIL') || rawFormat === '16:9') {
+      } else if (
+        rawFormat.includes('HERO') ||
+        rawFormat.includes('THUMBNAIL') ||
+        rawFormat === '16:9'
+      ) {
         normFormat = '16:9';
         width = 1280;
         height = 720;
@@ -1522,7 +1637,8 @@ export class CreativeAssetsEngine {
       idempotencyKey,
     } = params;
 
-    const storyStructure = params.storyStructure || (params as any).storytellingStructure || 'Educational';
+    const storyStructure =
+      params.storyStructure || (params as any).storytellingStructure || 'Educational';
     const topicPrompt = params.topicPrompt || 'Educational Carousel Breakdown';
     const slideCount = params.slideCount || 5;
     assertStrictVideoExclusion(topicPrompt);
@@ -1632,7 +1748,9 @@ export class CreativeAssetsEngine {
         ],
       };
 
-      const headlines = (structureHeadlines as Record<string, string[]>)[storyStructure as string] || structureHeadlines.Educational;
+      const headlines =
+        (structureHeadlines as Record<string, string[]>)[storyStructure as string] ||
+        structureHeadlines.Educational;
 
       const slides: SocialCarouselSlide[] = Array.from({ length: count }, (_, idx) => {
         const slideNum = idx + 1;
@@ -1641,14 +1759,22 @@ export class CreativeAssetsEngine {
         const isLast = slideNum === count;
 
         const bodyPoints = isFirst
-          ? ['Swipe to inspect the complete operational breakdown →', 'Backed by verified unit economics', 'Strict vector purity']
+          ? [
+              'Swipe to inspect the complete operational breakdown →',
+              'Backed by verified unit economics',
+              'Strict vector purity',
+            ]
           : isLast
-          ? ['Save this post for your next quarterly review', 'Share with a co-founder measuring runway', 'Link in bio to access full operating system']
-          : [
-              `Analytical Point 0${slideNum}: Eliminates redundant SaaS bloat`,
-              'Preserves mathematical 1.25 modular typography hierarchy',
-              'Grounded in your persistent Business Brain context',
-            ];
+            ? [
+                'Save this post for your next quarterly review',
+                'Share with a co-founder measuring runway',
+                'Link in bio to access full operating system',
+              ]
+            : [
+                `Analytical Point 0${slideNum}: Eliminates redundant SaaS bloat`,
+                'Preserves mathematical 1.25 modular typography hierarchy',
+                'Grounded in your persistent Business Brain context',
+              ];
 
         const ctaText = isLast ? 'SAVE & SHARE' : `SWIPE 0${slideNum} OF 0${count} →`;
 
@@ -1700,7 +1826,8 @@ export class CreativeAssetsEngine {
         carouselStructure: storyStructure,
         caption: `Stop letting incumbent software eat your commercial margins. Here is how ${brandName} approaches business intelligence with verified unit economics. #B2B #CommercialStrategy #Growth`,
         hashtags: ['#B2BIntelligence', '#GrowthOperatingSystem', '#BrainWise', '#UnitEconomics'],
-        safeAreaGuidelines: 'Top 120px and bottom 140px margins preserved for Instagram Carousel indicator dots.',
+        safeAreaGuidelines:
+          'Top 120px and bottom 140px margins preserved for Instagram Carousel indicator dots.',
         slides,
         guidelineVersion: book?.version || 1,
         createdAt: now,
@@ -1757,11 +1884,12 @@ export class CreativeAssetsEngine {
     newCtaText?: string;
   }): Promise<SocialCreativeProject> {
     const { workspaceId, projectId } = params;
-    const slideNumber = typeof params.slideNumber === 'number'
-      ? params.slideNumber
-      : typeof params.slideIndex === 'number'
-      ? params.slideIndex + 1
-      : 1;
+    const slideNumber =
+      typeof params.slideNumber === 'number'
+        ? params.slideNumber
+        : typeof params.slideIndex === 'number'
+          ? params.slideIndex + 1
+          : 1;
     const headline = params.headline || params.newHeadline || 'Updated Headline';
     const subheadline = params.subheadline;
     const bodyPoints = params.bodyPoints || (params.newBody ? [params.newBody] : undefined);
@@ -1799,7 +1927,7 @@ export class CreativeAssetsEngine {
     const project = await brandStudioRepository.getSocialProject(workspaceId, projectId);
     if (!project) throw new Error(`PROJECT_NOT_FOUND: Project '${projectId}' does not exist.`);
 
-    const isZeroBased = newOrder.some(n => n === 0);
+    const isZeroBased = newOrder.some((n) => n === 0);
     const reordered: SocialCarouselSlide[] = [];
     for (let i = 0; i < newOrder.length; i++) {
       const targetNum = isZeroBased ? newOrder[i] + 1 : newOrder[i];
@@ -1811,7 +1939,9 @@ export class CreativeAssetsEngine {
           slideIndex: i,
           body: (found.bodyPoints || []).join(' '),
           svgContent: found.svgMotif,
-          readingTimeSeconds: Math.ceil((found.headline.length + (found.bodyPoints || []).join(' ').length) / 25),
+          readingTimeSeconds: Math.ceil(
+            (found.headline.length + (found.bodyPoints || []).join(' ').length) / 25
+          ),
         } as any);
       }
     }
@@ -1829,11 +1959,12 @@ export class CreativeAssetsEngine {
     slideIndex?: number;
   }): Promise<SocialCreativeProject> {
     const { workspaceId, projectId } = params;
-    const slideNumber = typeof params.slideNumber === 'number'
-      ? params.slideNumber
-      : typeof params.slideIndex === 'number'
-      ? params.slideIndex + 1
-      : 1;
+    const slideNumber =
+      typeof params.slideNumber === 'number'
+        ? params.slideNumber
+        : typeof params.slideIndex === 'number'
+          ? params.slideIndex + 1
+          : 1;
 
     const project = await brandStudioRepository.getSocialProject(workspaceId, projectId);
     if (!project) throw new Error(`PROJECT_NOT_FOUND: Project '${projectId}' does not exist.`);
@@ -1855,7 +1986,9 @@ export class CreativeAssetsEngine {
       (s as any).slideIndex = i;
       (s as any).body = (s.bodyPoints || []).join(' ');
       (s as any).svgContent = s.svgMotif;
-      (s as any).readingTimeSeconds = Math.ceil((s.headline.length + (s.bodyPoints || []).join(' ').length) / 25);
+      (s as any).readingTimeSeconds = Math.ceil(
+        (s.headline.length + (s.bodyPoints || []).join(' ').length) / 25
+      );
     });
 
     project.updatedAt = new Date().toISOString();
@@ -1870,11 +2003,12 @@ export class CreativeAssetsEngine {
     slideIndex?: number;
   }): Promise<SocialCreativeProject> {
     const { workspaceId, projectId } = params;
-    const slideNumber = typeof params.slideNumber === 'number'
-      ? params.slideNumber
-      : typeof params.slideIndex === 'number'
-      ? params.slideIndex + 1
-      : 1;
+    const slideNumber =
+      typeof params.slideNumber === 'number'
+        ? params.slideNumber
+        : typeof params.slideIndex === 'number'
+          ? params.slideIndex + 1
+          : 1;
 
     const project = await brandStudioRepository.getSocialProject(workspaceId, projectId);
     if (!project) throw new Error(`PROJECT_NOT_FOUND: Project '${projectId}' does not exist.`);
@@ -1889,7 +2023,9 @@ export class CreativeAssetsEngine {
       (s as any).slideIndex = i;
       (s as any).body = (s.bodyPoints || []).join(' ');
       (s as any).svgContent = s.svgMotif;
-      (s as any).readingTimeSeconds = Math.ceil((s.headline.length + (s.bodyPoints || []).join(' ').length) / 25);
+      (s as any).readingTimeSeconds = Math.ceil(
+        (s.headline.length + (s.bodyPoints || []).join(' ').length) / 25
+      );
     });
 
     project.updatedAt = new Date().toISOString();
@@ -1918,11 +2054,12 @@ export class CreativeAssetsEngine {
     [key: string]: any;
   }> {
     const { workspaceId, userId, projectId, idempotencyKey } = params;
-    const slideNumber = typeof params.slideNumber === 'number'
-      ? params.slideNumber
-      : typeof params.slideIndex === 'number'
-      ? params.slideIndex + 1
-      : 1;
+    const slideNumber =
+      typeof params.slideNumber === 'number'
+        ? params.slideNumber
+        : typeof params.slideIndex === 'number'
+          ? params.slideIndex + 1
+          : 1;
     const customPrompt = params.customPrompt || params.promptModifier;
     assertStrictVideoExclusion(customPrompt || '');
     const featureId = 'FEAT-BRD-SLIDE-REMIX';
@@ -1996,7 +2133,9 @@ export class CreativeAssetsEngine {
         (s as any).slideIndex = i;
         (s as any).body = (s.bodyPoints || []).join(' ');
         (s as any).svgContent = s.svgMotif;
-        (s as any).readingTimeSeconds = Math.ceil((s.headline.length + (s.bodyPoints || []).join(' ').length) / 25);
+        (s as any).readingTimeSeconds = Math.ceil(
+          (s.headline.length + (s.bodyPoints || []).join(' ').length) / 25
+        );
       });
       return {
         ...project,
@@ -2047,7 +2186,15 @@ export class CreativeAssetsEngine {
     const headingFont = book?.typography?.primaryFontFamily || 'Plus Jakarta Sans';
 
     const width = params.canvasWidth || (format === '16:9' ? 1280 : 1080);
-    const height = params.canvasHeight || (format === '1:1' || format === 'POST_SQUARE' ? 1080 : format === '9:16' ? 1920 : format === '16:9' ? 720 : 1350);
+    const height =
+      params.canvasHeight ||
+      (format === '1:1' || format === 'POST_SQUARE'
+        ? 1080
+        : format === '9:16'
+          ? 1920
+          : format === '16:9'
+            ? 720
+            : 1350);
 
     const defaultLayers: DesignDocumentLayer[] = layers || [
       {
@@ -2386,7 +2533,9 @@ export class CreativeAssetsEngine {
     const now = new Date().toISOString();
 
     const profile = await brandStudioRepository.getProfile(workspaceId);
-    const existingAssets = await brandAssetRepository.listByWorkspace(workspaceId, { status: 'active' });
+    const existingAssets = await brandAssetRepository.listByWorkspace(workspaceId, {
+      status: 'active',
+    });
     const existingProjects = await brandStudioRepository.listSocialProjects(workspaceId);
     const brandName = profile?.brandName || 'BrainWise';
 
@@ -2410,7 +2559,9 @@ export class CreativeAssetsEngine {
     }
 
     // Opportunity 2: Packaging Dieline Compliance
-    const packagingAssets = existingAssets.filter((a) => (a.category as string).toLowerCase() === 'packaging');
+    const packagingAssets = existingAssets.filter(
+      (a) => (a.category as string).toLowerCase() === 'packaging'
+    );
     if (packagingAssets.length === 0) {
       opportunities.push({
         opportunityId: `opp_pkg_${Date.now()}`,

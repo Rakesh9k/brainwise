@@ -51,7 +51,8 @@ export function detectBusinessCategory(text: string): BusinessCategory {
   if (/tech|software|saas|ai|platform|cloud|app|data/i.test(lower)) return 'TECHNOLOGY';
   if (/jewel|gold|silver|diamond|gem|ornament|earring|necklace/i.test(lower)) return 'JEWELLERY';
   if (/salon|spa|hair|barber|styling|grooming|scalp/i.test(lower)) return 'SALON';
-  if (/health|clinic|medical|telehealth|doctor|care|wellness|pharma/i.test(lower)) return 'HEALTHCARE';
+  if (/health|clinic|medical|telehealth|doctor|care|wellness|pharma/i.test(lower))
+    return 'HEALTHCARE';
   return 'GENERAL';
 }
 
@@ -89,27 +90,24 @@ export class BrandIntelligenceEngine {
     const audiences = shared.relevantAudiences || [];
     const targetAudience =
       shared.targetAudienceSummary ||
-      (audiences.length > 0 ? String(audiences[0].name || audiences[0].title) : 'Commercial Founders & Scaling Operators');
+      (audiences.length > 0
+        ? String(audiences[0].name || audiences[0].title)
+        : 'Commercial Founders & Scaling Operators');
 
     const businessModel = shared.businessSummary?.includes('subscription')
       ? 'B2B SaaS / Intelligence Subscription'
       : 'B2B Software & Commercial Services';
 
-    const pricePositioning = products.length > 0
-      ? `Transparent Unit Economics (Entry: ₹${products[0].price || 499})`
-      : 'High-Value Accessible Commercial Intelligence';
+    const pricePositioning =
+      products.length > 0
+        ? `Transparent Unit Economics (Entry: ₹${products[0].price || 499})`
+        : 'High-Value Accessible Commercial Intelligence';
 
     const valueProposition =
       shared.valueProposition ||
       'AI Business Intelligence & Growth Operating System built for commercial founders.';
 
-    const brandPersonality = [
-      'Authoritative',
-      'Analytical',
-      'Tactile',
-      'Empowering',
-      'Pragmatic',
-    ];
+    const brandPersonality = ['Authoritative', 'Analytical', 'Tactile', 'Empowering', 'Pragmatic'];
 
     const differentiation =
       'Grounded in verified business data, verifiable primary source evidence, strict 1.25 modular design tokens, and strict zero-video deterministic collateral.';
@@ -196,16 +194,16 @@ export class BrandIntelligenceEngine {
           'Vague messaging focusing on "effortless transformation" without unit economics',
         ]
       : isRetail
-      ? [
-          'Heavy reliance on lifestyle photography and soft pastel palettes',
-          'Minimalist serif typography on luxury packaging with matte textures',
-          'Direct sustainability and origin storytelling on packaging labels',
-        ]
-      : [
-          'Traditional navy or burgundy corporate aesthetics with serif typography',
-          'Formal credentials and partnership logos placed prominently',
-          'Conservative layout structures with high text density',
-        ];
+        ? [
+            'Heavy reliance on lifestyle photography and soft pastel palettes',
+            'Minimalist serif typography on luxury packaging with matte textures',
+            'Direct sustainability and origin storytelling on packaging labels',
+          ]
+        : [
+            'Traditional navy or burgundy corporate aesthetics with serif typography',
+            'Formal credentials and partnership logos placed prominently',
+            'Conservative layout structures with high text density',
+          ];
 
     const categoryExpectations = [
       'High-contrast visual legibility across both mobile screens and physical print collateral',
@@ -375,10 +373,10 @@ export class BrandIntelligenceEngine {
       visualMetaphor:
         'Architectural structural grids, balanced geometric ratios, and disciplined whitespace conveying analytical certainty.',
       colorRecommendations: {
-        primary: '#171717',    // Deep Charcoal
-        secondary: '#252525',  // Graphite Surface
-        accent: '#FF7417',     // Accent Precision Orange
-        neutral: '#5C5C58',    // Muted Secondary Slate
+        primary: '#171717', // Deep Charcoal
+        secondary: '#252525', // Graphite Surface
+        accent: '#FF7417', // Accent Precision Orange
+        neutral: '#5C5C58', // Muted Secondary Slate
         background: '#FAFAF9', // Warm White Canvas
         reasoning:
           'Deep Charcoal anchors the brand in institutional authority, while vibrant Accent Orange directs customer focus to critical calls-to-action and primary data points.',
@@ -447,14 +445,7 @@ export class BrandIntelligenceEngine {
     tokens: BrandDesignTokenEntity;
     identity: BrandIdentityEntity;
   }> {
-    const {
-      workspaceId,
-      userId,
-      brandName,
-      tagline,
-      direction,
-      userAnglePreference,
-    } = params;
+    const { workspaceId, userId, brandName, tagline, direction, userAnglePreference } = params;
 
     const now = new Date().toISOString();
     const strategyId = `bstrat_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -474,14 +465,11 @@ export class BrandIntelligenceEngine {
     // 2. Truth Check Validation
     const usp = `The AI Business Intelligence & Growth Operating System built for commercial founders.`;
     const valueProposition = `Continuously understand your market, evaluate competitors, and scale with verifiable truth.`;
-    executeTruthCheck(
-      `${brandName} - ${usp}. ${valueProposition}`,
-      {
-        businessName: brandName,
-        pricingAndPackaging: [{ name: 'Starter', price: '499', description: '' }],
-        voiceAndTone: { forbiddenWordsOrClaims: ['guaranteed revenue', '100% risk free'] },
-      } as any
-    );
+    executeTruthCheck(`${brandName} - ${usp}. ${valueProposition}`, {
+      businessName: brandName,
+      pricingAndPackaging: [{ name: 'Starter', price: '499', description: '' }],
+      voiceAndTone: { forbiddenWordsOrClaims: ['guaranteed revenue', '100% risk free'] },
+    } as any);
 
     // 3. Brand Strategy Entity
     const strategy: BrandStrategyEntity = {
@@ -497,7 +485,14 @@ export class BrandIntelligenceEngine {
       personalityTraits: ['Authoritative', 'Analytical', 'Tactile', 'Empowering', 'Pragmatic'],
       voiceDirectives: {
         tone: 'Confident, clear, and mathematically grounded; avoids marketing hyperbole.',
-        wordsToEmphasize: ['Verified', 'Deterministic', 'Evidence', 'Unit Economics', 'Continuous', 'Runway'],
+        wordsToEmphasize: [
+          'Verified',
+          'Deterministic',
+          'Evidence',
+          'Unit Economics',
+          'Continuous',
+          'Runway',
+        ],
         wordsToAvoid: ['Magic', 'Effortless', 'Viral', 'Guaranteed', 'Disruptive', 'Guru'],
         approvedClaims: [
           'Grounded in your business truth',
@@ -569,13 +564,24 @@ Zero AI video generation, video editing, or video rendering pipelines.
       logoUsageRules: {
         clearSpaceMultiplier: 1.5,
         minWidthPx: 32,
-        approvedContexts: ['Digital Navigation', 'Print Letterhead', 'Executive Stationery', 'Packaging'],
-        prohibitedAlterations: ['No skewing', 'No unapproved color fills', 'No drop shadow filters'],
+        approvedContexts: [
+          'Digital Navigation',
+          'Print Letterhead',
+          'Executive Stationery',
+          'Packaging',
+        ],
+        prohibitedAlterations: [
+          'No skewing',
+          'No unapproved color fills',
+          'No drop shadow filters',
+        ],
       },
       colorRules: {
         primaryUsage: 'Use Charcoal #171717 for primary structural backgrounds and text.',
-        accentRatio: 'Accent Orange #FF7417 must constitute 10-15% of surface area for focus elements.',
-        darkSurfaceRules: 'On dark surfaces, typography must use high-contrast white (#FFFFFF) or light grey (#D6D6D0).',
+        accentRatio:
+          'Accent Orange #FF7417 must constitute 10-15% of surface area for focus elements.',
+        darkSurfaceRules:
+          'On dark surfaces, typography must use high-contrast white (#FFFFFF) or light grey (#D6D6D0).',
       },
       typographyRules: {
         modularRatio: 1.25,
@@ -760,25 +766,49 @@ Zero AI video generation, video editing, or video rendering pipelines.
     const needsValidation: string[] = [];
 
     let businessName =
-      shared.companyName && shared.companyName !== 'Business' && shared.companyName !== 'My Business'
+      shared.companyName &&
+      shared.companyName !== 'Business' &&
+      shared.companyName !== 'My Business'
         ? shared.companyName
         : '';
     if (businessName) {
       confirmedFacts.push(`Registered business name: ${businessName}`);
     } else if (rawIdea) {
       // Extract or synthesize name from raw idea
-      const quotedMatch = rawIdea.match(/(?:called|named)\s+["']([^"']+)["']/i) ||
-                          rawIdea.match(/(?:brand)\s+["']([^"']+)["']/i);
+      const quotedMatch =
+        rawIdea.match(/(?:called|named)\s+["']([^"']+)["']/i) ||
+        rawIdea.match(/(?:brand)\s+["']([^"']+)["']/i);
       let extractedName = quotedMatch ? quotedMatch[1].trim() : null;
       if (!extractedName) {
         const stopWords = [
-          'named', 'called', 'brand',
-          'roasting', 'crafting', 'sourcing', 'uniting', 'offering', 'using',
-          'delivering', 'providing', 'pairing', 'that', 'which', 'with', 'for',
-          'in', 'is', 'to', 'aiming', 'seeking', 'serving', 'and', 'or',
+          'named',
+          'called',
+          'brand',
+          'roasting',
+          'crafting',
+          'sourcing',
+          'uniting',
+          'offering',
+          'using',
+          'delivering',
+          'providing',
+          'pairing',
+          'that',
+          'which',
+          'with',
+          'for',
+          'in',
+          'is',
+          'to',
+          'aiming',
+          'seeking',
+          'serving',
+          'and',
+          'or',
         ];
-        const nameMatch = rawIdea.match(/(?:called|named)\s+([A-Za-z0-9\s&]+)/i) ||
-                          rawIdea.match(/(?:brand)\s+([A-Za-z0-9\s&]+)/i);
+        const nameMatch =
+          rawIdea.match(/(?:called|named)\s+([A-Za-z0-9\s&]+)/i) ||
+          rawIdea.match(/(?:brand)\s+([A-Za-z0-9\s&]+)/i);
         if (nameMatch) {
           const words = nameMatch[1].trim().split(/\s+/);
           const nameWords: string[] = [];
@@ -809,68 +839,88 @@ Zero AI video generation, video editing, or video rendering pipelines.
     let industry = targetCategory || shared.industry;
     let pricePositioning = 'Accessible Premium';
     let targetAudience = 'Value-conscious modern consumers';
-    let valueProposition = 'Exceptional category experience engineered with transparent provenance.';
+    let valueProposition =
+      'Exceptional category experience engineered with transparent provenance.';
 
     switch (category) {
       case 'COFFEE':
         industry = industry || 'Speciality Beverage & Artisanal Coffee';
         pricePositioning = 'Premium Single-Estate (₹450 - ₹750 / 250g bag)';
-        targetAudience = 'Discerning coffee enthusiasts, third-wave cafe regulars, and ethical provenance advocates';
-        valueProposition = 'Directly sourced Indian estate coffees roasted with scientific precision and complete farm traceability.';
+        targetAudience =
+          'Discerning coffee enthusiasts, third-wave cafe regulars, and ethical provenance advocates';
+        valueProposition =
+          'Directly sourced Indian estate coffees roasted with scientific precision and complete farm traceability.';
         break;
       case 'CLOTHING':
         industry = industry || 'Apparel & Streetwear Fashion';
         pricePositioning = 'Mid-to-High Contemporary (₹1,800 - ₹4,500 / garment)';
-        targetAudience = 'Gen Z and young millennial urban creatives seeking culturally expressive, gender-neutral silhouettes';
-        valueProposition = 'Subversive cultural streetwear blending indigenous textile crafts with hyper-contemporary editorial aesthetics.';
+        targetAudience =
+          'Gen Z and young millennial urban creatives seeking culturally expressive, gender-neutral silhouettes';
+        valueProposition =
+          'Subversive cultural streetwear blending indigenous textile crafts with hyper-contemporary editorial aesthetics.';
         break;
       case 'CHOCOLATE':
         industry = industry || 'Fine Confectionery & Single-Origin Chocolate';
         pricePositioning = 'Artisanal Craft (₹320 - ₹550 / 80g bar)';
-        targetAudience = 'Epicurean gift buyers, dark chocolate connoisseurs, and clean-label ingredient purists';
-        valueProposition = 'Bean-to-bar single-origin Indian cacao crafted without palm oil, emulsifiers, or artificial flavourings.';
+        targetAudience =
+          'Epicurean gift buyers, dark chocolate connoisseurs, and clean-label ingredient purists';
+        valueProposition =
+          'Bean-to-bar single-origin Indian cacao crafted without palm oil, emulsifiers, or artificial flavourings.';
         break;
       case 'SKINCARE':
         industry = industry || 'Dermatological Beauty & Clean Skincare';
         pricePositioning = 'Masstige Scientific (₹650 - ₹1,400 / unit)';
-        targetAudience = 'Ingredient-conscious consumers seeking clinical efficacy backed by biomimetic actives and botanical stability';
-        valueProposition = 'Clean, bio-compatible formulations fusing clinical active percentages with soothing Ayurvedic adaptogens.';
+        targetAudience =
+          'Ingredient-conscious consumers seeking clinical efficacy backed by biomimetic actives and botanical stability';
+        valueProposition =
+          'Clean, bio-compatible formulations fusing clinical active percentages with soothing Ayurvedic adaptogens.';
         break;
       case 'RESTAURANT':
         industry = industry || 'Hospitality & Experiential Dining';
         pricePositioning = 'Upscale Casual Dining (₹1,200 - ₹2,500 per cover)';
-        targetAudience = 'Urban food explorers, evening social diners, and experiential culinary culture enthusiasts';
-        valueProposition = 'Hyper-seasonal regional culinary storytelling served in an architecturally restorative environment.';
+        targetAudience =
+          'Urban food explorers, evening social diners, and experiential culinary culture enthusiasts';
+        valueProposition =
+          'Hyper-seasonal regional culinary storytelling served in an architecturally restorative environment.';
         break;
       case 'BEVERAGE':
         industry = industry || 'Craft Functional Soft Drinks';
         pricePositioning = 'Modern Wellness Can (₹90 - ₹140 / 330ml can)';
-        targetAudience = 'Health-conscious Gen Z & millennial drinkers looking for natural low-sugar refreshment and botanical tonics';
-        valueProposition = 'Cold-pressed botanical infusions and real fruit extracts with zero refined sugars or artificial sweeteners.';
+        targetAudience =
+          'Health-conscious Gen Z & millennial drinkers looking for natural low-sugar refreshment and botanical tonics';
+        valueProposition =
+          'Cold-pressed botanical infusions and real fruit extracts with zero refined sugars or artificial sweeteners.';
         break;
       case 'TECHNOLOGY':
         industry = industry || 'B2B Software & AI Intelligence';
         pricePositioning = 'Transparent SaaS (₹499 - ₹4,999 / month)';
         targetAudience = 'Commercial founders, scaling operators, and financial technology leaders';
-        valueProposition = 'Verifiable autonomous market intelligence operating system delivering deterministic ROI.';
+        valueProposition =
+          'Verifiable autonomous market intelligence operating system delivering deterministic ROI.';
         break;
       case 'JEWELLERY':
         industry = industry || 'Contemporary Fine Jewellery & Heirlooms';
         pricePositioning = 'Modern Demi-Fine & Fine (₹4,000 - ₹35,000 / piece)';
-        targetAudience = 'Self-purchasing independent professionals and modern collectors seeking architectural, conflict-free fine metals';
-        valueProposition = 'Ethically recycled 18k solid gold and lab-grown stones crafted in timeless architectural forms.';
+        targetAudience =
+          'Self-purchasing independent professionals and modern collectors seeking architectural, conflict-free fine metals';
+        valueProposition =
+          'Ethically recycled 18k solid gold and lab-grown stones crafted in timeless architectural forms.';
         break;
       case 'SALON':
         industry = industry || 'Luxury Hair, Scalp & Aesthetic Salon';
         pricePositioning = 'High-End Experiential (₹1,500 - ₹6,000 / treatment)';
-        targetAudience = 'Discerning urban clientele seeking restorative scalp therapies, precision hair craftsmanship, and aesthetic calm';
-        valueProposition = 'Architectural sanctuary delivering bespoke trichological scalp rituals and precision master haircuts.';
+        targetAudience =
+          'Discerning urban clientele seeking restorative scalp therapies, precision hair craftsmanship, and aesthetic calm';
+        valueProposition =
+          'Architectural sanctuary delivering bespoke trichological scalp rituals and precision master haircuts.';
         break;
       case 'HEALTHCARE':
         industry = industry || 'Preventative Health & Integrative Clinical Care';
         pricePositioning = 'Value-Based Care Subscription (₹999 / month or ₹1,200 / consultation)';
-        targetAudience = 'Proactive individuals and families prioritizing longevity, metabolic wellness, and verified diagnostic guidance';
-        valueProposition = 'Empathetic, evidence-based clinical protocols integrating continuous diagnostics with human physician care.';
+        targetAudience =
+          'Proactive individuals and families prioritizing longevity, metabolic wellness, and verified diagnostic guidance';
+        valueProposition =
+          'Empathetic, evidence-based clinical protocols integrating continuous diagnostics with human physician care.';
         break;
       default:
         industry = industry || 'Commercial Enterprise';
@@ -902,10 +952,16 @@ Zero AI video generation, video editing, or video rendering pipelines.
       brandName: businessName,
       tagline: `${businessName} — Crafted for Distinction`,
       industry,
-      businessModel: shared.businessSummary?.includes('retail') ? 'D2C Retail & Omni-channel' : 'Omni-channel Commercial',
+      businessModel: shared.businessSummary?.includes('retail')
+        ? 'D2C Retail & Omni-channel'
+        : 'Omni-channel Commercial',
       pricePositioning,
       targetAudience,
-      customerSegments: [targetAudience, 'Aspirational Early Adopters', 'Quality-Obsessed Gift Buyers'],
+      customerSegments: [
+        targetAudience,
+        'Aspirational Early Adopters',
+        'Quality-Obsessed Gift Buyers',
+      ],
       geographicMarket: 'India & Global Metro Markets',
       valueProposition,
       brandPersonality: ['Refined', 'Authentic', 'Tactile', 'Contemporary', 'Principled'],
@@ -918,7 +974,11 @@ Zero AI video generation, video editing, or video rendering pipelines.
       missingInformation,
       status: missingInformation.length > 0 ? 'NEEDS_INPUT' : 'COMPLETE',
       provenance: {
-        rawIdeaProvided: { source: 'AI_INFERRED', confidence: 0.9, notes: String(Boolean(rawIdea)) },
+        rawIdeaProvided: {
+          source: 'AI_INFERRED',
+          confidence: 0.9,
+          notes: String(Boolean(rawIdea)),
+        },
         assetCount: existingBrandAssets.length as any,
         categoryDetected: { source: 'AI_INFERRED', confidence: 0.85, notes: category },
       },
@@ -965,42 +1025,84 @@ Zero AI video generation, video editing, or video rendering pipelines.
     switch (category) {
       case 'COFFEE':
         foundations = {
-          purpose: 'To elevate Indian origin coffees to global connoisseur status while preserving Western Ghats biodiversity.',
-          mission: 'To roast and serve exceptional estate coffees with complete batch traceability and transparent farmgate pricing.',
-          vision: 'A world where Indian shade-grown arabicas and robustas are recognized alongside the finest micro-lots on earth.',
-          coreValues: ['Soil-to-Cup Traceability', 'Scientific Roasting Rigor', 'Honest Farmgate Equity', 'Sensory Exploration'],
-          brandPromise: 'Every harvest batch roasted to highlight terroir, never over-roasted to mask origin defects.',
-          brandPositioning: 'Speciality Indian Estate Coffee — Precision Roasted, Traceably Sourced, Authentically Modern.',
+          purpose:
+            'To elevate Indian origin coffees to global connoisseur status while preserving Western Ghats biodiversity.',
+          mission:
+            'To roast and serve exceptional estate coffees with complete batch traceability and transparent farmgate pricing.',
+          vision:
+            'A world where Indian shade-grown arabicas and robustas are recognized alongside the finest micro-lots on earth.',
+          coreValues: [
+            'Soil-to-Cup Traceability',
+            'Scientific Roasting Rigor',
+            'Honest Farmgate Equity',
+            'Sensory Exploration',
+          ],
+          brandPromise:
+            'Every harvest batch roasted to highlight terroir, never over-roasted to mask origin defects.',
+          brandPositioning:
+            'Speciality Indian Estate Coffee — Precision Roasted, Traceably Sourced, Authentically Modern.',
           brandPersonality: ['Earthy', 'Artisanal', 'Meticulous', 'Welcoming', 'Cultured'],
           brandArchetype: 'The Creator / The Explorer',
           brandStory: `Born in the shade-canopied hills of Chikmagalur and Coorg, ${brandName} bridges generational plantation knowledge with contemporary sensory extraction. We reject industrial blends in favor of single-estate terroir.`,
-          brandPhilosophy: 'Great coffee is not manufactured; it is farmed with reverence, roasted with precision, and extracted with patience.',
+          brandPhilosophy:
+            'Great coffee is not manufactured; it is farmed with reverence, roasted with precision, and extracted with patience.',
         };
         audience = {
-          primaryAudience: targetAudience || 'Modern coffee explorers and morning ritualists seeking single-origin freshness',
-          secondaryAudience: 'Third-wave cafe enthusiasts, home baristas, and premium corporate gifting curators',
+          primaryAudience:
+            targetAudience ||
+            'Modern coffee explorers and morning ritualists seeking single-origin freshness',
+          secondaryAudience:
+            'Third-wave cafe enthusiasts, home baristas, and premium corporate gifting curators',
           customerPersonas: [
             {
               id: 'persona_1',
               name: 'Arjun K., 31',
               role: 'Product Designer & AeroPress Enthusiast',
               demographics: 'Metro Urban (Bangalore / Mumbai), Income ₹18L+',
-              motivations: ['Finding fresh roasted whole beans with clear roast dates', 'Discovering unique anaerobic and honey process micro-lots'],
-              painPoints: ['Stale supermarket coffee with no roast date', 'Overly bitter dark roasts with burnt caramel notes'],
-              purchaseTriggers: ['Tasting notes transparency', 'Clear estate origin and elevation tags', 'Subscription convenience'],
-              aspirations: ['Mastering precision pour-over extraction at home', 'Supporting ethical agroforestry in Indian hills'],
-              culturalConsiderations: ['Honors South Indian filter coffee nostalgia while embracing third-wave manual brewing methods.'],
+              motivations: [
+                'Finding fresh roasted whole beans with clear roast dates',
+                'Discovering unique anaerobic and honey process micro-lots',
+              ],
+              painPoints: [
+                'Stale supermarket coffee with no roast date',
+                'Overly bitter dark roasts with burnt caramel notes',
+              ],
+              purchaseTriggers: [
+                'Tasting notes transparency',
+                'Clear estate origin and elevation tags',
+                'Subscription convenience',
+              ],
+              aspirations: [
+                'Mastering precision pour-over extraction at home',
+                'Supporting ethical agroforestry in Indian hills',
+              ],
+              culturalConsiderations: [
+                'Honors South Indian filter coffee nostalgia while embracing third-wave manual brewing methods.',
+              ],
             },
             {
               id: 'persona_2',
               name: 'Meera S., 27',
               role: 'Brand Consultant & Daily Espresso Drinker',
               demographics: 'Urban Professional, High Disposable Income',
-              motivations: ['Aesthetic packaging that looks beautiful on the kitchen counter', 'Balanced medium roast for smooth oat milk lattes'],
-              painPoints: ['Overly acidic light roasts that curdle plant milk', 'Complicated brew gear instructions'],
-              purchaseTriggers: ['Minimalist tactile bag design', 'Recommendations from trusted specialty baristas'],
-              aspirations: ['Elevating daily sensory moments and hosting friends with artisanal coffee'],
-              culturalConsiderations: ['Appreciates subtle nods to Indian botanical heritage over Western generic cafe aesthetics.'],
+              motivations: [
+                'Aesthetic packaging that looks beautiful on the kitchen counter',
+                'Balanced medium roast for smooth oat milk lattes',
+              ],
+              painPoints: [
+                'Overly acidic light roasts that curdle plant milk',
+                'Complicated brew gear instructions',
+              ],
+              purchaseTriggers: [
+                'Minimalist tactile bag design',
+                'Recommendations from trusted specialty baristas',
+              ],
+              aspirations: [
+                'Elevating daily sensory moments and hosting friends with artisanal coffee',
+              ],
+              culturalConsiderations: [
+                'Appreciates subtle nods to Indian botanical heritage over Western generic cafe aesthetics.',
+              ],
             },
           ],
         };
@@ -1008,8 +1110,10 @@ Zero AI video generation, video editing, or video rendering pipelines.
           marketCategory: 'Third-Wave Speciality Coffee & Single-Estate Roasters',
           competitivePosition: 'Speciality Origin Leader (Terroir-first, non-industrial)',
           pricePositioning: 'Accessible Luxury (₹450 - ₹750 / 250g pack)',
-          perceivedValue: 'High perceived artisanal craft, direct-trade farmgate ethics, and bespoke sensory profile',
-          differentiation: 'Direct estate partnerships, transparent roast batch dates, and indigenous botanical packaging aesthetics',
+          perceivedValue:
+            'High perceived artisanal craft, direct-trade farmgate ethics, and bespoke sensory profile',
+          differentiation:
+            'Direct estate partnerships, transparent roast batch dates, and indigenous botanical packaging aesthetics',
           positioningOpportunities: [
             'Differentiate from Western cafe copies by celebrating shade-grown Indian bio-reserves',
             'Lead with clear taste-wheel profiles (Stone Fruit, Cardamom Blossom, Dark Cocoa)',
@@ -1021,54 +1125,90 @@ Zero AI video generation, video editing, or video rendering pipelines.
           ],
         };
         messaging = {
-          coreMessage: 'From shade-canopied hills to precision cups: pure Indian estate coffee unmasked.',
+          coreMessage:
+            'From shade-canopied hills to precision cups: pure Indian estate coffee unmasked.',
           taglineOptions: [
             `${brandName} — Terroir in Every Cup`,
             `${brandName} — Pure Origin. Precision Roasted.`,
             `${brandName} — Cultivated Under Ancient Canopy`,
             `${brandName} — Indian Coffee Reimagined`,
           ],
-          valueProposition: 'Experience the untamed sweetness and complex aromatics of single-estate Indian coffee.',
+          valueProposition:
+            'Experience the untamed sweetness and complex aromatics of single-estate Indian coffee.',
           elevatorPitch: `${brandName} sources directly from biodiversity-rich Indian coffee estates, roasting in small batches to preserve distinctive regional terroir for discerning home brewers and cafe lovers.`,
           messagingPillars: [
             {
               pillar: 'Single-Estate Provenance',
-              description: 'Never blended with commodity lots; every bag traces back to a specific hill, farm, and elevation.',
-              proofPoint: '100% farmgate traceable QR code on every pack indicating harvest year, lot code, and varietal.',
+              description:
+                'Never blended with commodity lots; every bag traces back to a specific hill, farm, and elevation.',
+              proofPoint:
+                '100% farmgate traceable QR code on every pack indicating harvest year, lot code, and varietal.',
             },
             {
               pillar: 'Scientific Roast Curves',
-              description: 'Profiled roast curves custom-tuned to unlock natural sweetness without roasting out delicate floral notes.',
+              description:
+                'Profiled roast curves custom-tuned to unlock natural sweetness without roasting out delicate floral notes.',
               proofPoint: 'Batch roast date stamped visibly within 48 hours of dispatch.',
             },
             {
               pillar: 'Canopy Agroforestry',
-              description: 'Grown under natural two-tier forest shade, preserving bird habitats and native soil microbiota.',
-              proofPoint: 'Sourced exclusively from certified eco-friendly shade canopy plantations in Western Ghats.',
+              description:
+                'Grown under natural two-tier forest shade, preserving bird habitats and native soil microbiota.',
+              proofPoint:
+                'Sourced exclusively from certified eco-friendly shade canopy plantations in Western Ghats.',
             },
           ],
-          toneOfVoice: 'Warm, knowledgeable, sensory, and quietly confident. Never snooty or intimidating.',
-          vocabulary: ['Terroir', 'Single-Estate', 'Canopy-Grown', 'Roast Profile', 'Chikmagalur', 'Western Ghats', 'Extraction'],
+          toneOfVoice:
+            'Warm, knowledgeable, sensory, and quietly confident. Never snooty or intimidating.',
+          vocabulary: [
+            'Terroir',
+            'Single-Estate',
+            'Canopy-Grown',
+            'Roast Profile',
+            'Chikmagalur',
+            'Western Ghats',
+            'Extraction',
+          ],
           wordsToUse: ['Freshly Roasted', 'Farmgate', 'Artisanal', 'Nuanced', 'Origin', 'Pure'],
-          wordsToAvoid: ['Instant', 'Factory', 'Cheap', 'Bitter', 'Commercial Blend', 'Guaranteed Energy'],
+          wordsToAvoid: [
+            'Instant',
+            'Factory',
+            'Cheap',
+            'Bitter',
+            'Commercial Blend',
+            'Guaranteed Energy',
+          ],
         };
         break;
 
       case 'CLOTHING':
         foundations = {
-          purpose: 'To provide Gen Z creatives with culturally expressive, gender-neutral apparel that defies fast-fashion uniformity.',
-          mission: 'To create limited-edition streetwear pieces blending artisanal Indian handloom traditions with brutalist editorial cuts.',
-          vision: 'A youth culture where clothing is worn as personal manifesto and tactile art rather than disposable novelty.',
-          coreValues: ['Radical Self-Expression', 'Tactile Longevity', 'Subversive Cultural Pride', 'Zero Fast-Fashion Waste'],
-          brandPromise: 'Heavyweight organic fabrics, bespoke tailoring, and graphics rooted in authentic subculture narratives.',
-          brandPositioning: 'Subversive Cultural Streetwear — Heavyweight Craft, Genderless Silhouettes, Indigenous Visual Heritage.',
+          purpose:
+            'To provide Gen Z creatives with culturally expressive, gender-neutral apparel that defies fast-fashion uniformity.',
+          mission:
+            'To create limited-edition streetwear pieces blending artisanal Indian handloom traditions with brutalist editorial cuts.',
+          vision:
+            'A youth culture where clothing is worn as personal manifesto and tactile art rather than disposable novelty.',
+          coreValues: [
+            'Radical Self-Expression',
+            'Tactile Longevity',
+            'Subversive Cultural Pride',
+            'Zero Fast-Fashion Waste',
+          ],
+          brandPromise:
+            'Heavyweight organic fabrics, bespoke tailoring, and graphics rooted in authentic subculture narratives.',
+          brandPositioning:
+            'Subversive Cultural Streetwear — Heavyweight Craft, Genderless Silhouettes, Indigenous Visual Heritage.',
           brandPersonality: ['Subversive', 'Expressive', 'Unapologetic', 'Tactile', 'Provocative'],
           brandArchetype: 'The Rebel / The Artist',
           brandStory: `${brandName} was founded to dismantle the sterile, monochrome monotony of commercial streetwear drops. We look inward to South Asian underground art, typography, and counterculture to construct timeless, wearable armor.`,
-          brandPhilosophy: 'Wear what speaks to your internal frequency; reject mass-produced sameness.',
+          brandPhilosophy:
+            'Wear what speaks to your internal frequency; reject mass-produced sameness.',
         };
         audience = {
-          primaryAudience: targetAudience || 'Gen Z urban creatives, designers, music producers, and underground fashion subcultures',
+          primaryAudience:
+            targetAudience ||
+            'Gen Z urban creatives, designers, music producers, and underground fashion subcultures',
           secondaryAudience: 'Early millennial streetwear collectors and creative agency founders',
           customerPersonas: [
             {
@@ -1076,11 +1216,24 @@ Zero AI video generation, video editing, or video rendering pipelines.
               name: 'Kabir V., 22',
               role: 'Sound Designer & Visual Artist',
               demographics: 'Delhi / Bangalore, Gen Z, Active on Discord and Instagram',
-              motivations: ['Unique silhouettes that stand out at gigs and gallery openings', 'Heavyweight cotton (300+ GSM) that maintains structure after washing'],
-              painPoints: ['Thin, flimsy t-shirts that shrink after one wash', 'Boring monochrome drops with generic English buzzwords'],
-              purchaseTriggers: ['Drop exclusivity (numbered editions)', 'Provocative bilingual typography and screenprint textures'],
-              aspirations: ['Expressing contemporary Indian identity without traditionalist clichés'],
-              culturalConsiderations: ['Craves authentic regional subculture representation, not corporate festivity merchandise.'],
+              motivations: [
+                'Unique silhouettes that stand out at gigs and gallery openings',
+                'Heavyweight cotton (300+ GSM) that maintains structure after washing',
+              ],
+              painPoints: [
+                'Thin, flimsy t-shirts that shrink after one wash',
+                'Boring monochrome drops with generic English buzzwords',
+              ],
+              purchaseTriggers: [
+                'Drop exclusivity (numbered editions)',
+                'Provocative bilingual typography and screenprint textures',
+              ],
+              aspirations: [
+                'Expressing contemporary Indian identity without traditionalist clichés',
+              ],
+              culturalConsiderations: [
+                'Craves authentic regional subculture representation, not corporate festivity merchandise.',
+              ],
             },
           ],
         };
@@ -1088,44 +1241,65 @@ Zero AI video generation, video editing, or video rendering pipelines.
           marketCategory: 'Independent Cultural Streetwear & Contemporary Apparel',
           competitivePosition: 'Alternative Youth Vanguard (Subversive, High GSM)',
           pricePositioning: 'Mid-Premium Streetwear (₹1,800 - ₹4,500 / piece)',
-          perceivedValue: 'High collectible value, durable heavyweight handfeel, and cultural storytelling',
-          differentiation: 'Subversive South Asian visual language paired with heavy 320 GSM French terry and custom metal hardware',
+          perceivedValue:
+            'High collectible value, durable heavyweight handfeel, and cultural storytelling',
+          differentiation:
+            'Subversive South Asian visual language paired with heavy 320 GSM French terry and custom metal hardware',
           positioningOpportunities: [
             'Break out of sterile black/white boxes with electric chromatic palettes and tactile screenprints',
             'Lead with gender-neutral architectural boxy fits',
             'Commit to zero synthetic polyesters or sweatshop production',
           ],
-          strategicRisks: ['Rapidly shifting youth micro-trends', 'Fast-fashion counterfeit copies of graphic motifs'],
+          strategicRisks: [
+            'Rapidly shifting youth micro-trends',
+            'Fast-fashion counterfeit copies of graphic motifs',
+          ],
         };
         messaging = {
-          coreMessage: 'Armor for the culturally conscious: heavyweight silhouettes rooted in South Asian subversion.',
+          coreMessage:
+            'Armor for the culturally conscious: heavyweight silhouettes rooted in South Asian subversion.',
           taglineOptions: [
             `${brandName} — Heavyweight Subculture`,
             `${brandName} — Rooted in Rebellion`,
             `${brandName} — Not Your Fast Fashion`,
             `${brandName} — Wear the Narrative`,
           ],
-          valueProposition: 'Premium heavyweight streetwear celebrating raw South Asian underground aesthetics.',
+          valueProposition:
+            'Premium heavyweight streetwear celebrating raw South Asian underground aesthetics.',
           elevatorPitch: `${brandName} creates numbered, high-GSM streetwear pieces combining traditional textile resilience with brutalist editorial typography for urban creatives who refuse to blend in.`,
           messagingPillars: [
             {
               pillar: 'Heavyweight Architecture',
-              description: 'Custom-knit 300-400 GSM fabrics engineered to hold geometric silhouettes without sagging.',
-              proofPoint: '100% combed organic cotton with reinforced double-needle chain stitching.',
+              description:
+                'Custom-knit 300-400 GSM fabrics engineered to hold geometric silhouettes without sagging.',
+              proofPoint:
+                '100% combed organic cotton with reinforced double-needle chain stitching.',
             },
             {
               pillar: 'Subversive Visual Codes',
-              description: 'Original graphics inspired by vernacular signboards, underground sound systems, and modern poetry.',
-              proofPoint: 'Artisanal discharge screenprinting that breathes and softens with each wash.',
+              description:
+                'Original graphics inspired by vernacular signboards, underground sound systems, and modern poetry.',
+              proofPoint:
+                'Artisanal discharge screenprinting that breathes and softens with each wash.',
             },
             {
               pillar: 'Ethical Small-Batch Craft',
-              description: 'Produced in limited runs of 150 pieces per colorway to eradicate deadstock and ensure fair artisan wages.',
+              description:
+                'Produced in limited runs of 150 pieces per colorway to eradicate deadstock and ensure fair artisan wages.',
               proofPoint: 'Transparent production ledger with verified living wage partner mills.',
             },
           ],
-          toneOfVoice: 'Edgy, direct, poetic, and uncompromising. Avoids corporate corporate-speak and empty hypebeast slang.',
-          vocabulary: ['Heavyweight', 'Silhouette', 'Subversion', 'Handloom', 'Vernacular', 'Numbered Edition', 'GSM'],
+          toneOfVoice:
+            'Edgy, direct, poetic, and uncompromising. Avoids corporate corporate-speak and empty hypebeast slang.',
+          vocabulary: [
+            'Heavyweight',
+            'Silhouette',
+            'Subversion',
+            'Handloom',
+            'Vernacular',
+            'Numbered Edition',
+            'GSM',
+          ],
           wordsToUse: ['Architectural', 'Craft', 'Authentic', 'Tactile', 'Unapologetic'],
           wordsToAvoid: ['Cheap', 'Viral', 'Discount', 'Fast Fashion', 'Trendy', 'Guaranteed Swag'],
         };
@@ -1136,7 +1310,12 @@ Zero AI video generation, video editing, or video rendering pipelines.
           purpose: `To set a new benchmark of excellence in ${profile?.industry || 'commercial innovation'}.`,
           mission: `To provide uncompromising quality and verifiable value to our customers.`,
           vision: `An industry transformed by transparent practices, disciplined design, and enduring customer trust.`,
-          coreValues: ['Integrity', 'Disciplined Craft', 'Customer Reverence', 'Continuous Innovation'],
+          coreValues: [
+            'Integrity',
+            'Disciplined Craft',
+            'Customer Reverence',
+            'Continuous Innovation',
+          ],
           brandPromise: 'Consistent, premium execution backed by verifiable standards.',
           brandPositioning: `${brandName} — Precision Engineered Excellence.`,
           brandPersonality: ['Authoritative', 'Tactile', 'Innovative', 'Pragmatic', 'Refined'],
@@ -1145,7 +1324,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
           brandPhilosophy: 'Form follows purpose; excellence is in the details.',
         };
         audience = {
-          primaryAudience: targetAudience || 'Conscious modern buyers seeking authentic value and premium quality',
+          primaryAudience:
+            targetAudience || 'Conscious modern buyers seeking authentic value and premium quality',
           secondaryAudience: 'Industry professionals and discerning gift givers',
           customerPersonas: [
             {
@@ -1153,11 +1333,23 @@ Zero AI video generation, video editing, or video rendering pipelines.
               name: 'Priya N., 32',
               role: 'Executive Director & Quality Conscious Buyer',
               demographics: 'Metro Urban, High Income',
-              motivations: ['High reliability', 'Sophisticated visual design', 'Verifiable performance'],
+              motivations: [
+                'High reliability',
+                'Sophisticated visual design',
+                'Verifiable performance',
+              ],
               painPoints: ['Generic marketing promises without substance', 'Poor customer support'],
-              purchaseTriggers: ['Clear product specifications', 'Transparent pricing', 'Word of mouth recommendations'],
-              aspirations: ['Surrounding themselves with products that reflect their discerning standards'],
-              culturalConsiderations: ['Values global quality standards with local cultural grounding.'],
+              purchaseTriggers: [
+                'Clear product specifications',
+                'Transparent pricing',
+                'Word of mouth recommendations',
+              ],
+              aspirations: [
+                'Surrounding themselves with products that reflect their discerning standards',
+              ],
+              culturalConsiderations: [
+                'Values global quality standards with local cultural grounding.',
+              ],
             },
           ],
         };
@@ -1165,8 +1357,10 @@ Zero AI video generation, video editing, or video rendering pipelines.
           marketCategory: profile?.industry || 'Commercial Market',
           competitivePosition: 'Category Innovator & Quality Benchmark',
           pricePositioning: profile?.pricePositioning || 'Accessible Premium',
-          perceivedValue: 'High value backed by transparent specifications and premium tactile execution',
-          differentiation: 'Disciplined design token architecture, verified customer truth, and pure vector collateral',
+          perceivedValue:
+            'High value backed by transparent specifications and premium tactile execution',
+          differentiation:
+            'Disciplined design token architecture, verified customer truth, and pure vector collateral',
           positioningOpportunities: [
             'Differentiate through extreme transparency and superior craftsmanship',
             'Eliminate marketing jargon in favor of clear unit economics and proof points',
@@ -1180,7 +1374,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
             `${brandName} — Standards Uncompromised`,
             `${brandName} — Built on Truth`,
           ],
-          valueProposition: 'Experience the distinction of products engineered with mathematical precision and uncompromised integrity.',
+          valueProposition:
+            'Experience the distinction of products engineered with mathematical precision and uncompromised integrity.',
           elevatorPitch: `${brandName} delivers category-defining excellence through disciplined design, transparent practices, and verifiable quality.`,
           messagingPillars: [
             {
@@ -1190,8 +1385,10 @@ Zero AI video generation, video editing, or video rendering pipelines.
             },
             {
               pillar: 'Disciplined Design',
-              description: 'Mathematical 1.25 modular scale hierarchy ensuring clarity across all physical and digital touchpoints.',
-              proofPoint: 'Strict adherence to global design tokens and zero-video deterministic assets.',
+              description:
+                'Mathematical 1.25 modular scale hierarchy ensuring clarity across all physical and digital touchpoints.',
+              proofPoint:
+                'Strict adherence to global design tokens and zero-video deterministic assets.',
             },
             {
               pillar: 'Customer Sovereignty',
@@ -1200,7 +1397,14 @@ Zero AI video generation, video editing, or video rendering pipelines.
             },
           ],
           toneOfVoice: 'Authoritative, calm, clear, and mathematically grounded.',
-          vocabulary: ['Precision', 'Integrity', 'Proven', 'Disciplined', 'Standards', 'Architecture'],
+          vocabulary: [
+            'Precision',
+            'Integrity',
+            'Proven',
+            'Disciplined',
+            'Standards',
+            'Architecture',
+          ],
           wordsToUse: ['Verified', 'Deterministic', 'Transparent', 'Refined'],
           wordsToAvoid: ['Effortless', 'Magic', 'Miracle', 'Guaranteed', 'Instant'],
         };
@@ -1208,14 +1412,13 @@ Zero AI video generation, video editing, or video rendering pipelines.
     }
 
     // Truth check on generated copy
-    executeTruthCheck(
-      `${brandName} - ${messaging.coreMessage}. ${messaging.valueProposition}`,
-      {
-        businessName: brandName,
-        pricingAndPackaging: [{ name: 'Starter', price: '499', description: '' }],
-        voiceAndTone: { forbiddenWordsOrClaims: ['guaranteed revenue', '100% risk free', 'miracle cure'] },
-      } as any
-    );
+    executeTruthCheck(`${brandName} - ${messaging.coreMessage}. ${messaging.valueProposition}`, {
+      businessName: brandName,
+      pricingAndPackaging: [{ name: 'Starter', price: '499', description: '' }],
+      voiceAndTone: {
+        forbiddenWordsOrClaims: ['guaranteed revenue', '100% risk free', 'miracle cure'],
+      },
+    } as any);
 
     const strategicProfile: BrandStrategicProfile = {
       foundations,
@@ -1311,8 +1514,16 @@ Zero AI video generation, video editing, or video rendering pipelines.
     if (!rawCompetitors || rawCompetitors.length === 0) {
       if (category === 'COFFEE') {
         rawCompetitors = [
-          { id: 'comp_coffee_1', name: 'Blue Tokai Coffee Roasters', website: 'bluetokaicoffee.com' },
-          { id: 'comp_coffee_2', name: 'Third Wave Coffee', website: 'thirdwavecoffeeroasters.com' },
+          {
+            id: 'comp_coffee_1',
+            name: 'Blue Tokai Coffee Roasters',
+            website: 'bluetokaicoffee.com',
+          },
+          {
+            id: 'comp_coffee_2',
+            name: 'Third Wave Coffee',
+            website: 'thirdwavecoffeeroasters.com',
+          },
           { id: 'comp_coffee_3', name: 'Starbucks Reserve', website: 'starbucks.in' },
         ];
       } else if (category === 'CLOTHING') {
@@ -1325,7 +1536,11 @@ Zero AI video generation, video editing, or video rendering pipelines.
         rawCompetitors = [
           { id: 'comp_choc_1', name: 'Paul and Mike Farm to Bar', website: 'paulandmike.co' },
           { id: 'comp_choc_2', name: 'Socrat Cacao', website: 'socratcacao.com' },
-          { id: 'comp_choc_3', name: 'Cadbury Bournville Incumbent', website: 'mondelezinternational.com' },
+          {
+            id: 'comp_choc_3',
+            name: 'Cadbury Bournville Incumbent',
+            website: 'mondelezinternational.com',
+          },
         ];
       } else {
         rawCompetitors = [
@@ -1364,11 +1579,14 @@ Zero AI video generation, video editing, or video rendering pipelines.
         websiteAesthetic: isIncumbent
           ? 'Heavy corporate navigation with prominent rewards popups and stock lifestyle banners'
           : 'Editorial grid with high-contrast product cutouts and sticky buy bars',
-        socialMediaStyle: 'Reels with trending audio and meme templates, lacking cohesive aesthetic discipline',
+        socialMediaStyle:
+          'Reels with trending audio and meme templates, lacking cohesive aesthetic discipline',
         visualPositioning: isIncumbent ? 'Mass Commercial Convenience' : 'Speciality Niche Indie',
         sourceReferences: [
           `Public visual audit of ${comp.name}`,
-          comp.website ? `Direct domain observation: ${comp.website}` : 'Category Benchmark Dossier',
+          comp.website
+            ? `Direct domain observation: ${comp.website}`
+            : 'Category Benchmark Dossier',
         ],
         observationDate: now.split('T')[0] || '2026-11-22',
         confidenceLevel: 0.92,
@@ -1585,26 +1803,30 @@ Zero AI video generation, video editing, or video rendering pipelines.
         'A disciplined Swiss-modern aesthetic built on mathematical 1.25 modular typography, high-contrast charcoal surfaces, and clean architectural vector grids.',
       mood: 'Monolithic, Authoritative, Disciplined, Razor-Sharp',
       styleArchetype: 'Architectural Minimalist',
-      visualMetaphor: 'Structural blueprints, precision calipers, and unyielding geometric balance.',
+      visualMetaphor:
+        'Structural blueprints, precision calipers, and unyielding geometric balance.',
       colorRecommendations: {
-        primary: '#171717',    // Deep Charcoal Obsidian
-        secondary: '#262626',  // Graphite Surface
-        accent: '#FF7417',     // Precision Orange
-        neutral: '#737373',    // Muted Slate Grey
+        primary: '#171717', // Deep Charcoal Obsidian
+        secondary: '#262626', // Graphite Surface
+        accent: '#FF7417', // Precision Orange
+        neutral: '#737373', // Muted Slate Grey
         background: '#FAFAF9', // Off-White Canvas
-        reasoning: 'Charcoal anchors institutional trust; accent orange directs immediate gaze to critical data points.',
+        reasoning:
+          'Charcoal anchors institutional trust; accent orange directs immediate gaze to critical data points.',
       },
       typographyRecommendations: {
         headingFont: 'Plus Jakarta Sans',
         bodyFont: 'Inter',
         monoFont: 'JetBrains Mono',
         ratio: 1.25,
-        reasoning: 'Strict 1.25 Major Third scale ($16 \\times 1.25^n$) provides mathematical legibility from 10px captions to 48px headlines.',
+        reasoning:
+          'Strict 1.25 Major Third scale ($16 \\times 1.25^n$) provides mathematical legibility from 10px captions to 48px headlines.',
       },
       logoDirection: {
         prompt: `Monolithic interlocking geometric monogram for ${brandName} with clean 45-degree chamfers and balanced optical weights.`,
         archetype: 'Architectural Monogram',
-        reasoning: 'High-contrast silhouette maintains crisp geometry down to 16px favicons and stamps.',
+        reasoning:
+          'High-contrast silhouette maintains crisp geometry down to 16px favicons and stamps.',
       },
       packagingDirection: {
         prompt: `Matte soft-touch charcoal carton with debossed micro-grid and vibrant spot-UV orange batch specs.`,
@@ -1614,12 +1836,18 @@ Zero AI video generation, video editing, or video rendering pipelines.
       photographyDirection: {
         tone: 'Documentary, dramatic directional lighting, deep authentic shadows, razor-sharp textures.',
         lighting: 'High-contrast studio directional key with subtle rim illumination.',
-        reasoning: 'Eliminates artificial stock photography; highlights authentic materials and focused craftsmanship.',
+        reasoning:
+          'Eliminates artificial stock photography; highlights authentic materials and focused craftsmanship.',
       },
       socialContentDirection: {
         gridStyle: 'Alternating high-contrast charcoal cards and clean technical data diagrams.',
-        themes: ['Empirical Proof Points', 'Unit Economics Breakdown', 'Deconstructed Craftsmanship'],
-        reasoning: 'Built to be bookmarked and shared by discerning operators as definitive reference collateral.',
+        themes: [
+          'Empirical Proof Points',
+          'Unit Economics Breakdown',
+          'Deconstructed Craftsmanship',
+        ],
+        reasoning:
+          'Built to be bookmarked and shared by discerning operators as definitive reference collateral.',
       },
       status: 'APPROVED',
       createdBy: userId,
@@ -1640,26 +1868,30 @@ Zero AI video generation, video editing, or video rendering pipelines.
         'Infuses rich indigenous cultural motifs, expressive chromatic accents, and editorial typography, celebrating authentic roots without cliché.',
       mood: 'Vibrant, Unapologetic, Poetic, Culturally Grounded',
       styleArchetype: 'Expressive Editorial',
-      visualMetaphor: 'Vernacular signboard typography, raw screenprint textures, and dynamic storytelling rhythms.',
+      visualMetaphor:
+        'Vernacular signboard typography, raw screenprint textures, and dynamic storytelling rhythms.',
       colorRecommendations: {
-        primary: '#1E293B',    // Deep Indigo Slate
-        secondary: '#0F172A',  // Midnight Base
-        accent: '#F43F5E',     // Rose Madder Carmine
-        neutral: '#94A3B8',    // Muted Mineral Slate
+        primary: '#1E293B', // Deep Indigo Slate
+        secondary: '#0F172A', // Midnight Base
+        accent: '#F43F5E', // Rose Madder Carmine
+        neutral: '#94A3B8', // Muted Mineral Slate
         background: '#F8FAFC', // Crisp Editorial White
-        reasoning: 'Indigo slate provides deep literary grounding while rose madder creates electric emotional resonance.',
+        reasoning:
+          'Indigo slate provides deep literary grounding while rose madder creates electric emotional resonance.',
       },
       typographyRecommendations: {
         headingFont: 'Cabinet Grotesk',
         bodyFont: 'Plus Jakarta Sans',
         monoFont: 'Space Mono',
         ratio: 1.25,
-        reasoning: 'Character-rich display weights paired with clean utilitarian body text for high editorial punch.',
+        reasoning:
+          'Character-rich display weights paired with clean utilitarian body text for high editorial punch.',
       },
       logoDirection: {
         prompt: `Expressive wordmark for ${brandName} featuring custom ink-traps and fluid ligature connections.`,
         archetype: 'Expressive Typographic Wordmark',
-        reasoning: 'Unique letterform ligatures ensure instant trademark distinction and brand memorability.',
+        reasoning:
+          'Unique letterform ligatures ensure instant trademark distinction and brand memorability.',
       },
       packagingDirection: {
         prompt: `Unbleached tactile raw paper sleeve with bilingual typography and foil-stamped graphic crest.`,
@@ -1672,7 +1904,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
         reasoning: 'Celebrates human stories, cultural makers, and authentic communities.',
       },
       socialContentDirection: {
-        gridStyle: 'Rich magazine-style editorial spreads, bold headline quotes, and behind-the-scenes craft stories.',
+        gridStyle:
+          'Rich magazine-style editorial spreads, bold headline quotes, and behind-the-scenes craft stories.',
         themes: ['Cultural Manifestos', 'Artisan & Creator Spotlights', 'Subcultural Perspectives'],
         reasoning: 'Generates deep community affinity and organic cultural advocacy.',
       },
@@ -1695,41 +1928,53 @@ Zero AI video generation, video editing, or video rendering pipelines.
         'A warm, organic aesthetic grounded in natural materials, botanical line engravings, and earthy mineral hues that evoke sustainable purity.',
       mood: 'Earthy, Restorative, Soulful, Artisanal, Grounded',
       styleArchetype: 'Botanical Craft',
-      visualMetaphor: 'Topographical contours, dried botanical specimens, and unhurried natural maturation.',
+      visualMetaphor:
+        'Topographical contours, dried botanical specimens, and unhurried natural maturation.',
       colorRecommendations: {
-        primary: '#2D3748',    // Earth Charcoal
-        secondary: '#3B4D3C',  // Deep Canopy Forest Green
-        accent: '#D97706',     // Sun-Dried Amber Ochre
-        neutral: '#718096',    // Weathered Stone
+        primary: '#2D3748', // Earth Charcoal
+        secondary: '#3B4D3C', // Deep Canopy Forest Green
+        accent: '#D97706', // Sun-Dried Amber Ochre
+        neutral: '#718096', // Weathered Stone
         background: '#FAF6EE', // Warm Oatmeal Parchment
-        reasoning: 'Forest green and warm oatmeal create immediate natural serenity and organic integrity.',
+        reasoning:
+          'Forest green and warm oatmeal create immediate natural serenity and organic integrity.',
       },
       typographyRecommendations: {
         headingFont: 'Playfair Display',
         bodyFont: 'Inter',
         monoFont: 'JetBrains Mono',
         ratio: 1.25,
-        reasoning: 'Elegant high-contrast serif headlines grounded by clean, objective modern sans-serif body typography.',
+        reasoning:
+          'Elegant high-contrast serif headlines grounded by clean, objective modern sans-serif body typography.',
       },
       logoDirection: {
         prompt: `Circular botanical crest intertwining single ${brandName.slice(0, 1).toUpperCase()} initial with delicate shade canopy foliage.`,
         archetype: 'Heritage Botanical Emblem',
-        reasoning: 'Conveys generational provenance, sustainable agroforestry, and artisanal distinction.',
+        reasoning:
+          'Conveys generational provenance, sustainable agroforestry, and artisanal distinction.',
       },
       packagingDirection: {
         prompt: `Compostable matte pouch in oatmeal hue with blind-embossed botanical seal and printed batch coordinates.`,
         finish: 'Compostable Kraft with Blind Deboss',
-        reasoning: 'Communicates tangible environmental ethics and tactile luxury on physical touch.',
+        reasoning:
+          'Communicates tangible environmental ethics and tactile luxury on physical touch.',
       },
       photographyDirection: {
         tone: 'Warm, soft natural diffusion, earthen soil textures, macro product ingredient focus.',
         lighting: 'Dappled morning canopy sunlight with organic soft shadows.',
-        reasoning: 'Grounds the product directly in its natural raw agricultural or material origin.',
+        reasoning:
+          'Grounds the product directly in its natural raw agricultural or material origin.',
       },
       socialContentDirection: {
-        gridStyle: 'Warm botanical grids, ingredient origin maps, and slow-craft brewing/making demonstrations.',
-        themes: ['Origin Stories & Estate Terroir', 'Sustainable Soil & Ingredient Science', 'Daily Sensory Rituals'],
-        reasoning: 'Positions the brand as a thoughtful lifestyle ritual rather than a disposable commodity.',
+        gridStyle:
+          'Warm botanical grids, ingredient origin maps, and slow-craft brewing/making demonstrations.',
+        themes: [
+          'Origin Stories & Estate Terroir',
+          'Sustainable Soil & Ingredient Science',
+          'Daily Sensory Rituals',
+        ],
+        reasoning:
+          'Positions the brand as a thoughtful lifestyle ritual rather than a disposable commodity.',
       },
       status: 'APPROVED',
       createdBy: userId,
@@ -1794,11 +2039,36 @@ Zero AI video generation, video editing, or video rendering pipelines.
       directionId: direction.directionId,
       directionName: direction.title,
       colorInspiration: [
-        { name: 'Primary Ground', hex: p, role: 'Base Structure & Typography', mood: 'Authoritative, grounding, deep' },
-        { name: 'Secondary Surface', hex: s, role: 'Containers & Layered Elements', mood: 'Tactile, subtle, structural' },
-        { name: 'Accent Catalyst', hex: a, role: 'Calls-to-Action & Focal Points', mood: 'Vibrant, intentional, magnetic' },
-        { name: 'Muted Neutral', hex: n, role: 'Sub-headers & Technical Specs', mood: 'Objective, calm, analytical' },
-        { name: 'Canvas Background', hex: bg, role: 'Spacious Negative Space', mood: 'Warm, breathable, clean' },
+        {
+          name: 'Primary Ground',
+          hex: p,
+          role: 'Base Structure & Typography',
+          mood: 'Authoritative, grounding, deep',
+        },
+        {
+          name: 'Secondary Surface',
+          hex: s,
+          role: 'Containers & Layered Elements',
+          mood: 'Tactile, subtle, structural',
+        },
+        {
+          name: 'Accent Catalyst',
+          hex: a,
+          role: 'Calls-to-Action & Focal Points',
+          mood: 'Vibrant, intentional, magnetic',
+        },
+        {
+          name: 'Muted Neutral',
+          hex: n,
+          role: 'Sub-headers & Technical Specs',
+          mood: 'Objective, calm, analytical',
+        },
+        {
+          name: 'Canvas Background',
+          hex: bg,
+          role: 'Spacious Negative Space',
+          mood: 'Warm, breathable, clean',
+        },
       ],
       typographyReferences: {
         heading: direction.typographyRecommendations.headingFont,
@@ -1809,7 +2079,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
       photographyDirection: {
         tone: direction.photographyDirection.tone,
         lighting: direction.photographyDirection.lighting,
-        subjectMatter: 'Authentic material ingredients, focused craftsperson hands, tactile packaging unboxing.',
+        subjectMatter:
+          'Authentic material ingredients, focused craftsperson hands, tactile packaging unboxing.',
         rules: [
           'No generic stock smiles or artificial office poses.',
           'Always capture genuine material textures in directional natural light.',
@@ -1817,14 +2088,38 @@ Zero AI video generation, video editing, or video rendering pipelines.
         ],
       },
       graphicMotifs: [
-        { name: 'TopoGrid Elevation Motif', svgMarkup: topoGridSvg, description: 'Vector contours symbolizing elevation and precision tracking.' },
-        { name: 'Architectural Monogram Seal', svgMarkup: monogramSealSvg, description: 'Circular high-contrast verification stamp for quality certification.' },
-        { name: 'Structural Modular Grid', svgMarkup: architecturalGridSvg, description: 'Mathematical coordinate scaffolding conveying engineering discipline.' },
+        {
+          name: 'TopoGrid Elevation Motif',
+          svgMarkup: topoGridSvg,
+          description: 'Vector contours symbolizing elevation and precision tracking.',
+        },
+        {
+          name: 'Architectural Monogram Seal',
+          svgMarkup: monogramSealSvg,
+          description: 'Circular high-contrast verification stamp for quality certification.',
+        },
+        {
+          name: 'Structural Modular Grid',
+          svgMarkup: architecturalGridSvg,
+          description: 'Mathematical coordinate scaffolding conveying engineering discipline.',
+        },
       ],
       textureReferences: [
-        { name: 'Unbleached Heavyweight Kraft', finish: 'Matte Raw Pulp', tactileFeel: 'Organic, fibrous, warm handfeel' },
-        { name: 'Soft-Touch Charcoal Laminate', finish: 'Velvety Non-Reflective', tactileFeel: 'Sophisticated, modern, fingerprint-resistant' },
-        { name: 'Blind Deboss Letterpress', finish: 'Deep Structural Impression', tactileFeel: 'Tactile relief that catches subtle shadow' },
+        {
+          name: 'Unbleached Heavyweight Kraft',
+          finish: 'Matte Raw Pulp',
+          tactileFeel: 'Organic, fibrous, warm handfeel',
+        },
+        {
+          name: 'Soft-Touch Charcoal Laminate',
+          finish: 'Velvety Non-Reflective',
+          tactileFeel: 'Sophisticated, modern, fingerprint-resistant',
+        },
+        {
+          name: 'Blind Deboss Letterpress',
+          finish: 'Deep Structural Impression',
+          tactileFeel: 'Tactile relief that catches subtle shadow',
+        },
       ],
       materialInspiration: [
         'FSC-Certified 350 GSM Cotton Cardstock',
@@ -1835,7 +2130,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
       packagingInspiration: {
         structure: direction.packagingDirection.prompt,
         finish: direction.packagingDirection.finish,
-        unboxingExperience: 'Clean tear-strip opening revealing high-contrast interior graphics and batch verification QR code.',
+        unboxingExperience:
+          'Clean tear-strip opening revealing high-contrast interior graphics and batch verification QR code.',
       },
       overallArtDirection: `${direction.title} — Synthesizes ${direction.mood} into an unmistakable, cohesive visual identity system across both physical packaging and digital vector touchpoints.`,
       status: 'ACTIVE',
@@ -1893,7 +2189,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
             name: 'Starbucks / CCD Incumbents',
             x: 20,
             y: 30,
-            rationale: 'High convenience and ubiquity; dark commercial blends without micro-lot traceability.',
+            rationale:
+              'High convenience and ubiquity; dark commercial blends without micro-lot traceability.',
             classification: 'DIRECT',
             isEstimated: true,
           },
@@ -1902,7 +2199,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
             name: 'Blue Tokai',
             x: 75,
             y: 70,
-            rationale: 'Strong specialty pioneer; high origin awareness with approachable cafe branding.',
+            rationale:
+              'Strong specialty pioneer; high origin awareness with approachable cafe branding.',
             classification: 'DIRECT',
             isEstimated: true,
           },
@@ -1911,7 +2209,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
             name: 'Subko Specialty',
             x: 82,
             y: 92,
-            rationale: 'Hyper-curated regional craft and luxury packaging at ultra-premium price points.',
+            rationale:
+              'Hyper-curated regional craft and luxury packaging at ultra-premium price points.',
             classification: 'INDIRECT',
             isEstimated: true,
           },
@@ -1920,12 +2219,14 @@ Zero AI video generation, video editing, or video rendering pipelines.
           {
             quadrant: 'Top-Right (High Traceability + Connoisseur Precision)',
             opportunity: 'Speciality Single-Estate Leadership',
-            description: 'Uncontested whitespace for single-estate Indian coffees roasted with scientific precision and transparent farmgate unit economics.',
+            description:
+              'Uncontested whitespace for single-estate Indian coffees roasted with scientific precision and transparent farmgate unit economics.',
           },
           {
             quadrant: 'Bottom-Right (High Traceability + Everyday Approachable)',
             opportunity: 'Democratized Daily Origin',
-            description: 'Opportunity to offer accessible estate-grown filter roasts for everyday home brewers.',
+            description:
+              'Opportunity to offer accessible estate-grown filter roasts for everyday home brewers.',
           },
         ];
         break;
@@ -1969,7 +2270,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
             name: 'Almost Gods / Luxury Avant-Garde',
             x: 90,
             y: 95,
-            rationale: 'High conceptual storytelling and heavy construction at high luxury price barriers.',
+            rationale:
+              'High conceptual storytelling and heavy construction at high luxury price barriers.',
             classification: 'INDIRECT',
             isEstimated: true,
           },
@@ -1978,7 +2280,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
           {
             quadrant: 'Top-Right (High Narrative + Heavyweight Craft)',
             opportunity: 'Subversive Cultural Vanguard',
-            description: 'Accessible luxury streetwear combining unapologetic South Asian identity with durable 350 GSM construction.',
+            description:
+              'Accessible luxury streetwear combining unapologetic South Asian identity with durable 350 GSM construction.',
           },
         ];
         break;
@@ -2013,7 +2316,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
             name: 'Generic SaaS Provider',
             x: 60,
             y: 55,
-            rationale: 'Modern features but heavily reliant on stock graphics and marketing jargon.',
+            rationale:
+              'Modern features but heavily reliant on stock graphics and marketing jargon.',
             classification: 'DIRECT',
             isEstimated: true,
           },
@@ -2022,7 +2326,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
           {
             quadrant: 'Top-Right (High Truth + High Design Rigor)',
             opportunity: 'Empirical Category Leadership',
-            description: 'Where verified business truth meets deterministic 1.25 modular design tokens.',
+            description:
+              'Where verified business truth meets deterministic 1.25 modular design tokens.',
           },
         ];
         break;
@@ -2067,47 +2372,56 @@ Zero AI video generation, video editing, or video rendering pipelines.
       targetAudienceSuitability: {
         score: 94,
         verdict: 'EXCELLENT',
-        rationale: 'Directly addresses customer motivations and pain points with tailored messaging pillars.',
+        rationale:
+          'Directly addresses customer motivations and pain points with tailored messaging pillars.',
       },
       categoryRelevance: {
         score: 91,
         verdict: 'EXCELLENT',
-        rationale: 'Respects core category functional expectations while rejecting tired visual tropes.',
+        rationale:
+          'Respects core category functional expectations while rejecting tired visual tropes.',
       },
       differentiation: {
         score: 95,
         verdict: 'EXCELLENT',
-        rationale: 'Establishes unmistakable contrast against competitor blue and generic pastel palettes.',
+        rationale:
+          'Establishes unmistakable contrast against competitor blue and generic pastel palettes.',
       },
       memorability: {
         score: 89,
         verdict: 'STRONG',
-        rationale: 'High-contrast typography and memorable geometric marks facilitate cognitive recall.',
+        rationale:
+          'High-contrast typography and memorable geometric marks facilitate cognitive recall.',
       },
       scalability: {
         score: 96,
         verdict: 'EXCELLENT',
-        rationale: 'Mathematical 1.25 modular scale ensures seamless hierarchy from 16px icons to physical billboards.',
+        rationale:
+          'Mathematical 1.25 modular scale ensures seamless hierarchy from 16px icons to physical billboards.',
       },
       culturalAppropriateness: {
         score: 92,
         verdict: 'EXCELLENT',
-        rationale: 'Grounded in authentic regional heritage while avoiding stereotypical or caricatured motifs.',
+        rationale:
+          'Grounded in authentic regional heritage while avoiding stereotypical or caricatured motifs.',
       },
       pricePositioning: {
         score: 90,
         verdict: 'STRONG',
-        rationale: 'Visual identity and material specifications naturally support the targeted premium price tier.',
+        rationale:
+          'Visual identity and material specifications naturally support the targeted premium price tier.',
       },
       productCompatibility: {
         score: 93,
         verdict: 'EXCELLENT',
-        rationale: 'Modular packaging guidelines and high-DPI vector collateral align directly with product delivery.',
+        rationale:
+          'Modular packaging guidelines and high-DPI vector collateral align directly with product delivery.',
       },
       futureExpansion: {
         score: 88,
         verdict: 'STRONG',
-        rationale: 'Brand architecture supports expansion into adjacent product lines without diluting core identity.',
+        rationale:
+          'Brand architecture supports expansion into adjacent product lines without diluting core identity.',
       },
     };
 
@@ -2156,7 +2470,10 @@ Zero AI video generation, video editing, or video rendering pipelines.
 
     let baseDirection: CreativeDirectionEntity | null = null;
     if (targetDirectionId) {
-      baseDirection = await brandStudioRepository.getCreativeDirection(workspaceId, targetDirectionId);
+      baseDirection = await brandStudioRepository.getCreativeDirection(
+        workspaceId,
+        targetDirectionId
+      );
     }
     if (!baseDirection) {
       baseDirection = await brandStudioRepository.getLatestCreativeDirection(workspaceId);
@@ -2178,43 +2495,55 @@ Zero AI video generation, video editing, or video rendering pipelines.
     switch (directive) {
       case 'MORE_PREMIUM':
         refined.title = `${baseDirection.title} (Refined: Ultra-Premium Luxury)`;
-        refined.colorRecommendations.primary = '#0D0D0D';    // Obsidian Deep Black
-        refined.colorRecommendations.secondary = '#1F1F1F';  // Dark Velvet Surface
-        refined.colorRecommendations.accent = '#D4AF37';     // Metallic Champagne Gold
+        refined.colorRecommendations.primary = '#0D0D0D'; // Obsidian Deep Black
+        refined.colorRecommendations.secondary = '#1F1F1F'; // Dark Velvet Surface
+        refined.colorRecommendations.accent = '#D4AF37'; // Metallic Champagne Gold
         refined.colorRecommendations.neutral = '#A3A3A3';
-        refined.packagingDirection.finish = 'Matte Obsidian Soft-Touch with Blind Deboss & Gold Foil Stamping';
-        refined.rationale += ' | Elevated to ultra-premium luxury through deep obsidian surfaces and restrained gold foil accents.';
-        changeSummary = 'Shifted palette to Obsidian Black and Champagne Gold, updated packaging to blind deboss with metallic foil.';
+        refined.packagingDirection.finish =
+          'Matte Obsidian Soft-Touch with Blind Deboss & Gold Foil Stamping';
+        refined.rationale +=
+          ' | Elevated to ultra-premium luxury through deep obsidian surfaces and restrained gold foil accents.';
+        changeSummary =
+          'Shifted palette to Obsidian Black and Champagne Gold, updated packaging to blind deboss with metallic foil.';
         break;
 
       case 'MORE_YOUTHFUL':
         refined.title = `${baseDirection.title} (Refined: High-Velocity Youth)`;
-        refined.colorRecommendations.accent = '#10B981';     // Electric Mint Green
+        refined.colorRecommendations.accent = '#10B981'; // Electric Mint Green
         refined.colorRecommendations.secondary = '#0F172A';
         refined.typographyRecommendations.headingFont = 'Space Grotesk';
-        refined.socialContentDirection.gridStyle = 'High-velocity typographic cards with electric color pops and subversive stickers.';
-        refined.rationale += ' | Injected high-velocity youth energy with electric mint green accents and contemporary grotesque typography.';
-        changeSummary = 'Introduced Electric Mint accents and Space Grotesk display typography for energetic youth resonance.';
+        refined.socialContentDirection.gridStyle =
+          'High-velocity typographic cards with electric color pops and subversive stickers.';
+        refined.rationale +=
+          ' | Injected high-velocity youth energy with electric mint green accents and contemporary grotesque typography.';
+        changeSummary =
+          'Introduced Electric Mint accents and Space Grotesk display typography for energetic youth resonance.';
         break;
 
       case 'STRONGER_INDIAN_IDENTITY':
         refined.title = `${baseDirection.title} (Refined: Deep Indian Heritage)`;
-        refined.colorRecommendations.primary = '#1C1917';    // Warm Charcoal
-        refined.colorRecommendations.secondary = '#7C2D12';  // Terracotta Red
-        refined.colorRecommendations.accent = '#D97706';     // Sun-Dried Amber Saffron
+        refined.colorRecommendations.primary = '#1C1917'; // Warm Charcoal
+        refined.colorRecommendations.secondary = '#7C2D12'; // Terracotta Red
+        refined.colorRecommendations.accent = '#D97706'; // Sun-Dried Amber Saffron
         refined.colorRecommendations.background = '#FDFBF7'; // Rice Paper Ivory
-        refined.visualMetaphor = 'Western Ghats coffee-belt agroforestry, Chettinad architectural symmetry, and indigenous botanical line-work.';
-        refined.rationale += ' | Grounded in authentic Indian visual identity using terracotta, warm saffron, and regional geometric rhythms.';
-        changeSummary = 'Incorporated Terracotta and Sun-Dried Amber hues with regional architectural symmetry, avoiding orientalist clichés.';
+        refined.visualMetaphor =
+          'Western Ghats coffee-belt agroforestry, Chettinad architectural symmetry, and indigenous botanical line-work.';
+        refined.rationale +=
+          ' | Grounded in authentic Indian visual identity using terracotta, warm saffron, and regional geometric rhythms.';
+        changeSummary =
+          'Incorporated Terracotta and Sun-Dried Amber hues with regional architectural symmetry, avoiding orientalist clichés.';
         break;
 
       case 'LESS_GENERIC':
       case 'MORE_DISTINCTIVE':
         refined.title = `${baseDirection.title} (Refined: Maximum Distinction)`;
-        refined.colorRecommendations.accent = '#FF521B';     // High-Vis Blaze Orange
-        refined.logoDirection.archetype = 'Asymmetric Structural Monogram with 45-degree Negative Space Chamfers';
-        refined.rationale += ' | Amplified contrarian visual wedge to maximize instant shelf and screen distinction.';
-        changeSummary = 'Sharpened logo archetype with 45-degree negative space cuts and high-visibility blaze accents.';
+        refined.colorRecommendations.accent = '#FF521B'; // High-Vis Blaze Orange
+        refined.logoDirection.archetype =
+          'Asymmetric Structural Monogram with 45-degree Negative Space Chamfers';
+        refined.rationale +=
+          ' | Amplified contrarian visual wedge to maximize instant shelf and screen distinction.';
+        changeSummary =
+          'Sharpened logo archetype with 45-degree negative space cuts and high-visibility blaze accents.';
         break;
 
       case 'CUSTOM':
@@ -2224,7 +2553,8 @@ Zero AI video generation, video editing, or video rendering pipelines.
           refined.rationale += ` | User Refinement Directive: "${customPrompt}"`;
           changeSummary = `Applied custom creative director adjustment: "${customPrompt}".`;
         } else {
-          changeSummary = 'Refined creative direction parameters with enhanced contrast and typographic harmony.';
+          changeSummary =
+            'Refined creative direction parameters with enhanced contrast and typographic harmony.';
         }
         break;
     }

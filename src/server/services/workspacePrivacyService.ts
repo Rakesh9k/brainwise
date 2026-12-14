@@ -169,7 +169,10 @@ export class WorkspacePrivacyService {
    * Full workspace portability export (DPDPA / GDPR Art. 20).
    * Strictly excludes encrypted OAuth secrets and raw vector embedding arrays.
    */
-  public async exportWorkspaceData(workspaceId: string, actorUserId: string): Promise<{
+  public async exportWorkspaceData(
+    workspaceId: string,
+    actorUserId: string
+  ): Promise<{
     exportedAt: string;
     workspaceId: string;
     profile: unknown;
@@ -181,17 +184,25 @@ export class WorkspacePrivacyService {
     outcomeEvents: unknown[];
     consentRecords: ConsentRecordEntity[];
   }> {
-    const [profile, facts, edges, evidenceFindings, episodicMemory, strategicMemory, consentRecords, outcomeSnap] =
-      await Promise.all([
-        businessBrainService.getProfile(workspaceId),
-        businessBrainService.listFacts(workspaceId, { includeHistorical: true }),
-        knowledgeGraphService.listAllEdges(workspaceId),
-        evidenceEngineService.getFindings(workspaceId),
-        memoryService.listEpisodes(workspaceId, { limit: 100 }),
-        memoryService.listStrategicItems(workspaceId),
-        this.getConsentRecords(workspaceId),
-        db.collection(`workspaces/${workspaceId}/outcomeEvents`).get(),
-      ]);
+    const [
+      profile,
+      facts,
+      edges,
+      evidenceFindings,
+      episodicMemory,
+      strategicMemory,
+      consentRecords,
+      outcomeSnap,
+    ] = await Promise.all([
+      businessBrainService.getProfile(workspaceId),
+      businessBrainService.listFacts(workspaceId, { includeHistorical: true }),
+      knowledgeGraphService.listAllEdges(workspaceId),
+      evidenceEngineService.getFindings(workspaceId),
+      memoryService.listEpisodes(workspaceId, { limit: 100 }),
+      memoryService.listStrategicItems(workspaceId),
+      this.getConsentRecords(workspaceId),
+      db.collection(`workspaces/${workspaceId}/outcomeEvents`).get(),
+    ]);
 
     await this.recordDataAccessAudit({
       workspaceId,
@@ -223,7 +234,10 @@ export class WorkspacePrivacyService {
    * Executes full cascading erasure across integrations, embeddings, knowledge graph,
    * evidence, memory, and core Business Brain while preserving statutory tax/audit receipts.
    */
-  public async executeCascadingErasure(workspaceId: string, actorUserId: string): Promise<{
+  public async executeCascadingErasure(
+    workspaceId: string,
+    actorUserId: string
+  ): Promise<{
     workspaceId: string;
     erasedAt: string;
     purgedCollections: string[];
@@ -252,7 +266,10 @@ export class WorkspacePrivacyService {
       const snap = await db.collection(`workspaces/${workspaceId}/${subCol}`).get();
       if (!snap.empty) {
         for (const doc of snap.docs) {
-          await db.doc(`workspaces/${workspaceId}/${subCol}/${doc.id}`).delete().catch(() => {});
+          await db
+            .doc(`workspaces/${workspaceId}/${subCol}/${doc.id}`)
+            .delete()
+            .catch(() => {});
           deletedDocumentsCount++;
         }
         purgedCollections.push(subCol);

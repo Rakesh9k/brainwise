@@ -1,5 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, FileBarChart2, Info, Search, HelpCircle, X, TrendingUp, BarChart3, Presentation, Sparkles } from 'lucide-react';
+import {
+  Download,
+  FileBarChart2,
+  Info,
+  Search,
+  HelpCircle,
+  X,
+  TrendingUp,
+  BarChart3,
+  Presentation,
+  Sparkles,
+} from 'lucide-react';
 import { useBrainWise, useWorkspaceBreadcrumbs } from '../../context/BrainWiseContext';
 import { apiClient } from '../../services/apiClient';
 import { useAnalyticsIntelligence } from '../../utils/useAnalyticsIntelligence';
@@ -111,24 +122,44 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
           { label: 'Thu', value: 0, baseline: 0 },
           { label: 'Fri', value: 0, baseline: 0 },
           { label: 'Sat', value: 0, baseline: 0 },
-          { label: 'Sun', value: 0, baseline: 0, detail: 'Connect payment gateway to track daily revenue' },
+          {
+            label: 'Sun',
+            value: 0,
+            baseline: 0,
+            detail: 'Connect payment gateway to track daily revenue',
+          },
         ],
         '30d': [
           { label: 'W1', value: 0, baseline: 0 },
           { label: 'W2', value: 0, baseline: 0 },
           { label: 'W3', value: 0, baseline: 0 },
-          { label: 'W4', value: 0, baseline: 0, detail: 'Connect payment gateway for verified MRR' },
+          {
+            label: 'W4',
+            value: 0,
+            baseline: 0,
+            detail: 'Connect payment gateway for verified MRR',
+          },
         ],
         '90d': [
           { label: 'M1', value: 0, baseline: 0 },
           { label: 'M2', value: 0, baseline: 0 },
-          { label: 'M3', value: 0, baseline: 0, detail: 'Connect payment gateway for quarterly MRR' },
+          {
+            label: 'M3',
+            value: 0,
+            baseline: 0,
+            detail: 'Connect payment gateway for quarterly MRR',
+          },
         ],
         ytd: [
           { label: 'Q1', value: 0, baseline: 0 },
           { label: 'Q2', value: 0, baseline: 0 },
           { label: 'Q3', value: 0, baseline: 0 },
-          { label: 'Q4', value: 0, baseline: 0, detail: 'Connect payment gateway for YTD trajectory' },
+          {
+            label: 'Q4',
+            value: 0,
+            baseline: 0,
+            detail: 'Connect payment gateway for YTD trajectory',
+          },
         ],
       };
     }
@@ -176,23 +207,60 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
 
     return {
       '7d': [
-        { label: 'Prior Baseline', value: Math.round(currentRev * 0.95), baseline: Math.round(currentRev * 0.9), detail: 'Prior billing period baseline' },
-        { label: 'Current Verified', value: currentRev, baseline: Math.round(currentRev * 0.95), detail: `Current live verified revenue: $${currentRev.toLocaleString()}` },
+        {
+          label: 'Prior Baseline',
+          value: Math.round(currentRev * 0.95),
+          baseline: Math.round(currentRev * 0.9),
+          detail: 'Prior billing period baseline',
+        },
+        {
+          label: 'Current Verified',
+          value: currentRev,
+          baseline: Math.round(currentRev * 0.95),
+          detail: `Current live verified revenue: $${currentRev.toLocaleString()}`,
+        },
       ],
       '30d': [
-        { label: 'Baseline', value: Math.round(currentRev * 0.9), baseline: Math.round(currentRev * 0.85) },
-        { label: 'Current Month', value: currentRev, baseline: Math.round(currentRev * 0.9), detail: `Current verified monthly revenue: $${currentRev.toLocaleString()}` },
+        {
+          label: 'Baseline',
+          value: Math.round(currentRev * 0.9),
+          baseline: Math.round(currentRev * 0.85),
+        },
+        {
+          label: 'Current Month',
+          value: currentRev,
+          baseline: Math.round(currentRev * 0.9),
+          detail: `Current verified monthly revenue: $${currentRev.toLocaleString()}`,
+        },
       ],
       '90d': [
-        { label: 'Prior Quarter', value: Math.round(currentRev * 0.85), baseline: Math.round(currentRev * 0.8) },
-        { label: 'Current Quarter', value: currentRev, baseline: Math.round(currentRev * 0.85), detail: `Current verified quarterly trajectory: $${currentRev.toLocaleString()}` },
+        {
+          label: 'Prior Quarter',
+          value: Math.round(currentRev * 0.85),
+          baseline: Math.round(currentRev * 0.8),
+        },
+        {
+          label: 'Current Quarter',
+          value: currentRev,
+          baseline: Math.round(currentRev * 0.85),
+          detail: `Current verified quarterly trajectory: $${currentRev.toLocaleString()}`,
+        },
       ],
       ytd: [
-        { label: 'YTD Start', value: Math.round(currentRev * 0.75), baseline: Math.round(currentRev * 0.7) },
-        { label: 'Current YTD', value: currentRev, baseline: Math.round(currentRev * 0.75), detail: `Verified live trajectory: $${currentRev.toLocaleString()}` },
+        {
+          label: 'YTD Start',
+          value: Math.round(currentRev * 0.75),
+          baseline: Math.round(currentRev * 0.7),
+        },
+        {
+          label: 'Current YTD',
+          value: currentRev,
+          baseline: Math.round(currentRev * 0.75),
+          detail: `Verified live trajectory: $${currentRev.toLocaleString()}`,
+        },
       ],
     };
-  }, [revMetric?.calculatedValue]);
+  }, [revMetric?.calculatedValue, state.isExampleWorkspace]);
 
   const [inspectingMetric, setInspectingMetric] = useState<{
     id: string;
@@ -406,7 +474,9 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                   : hasLiveAttribution
                     ? `${liveAnalytics?.metrics?.find((m) => m.metricId === 'MKT_CAC' || m.metricId === 'CAC')?.calculatedValue ?? 'Connected'}`
                     : 'Standby',
-                subtext: hasLiveAttribution ? 'Live verified unit CAC' : 'Connect Ads/GA4 in Settings',
+                subtext: hasLiveAttribution
+                  ? 'Live verified unit CAC'
+                  : 'Connect Ads/GA4 in Settings',
                 status: hasLiveAttribution ? 'optimal' : 'inferred',
               },
               {
@@ -416,7 +486,9 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                   : hasLiveAttribution
                     ? `${liveAnalytics?.metrics?.find((m) => m.metricId === 'MKT_ROAS' || m.metricId === 'MKT_ROI' || m.metricId === 'ROI')?.calculatedValue ?? 'Connected'}`
                     : 'Standby',
-                subtext: hasLiveAttribution ? 'Across active channels' : 'Awaiting attribution events',
+                subtext: hasLiveAttribution
+                  ? 'Across active channels'
+                  : 'Awaiting attribution events',
                 status: hasLiveAttribution ? 'optimal' : 'inferred',
               },
               {
@@ -435,7 +507,9 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
             lineageItems: [
               {
                 title: 'Multi-Touch Marketing Attribution',
-                source: hasLiveAttribution ? 'Connected Telemetry Connectors' : 'Unified Growth Telemetry Lake',
+                source: hasLiveAttribution
+                  ? 'Connected Telemetry Connectors'
+                  : 'Unified Growth Telemetry Lake',
                 timestamp: hasLiveAttribution ? 'Live Feed' : 'Standby',
                 confidence: hasLiveAttribution ? 0.95 : 0.0,
                 type: (hasLiveAttribution ? 'GROUND_TRUTH' : 'AI_INFERRED') as any,
@@ -584,9 +658,17 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                 />
                 <MetricCard
                   label="Monthly Revenue"
-                  value={revMetric?.calculatedValue !== null && revMetric?.calculatedValue !== undefined ? revMetric.formattedValue : '—'}
+                  value={
+                    revMetric?.calculatedValue !== null && revMetric?.calculatedValue !== undefined
+                      ? revMetric.formattedValue
+                      : '—'
+                  }
                   delta={revMetric?.calculatedValue ? '+18.3% MoM' : undefined}
-                  detail={revMetric?.calculatedValue === null || revMetric?.calculatedValue === undefined ? 'Connect Cashfree or Stripe in Settings' : undefined}
+                  detail={
+                    revMetric?.calculatedValue === null || revMetric?.calculatedValue === undefined
+                      ? 'Connect Cashfree or Stripe in Settings'
+                      : undefined
+                  }
                   onClick={() =>
                     setInspectingMetric({
                       id: 'REV_NET',
@@ -594,15 +676,24 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                       formula: 'Gross Revenue - (Refunds + Discounts + Chargebacks)',
                       what: 'Total recognized monetary volume booked from completed transactions minus debits.',
                       status: revMetric?.verificationStatus || 'INSUFFICIENT_DATA',
-                      inclusions: 'Settled storefront transactions and reconciled payment ledger entries',
+                      inclusions:
+                        'Settled storefront transactions and reconciled payment ledger entries',
                       exclusions: 'Pending authorizations, sales tax/GST, unsettled chargebacks',
                     })
                   }
                 />
                 <MetricCard
                   label="Trial → Sub Rate"
-                  value={cvrMetric?.calculatedValue !== null && cvrMetric?.calculatedValue !== undefined ? cvrMetric.formattedValue : '—'}
-                  detail={cvrMetric?.calculatedValue === null || cvrMetric?.calculatedValue === undefined ? 'Connect GA4 or Ad channels' : 'Target: 40% benchmark'}
+                  value={
+                    cvrMetric?.calculatedValue !== null && cvrMetric?.calculatedValue !== undefined
+                      ? cvrMetric.formattedValue
+                      : '—'
+                  }
+                  detail={
+                    cvrMetric?.calculatedValue === null || cvrMetric?.calculatedValue === undefined
+                      ? 'Connect GA4 or Ad channels'
+                      : 'Target: 40% benchmark'
+                  }
                   onClick={() =>
                     setInspectingMetric({
                       id: 'MKT_CVR',
@@ -619,14 +710,20 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
 
               {/* Metric Drill-Down & Verification Inspection Drawer */}
               {inspectingMetric && (
-                <IntelligenceSurface variant="light" className="p-5 border border-[#FF7417]/40 bg-[#FFF9F5] rounded-[12px] space-y-3 relative">
+                <IntelligenceSurface
+                  variant="light"
+                  className="p-5 border border-[#FF7417]/40 bg-[#FFF9F5] rounded-[12px] space-y-3 relative"
+                >
                   <div className="flex items-center justify-between pb-2 border-b border-[#E6E6E2]">
                     <div className="flex items-center gap-2">
                       <HelpCircle className="w-4 h-4 text-[#FF7417]" />
                       <span className="font-semibold text-sm text-[#171717]">
                         Metric Inspection: {inspectingMetric.name} ({inspectingMetric.id})
                       </span>
-                      <StatusBadge status={inspectingMetric.status} tone={inspectingMetric.status === 'VERIFIED' ? 'success' : 'accent'} />
+                      <StatusBadge
+                        status={inspectingMetric.status}
+                        tone={inspectingMetric.status === 'VERIFIED' ? 'success' : 'accent'}
+                      />
                     </div>
                     <button
                       type="button"
@@ -638,19 +735,27 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-[#252525]">
                     <div>
-                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">What It Measures</div>
+                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">
+                        What It Measures
+                      </div>
                       <p className="mt-0.5">{inspectingMetric.what}</p>
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">Deterministic Formula</div>
+                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">
+                        Deterministic Formula
+                      </div>
                       <p className="mt-0.5 font-mono text-[#C44D00]">{inspectingMetric.formula}</p>
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">Records Included</div>
+                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">
+                        Records Included
+                      </div>
                       <p className="mt-0.5">{inspectingMetric.inclusions}</p>
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">Records Excluded / Guardrails</div>
+                      <div className="text-[11px] font-semibold text-[#8C8C88] uppercase">
+                        Records Excluded / Guardrails
+                      </div>
                       <p className="mt-0.5 text-[#686864]">{inspectingMetric.exclusions}</p>
                     </div>
                   </div>
@@ -659,7 +764,10 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
 
               {/* What BrainWise Learned (Adaptive Growth Loop Summary) */}
               {learningSummary && (
-                <IntelligenceSurface variant="light" className="p-5 bg-[#FFFFFF] border border-[#E6E6E2] rounded-[12px] space-y-3">
+                <IntelligenceSurface
+                  variant="light"
+                  className="p-5 bg-[#FFFFFF] border border-[#E6E6E2] rounded-[12px] space-y-3"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EFEFEB]">
                     <div className="flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-[#FF7417]" />
@@ -668,7 +776,8 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                       </h3>
                     </div>
                     <span className="text-[11px] font-mono-num font-semibold px-2 py-0.5 rounded-full bg-[#FAFAF9] border border-[#E6E6E2] text-[#5C5C58]">
-                      {learningSummary.patternsCount} learned pattern{learningSummary.patternsCount === 1 ? '' : 's'}
+                      {learningSummary.patternsCount} learned pattern
+                      {learningSummary.patternsCount === 1 ? '' : 's'}
                     </span>
                   </div>
 
@@ -676,7 +785,9 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                   learningSummary.winningChannels.length === 0 &&
                   learningSummary.underperformingChannels.length === 0 ? (
                     <p className="text-xs text-[#686864]">
-                      BrainWise is actively observing your campaigns and analytics. Channel winners and fatigue patterns will appear here automatically after experiments evaluate.
+                      BrainWise is actively observing your campaigns and analytics. Channel winners
+                      and fatigue patterns will appear here automatically after experiments
+                      evaluate.
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -696,7 +807,9 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                             ))}
                           </div>
                         ) : (
-                          <span className="text-[#858585]">No winning channels identified yet.</span>
+                          <span className="text-[#858585]">
+                            No winning channels identified yet.
+                          </span>
                         )}
                       </div>
 
@@ -729,8 +842,12 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <IntelligenceOrb size="xs" state="active" />
-                    <span className="text-xs font-semibold text-[#242424]">AI Performance Intelligence Assistant</span>
-                    <span className="text-[10px] text-[#8C8C88] bg-[#F5F5F4] px-2 py-0.5 rounded">Grounded in Canonical Telemetry</span>
+                    <span className="text-xs font-semibold text-[#242424]">
+                      AI Performance Intelligence Assistant
+                    </span>
+                    <span className="text-[10px] text-[#8C8C88] bg-[#F5F5F4] px-2 py-0.5 rounded">
+                      Grounded in Canonical Telemetry
+                    </span>
                   </div>
                 </div>
                 <form onSubmit={handleAskAssistant} className="flex gap-2">
@@ -752,10 +869,17 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                 {assistantResponse && (
                   <div className="p-3.5 rounded-[10px] bg-[#F9F9F8] border border-[#E6E6E2] text-xs space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#171717]">{assistantResponse.question}</span>
-                      <StatusBadge status={assistantResponse.evidenceTier || 'FACT_VERIFIED'} tone="accent" />
+                      <span className="font-semibold text-[#171717]">
+                        {assistantResponse.question}
+                      </span>
+                      <StatusBadge
+                        status={assistantResponse.evidenceTier || 'FACT_VERIFIED'}
+                        tone="accent"
+                      />
                     </div>
-                    <p className="text-[#252525] leading-relaxed">{assistantResponse.answerSummary}</p>
+                    <p className="text-[#252525] leading-relaxed">
+                      {assistantResponse.answerSummary}
+                    </p>
                     {assistantResponse.groundedFacts && (
                       <div className="text-[11px] text-[#686864] space-y-0.5 pt-1 border-t border-[#E6E6E2]/60">
                         <strong className="text-[#242424]">Grounded Telemetry: </strong>
@@ -772,7 +896,8 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                     title="Monthly Recurring Revenue Trajectory"
                     subtitle="Storefront revenue progression across 7d, 30d, 90d, and YTD"
                   >
-                    {liveAnalytics?.dataHealth?.isProductionTelemetryReady && revMetric?.calculatedValue ? (
+                    {liveAnalytics?.dataHealth?.isProductionTelemetryReady &&
+                    revMetric?.calculatedValue ? (
                       <GrowthTrendChart
                         unitPrefix="$"
                         height={216}
@@ -844,10 +969,15 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
               {liveAnalytics?.dataHealth?.isProductionTelemetryReady ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="rounded-[12px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 space-y-2 bw-surface-raised">
-                    <div className="text-xs font-semibold text-[#C44D00]">Live Channel Telemetry</div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Connected Storefront &amp; Ads</h3>
+                    <div className="text-xs font-semibold text-[#C44D00]">
+                      Live Channel Telemetry
+                    </div>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Connected Storefront &amp; Ads
+                    </h3>
                     <p className="text-xs text-[#686864]">
-                      Active connectors: {liveAnalytics.dataHealth.activeConnectorsCount} · Health Score: {liveAnalytics.dataHealth.overallScorePercent}%
+                      Active connectors: {liveAnalytics.dataHealth.activeConnectorsCount} · Health
+                      Score: {liveAnalytics.dataHealth.overallScorePercent}%
                     </p>
                   </div>
                 </div>
@@ -951,7 +1081,10 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                         const url = URL.createObjectURL(blob);
                         const link = document.createElement('a');
                         link.href = url;
-                        link.setAttribute('download', `${selectedReport.toLowerCase().replace(/\s+/g, '_')}.csv`);
+                        link.setAttribute(
+                          'download',
+                          `${selectedReport.toLowerCase().replace(/\s+/g, '_')}.csv`
+                        );
                         document.body.appendChild(link);
                         link.click();
                         document.body.removeChild(link);
@@ -971,7 +1104,11 @@ export const AnalyticsReportsPage: React.FC<{ initialTab?: 'overview' | 'reports
                           {
                             series: [
                               { label: 'Sprint Metric', value: 100, detail: narrative.metricsLine },
-                              { label: 'Strategic Pacing', value: 92, detail: narrative.priorityAdjustment },
+                              {
+                                label: 'Strategic Pacing',
+                                value: 92,
+                                detail: narrative.priorityAdjustment,
+                              },
                             ],
                             completionRate: 100,
                           },

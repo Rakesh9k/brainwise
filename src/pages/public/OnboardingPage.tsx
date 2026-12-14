@@ -11,11 +11,7 @@ import {
 import { useBrainWise } from '../../context/BrainWiseContext';
 import { apiClient } from '../../services/apiClient';
 import type { BusinessBrainData } from '../../types/brainwise';
-import {
-  FluidTransition,
-  IntelligenceOrb,
-  ProgressBar,
-} from '../../components/ui/DesignSystem';
+import { FluidTransition, IntelligenceOrb, ProgressBar } from '../../components/ui/DesignSystem';
 import { WorkspaceInitSkeleton } from '../../components/ui/LiquidSkeletons';
 import { typeClass } from '../../theme/typography';
 
@@ -312,7 +308,8 @@ export const OnboardingPage: React.FC = () => {
         personaRole: businessType,
         primaryGoals: selectedPriorities,
         businessName: businessName || 'New Venture Workspace',
-        industry: businessType === 'Something else' ? customBusinessType || 'General' : businessType,
+        industry:
+          businessType === 'Something else' ? customBusinessType || 'General' : businessType,
         stage: businessStage,
         monthlyMarketingBudget,
         currentRevenueStage,
@@ -427,7 +424,8 @@ export const OnboardingPage: React.FC = () => {
                       Path 1 · Exploring or Haven&apos;t Validated Yet
                     </span>
                     <p className="text-xs text-[#70706B] leading-relaxed">
-                      Start in Competitor &amp; Market Radar to validate demand before locking your Business Brain.
+                      Start in Competitor &amp; Market Radar to validate demand before locking your
+                      Business Brain.
                     </p>
                   </div>
                   <button
@@ -466,7 +464,9 @@ export const OnboardingPage: React.FC = () => {
                       Path 2 · Quick 5-Field Business Setup (Immediate Dashboard)
                     </span>
                     <p className="text-xs text-[#70706B] mt-0.5">
-                      Get 3 discovered rivals, 3 weekly sprint tasks &amp; 1 ready-to-download Brand post in under 2 minutes. Demographics &amp; detailed personas can be added progressively later.
+                      Get 3 discovered rivals, 3 weekly sprint tasks &amp; 1 ready-to-download Brand
+                      post in under 2 minutes. Demographics &amp; detailed personas can be added
+                      progressively later.
                     </p>
                   </div>
 
@@ -569,9 +569,15 @@ export const OnboardingPage: React.FC = () => {
                         className="w-full h-10 px-3 text-sm border border-[#E6E6E2] rounded-[10px] bg-white focus:outline-none focus:border-[#FF7417]"
                       >
                         <option value="Get first 50 customers">Get first 50 customers</option>
-                        <option value="Beat local & D2C competitors">Beat local & D2C competitors</option>
-                        <option value="Launch cohesive brand & collateral">Launch brand & collateral</option>
-                        <option value="Increase weekly leads & bookings">Increase weekly leads</option>
+                        <option value="Beat local & D2C competitors">
+                          Beat local & D2C competitors
+                        </option>
+                        <option value="Launch cohesive brand & collateral">
+                          Launch brand & collateral
+                        </option>
+                        <option value="Increase weekly leads & bookings">
+                          Increase weekly leads
+                        </option>
                       </select>
                     </div>
                     <div>

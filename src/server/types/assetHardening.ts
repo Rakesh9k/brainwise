@@ -40,13 +40,13 @@ export interface IntegrityAuditReport {
   totalAssetsScanned: number;
   totalCollectionsScanned: number;
   brokenStorageReferences: string[]; // assetIds with missing physical storage
-  orphanedStoragePaths: string[];   // storage files not indexed in database
+  orphanedStoragePaths: string[]; // storage files not indexed in database
   duplicateChecksumGroups: Array<{
     checksumSha256: string;
     assetIds: string[];
     assetNames: string[];
   }>;
-  brokenVersionLineages: string[];   // parentAssetId pointing to non-existent asset
+  brokenVersionLineages: string[]; // parentAssetId pointing to non-existent asset
   timestamp: string;
 }
 

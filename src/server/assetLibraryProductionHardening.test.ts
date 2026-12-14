@@ -20,7 +20,10 @@ describe('PHASE 11 — AssetLibrary Security, Performance & Production Hardening
       for (const a of active) {
         await brandAssetRepository.deletePermanently(ws, a.assetId);
       }
-      const archived = await brandAssetRepository.listByWorkspace(ws, { section: 'Archived', limit: 200 });
+      const archived = await brandAssetRepository.listByWorkspace(ws, {
+        section: 'Archived',
+        limit: 200,
+      });
       for (const a of archived) {
         await brandAssetRepository.deletePermanently(ws, a.assetId);
       }
@@ -107,7 +110,9 @@ describe('PHASE 11 — AssetLibrary Security, Performance & Production Hardening
     assert.equal(pngResult.isForbiddenVideo, false);
 
     // 2. Video file (MP4 signature: 00 00 00 20 66 74 79 70 'ftyp')
-    const mp4Buffer = Buffer.from([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+    const mp4Buffer = Buffer.from([
+      0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+    ]);
     const mp4Result = assetProductionHardeningService.validateMagicBytes(mp4Buffer, 'video/mp4');
     assert.equal(mp4Result.isValid, false);
     assert.equal(mp4Result.isForbiddenVideo, true);
@@ -251,7 +256,8 @@ describe('PHASE 11 — AssetLibrary Security, Performance & Production Hardening
     });
 
     // 2. Generate snapshot
-    const snapshot = await assetProductionHardeningService.createDisasterRecoverySnapshot(TEST_WORKSPACE);
+    const snapshot =
+      await assetProductionHardeningService.createDisasterRecoverySnapshot(TEST_WORKSPACE);
     assert.ok(snapshot.snapshotId);
     assert.ok(snapshot.manifestChecksumSha256);
     assert.equal(snapshot.assetCount >= 1, true);
@@ -267,7 +273,10 @@ describe('PHASE 11 — AssetLibrary Security, Performance & Production Hardening
     );
 
     // 4. Test authentic restore
-    const restoreResult = await assetProductionHardeningService.restoreFromSnapshot(TEST_WORKSPACE, snapshot);
+    const restoreResult = await assetProductionHardeningService.restoreFromSnapshot(
+      TEST_WORKSPACE,
+      snapshot
+    );
     assert.ok(restoreResult.restoredAssets >= 1);
     assert.ok(restoreResult.restoredCollections >= 1);
   });

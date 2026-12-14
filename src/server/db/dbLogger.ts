@@ -49,7 +49,12 @@ class DatabaseLogger {
     this.formatLog('ERROR', message, context);
   }
 
-  public recordLatency(operation: string, path: string, durationMs: number, workspaceId?: string): void {
+  public recordLatency(
+    operation: string,
+    path: string,
+    durationMs: number,
+    workspaceId?: string
+  ): void {
     if (durationMs > 250) {
       this.warn(`Slow database query detected (${durationMs.toFixed(1)}ms)`, {
         operation,

@@ -8,7 +8,8 @@ import { db } from '../db/firestore';
 import { serverConfig } from '../config/index';
 import type { EncryptedPayload, IntegrationCredentials } from './types';
 
-const PLACEHOLDER_KEY_REGEX = /^(MY_|YOUR_|NOT_CONFIGURED|PLACEHOLDER|CHANGEME|brainwise_enterprise_secure_credential_master_key)/i;
+const PLACEHOLDER_KEY_REGEX =
+  /^(MY_|YOUR_|NOT_CONFIGURED|PLACEHOLDER|CHANGEME|brainwise_enterprise_secure_credential_master_key)/i;
 const MIN_KEY_LENGTH = 32;
 
 /**
@@ -21,13 +22,22 @@ export class CredentialManager {
   private readonly keyring: Map<string, Buffer> = new Map();
   private readonly activeKeyId: string;
 
-  constructor(options?: { masterKey?: string; keyId?: string; previousKeys?: Record<string, string> }) {
+  constructor(options?: {
+    masterKey?: string;
+    keyId?: string;
+    previousKeys?: Record<string, string>;
+  }) {
     const isProd = serverConfig.isProduction && !serverConfig.isTest;
     const rawPrimary = (options?.masterKey ?? process.env.CREDENTIAL_MASTER_KEY ?? '').trim();
-    this.activeKeyId = (options?.keyId ?? process.env.CREDENTIAL_KEY_ID ?? 'v2_master').trim() || 'v2_master';
+    this.activeKeyId =
+      (options?.keyId ?? process.env.CREDENTIAL_KEY_ID ?? 'v2_master').trim() || 'v2_master';
 
     if (isProd) {
-      if (!rawPrimary || rawPrimary.length < MIN_KEY_LENGTH || PLACEHOLDER_KEY_REGEX.test(rawPrimary)) {
+      if (
+        !rawPrimary ||
+        rawPrimary.length < MIN_KEY_LENGTH ||
+        PLACEHOLDER_KEY_REGEX.test(rawPrimary)
+      ) {
         throw new Error(
           `[FATAL SECURITY CONFIGURATION ERROR] CREDENTIAL_MASTER_KEY must be configured in production with at least ${MIN_KEY_LENGTH} characters and must not be a placeholder.`
         );

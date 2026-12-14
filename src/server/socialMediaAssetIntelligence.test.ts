@@ -50,7 +50,10 @@ describe('PHASE 5 — BUILD THE SOCIAL MEDIA ASSET INTELLIGENCE SYSTEM', () => {
     assert.ok(ytThumb.safeZones.specialZones?.some((z) => z.name === 'Timestamp Badge Safe Zone'));
 
     // LinkedIn Banner Spec
-    const liBanner = socialMediaIntelligenceService.getSpecification('linkedin', 'landscape_banner');
+    const liBanner = socialMediaIntelligenceService.getSpecification(
+      'linkedin',
+      'landscape_banner'
+    );
     assert.equal(liBanner.dimensions.width, 1200);
     assert.equal(liBanner.dimensions.height, 627);
   });
@@ -133,14 +136,19 @@ describe('PHASE 5 — BUILD THE SOCIAL MEDIA ASSET INTELLIGENCE SYSTEM', () => {
     assert.ok(reelDeriv.svgContent.includes('Grid Preview Safe Guide'));
 
     // Verify YouTube thumbnail adaptation
-    const ytDeriv = adaptation.adaptedDerivatives.find((d) => d.contentType === 'youtube_thumbnail');
+    const ytDeriv = adaptation.adaptedDerivatives.find(
+      (d) => d.contentType === 'youtube_thumbnail'
+    );
     assert.ok(ytDeriv);
     assert.equal(ytDeriv.dimensions.width, 1280);
     assert.equal(ytDeriv.dimensions.height, 720);
     assert.ok(ytDeriv.safeZoneCompliance.isCompliant);
 
     // Verify lineage in DAM
-    const updatedMaster = await brandAssetRepository.findById(TEST_WORKSPACE, masterCreative.assetId);
+    const updatedMaster = await brandAssetRepository.findById(
+      TEST_WORKSPACE,
+      masterCreative.assetId
+    );
     assert.ok(updatedMaster?.derivativeAssetIds && updatedMaster.derivativeAssetIds.length >= 2);
   });
 
@@ -265,7 +273,8 @@ describe('PHASE 5 — BUILD THE SOCIAL MEDIA ASSET INTELLIGENCE SYSTEM', () => {
   // 7. CREATIVE PERFORMANCE MEMORY
   // ===========================================================================
   it('7. Creative Performance Memory: Identifies visual patterns while explicitly cautioning against confusing correlation with causation', async () => {
-    const memoryPatterns = await socialMediaIntelligenceService.extractCreativePerformanceMemory(TEST_WORKSPACE);
+    const memoryPatterns =
+      await socialMediaIntelligenceService.extractCreativePerformanceMemory(TEST_WORKSPACE);
     assert.ok(memoryPatterns.length >= 2);
 
     const carouselPattern = memoryPatterns.find((p) => p.dominantFormat === 'carousel_multi_slide');
@@ -273,7 +282,10 @@ describe('PHASE 5 — BUILD THE SOCIAL MEDIA ASSET INTELLIGENCE SYSTEM', () => {
     assert.ok(carouselPattern.averageEngagementRate > 5.0);
     assert.ok(carouselPattern.evidenceBasedRecommendation.toLowerCase().includes('educational'));
     // Mandatory Causation Caution Check
-    assert.ok(carouselPattern.causationCaution.toLowerCase().includes('correlated') || carouselPattern.causationCaution.toLowerCase().includes('correlation'));
+    assert.ok(
+      carouselPattern.causationCaution.toLowerCase().includes('correlated') ||
+        carouselPattern.causationCaution.toLowerCase().includes('correlation')
+    );
   });
 
   // ===========================================================================
@@ -310,7 +322,10 @@ describe('PHASE 5 — BUILD THE SOCIAL MEDIA ASSET INTELLIGENCE SYSTEM', () => {
     assert.equal(repurposed.contentType, 'story_slide');
     assert.equal(repurposed.dimensions.height, 1920);
 
-    const derivativeDoc = await brandAssetRepository.findById(TEST_WORKSPACE, repurposed.derivativeAssetId);
+    const derivativeDoc = await brandAssetRepository.findById(
+      TEST_WORKSPACE,
+      repurposed.derivativeAssetId
+    );
     assert.equal(derivativeDoc?.parentAssetId, labelAsset.assetId);
     assert.equal(derivativeDoc?.section, 'Social Media');
   });

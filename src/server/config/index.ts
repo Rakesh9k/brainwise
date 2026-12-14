@@ -62,27 +62,41 @@ export function loadServerConfig(): ServerConfig {
   const gcsBucketName = process.env.GCS_BUCKET_NAME?.trim() || `${firebaseProjectId}-assets`;
 
   const corsOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
-    : [
-        'http://localhost:3000',
-        'http://127.0.0.1:3000',
-        'http://localhost:5173',
-        'https://brain-wise.com',
-        'https://www.brain-wise.com',
-        'https://brainwise-ai-marketing-engine.web.app',
-      ];
+    ? process.env.CORS_ORIGIN.split(',')
+        .map((o) => o.trim())
+        .filter(Boolean)
+    : isProduction
+      ? [
+          'https://brain-wise.com',
+          'https://www.brain-wise.com',
+          'https://the-brainwise-app.web.app',
+          'https://the-brainwise-app.firebaseapp.com',
+        ]
+      : [
+          'http://localhost:3000',
+          'http://127.0.0.1:3000',
+          'http://localhost:5173',
+          'http://127.0.0.1:5173',
+          'https://brain-wise.com',
+          'https://www.brain-wise.com',
+          'https://the-brainwise-app.web.app',
+          'https://brainwise-ai-marketing-engine.web.app',
+          'https://brainwise-ai-marketing-engine.firebaseapp.com',
+        ];
 
   // In production, DEV_BYPASS_AUTH must NEVER be true
   const devBypassAuth = !isProduction && process.env.DEV_BYPASS_AUTH === 'true';
 
   const cashfreeAppId = process.env.CASHFREE_APP_ID?.trim() || 'sandbox_app_brainwise';
   const cashfreeSecretKey = process.env.CASHFREE_SECRET_KEY?.trim() || 'sandbox_secret_brainwise';
-  const cashfreeApiVersion = process.env.CASHFREE_API_VERSION?.trim() || '2023-08-01';
-  const cashfreeEnv = (process.env.CASHFREE_ENV?.trim() === 'production' ? 'production' : 'sandbox') as
-    | 'sandbox'
-    | 'production';
+  const cashfreeApiVersion = process.env.CASHFREE_API_VERSION?.trim() || '2026-01-01';
+  const cashfreeEnv = (
+    process.env.CASHFREE_ENV?.trim() === 'production' ? 'production' : 'sandbox'
+  ) as 'sandbox' | 'production';
   const cashfreeBaseUrl =
-    cashfreeEnv === 'production' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg';
+    cashfreeEnv === 'production'
+      ? 'https://api.cashfree.com/pg'
+      : 'https://sandbox.cashfree.com/pg';
   const cashfreeHostedUrl =
     cashfreeEnv === 'production'
       ? 'https://payments.cashfree.com/forms'

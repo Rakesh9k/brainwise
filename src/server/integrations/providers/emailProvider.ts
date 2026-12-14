@@ -220,7 +220,10 @@ export class EmailProvider implements IIntegrationProvider {
     _credentials: IntegrationCredentials,
     action: ExternalActionRequest
   ): Promise<ExternalActionResult> {
-    if (action.actionType === 'SEND_TRANSACTIONAL_EMAIL' || action.actionType === 'SEND_EMAIL_NOTIFICATION') {
+    if (
+      action.actionType === 'SEND_TRANSACTIONAL_EMAIL' ||
+      action.actionType === 'SEND_EMAIL_NOTIFICATION'
+    ) {
       const payload = action.payload as any;
       const result = await this.sendEmail({
         to: payload.to,

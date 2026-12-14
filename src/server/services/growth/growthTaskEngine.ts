@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  StructuredGrowthTask,
-} from './growthTypes';
+import type { StructuredGrowthTask } from './growthTypes';
 
 export interface TaskValidationResult {
   isValid: boolean;
@@ -29,12 +27,16 @@ export class GrowthTaskEngine {
 
     // 2. Action verb & execution steps
     if (!task.actionVerb || task.actionVerb.trim().length < 3) {
-      rejectionReasons.push('Missing explicit action verb (e.g., "Deploy", "Interview", "Mount", "A/B Test").');
+      rejectionReasons.push(
+        'Missing explicit action verb (e.g., "Deploy", "Interview", "Mount", "A/B Test").'
+      );
       remediationSuggestions.push('Specify a concrete operational action verb.');
     }
 
     if (!task.executionSteps || task.executionSteps.length === 0) {
-      rejectionReasons.push('Execution steps list is empty. Anti-vague mandate requires step-by-step guidance.');
+      rejectionReasons.push(
+        'Execution steps list is empty. Anti-vague mandate requires step-by-step guidance.'
+      );
       remediationSuggestions.push('List at least 2 concrete execution sub-steps.');
     }
 
@@ -60,13 +62,17 @@ export class GrowthTaskEngine {
 
     // 4. Measurable success metrics
     if (!task.successMetrics?.metricName || task.successMetrics.targetValue === undefined) {
-      rejectionReasons.push('Task lacks a quantitative success metric with baseline and target values.');
+      rejectionReasons.push(
+        'Task lacks a quantitative success metric with baseline and target values.'
+      );
       remediationSuggestions.push('Define a metricName, baselineValue, and targetValue.');
     }
 
     // 5. Unambiguous completion criteria
     if (!task.completionCriteria || task.completionCriteria.trim().length < 15) {
-      rejectionReasons.push('Completion criteria is missing or insufficient (minimum 15 characters).');
+      rejectionReasons.push(
+        'Completion criteria is missing or insufficient (minimum 15 characters).'
+      );
       remediationSuggestions.push(
         'State unambiguous verification criteria (e.g. "Components render with 0 errors, UTM links verified in analytics").'
       );
@@ -80,7 +86,9 @@ export class GrowthTaskEngine {
 
     // 7. Goal traceability (anti-orphan rule)
     if (!task.relatedGoalIds || task.relatedGoalIds.length === 0) {
-      rejectionReasons.push('Orphan task rejected: Every strategic task must link to at least one active business goal.');
+      rejectionReasons.push(
+        'Orphan task rejected: Every strategic task must link to at least one active business goal.'
+      );
       remediationSuggestions.push('Assign the relevant business goal ID to this task.');
     }
 
@@ -157,7 +165,12 @@ export class GrowthTaskEngine {
       updatedTask.blockedByTaskIds = blockedBy;
 
       // Update lifecycle status if pending and blocked
-      if (blockedBy.length > 0 && (updatedTask.status === 'PROPOSED' || updatedTask.status === 'SCHEDULED' || updatedTask.status === 'IN_PROGRESS')) {
+      if (
+        blockedBy.length > 0 &&
+        (updatedTask.status === 'PROPOSED' ||
+          updatedTask.status === 'SCHEDULED' ||
+          updatedTask.status === 'IN_PROGRESS')
+      ) {
         updatedTask.status = 'BLOCKED';
       } else if (blockedBy.length === 0 && updatedTask.status === 'BLOCKED') {
         updatedTask.status = 'SCHEDULED';

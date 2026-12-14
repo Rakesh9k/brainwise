@@ -231,24 +231,29 @@ export const AuthPages: React.FC<{
           <img src="/brainwise-logo.png" alt="BrainWise" className="h-8 w-auto object-contain" />
         </div>
 
-        {pendingValidationPreview && (mode === 'login' || mode === 'signup' || mode === 'verify-email') && (
-          <div className="mb-5 p-3 rounded-[10px] border border-[#FFD6BA] bg-[#FFF8F3] text-xs space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-[#C44D00]">
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>Validation Report Ready to Unlock</span>
+        {pendingValidationPreview &&
+          (mode === 'login' || mode === 'signup' || mode === 'verify-email') && (
+            <div className="mb-5 p-3 rounded-[10px] border border-[#FFD6BA] bg-[#FFF8F3] text-xs space-y-1">
+              <div className="flex items-center gap-1.5 font-bold text-[#C44D00]">
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>Validation Report Ready to Unlock</span>
+              </div>
+              <p className="text-[#5C5C58] leading-snug">
+                <strong className="text-[#171717]">{pendingValidationPreview.teaser.title}</strong>{' '}
+                ({pendingValidationPreview.teaser.viabilityScore}/100 ·{' '}
+                {pendingValidationPreview.teaser.tamLabel} TAM).{' '}
+                {mode === 'login' ? 'Sign in' : 'Finish signup'} to check the full 15-section
+                dossier.
+              </p>
             </div>
-            <p className="text-[#5C5C58] leading-snug">
-              <strong className="text-[#171717]">{pendingValidationPreview.teaser.title}</strong> ({pendingValidationPreview.teaser.viabilityScore}/100 · {pendingValidationPreview.teaser.tamLabel} TAM).{' '}
-              {mode === 'login' ? 'Sign in' : 'Finish signup'} to check the full 15-section dossier.
-            </p>
-          </div>
-        )}
+          )}
 
         {mode === 'signup' && (
           <>
             <h1 className={`${typeClass.h3} font-bold text-[#171717]`}>Create your account</h1>
             <p className={`${typeClass.bodySm} text-[#686864] mt-1`}>
-              Initialize your Business Brain in under two minutes — includes 150 one-time registration credits.
+              Initialize your Business Brain in under two minutes — includes 150 one-time
+              registration credits.
             </p>
           </>
         )}

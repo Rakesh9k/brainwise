@@ -70,7 +70,10 @@ export class HybridRetrievalService {
   }
 
   public async removeKnowledgeItem(workspaceId: string, itemId: string): Promise<void> {
-    await db.doc(`workspaces/${workspaceId}/knowledgeIndex/${itemId}`).delete().catch(() => {});
+    await db
+      .doc(`workspaces/${workspaceId}/knowledgeIndex/${itemId}`)
+      .delete()
+      .catch(() => {});
   }
 
   /**
@@ -103,7 +106,9 @@ export class HybridRetrievalService {
     }
     const indexSnap = await indexQuery.limit(60).get();
 
-    const candidates: Array<RetrievedKnowledgeItem & { embedding?: number[]; confidenceValue?: number }> = [];
+    const candidates: Array<
+      RetrievedKnowledgeItem & { embedding?: number[]; confidenceValue?: number }
+    > = [];
 
     if (!indexSnap.empty) {
       for (const docSnap of indexSnap.docs) {
@@ -123,7 +128,11 @@ export class HybridRetrievalService {
           verificationStatus: idxDoc.verificationStatus,
           timestamp: idxDoc.timestamp,
         });
-        candidates.push({ ...candidate, embedding: idxDoc.embedding, confidenceValue: idxDoc.confidence });
+        candidates.push({
+          ...candidate,
+          embedding: idxDoc.embedding,
+          confidenceValue: idxDoc.confidence,
+        });
       }
       if (includeDocuments) {
         const seenIds = new Set(candidates.map((c) => c.id));
@@ -149,7 +158,11 @@ export class HybridRetrievalService {
           };
           const indexed = await this.indexKnowledgeItem(workspaceId, bDoc);
           const candidate = this.buildCandidate(bDoc);
-          candidates.push({ ...candidate, embedding: indexed.embedding, confidenceValue: bDoc.confidence });
+          candidates.push({
+            ...candidate,
+            embedding: indexed.embedding,
+            confidenceValue: bDoc.confidence,
+          });
         }
       }
     } else {
@@ -272,13 +285,14 @@ export class HybridRetrievalService {
         }
       }
 
-      const [pastExperiments, pastDecisions, pastReports, campaignPerf, pastRecs] = await Promise.all([
-        experimentRepository.listByWorkspace(workspaceId).catch(() => []),
-        decisionRepository.listDecisions(workspaceId).catch(() => []),
-        researchRepository.listByWorkspace(workspaceId).catch(() => []),
-        campaignPerformanceRepository.listByWorkspace(workspaceId).catch(() => []),
-        recommendationRepository.listByWorkspace(workspaceId).catch(() => []),
-      ]);
+      const [pastExperiments, pastDecisions, pastReports, campaignPerf, pastRecs] =
+        await Promise.all([
+          experimentRepository.listByWorkspace(workspaceId).catch(() => []),
+          decisionRepository.listDecisions(workspaceId).catch(() => []),
+          researchRepository.listByWorkspace(workspaceId).catch(() => []),
+          campaignPerformanceRepository.listByWorkspace(workspaceId).catch(() => []),
+          recommendationRepository.listByWorkspace(workspaceId).catch(() => []),
+        ]);
 
       for (const exp of pastExperiments.slice(0, 10)) {
         const anyExp = exp as any;
@@ -334,7 +348,8 @@ export class HybridRetrievalService {
           sourceTitle: `Campaign Performance: ${perf.campaignName}`,
           confidence: 0.95,
           verificationStatus: 'VERIFIED',
-          timestamp: perf.updatedAt || perf.executionDate || perf.createdAt || new Date().toISOString(),
+          timestamp:
+            perf.updatedAt || perf.executionDate || perf.createdAt || new Date().toISOString(),
         });
       }
 
@@ -359,7 +374,11 @@ export class HybridRetrievalService {
       for (const bDoc of bootstrapDocs) {
         const indexed = await this.indexKnowledgeItem(workspaceId, bDoc);
         const candidate = this.buildCandidate(bDoc);
-        candidates.push({ ...candidate, embedding: indexed.embedding, confidenceValue: bDoc.confidence });
+        candidates.push({
+          ...candidate,
+          embedding: indexed.embedding,
+          confidenceValue: bDoc.confidence,
+        });
       }
     }
 

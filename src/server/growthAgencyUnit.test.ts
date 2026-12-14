@@ -27,10 +27,31 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
     valueProposition: '14-day automated audit setup',
     revenueModel: 'Annual B2B subscription',
     channels: ['Outbound LinkedIn', 'Partner Referrals'],
-    activeGoals: [{ goalId: 'g_unit', title: 'Acquire 25 enterprise accounts in 90 days', category: 'revenue', currentValue: 5, targetValue: 25, unit: 'accounts', deadline: '2026-12-31', status: 'on_track' }],
+    activeGoals: [
+      {
+        goalId: 'g_unit',
+        title: 'Acquire 25 enterprise accounts in 90 days',
+        category: 'revenue',
+        currentValue: 5,
+        targetValue: 25,
+        unit: 'accounts',
+        deadline: '2026-12-31',
+        status: 'on_track',
+      },
+    ],
     validatedFacts: [
-      { key: 'contract', value: 'Zero long-term contract lock-in', provenance: 'USER_CONFIRMED', confidence: 1 },
-      { key: 'setup', value: '14-day automated audit setup', provenance: 'USER_CONFIRMED', confidence: 1 },
+      {
+        key: 'contract',
+        value: 'Zero long-term contract lock-in',
+        provenance: 'USER_CONFIRMED',
+        confidence: 1,
+      },
+      {
+        key: 'setup',
+        value: '14-day automated audit setup',
+        provenance: 'USER_CONFIRMED',
+        confidence: 1,
+      },
     ],
     founderCapacityHoursWeekly: 15,
     marketingBudgetMonthly: 12000,
@@ -45,7 +66,11 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
       monthlyBurnRate: 0,
       currency: 'USD',
     },
-    freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 85, missingCriticalFields: [] },
+    freshness: {
+      lastSynchronizedAt: new Date().toISOString(),
+      completenessPercent: 85,
+      missingCriticalFields: [],
+    },
   };
 
   // =========================================================================
@@ -128,23 +153,24 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
     });
 
     it('rejects invalid lifecycle transition jumps (e.g. IN_PROGRESS -> PLANNED)', async () => {
-      await assert.rejects(
-        async () => {
-          await growthMissionEngine.transitionMissionStatus({
-            workspaceId,
-            missionId,
-            targetStatus: 'PLANNED',
-            actorId: 'system',
-            notes: 'Attempting invalid backward skip',
-          });
-        },
-        /Invalid mission status transition from 'IN_PROGRESS' to 'PLANNED'/
-      );
+      await assert.rejects(async () => {
+        await growthMissionEngine.transitionMissionStatus({
+          workspaceId,
+          missionId,
+          targetStatus: 'PLANNED',
+          actorId: 'system',
+          notes: 'Attempting invalid backward skip',
+        });
+      }, /Invalid mission status transition from 'IN_PROGRESS' to 'PLANNED'/);
     });
 
     it('links tasks and experiments to the mission', async () => {
       await growthMissionEngine.linkTaskToMission(workspaceId, missionId, 'task_outbound_101');
-      await growthMissionEngine.linkExperimentToMission(workspaceId, missionId, 'exp_offer_headline_a');
+      await growthMissionEngine.linkExperimentToMission(
+        workspaceId,
+        missionId,
+        'exp_offer_headline_a'
+      );
 
       const mission = await growthMissionEngine.getMissionById(workspaceId, missionId);
       assert.ok(mission);
@@ -178,7 +204,9 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
         actorId: 'founder_lead',
         metricsAchieved: { 'Signed B2B Accounts': 28 },
         summaryNotes: 'Outbound response rate was 4.2%, well above target. Acquired 28 accounts.',
-        strategicLearnings: ['Pricing contrast wedge on LinkedIn converts 2.1x faster than cold email'],
+        strategicLearnings: [
+          'Pricing contrast wedge on LinkedIn converts 2.1x faster than cold email',
+        ],
       });
 
       assert.equal(outcome.status, 'VERIFIED');
@@ -336,12 +364,9 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
       assert.equal(job.requiresApproval, true);
 
       // Attempting to process without approval must reject/block
-      await assert.rejects(
-        async () => {
-          await growthExecutionQueueService.processJob(workspaceId, job.jobId);
-        },
-        /Security gate blocked job execution/
-      );
+      await assert.rejects(async () => {
+        await growthExecutionQueueService.processJob(workspaceId, job.jobId);
+      }, /Security gate blocked job execution/);
 
       // Explicit founder approval
       const approved = await growthExecutionQueueService.approveJob({
@@ -470,17 +495,37 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
       // Restaurant prioritizes weekday covers and local retention
       const restaurant = growthModelAdapterEngine.getPlaybook('RESTAURANT_FOOD');
       assert.ok(
-        restaurant.coreMetrics.some((m) => m.name.toLowerCase().includes('covers') || m.name.toLowerCase().includes('order'))
+        restaurant.coreMetrics.some(
+          (m) => m.name.toLowerCase().includes('covers') || m.name.toLowerCase().includes('order')
+        )
       );
     });
 
     it('infers business model accurately from description keywords', () => {
-      assert.equal(growthModelAdapterEngine.resolveModelType('Cloud CRM software for doctors'), 'SAAS');
-      assert.equal(growthModelAdapterEngine.resolveModelType('Artisan organic dark chocolate bars'), 'D2C');
-      assert.equal(growthModelAdapterEngine.resolveModelType('Downtown Italian trattoria and cafe'), 'RESTAURANT_FOOD');
-      assert.equal(growthModelAdapterEngine.resolveModelType('Hair & wellness styling beauty boutique'), 'SALON_SERVICES');
-      assert.equal(growthModelAdapterEngine.resolveModelType('Two-sided freelance marketplace platform'), 'MARKETPLACE');
-      assert.equal(growthModelAdapterEngine.resolveModelType('Legal advisory and consulting firm'), 'PROFESSIONAL_SERVICES');
+      assert.equal(
+        growthModelAdapterEngine.resolveModelType('Cloud CRM software for doctors'),
+        'SAAS'
+      );
+      assert.equal(
+        growthModelAdapterEngine.resolveModelType('Artisan organic dark chocolate bars'),
+        'D2C'
+      );
+      assert.equal(
+        growthModelAdapterEngine.resolveModelType('Downtown Italian trattoria and cafe'),
+        'RESTAURANT_FOOD'
+      );
+      assert.equal(
+        growthModelAdapterEngine.resolveModelType('Hair & wellness styling beauty boutique'),
+        'SALON_SERVICES'
+      );
+      assert.equal(
+        growthModelAdapterEngine.resolveModelType('Two-sided freelance marketplace platform'),
+        'MARKETPLACE'
+      );
+      assert.equal(
+        growthModelAdapterEngine.resolveModelType('Legal advisory and consulting firm'),
+        'PROFESSIONAL_SERVICES'
+      );
     });
   });
 
@@ -498,7 +543,7 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
         },
         currentMetrics: {
           monthlyVisitors: 3200, // > 20% drop (36% drop)
-          blendedCac: 240,       // > 25% spike (60% spike)
+          blendedCac: 240, // > 25% spike (60% spike)
           conversionRatePercent: 2.1,
         },
       });
@@ -523,7 +568,7 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
         },
         currentMetrics: {
           monthlyVisitors: 12, // Very low sample size (< 30)
-          blendedCac: 160,     // 60% spike, but statistically insignificant
+          blendedCac: 160, // 60% spike, but statistically insignificant
           sampleSize: 12,
           dataFreshnessHours: 96, // Stale (> 72 hrs)
         },
@@ -584,7 +629,10 @@ describe('BRAINWISE AI GROWTH AGENCY — MASTER UNIT & ENGINE SUITE', () => {
 
       // Sensitivity Breakdown
       assert.ok(sim.sensitivityBreakdown);
-      assert.equal(sim.sensitivityBreakdown.primaryDriver, 'Target CAC & Conversion Rate Elasticity');
+      assert.equal(
+        sim.sensitivityBreakdown.primaryDriver,
+        'Target CAC & Conversion Rate Elasticity'
+      );
       assert.equal(sim.sensitivityBreakdown.uncertaintyRating, 'MEDIUM');
       assert.ok(sim.sensitivityBreakdown.confidenceScore >= 0.85);
     });

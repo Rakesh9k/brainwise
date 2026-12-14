@@ -70,8 +70,11 @@ export class GrowthContextEngine {
     const stage = profile?.stage || 'Growing Business';
     const businessModel = profile?.businessModel || 'B2B SaaS / Services';
     const targetAudience = profile?.targetAudience || 'Target Business Customers & Decision Makers';
-    const brandPositioning = profile?.brandPositioning || 'Verified, High-Efficiency Intelligence Provider';
-    const valueProposition = profile?.valueProposition || 'Accelerating sustainable growth with deterministic operational precision';
+    const brandPositioning =
+      profile?.brandPositioning || 'Verified, High-Efficiency Intelligence Provider';
+    const valueProposition =
+      profile?.valueProposition ||
+      'Accelerating sustainable growth with deterministic operational precision';
     const revenueModel = profile?.revenueModel || 'Recurring Subscription & Direct Services';
 
     // Check critical fields
@@ -84,7 +87,12 @@ export class GrowthContextEngine {
     const totalFieldsEvaluated = 10;
     const completenessPercent = Math.max(
       20,
-      Math.min(100, Math.round(((totalFieldsEvaluated - missingCriticalFields.length) / totalFieldsEvaluated) * 100))
+      Math.min(
+        100,
+        Math.round(
+          ((totalFieldsEvaluated - missingCriticalFields.length) / totalFieldsEvaluated) * 100
+        )
+      )
     );
 
     // Extract real unit economics from verified telemetry, business facts, or product pricing (never fabricate example numbers)
@@ -97,7 +105,9 @@ export class GrowthContextEngine {
 
     const findMetric = (keys: string[]): number | undefined => {
       for (const k of keys) {
-        const m = metrics.find((x) => x.metricId === k || x.name?.toLowerCase() === k.toLowerCase());
+        const m = metrics.find(
+          (x) => x.metricId === k || x.name?.toLowerCase() === k.toLowerCase()
+        );
         if (m && typeof m.value === 'number' && Number.isFinite(m.value)) return m.value;
       }
       return undefined;
@@ -121,14 +131,23 @@ export class GrowthContextEngine {
       : [];
     const avgProductPrice =
       productPrices.length > 0
-        ? Math.round(productPrices.reduce((a: number, b: number) => a + b, 0) / productPrices.length)
+        ? Math.round(
+            productPrices.reduce((a: number, b: number) => a + b, 0) / productPrices.length
+          )
         : undefined;
 
-    const aov = findMetric(['REV_AOV', 'AOV']) ?? findFactNumber(['aov', 'average order']) ?? avgProductPrice ?? 0;
+    const aov =
+      findMetric(['REV_AOV', 'AOV']) ??
+      findFactNumber(['aov', 'average order']) ??
+      avgProductPrice ??
+      0;
     const cac = findMetric(['MKT_CAC', 'CAC']) ?? findFactNumber(['cac', 'acquisition cost']) ?? 0;
     const ltv = findMetric(['REV_LTV', 'LTV']) ?? findFactNumber(['ltv', 'lifetime value']) ?? 0;
     const burn = findMetric(['FIN_BURN', 'MONTHLY_BURN']) ?? findFactNumber(['burn']) ?? 0;
-    const margin = findMetric(['FIN_GROSS_MARGIN', 'GROSS_MARGIN']) ?? findFactNumber(['gross margin', 'margin']) ?? 0;
+    const margin =
+      findMetric(['FIN_GROSS_MARGIN', 'GROSS_MARGIN']) ??
+      findFactNumber(['gross margin', 'margin']) ??
+      0;
 
     if (aov === 0) missingCriticalFields.push('unitEconomics.averageOrderValue');
     if (cac === 0) missingCriticalFields.push('unitEconomics.customerAcquisitionCost');

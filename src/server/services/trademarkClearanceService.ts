@@ -21,7 +21,7 @@ export const INDUSTRY_NICE_CLASSES: Record<string, number[]> = {
   'Beauty & Skincare': [3, 5, 35, 44],
   'Technology & SaaS': [9, 38, 42],
   'Healthcare & Clinics': [5, 10, 44],
-  'Jewellery': [14, 35],
+  Jewellery: [14, 35],
   'Restaurants & Cloud Kitchens': [29, 30, 43],
   'Salons & Spas': [3, 44],
   'Consumer Hardware & Electronics': [9, 11, 35],
@@ -42,30 +42,190 @@ const REGISTERED_TRADEMARK_DATABASE: Array<{
   goods: string;
 }> = [
   // India Registry (IP India / CGPDTM)
-  { name: 'BLUE TOKAI', appNum: 'IN-3829102', owner: 'Blue Tokai Coffee Roasters Pvt Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 43], status: 'REGISTERED', goods: 'Roasted coffee beans, ground coffee, and cafe services.' },
-  { name: 'SLEEPY OWL', appNum: 'IN-4102938', owner: 'Sleepy Owl Coffee Pvt Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 32], status: 'REGISTERED', goods: 'Cold brew coffee, instant coffee packets, ready-to-drink beverages.' },
-  { name: 'ARAKU', appNum: 'IN-3291823', owner: 'Araku Global Holdings', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 35, 43], status: 'REGISTERED', goods: 'Organic specialty altitude coffee, coffee roasters, and retail store services.' },
-  { name: 'THIRD WAVE', appNum: 'IN-4592019', owner: 'Third Wave Coffee Roasters Pvt Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 43], status: 'REGISTERED', goods: 'Espresso beverages, coffee roasting equipment, artisanal cafe retail.' },
-  { name: 'TATA COFFEE', appNum: 'IN-1293847', owner: 'Tata Consumer Products Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 32], status: 'REGISTERED', goods: 'Commercial packaged coffee, estate beans, tea and hot beverages.' },
-  { name: 'STARBUCKS', appNum: 'IN-2938472', owner: 'Starbucks Corporation', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 32, 43], status: 'REGISTERED', goods: 'Coffee, roasted whole beans, beverages, and hospitality cafes.' },
-  { name: 'NYKAA', appNum: 'IN-3492817', owner: 'FSN E-Commerce Ventures Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [3, 35], status: 'REGISTERED', goods: 'Cosmetics, skincare serums, perfumes, and online retail beauty platform.' },
-  { name: 'SUGAR', appNum: 'IN-3829182', owner: 'Vellvette Lifestyle Pvt Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [3, 35], status: 'REGISTERED', goods: 'Cosmetic makeup, lipsticks, beauty cosmetics, and retail stores.' },
-  { name: 'BOAT', appNum: 'IN-3928174', owner: 'Imagine Marketing Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [9, 35], status: 'REGISTERED', goods: 'Audio headphones, smart watches, electronic wearables, cables.' },
-  { name: 'URBAN MONKEY', appNum: 'IN-4102931', owner: 'Urban Monkey Brands Pvt Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [25, 18], status: 'REGISTERED', goods: 'Streetwear apparel, skate hoodies, caps, backpacks, and accessories.' },
-  { name: 'SUBKO', appNum: 'IN-4892018', owner: 'Subko Specialty Coffee & Bakehouse', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 43], status: 'REGISTERED', goods: 'Single origin bean-to-bar chocolate, specialty coffee, and sourdough bakery.' },
-  { name: 'CHAAYOS', appNum: 'IN-3192847', owner: 'Sunshine Teahouse Pvt Ltd', jurisdiction: 'INDIA_IP_INDIA', classes: [30, 43], status: 'REGISTERED', goods: 'Tea beverages, chai blends, snacks, and automated retail counters.' },
+  {
+    name: 'BLUE TOKAI',
+    appNum: 'IN-3829102',
+    owner: 'Blue Tokai Coffee Roasters Pvt Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 43],
+    status: 'REGISTERED',
+    goods: 'Roasted coffee beans, ground coffee, and cafe services.',
+  },
+  {
+    name: 'SLEEPY OWL',
+    appNum: 'IN-4102938',
+    owner: 'Sleepy Owl Coffee Pvt Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 32],
+    status: 'REGISTERED',
+    goods: 'Cold brew coffee, instant coffee packets, ready-to-drink beverages.',
+  },
+  {
+    name: 'ARAKU',
+    appNum: 'IN-3291823',
+    owner: 'Araku Global Holdings',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 35, 43],
+    status: 'REGISTERED',
+    goods: 'Organic specialty altitude coffee, coffee roasters, and retail store services.',
+  },
+  {
+    name: 'THIRD WAVE',
+    appNum: 'IN-4592019',
+    owner: 'Third Wave Coffee Roasters Pvt Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 43],
+    status: 'REGISTERED',
+    goods: 'Espresso beverages, coffee roasting equipment, artisanal cafe retail.',
+  },
+  {
+    name: 'TATA COFFEE',
+    appNum: 'IN-1293847',
+    owner: 'Tata Consumer Products Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 32],
+    status: 'REGISTERED',
+    goods: 'Commercial packaged coffee, estate beans, tea and hot beverages.',
+  },
+  {
+    name: 'STARBUCKS',
+    appNum: 'IN-2938472',
+    owner: 'Starbucks Corporation',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 32, 43],
+    status: 'REGISTERED',
+    goods: 'Coffee, roasted whole beans, beverages, and hospitality cafes.',
+  },
+  {
+    name: 'NYKAA',
+    appNum: 'IN-3492817',
+    owner: 'FSN E-Commerce Ventures Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [3, 35],
+    status: 'REGISTERED',
+    goods: 'Cosmetics, skincare serums, perfumes, and online retail beauty platform.',
+  },
+  {
+    name: 'SUGAR',
+    appNum: 'IN-3829182',
+    owner: 'Vellvette Lifestyle Pvt Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [3, 35],
+    status: 'REGISTERED',
+    goods: 'Cosmetic makeup, lipsticks, beauty cosmetics, and retail stores.',
+  },
+  {
+    name: 'BOAT',
+    appNum: 'IN-3928174',
+    owner: 'Imagine Marketing Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [9, 35],
+    status: 'REGISTERED',
+    goods: 'Audio headphones, smart watches, electronic wearables, cables.',
+  },
+  {
+    name: 'URBAN MONKEY',
+    appNum: 'IN-4102931',
+    owner: 'Urban Monkey Brands Pvt Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [25, 18],
+    status: 'REGISTERED',
+    goods: 'Streetwear apparel, skate hoodies, caps, backpacks, and accessories.',
+  },
+  {
+    name: 'SUBKO',
+    appNum: 'IN-4892018',
+    owner: 'Subko Specialty Coffee & Bakehouse',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 43],
+    status: 'REGISTERED',
+    goods: 'Single origin bean-to-bar chocolate, specialty coffee, and sourdough bakery.',
+  },
+  {
+    name: 'CHAAYOS',
+    appNum: 'IN-3192847',
+    owner: 'Sunshine Teahouse Pvt Ltd',
+    jurisdiction: 'INDIA_IP_INDIA',
+    classes: [30, 43],
+    status: 'REGISTERED',
+    goods: 'Tea beverages, chai blends, snacks, and automated retail counters.',
+  },
 
   // US Registry (USPTO)
-  { name: 'BLUE BOTTLE', appNum: 'US-8629182', owner: 'Blue Bottle Coffee, Inc.', jurisdiction: 'US_USPTO', classes: [30, 43], status: 'REGISTERED', goods: 'Specialty coffee, whole bean coffee, and cafe store operations.' },
-  { name: 'INTELLIGENTSIA', appNum: 'US-7729183', owner: 'Intelligentsia Coffee, Inc.', jurisdiction: 'US_USPTO', classes: [30, 43], status: 'REGISTERED', goods: 'Direct trade coffee beans, ground espresso, and barista brewing gear.' },
-  { name: 'PEET’S', appNum: 'US-7492817', owner: 'Peet’s Coffee & Tea, Inc.', jurisdiction: 'US_USPTO', classes: [30, 32, 43], status: 'REGISTERED', goods: 'Dark roast whole bean coffee, cold brew, and retail coffee bars.' },
-  { name: 'GLOSSIER', appNum: 'US-8729182', owner: 'Glossier, Inc.', jurisdiction: 'US_USPTO', classes: [3, 35], status: 'REGISTERED', goods: 'Skincare balm, skin tints, facial cleansers, and e-commerce retail.' },
-  { name: 'STUSSY', appNum: 'US-7392817', owner: 'Stussy, Inc.', jurisdiction: 'US_USPTO', classes: [25, 18], status: 'REGISTERED', goods: 'Streetwear graphic tees, fleece jackets, caps, and skate apparel.' },
-  { name: 'VERCEL', appNum: 'US-9029182', owner: 'Vercel Inc.', jurisdiction: 'US_USPTO', classes: [9, 42], status: 'REGISTERED', goods: 'Cloud hosting platform, web application deployment software, and developer tools.' },
+  {
+    name: 'BLUE BOTTLE',
+    appNum: 'US-8629182',
+    owner: 'Blue Bottle Coffee, Inc.',
+    jurisdiction: 'US_USPTO',
+    classes: [30, 43],
+    status: 'REGISTERED',
+    goods: 'Specialty coffee, whole bean coffee, and cafe store operations.',
+  },
+  {
+    name: 'INTELLIGENTSIA',
+    appNum: 'US-7729183',
+    owner: 'Intelligentsia Coffee, Inc.',
+    jurisdiction: 'US_USPTO',
+    classes: [30, 43],
+    status: 'REGISTERED',
+    goods: 'Direct trade coffee beans, ground espresso, and barista brewing gear.',
+  },
+  {
+    name: 'PEET’S',
+    appNum: 'US-7492817',
+    owner: 'Peet’s Coffee & Tea, Inc.',
+    jurisdiction: 'US_USPTO',
+    classes: [30, 32, 43],
+    status: 'REGISTERED',
+    goods: 'Dark roast whole bean coffee, cold brew, and retail coffee bars.',
+  },
+  {
+    name: 'GLOSSIER',
+    appNum: 'US-8729182',
+    owner: 'Glossier, Inc.',
+    jurisdiction: 'US_USPTO',
+    classes: [3, 35],
+    status: 'REGISTERED',
+    goods: 'Skincare balm, skin tints, facial cleansers, and e-commerce retail.',
+  },
+  {
+    name: 'STUSSY',
+    appNum: 'US-7392817',
+    owner: 'Stussy, Inc.',
+    jurisdiction: 'US_USPTO',
+    classes: [25, 18],
+    status: 'REGISTERED',
+    goods: 'Streetwear graphic tees, fleece jackets, caps, and skate apparel.',
+  },
+  {
+    name: 'VERCEL',
+    appNum: 'US-9029182',
+    owner: 'Vercel Inc.',
+    jurisdiction: 'US_USPTO',
+    classes: [9, 42],
+    status: 'REGISTERED',
+    goods: 'Cloud hosting platform, web application deployment software, and developer tools.',
+  },
 
   // International (WIPO / Madrid)
-  { name: 'NESPRESSO', appNum: 'WO-682910', owner: 'Société des Produits Nestlé S.A.', jurisdiction: 'INTERNATIONAL_WIPO', classes: [7, 11, 30], status: 'REGISTERED', goods: 'Coffee capsules, automated espresso brewing machines, and accessories.' },
-  { name: 'LAVAZZA', appNum: 'WO-492819', owner: 'Luigi Lavazza S.p.A.', jurisdiction: 'INTERNATIONAL_WIPO', classes: [30, 43], status: 'REGISTERED', goods: 'Italian espresso roasts, ground beans, and food service distribution.' },
+  {
+    name: 'NESPRESSO',
+    appNum: 'WO-682910',
+    owner: 'Société des Produits Nestlé S.A.',
+    jurisdiction: 'INTERNATIONAL_WIPO',
+    classes: [7, 11, 30],
+    status: 'REGISTERED',
+    goods: 'Coffee capsules, automated espresso brewing machines, and accessories.',
+  },
+  {
+    name: 'LAVAZZA',
+    appNum: 'WO-492819',
+    owner: 'Luigi Lavazza S.p.A.',
+    jurisdiction: 'INTERNATIONAL_WIPO',
+    classes: [30, 43],
+    status: 'REGISTERED',
+    goods: 'Italian espresso roasts, ground beans, and food service distribution.',
+  },
 ];
 
 export class TrademarkClearanceService {
@@ -141,7 +301,10 @@ export class TrademarkClearanceService {
         const candidatePhonetic = this.computePhoneticKey(candidateName);
 
         // Calculate Orthographic Levenshtein Similarity
-        const orthographicSimilarity = this.calculateLevenshteinSimilarity(cleanWordmark, candidateName);
+        const orthographicSimilarity = this.calculateLevenshteinSimilarity(
+          cleanWordmark,
+          candidateName
+        );
 
         // Calculate Phonetic Similarity
         let phoneticSimilarity = 0;
@@ -154,7 +317,10 @@ export class TrademarkClearanceService {
         ) {
           phoneticSimilarity = 75;
         } else {
-          phoneticSimilarity = this.calculateLevenshteinSimilarity(queryPhonetic, candidatePhonetic);
+          phoneticSimilarity = this.calculateLevenshteinSimilarity(
+            queryPhonetic,
+            candidatePhonetic
+          );
         }
 
         if (cleanWordmark === candidateName) {
@@ -170,7 +336,11 @@ export class TrademarkClearanceService {
         const overallConflictScore = Math.round(rawScore * classMultiplier);
 
         // Include in collision report if conflict threshold >= 30%
-        if (overallConflictScore >= 30 || cleanWordmark.includes(candidateName) || candidateName.includes(cleanWordmark)) {
+        if (
+          overallConflictScore >= 30 ||
+          cleanWordmark.includes(candidateName) ||
+          candidateName.includes(cleanWordmark)
+        ) {
           matches.push({
             markName: record.name,
             applicationNumber: record.appNum,
@@ -180,7 +350,10 @@ export class TrademarkClearanceService {
             status: record.status,
             phoneticSimilarity,
             orthographicSimilarity,
-            overallConflictScore: Math.max(overallConflictScore, cleanWordmark === candidateName ? 100 : 30),
+            overallConflictScore: Math.max(
+              overallConflictScore,
+              cleanWordmark === candidateName ? 100 : 30
+            ),
             goodsAndServicesSummary: record.goods,
           });
         }
@@ -274,11 +447,23 @@ export class TrademarkClearanceService {
 
     let res = s[0];
     const map: Record<string, string> = {
-      B: '1', P: '1', F: '1', V: '1',
-      C: '2', S: '2', K: '2', G: '2', J: '2', Q: '2', X: '2', Z: '2',
-      D: '3', T: '3',
+      B: '1',
+      P: '1',
+      F: '1',
+      V: '1',
+      C: '2',
+      S: '2',
+      K: '2',
+      G: '2',
+      J: '2',
+      Q: '2',
+      X: '2',
+      Z: '2',
+      D: '3',
+      T: '3',
       L: '4',
-      M: '5', N: '5',
+      M: '5',
+      N: '5',
       R: '6',
     };
 

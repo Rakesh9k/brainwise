@@ -16,12 +16,50 @@ describe('PHASE 2 — DATA INGESTION & RECONCILIATION ENGINE', () => {
   it('1. Successfully reconciles exact matches between source and imported ledger', () => {
     const period = { startDate: '2026-11-01T00:00:00Z', endDate: '2026-11-30T23:59:59Z' };
     const sourceRecords: SourceIngestionRecord[] = [
-      { sourceId: 'ch_1', source: 'STRIPE', amount: 100, currency: 'USD', timestamp: '2026-11-02T10:00:00Z', type: 'PAYMENT', channel: 'organic_search', customerId: 'cust_1' },
-      { sourceId: 'ch_2', source: 'STRIPE', amount: 250, currency: 'USD', timestamp: '2026-11-05T12:00:00Z', type: 'PAYMENT', channel: 'paid_meta', customerId: 'cust_2' },
+      {
+        sourceId: 'ch_1',
+        source: 'STRIPE',
+        amount: 100,
+        currency: 'USD',
+        timestamp: '2026-11-02T10:00:00Z',
+        type: 'PAYMENT',
+        channel: 'organic_search',
+        customerId: 'cust_1',
+      },
+      {
+        sourceId: 'ch_2',
+        source: 'STRIPE',
+        amount: 250,
+        currency: 'USD',
+        timestamp: '2026-11-05T12:00:00Z',
+        type: 'PAYMENT',
+        channel: 'paid_meta',
+        customerId: 'cust_2',
+      },
     ];
     const importedRecords: NormalizedImportedRecord[] = [
-      { importId: 'imp_1', externalSourceId: 'ch_1', source: 'STRIPE', amount: 100, currency: 'USD', timestamp: '2026-11-02T10:00:00Z', type: 'PAYMENT', channel: 'organic_search', customerId: 'cust_1' },
-      { importId: 'imp_2', externalSourceId: 'ch_2', source: 'STRIPE', amount: 250, currency: 'USD', timestamp: '2026-11-05T12:00:00Z', type: 'PAYMENT', channel: 'paid_meta', customerId: 'cust_2' },
+      {
+        importId: 'imp_1',
+        externalSourceId: 'ch_1',
+        source: 'STRIPE',
+        amount: 100,
+        currency: 'USD',
+        timestamp: '2026-11-02T10:00:00Z',
+        type: 'PAYMENT',
+        channel: 'organic_search',
+        customerId: 'cust_1',
+      },
+      {
+        importId: 'imp_2',
+        externalSourceId: 'ch_2',
+        source: 'STRIPE',
+        amount: 250,
+        currency: 'USD',
+        timestamp: '2026-11-05T12:00:00Z',
+        type: 'PAYMENT',
+        channel: 'paid_meta',
+        customerId: 'cust_2',
+      },
     ];
 
     const report = dataReconciliationEngine.reconcile({
@@ -40,10 +78,29 @@ describe('PHASE 2 — DATA INGESTION & RECONCILIATION ENGINE', () => {
   it('2. Flags discrepancy when amounts conflict without altering records', () => {
     const period = { startDate: '2026-11-01T00:00:00Z', endDate: '2026-11-30T23:59:59Z' };
     const sourceRecords: SourceIngestionRecord[] = [
-      { sourceId: 'ch_3', source: 'STRIPE', amount: 500, currency: 'USD', timestamp: '2026-11-10T10:00:00Z', type: 'PAYMENT', channel: 'direct', customerId: 'cust_3' },
+      {
+        sourceId: 'ch_3',
+        source: 'STRIPE',
+        amount: 500,
+        currency: 'USD',
+        timestamp: '2026-11-10T10:00:00Z',
+        type: 'PAYMENT',
+        channel: 'direct',
+        customerId: 'cust_3',
+      },
     ];
     const importedRecords: NormalizedImportedRecord[] = [
-      { importId: 'imp_3', externalSourceId: 'ch_3', source: 'STRIPE', amount: 450, currency: 'USD', timestamp: '2026-11-10T10:00:00Z', type: 'PAYMENT', channel: 'direct', customerId: 'cust_3' },
+      {
+        importId: 'imp_3',
+        externalSourceId: 'ch_3',
+        source: 'STRIPE',
+        amount: 450,
+        currency: 'USD',
+        timestamp: '2026-11-10T10:00:00Z',
+        type: 'PAYMENT',
+        channel: 'direct',
+        customerId: 'cust_3',
+      },
     ];
 
     const report = dataReconciliationEngine.reconcile({
@@ -64,7 +121,14 @@ describe('PHASE 2 — DATA INGESTION & RECONCILIATION ENGINE', () => {
   it('3. Detects unprocessed refunds and missing transactions', () => {
     const period = { startDate: '2026-11-01T00:00:00Z', endDate: '2026-11-30T23:59:59Z' };
     const sourceRecords: SourceIngestionRecord[] = [
-      { sourceId: 're_1', source: 'STRIPE', amount: 75, currency: 'USD', timestamp: '2026-11-12T10:00:00Z', type: 'REFUND' },
+      {
+        sourceId: 're_1',
+        source: 'STRIPE',
+        amount: 75,
+        currency: 'USD',
+        timestamp: '2026-11-12T10:00:00Z',
+        type: 'REFUND',
+      },
     ];
     const importedRecords: NormalizedImportedRecord[] = [];
 

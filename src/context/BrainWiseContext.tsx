@@ -12,7 +12,12 @@ import {
   SOLSTICE_EXAMPLE_STATE,
   createCleanWorkspaceState,
 } from '../data/mockData';
-import { apiClient, getStoredAuthToken, setStoredAuthToken } from '../services/apiClient';
+import {
+  apiClient,
+  getStoredAuthToken,
+  isInvalidSessionError,
+  setStoredAuthToken,
+} from '../services/apiClient';
 import { signInWithGoogle, signOutClient } from '../services/firebaseClient';
 import { recordStrategicAngle, ensureStrategicMemory } from '../utils/strategicMemory';
 import {
@@ -204,7 +209,9 @@ interface BrainWiseContextValue {
   deleteReportScenario: (reportId: string, scenarioId: string) => void;
   selectReportScenario: (reportId: string, scenarioId: string) => void;
   addCompetitor: (comp: Omit<CompetitorProfileData, 'id'>) => void;
-  autoDiscoverCompetitorsForBrain: (brainOverride?: Partial<BusinessBrainData>) => CompetitorProfileData[];
+  autoDiscoverCompetitorsForBrain: (
+    brainOverride?: Partial<BusinessBrainData>
+  ) => CompetitorProfileData[];
   toggleCompetitorMonitoring: (compId: string) => void;
   updateCompetitorFrequency: (
     compId: string,
@@ -212,7 +219,9 @@ interface BrainWiseContextValue {
   ) => void;
   removeCompetitor: (compId: string) => void;
   updateOwnPosition: (x: number, y: number) => void;
-  saveCompetitiveStrategyToBrain: (strategyOverride?: Partial<BrainWiseState['competitiveStrategy']>) => void;
+  saveCompetitiveStrategyToBrain: (
+    strategyOverride?: Partial<BrainWiseState['competitiveStrategy']>
+  ) => void;
   selectBrandConcept: (conceptId: string) => void;
   updateBrandIdentity: (patch: Partial<BrainWiseState['brand']>) => void;
   addBrandAsset: (asset: Omit<BrandAsset, 'id' | 'createdAt'>) => void;
@@ -221,10 +230,20 @@ interface BrainWiseContextValue {
   duplicateBrandAsset: (assetId: string) => Promise<BrandAsset | null>;
   bulkArchiveBrandAssets: (assetIds: string[]) => Promise<void>;
   bulkRestoreBrandAssets: (assetIds: string[], targetSection?: string) => Promise<void>;
-  bulkTagBrandAssets: (assetIds: string[], tagsToAdd: string[], tagsToRemove?: string[]) => Promise<void>;
-  bulkMoveBrandAssets: (assetIds: string[], targetSection: 'Active' | 'Identity' | 'Print & Packaging' | 'Social Media' | 'Archived') => Promise<void>;
+  bulkTagBrandAssets: (
+    assetIds: string[],
+    tagsToAdd: string[],
+    tagsToRemove?: string[]
+  ) => Promise<void>;
+  bulkMoveBrandAssets: (
+    assetIds: string[],
+    targetSection: 'Active' | 'Identity' | 'Print & Packaging' | 'Social Media' | 'Archived'
+  ) => Promise<void>;
   deleteBrandAssetPermanently: (assetId: string) => Promise<void>;
-  uploadAssetFiles: (files: File[], options?: { section?: string; category?: string; onProgress?: (pct: number) => void }) => Promise<void>;
+  uploadAssetFiles: (
+    files: File[],
+    options?: { section?: string; category?: string; onProgress?: (pct: number) => void }
+  ) => Promise<void>;
   getAuthoritativeBrandIdentity: () => Promise<any>;
   syncBrandWithBusinessBrain: () => Promise<any>;
   evaluateBrandCompliance: (params: Record<string, any>) => Promise<any>;
@@ -234,14 +253,25 @@ interface BrainWiseContextValue {
   listPackagingAssets: (filter?: Record<string, any>) => Promise<any[]>;
   evaluatePrintReadiness: (assetId: string) => Promise<any>;
   extractPackagingContentIntelligence: (assetId: string, rawText?: string) => Promise<any>;
-  advancePackagingWorkflow: (assetId: string, payload: { targetStatus: string; notes?: string; vendorName?: string }) => Promise<any>;
+  advancePackagingWorkflow: (
+    assetId: string,
+    payload: { targetStatus: string; notes?: string; vendorName?: string }
+  ) => Promise<any>;
   analyzeAssetIntelligence: (assetId: string, bypassCredits?: boolean) => Promise<any>;
   semanticAssetSearch: (query: string, filters?: any) => Promise<any[]>;
   recommendAssets: (payload: any) => Promise<any[]>;
   checkAssetDuplicates: (payload: any) => Promise<any>;
   applyHumanClassificationOverride: (payload: any) => Promise<any>;
-  chatAssetAssistant: (payload: { query: string; conversationId?: string; confirmationToken?: string; context?: any }) => Promise<any>;
-  confirmAssetAssistantAction: (payload: { confirmationToken: string; conversationId?: string }) => Promise<any>;
+  chatAssetAssistant: (payload: {
+    query: string;
+    conversationId?: string;
+    confirmationToken?: string;
+    context?: any;
+  }) => Promise<any>;
+  confirmAssetAssistantAction: (payload: {
+    confirmationToken: string;
+    conversationId?: string;
+  }) => Promise<any>;
   bindAssetsToCampaign: (payload: any) => Promise<any>;
   createAssetDerivative: (payload: any) => Promise<any>;
   getCompetitiveCreativeOpportunities: (params?: any) => Promise<any[]>;
@@ -285,7 +315,14 @@ interface BrainWiseContextValue {
   isWidgetPinned: (widgetId: string) => boolean;
   toast: ToastPayload | null;
   toastMessage: string | null;
-  showToast: (msg: string, options?: { undoLabel?: string; onUndo?: () => void; tone?: 'default' | 'error' | 'success' | 'info' }) => void;
+  showToast: (
+    msg: string,
+    options?: {
+      undoLabel?: string;
+      onUndo?: () => void;
+      tone?: 'default' | 'error' | 'success' | 'info';
+    }
+  ) => void;
   dismissToast: () => void;
   globalSearchOpen: boolean;
   setGlobalSearchOpen: (open: boolean) => void;
@@ -324,40 +361,46 @@ export const ensureValidState = (
       ...(parsed.brain ?? {}),
       products: Array.isArray(parsed.brain?.products)
         ? parsed.brain.products
-        : base.brain?.products ?? [],
+        : (base.brain?.products ?? []),
       personas: Array.isArray(parsed.brain?.personas)
         ? parsed.brain.personas
-        : base.brain?.personas ?? [],
+        : (base.brain?.personas ?? []),
       documents: Array.isArray(parsed.brain?.documents)
         ? parsed.brain.documents
-        : base.brain?.documents ?? [],
+        : (base.brain?.documents ?? []),
       decisions: Array.isArray(parsed.brain?.decisions)
         ? parsed.brain.decisions
-        : base.brain?.decisions ?? [],
+        : (base.brain?.decisions ?? []),
       history: Array.isArray(parsed.brain?.history)
         ? parsed.brain.history
-        : base.brain?.history ?? [],
+        : (base.brain?.history ?? []),
       primaryGoals: Array.isArray(parsed.brain?.primaryGoals)
         ? parsed.brain.primaryGoals
-        : base.brain?.primaryGoals ?? [],
+        : (base.brain?.primaryGoals ?? []),
       strengths: Array.isArray(parsed.brain?.strengths)
         ? parsed.brain.strengths
-        : base.brain?.strengths ?? [],
+        : (base.brain?.strengths ?? []),
       weaknesses: Array.isArray(parsed.brain?.weaknesses)
         ? parsed.brain.weaknesses
-        : base.brain?.weaknesses ?? [],
+        : (base.brain?.weaknesses ?? []),
     },
     brand: {
       ...base.brand,
       ...(parsed.brand ?? {}),
-      concepts: Array.isArray(parsed.brand?.concepts) && parsed.brand.concepts.length > 0
-        ? parsed.brand.concepts
-        : base.brand?.concepts ?? [],
-      palette: Array.isArray(parsed.brand?.palette) && parsed.brand.palette.length > 0
-        ? parsed.brand.palette
-        : base.brand?.palette ?? [],
+      concepts:
+        Array.isArray(parsed.brand?.concepts) && parsed.brand.concepts.length > 0
+          ? parsed.brand.concepts
+          : (base.brand?.concepts ?? []),
+      palette:
+        Array.isArray(parsed.brand?.palette) && parsed.brand.palette.length > 0
+          ? parsed.brand.palette
+          : (base.brand?.palette ?? []),
       typography: {
-        ...(base.brand?.typography ?? { heading: 'Plus Jakarta Sans', body: 'Inter', mono: 'JetBrains Mono' }),
+        ...(base.brand?.typography ?? {
+          heading: 'Plus Jakarta Sans',
+          body: 'Inter',
+          mono: 'JetBrains Mono',
+        }),
         ...(parsed.brand?.typography ?? {}),
       },
       guidelines: {
@@ -366,30 +409,46 @@ export const ensureValidState = (
           spacingRule: 'Balanced margin hierarchy',
           visualStyle: 'Modern minimalism with strong typographic clarity',
           brandVoice: 'Authoritative, clear, and unpretentious',
-          messagingPillars: ['Verified Ground Truth', 'Deterministic Engineering', 'Customer-Obsessed Clarity'],
+          messagingPillars: [
+            'Verified Ground Truth',
+            'Deterministic Engineering',
+            'Customer-Obsessed Clarity',
+          ],
         }),
         ...(parsed.brand?.guidelines ?? {}),
-        messagingPillars: Array.isArray(parsed.brand?.guidelines?.messagingPillars) && parsed.brand.guidelines.messagingPillars.length > 0
-          ? parsed.brand.guidelines.messagingPillars
-          : base.brand?.guidelines?.messagingPillars ?? ['Verified Ground Truth', 'Deterministic Engineering', 'Customer-Obsessed Clarity'],
+        messagingPillars:
+          Array.isArray(parsed.brand?.guidelines?.messagingPillars) &&
+          parsed.brand.guidelines.messagingPillars.length > 0
+            ? parsed.brand.guidelines.messagingPillars
+            : (base.brand?.guidelines?.messagingPillars ?? [
+                'Verified Ground Truth',
+                'Deterministic Engineering',
+                'Customer-Obsessed Clarity',
+              ]),
       },
       personalityTraits: Array.isArray(parsed.brand?.personalityTraits)
         ? parsed.brand.personalityTraits
-        : base.brand?.personalityTraits ?? [],
+        : (base.brand?.personalityTraits ?? []),
       attributes: Array.isArray(parsed.brand?.attributes)
         ? parsed.brand.attributes
-        : base.brand?.attributes ?? [],
+        : (base.brand?.attributes ?? []),
     },
-    reports: Array.isArray(parsed.reports) ? parsed.reports : base.reports ?? [],
-    competitors: Array.isArray(parsed.competitors) ? parsed.competitors : base.competitors ?? [],
-    assets: Array.isArray(parsed.assets) ? parsed.assets : base.assets ?? [],
-    marketEvents: Array.isArray(parsed.marketEvents) ? parsed.marketEvents : base.marketEvents ?? [],
-    goals: Array.isArray(parsed.goals) ? parsed.goals : base.goals ?? [],
-    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : base.tasks ?? [],
-    experiments: Array.isArray(parsed.experiments) ? parsed.experiments : base.experiments ?? [],
-    recommendations: Array.isArray(parsed.recommendations) ? parsed.recommendations : base.recommendations ?? [],
-    notifications: Array.isArray(parsed.notifications) ? parsed.notifications : base.notifications ?? [],
-    teamMembers: Array.isArray(parsed.teamMembers) ? parsed.teamMembers : base.teamMembers ?? [],
+    reports: Array.isArray(parsed.reports) ? parsed.reports : (base.reports ?? []),
+    competitors: Array.isArray(parsed.competitors) ? parsed.competitors : (base.competitors ?? []),
+    assets: Array.isArray(parsed.assets) ? parsed.assets : (base.assets ?? []),
+    marketEvents: Array.isArray(parsed.marketEvents)
+      ? parsed.marketEvents
+      : (base.marketEvents ?? []),
+    goals: Array.isArray(parsed.goals) ? parsed.goals : (base.goals ?? []),
+    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : (base.tasks ?? []),
+    experiments: Array.isArray(parsed.experiments) ? parsed.experiments : (base.experiments ?? []),
+    recommendations: Array.isArray(parsed.recommendations)
+      ? parsed.recommendations
+      : (base.recommendations ?? []),
+    notifications: Array.isArray(parsed.notifications)
+      ? parsed.notifications
+      : (base.notifications ?? []),
+    teamMembers: Array.isArray(parsed.teamMembers) ? parsed.teamMembers : (base.teamMembers ?? []),
     workspacePrefs: {
       ...base.workspacePrefs!,
       ...(parsed.workspacePrefs ?? {}),
@@ -402,9 +461,13 @@ export const ensureValidState = (
       ...base.subscription!,
       ...(parsed.subscription ?? {}),
     },
-    integrations: Array.isArray(parsed.integrations) ? parsed.integrations : base.integrations ?? [],
+    integrations: Array.isArray(parsed.integrations)
+      ? parsed.integrations
+      : (base.integrations ?? []),
     customScenarioB: parsed.customScenarioB ?? base.customScenarioB ?? null,
-    pinnedWidgetIds: Array.isArray(parsed.pinnedWidgetIds) ? parsed.pinnedWidgetIds : base.pinnedWidgetIds ?? [],
+    pinnedWidgetIds: Array.isArray(parsed.pinnedWidgetIds)
+      ? parsed.pinnedWidgetIds
+      : (base.pinnedWidgetIds ?? []),
   };
 };
 
@@ -481,9 +544,21 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
     }
 
+    const pathRoute =
+      typeof window !== 'undefined'
+        ? (() => {
+            const p = window.location.pathname.replace(/\/+$/, '');
+            if (p === '/terms') return 'terms' as const;
+            if (p === '/privacy') return 'privacy' as const;
+            if (p === '/refund-policy') return 'refund-policy' as const;
+            if (p === '/contact') return 'contact' as const;
+            return null;
+          })()
+        : null;
+
     const cleanUnauth = createCleanWorkspaceState();
     cleanUnauth.isAuthenticated = false;
-    cleanUnauth.currentRoute = 'landing';
+    cleanUnauth.currentRoute = pathRoute ?? 'landing';
     cleanUnauth.isExampleWorkspace = false;
     cleanUnauth.isDemoWorkspace = false;
     return cleanUnauth;
@@ -492,9 +567,8 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [toast, setToast] = useState<ToastPayload | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [prefilledIdeaPrompt, setPrefilledIdeaPrompt] = useState('');
-  const [pendingValidationPreview, setPendingValidationPreviewState] = useState<
-    PendingValidationPreview | null
-  >(() => readStoredPendingValidation());
+  const [pendingValidationPreview, setPendingValidationPreviewState] =
+    useState<PendingValidationPreview | null>(() => readStoredPendingValidation());
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [breadcrumbTrail, setBreadcrumbTrail] = useState<BreadcrumbSegment[]>([]);
   const [departmentResetNonce, setDepartmentResetNonce] = useState(0);
@@ -596,7 +670,13 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         });
       }
     }
-  }, [state.brain?.businessName, state.brain?.industry, state.brain?.location, state.isExampleWorkspace, state.competitors.length]);
+  }, [
+    state.brain?.businessName,
+    state.brain?.industry,
+    state.brain?.location,
+    state.isExampleWorkspace,
+    state.competitors.length,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -611,13 +691,10 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [state.isAuthenticated]);
 
-  const setPendingValidationPreview = useCallback(
-    (preview: PendingValidationPreview | null) => {
-      setPendingValidationPreviewState(preview);
-      writeStoredPendingValidation(preview);
-    },
-    []
-  );
+  const setPendingValidationPreview = useCallback((preview: PendingValidationPreview | null) => {
+    setPendingValidationPreviewState(preview);
+    writeStoredPendingValidation(preview);
+  }, []);
 
   const claimPendingValidationIntoWorkspace = useCallback(
     async (targetWorkspaceId?: string): Promise<ResearchReport | null> => {
@@ -687,7 +764,11 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const showToast = (
     msg: string,
-    options?: { undoLabel?: string; onUndo?: () => void; tone?: 'default' | 'error' | 'success' | 'info' }
+    options?: {
+      undoLabel?: string;
+      onUndo?: () => void;
+      tone?: 'default' | 'error' | 'success' | 'info';
+    }
   ) => {
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
@@ -742,6 +823,23 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         activeReportId: options?.reportId ?? prev.activeReportId,
       };
     });
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      const legalPaths: Record<string, string> = {
+        terms: '/terms',
+        privacy: '/privacy',
+        'refund-policy': '/refund-policy',
+        contact: '/contact',
+      };
+      const targetPath = legalPaths[route];
+      if (targetPath && window.location.pathname !== targetPath) {
+        window.history.pushState(null, '', targetPath);
+      } else if (
+        !targetPath &&
+        ['/terms', '/privacy', '/refund-policy', '/contact'].includes(window.location.pathname)
+      ) {
+        window.history.pushState(null, '', '/');
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -766,10 +864,22 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         wsId === 'default-workspace' ||
         state.isExampleWorkspace ||
         state.isDemoWorkspace
-      ) return;
+      )
+        return;
 
       try {
-        const [profile, goalsRes, tasksRes, compsRes, subRes, creditsRes, assetsRes, brandRes, reportsRes, productsRes] = await Promise.all([
+        const [
+          profile,
+          goalsRes,
+          tasksRes,
+          compsRes,
+          subRes,
+          creditsRes,
+          assetsRes,
+          brandRes,
+          reportsRes,
+          productsRes,
+        ] = await Promise.all([
           apiClient.getBusinessProfile(wsId).catch(() => null),
           apiClient.getGoals(wsId).catch(() => null),
           apiClient.getTasks(wsId).catch(() => null),
@@ -799,8 +909,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               valueProposition: profile.valueProposition || prev.brain.valueProposition,
               businessModel: (profile as any).businessModel || prev.brain.businessModel,
               revenueModel: (profile as any).revenueModel || prev.brain.revenueModel,
-              activationState:
-                (profile as any).activationState || prev.brain.activationState,
+              activationState: (profile as any).activationState || prev.brain.activationState,
               graduatedFromReportId:
                 (profile as any).graduatedFromReportId ?? prev.brain.graduatedFromReportId,
               graduatedAt: (profile as any).graduatedAt ?? prev.brain.graduatedAt,
@@ -852,11 +961,11 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             };
             const rawPlanId = subRes?.subscription?.planId;
             const mappedPlan =
-              subRes?.subscription?.planName ||
-              (rawPlanId ? planMap[rawPlanId] : undefined);
+              subRes?.subscription?.planName || (rawPlanId ? planMap[rawPlanId] : undefined);
             next.subscription = {
               plan: mappedPlan || prev.subscription?.plan || 'Free Starter',
-              billingCycle: subRes?.subscription?.billingCycle || prev.subscription?.billingCycle || 'monthly',
+              billingCycle:
+                subRes?.subscription?.billingCycle || prev.subscription?.billingCycle || 'monthly',
               ...(rawPlanId ? { planId: rawPlanId } : {}),
               ...(subRes?.subscription?.status ? { status: subRes.subscription.status } : {}),
               ...(subRes?.subscription?.cancelAtPeriodEnd !== undefined
@@ -884,10 +993,19 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               brandName: brandRes.brandName || prev.brand.brandName,
               tagline: brandRes.tagline || prev.brand.tagline,
               positioningStatement: brandRes.mission || prev.brand.positioningStatement,
-              status: (brandRes.approvalStatus === 'APPROVED' ? 'Approved' : prev.brand.status) as any,
-              palette: brandRes.palette && typeof brandRes.palette === 'object' && !Array.isArray(brandRes.palette)
-                ? Object.entries(brandRes.palette).map(([role, hex]) => ({ name: role.charAt(0).toUpperCase() + role.slice(1), hex: String(hex), role }))
-                : prev.brand.palette,
+              status: (brandRes.approvalStatus === 'APPROVED'
+                ? 'Approved'
+                : prev.brand.status) as any,
+              palette:
+                brandRes.palette &&
+                typeof brandRes.palette === 'object' &&
+                !Array.isArray(brandRes.palette)
+                  ? Object.entries(brandRes.palette).map(([role, hex]) => ({
+                      name: role.charAt(0).toUpperCase() + role.slice(1),
+                      hex: String(hex),
+                      role,
+                    }))
+                  : prev.brand.palette,
             };
           }
 
@@ -932,7 +1050,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         }
       } catch (checkErr) {
-        console.debug('Backend user profile check note:', checkErr);
+        console.info('Backend user profile check note:', checkErr);
       }
 
       if (wsId) {
@@ -994,11 +1112,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       apiClient.getActiveWorkspaceId() ||
       (state.isExampleWorkspace || state.isDemoWorkspace ? 'demo_solstice_coffee' : 'default');
 
-    if (
-      !state.isDemoWorkspace &&
-      !state.isExampleWorkspace &&
-      apiClient.getAuthTokenSync()
-    ) {
+    if (!state.isDemoWorkspace && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
       try {
         const res = await apiClient.sendStrategistChat({
           workspaceId: effectiveWsId,
@@ -1025,12 +1139,18 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       let fallbackReply: string;
       if (lower.includes('competit') || lower.includes('rival')) {
-        const rivalNames = rivals.map((r) => `${r.name} (${r.category || 'Direct'} tier)`).join(', ');
-        fallbackReply = `Based on ${brain.businessName}'s persistent Business Brain, our core differentiation against tracked rivals (${rivalNames || 'market peers'}) centers on ${(brain.valueProposition || 'our unique value proposition')}. While competitors focus on broad aggregation, our verified positioning targets ${brain.targetAudience || 'our core customer segment'} with disciplined unit economics.`;
+        const rivalNames = rivals
+          .map((r) => `${r.name} (${r.category || 'Direct'} tier)`)
+          .join(', ');
+        fallbackReply = `Based on ${brain.businessName}'s persistent Business Brain, our core differentiation against tracked rivals (${rivalNames || 'market peers'}) centers on ${brain.valueProposition || 'our unique value proposition'}. While competitors focus on broad aggregation, our verified positioning targets ${brain.targetAudience || 'our core customer segment'} with disciplined unit economics.`;
       } else if (lower.includes('price') || lower.includes('pricing') || lower.includes('tier')) {
         const prods = (brain.products || []).map((p) => `${p.name} (${p.priceRange})`).join(', ');
         fallbackReply = `Grounded in ${brain.businessName}'s verified product catalog: ${prods || 'our current pricing tiers'}. To optimize margin without risking customer churn, focus promotion on our highest-contribution tier while maintaining disciplined CAC payback.`;
-      } else if (lower.includes('growth') || lower.includes('campaign') || lower.includes('scale')) {
+      } else if (
+        lower.includes('growth') ||
+        lower.includes('campaign') ||
+        lower.includes('scale')
+      ) {
         fallbackReply = `For ${brain.businessName}'s current stage (${brain.stage || 'Scaling'}), your primary lever is activating sprint tasks aligned with "${brain.primaryGoals?.[0] || 'customer acquisition'}". I recommend executing multi-frame static carousels and vector collateral rather than premature paid ad expansion until CAC payback stabilizes under 3 months.`;
       } else {
         fallbackReply = `Permanently grounded in ${brain.businessName} (${brain.industry} · ${brain.stage}): Regarding "${message}", our strategic recommendation is to prioritize disciplined execution against verified ground-truth constraints rather than speculative pivots. Would you like to turn this into a structured sprint task in your Growth Planner?`;
@@ -1071,6 +1191,8 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 ...prev,
                 isAuthenticated: true,
                 activeWorkspaceId: wsId,
+                currentRoute:
+                  user.onboardingStatus === 'COMPLETED' ? 'dashboard' : prev.currentRoute,
                 user: {
                   ...prev.user,
                   firstName,
@@ -1082,7 +1204,8 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               }));
             }
           })
-          .catch(() => {
+          .catch((err: unknown) => {
+            if (!isInvalidSessionError(err)) return;
             setStoredAuthToken(null);
             apiClient.setAuthToken(null);
           });
@@ -1219,8 +1342,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (pending) {
         try {
           const created = await apiClient.createWorkspace({
-            workspaceName:
-              pending.teaser.title?.slice(0, 48) || 'Idea Validation Workspace',
+            workspaceName: pending.teaser.title?.slice(0, 48) || 'Idea Validation Workspace',
             industry: pending.teaser.industry || 'Technology & Consumer Goods',
             country: pending.teaser.geography || 'India',
           });
@@ -1524,7 +1646,9 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         };
       }
 
-      const isFromExample = Boolean(prev.isExampleWorkspace || prev.brain?.businessName === 'Solstice Craft Coffee');
+      const isFromExample = Boolean(
+        prev.isExampleWorkspace || prev.brain?.businessName === 'Solstice Craft Coffee'
+      );
       const autoCompetitors: CompetitorProfileData[] =
         !payload.sandboxIdeaMode && seededCompetitors.length === 0
           ? [
@@ -1598,17 +1722,46 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 marketShareBand: 'Fast Follower',
                 xValueScore: 48,
                 yDiffScore: 42,
-                overview: 'Competes on discounts; lacks consistent brand identity and quality guarantees.',
+                overview:
+                  'Competes on discounts; lacks consistent brand identity and quality guarantees.',
                 productsAndServices: [],
-                pricingModel: { summary: 'Discount-heavy', entryPrice: 'Low', flagshipPrice: 'Mid', discounts: 'Frequent 20% off' },
-                brandPositioningDetail: { archetype: 'Discounter', tagline: 'Cheapest option', targetBuyer: 'Price sensitive', visualTone: 'Generic' },
-                websiteAnalysis: { clarityScore: 'Low', ctaStrength: 'Medium', seoSignals: [], frictionPoints: ['Low trust signals'] },
-                marketingStrategy: { primaryChannels: ['Instagram'], contentAngles: ['Price cuts'], promoFrequency: 'High' },
-                customerReviewsSummary: { averageRating: 3.7, totalReviews: 64, topPraises: ['Affordable'], topComplaints: ['Inconsistent quality'] },
+                pricingModel: {
+                  summary: 'Discount-heavy',
+                  entryPrice: 'Low',
+                  flagshipPrice: 'Mid',
+                  discounts: 'Frequent 20% off',
+                },
+                brandPositioningDetail: {
+                  archetype: 'Discounter',
+                  tagline: 'Cheapest option',
+                  targetBuyer: 'Price sensitive',
+                  visualTone: 'Generic',
+                },
+                websiteAnalysis: {
+                  clarityScore: 'Low',
+                  ctaStrength: 'Medium',
+                  seoSignals: [],
+                  frictionPoints: ['Low trust signals'],
+                },
+                marketingStrategy: {
+                  primaryChannels: ['Instagram'],
+                  contentAngles: ['Price cuts'],
+                  promoFrequency: 'High',
+                },
+                customerReviewsSummary: {
+                  averageRating: 3.7,
+                  totalReviews: 64,
+                  topPraises: ['Affordable'],
+                  topComplaints: ['Inconsistent quality'],
+                },
                 strengths: ['Low price'],
                 weaknesses: ['Weak brand trust'],
                 strategicGaps: ['Premium quality proof + local social proof'],
-                battlecard: { howWeWin: 'Win on quality proof & reliability.', whenWeLose: 'Pure price-shoppers.', counterMessaging: ['Consistent quality guaranteed'] },
+                battlecard: {
+                  howWeWin: 'Win on quality proof & reliability.',
+                  whenWeLose: 'Pure price-shoppers.',
+                  counterMessaging: ['Consistent quality guaranteed'],
+                },
               } as unknown as CompetitorProfileData,
               {
                 id: `comp-init-3-${Date.now()}`,
@@ -1627,15 +1780,43 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 yDiffScore: 60,
                 overview: 'Customers stitch together manual tools or spreadsheets.',
                 productsAndServices: [],
-                pricingModel: { summary: 'DIY time cost', entryPrice: '₹0', flagshipPrice: 'Time', discounts: 'N/A' },
-                brandPositioningDetail: { archetype: 'DIY', tagline: 'Do it yourself', targetBuyer: 'Bootstrapped', visualTone: 'Minimal' },
-                websiteAnalysis: { clarityScore: 'Medium', ctaStrength: 'Low', seoSignals: [], frictionPoints: ['Manual effort'] },
-                marketingStrategy: { primaryChannels: ['Word of mouth'], contentAngles: ['Tutorials'], promoFrequency: 'Low' },
-                customerReviewsSummary: { averageRating: 4.0, totalReviews: 40, topPraises: ['Zero cash cost'], topComplaints: ['Takes 5+ hours/week'] },
+                pricingModel: {
+                  summary: 'DIY time cost',
+                  entryPrice: '₹0',
+                  flagshipPrice: 'Time',
+                  discounts: 'N/A',
+                },
+                brandPositioningDetail: {
+                  archetype: 'DIY',
+                  tagline: 'Do it yourself',
+                  targetBuyer: 'Bootstrapped',
+                  visualTone: 'Minimal',
+                },
+                websiteAnalysis: {
+                  clarityScore: 'Medium',
+                  ctaStrength: 'Low',
+                  seoSignals: [],
+                  frictionPoints: ['Manual effort'],
+                },
+                marketingStrategy: {
+                  primaryChannels: ['Word of mouth'],
+                  contentAngles: ['Tutorials'],
+                  promoFrequency: 'Low',
+                },
+                customerReviewsSummary: {
+                  averageRating: 4.0,
+                  totalReviews: 40,
+                  topPraises: ['Zero cash cost'],
+                  topComplaints: ['Takes 5+ hours/week'],
+                },
                 strengths: ['Zero upfront fee'],
                 weaknesses: ['High time cost'],
                 strategicGaps: ['Save 5+ hours/week with ready-to-ship workflows'],
-                battlecard: { howWeWin: 'Quantify hours saved every week.', whenWeLose: 'Zero-budget hobbyists.', counterMessaging: ['Done in 5 minutes vs 5 hours'] },
+                battlecard: {
+                  howWeWin: 'Quantify hours saved every week.',
+                  whenWeLose: 'Zero-budget hobbyists.',
+                  counterMessaging: ['Done in 5 minutes vs 5 hours'],
+                },
               } as unknown as CompetitorProfileData,
             ]
           : [];
@@ -1650,8 +1831,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               : prev.competitors;
 
       const isLowBudget =
-        !baseBrain.monthlyMarketingBudget ||
-        baseBrain.monthlyMarketingBudget === '₹0–₹5k';
+        !baseBrain.monthlyMarketingBudget || baseBrain.monthlyMarketingBudget === '₹0–₹5k';
 
       const autoTasks: GrowthTask[] =
         !payload.sandboxIdeaMode && (isFromExample || prev.tasks.length === 0)
@@ -1880,10 +2060,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const isNonDemoUser =
       state.user.email !== 'demo@solsticecoffee.example' &&
       state.user.email !== 'vishesh.kakar@gmail.com';
-    const base = createCleanWorkspaceState(
-      isNonDemoUser ? state.user : undefined,
-      'My Venture'
-    );
+    const base = createCleanWorkspaceState(isNonDemoUser ? state.user : undefined, 'My Venture');
 
     if (restored && !restored.isExampleWorkspace && !restored.isDemoWorkspace) {
       setState({
@@ -2122,7 +2299,9 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     const nowIso = new Date().toISOString();
-    const switchingFromAnother = Boolean(activeId && activeId !== reportId && options?.forceAbandonPrevious);
+    const switchingFromAnother = Boolean(
+      activeId && activeId !== reportId && options?.forceAbandonPrevious
+    );
 
     setState((prev) => {
       const target = prev.reports.find((r) => r.id === reportId);
@@ -2230,7 +2409,12 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ...prev,
         reports: prev.reports.map((r) => {
           if (r.id === reportId) {
-            return { ...r, savedToBrain: true, ideaStatus: 'APPROVED_ACTIVE', abandonedAt: undefined };
+            return {
+              ...r,
+              savedToBrain: true,
+              ideaStatus: 'APPROVED_ACTIVE',
+              abandonedAt: undefined,
+            };
           }
           if (switchingFromAnother && (r.ideaStatus === 'APPROVED_ACTIVE' || r.id === activeId)) {
             return { ...r, savedToBrain: false, ideaStatus: 'ABANDONED', abandonedAt: nowIso };
@@ -2807,7 +2991,11 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       try {
         const res = await apiClient.duplicateBrandAsset(state.activeWorkspaceId, assetId);
         if (res && res.id) {
-          const finalClone: BrandAsset = { ...clonedAsset, id: res.id, title: res.title || cloneName };
+          const finalClone: BrandAsset = {
+            ...clonedAsset,
+            id: res.id,
+            title: res.title || cloneName,
+          };
           setState((prev) => ({
             ...prev,
             assets: prev.assets.map((a) => (a.id === newId ? finalClone : a)),
@@ -2837,19 +3025,29 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!assetIds.length) return;
     setState((prev) => ({
       ...prev,
-      assets: prev.assets.map((a) => (assetIds.includes(a.id) ? { ...a, status: 'Approved', folder: targetSection as any } : a)),
+      assets: prev.assets.map((a) =>
+        assetIds.includes(a.id) ? { ...a, status: 'Approved', folder: targetSection as any } : a
+      ),
     }));
     showToast(`Restored ${assetIds.length} assets.`);
     if (state.activeWorkspaceId) {
-      apiClient.bulkRestoreBrandAssets(state.activeWorkspaceId, assetIds, targetSection).catch(() => {});
+      apiClient
+        .bulkRestoreBrandAssets(state.activeWorkspaceId, assetIds, targetSection)
+        .catch(() => {});
     }
   };
 
-  const bulkTagBrandAssets = async (assetIds: string[], tagsToAdd: string[], tagsToRemove: string[] = []) => {
+  const bulkTagBrandAssets = async (
+    assetIds: string[],
+    tagsToAdd: string[],
+    tagsToRemove: string[] = []
+  ) => {
     if (!assetIds.length) return;
     showToast(`Updated tags on ${assetIds.length} assets.`);
     if (state.activeWorkspaceId) {
-      apiClient.bulkTagBrandAssets(state.activeWorkspaceId, assetIds, tagsToAdd, tagsToRemove).catch(() => {});
+      apiClient
+        .bulkTagBrandAssets(state.activeWorkspaceId, assetIds, tagsToAdd, tagsToRemove)
+        .catch(() => {});
     }
   };
 
@@ -2860,11 +3058,15 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!assetIds.length) return;
     setState((prev) => ({
       ...prev,
-      assets: prev.assets.map((a) => (assetIds.includes(a.id) ? { ...a, folder: targetSection } : a)),
+      assets: prev.assets.map((a) =>
+        assetIds.includes(a.id) ? { ...a, folder: targetSection } : a
+      ),
     }));
     showToast(`Moved ${assetIds.length} assets to ${targetSection}.`);
     if (state.activeWorkspaceId) {
-      apiClient.bulkMoveBrandAssets(state.activeWorkspaceId, assetIds, targetSection).catch(() => {});
+      apiClient
+        .bulkMoveBrandAssets(state.activeWorkspaceId, assetIds, targetSection)
+        .catch(() => {});
     }
   };
 
@@ -3048,7 +3250,11 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const analyzeAssetIntelligence = async (assetId: string, bypassCredits = false) => {
     if (!state.activeWorkspaceId) return null;
-    const res = await apiClient.analyzeAssetIntelligence(state.activeWorkspaceId, assetId, bypassCredits);
+    const res = await apiClient.analyzeAssetIntelligence(
+      state.activeWorkspaceId,
+      assetId,
+      bypassCredits
+    );
     showToast('AI Asset Analysis completed.');
     return res;
   };
@@ -3075,12 +3281,20 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return res;
   };
 
-  const chatAssetAssistant = async (payload: { query: string; conversationId?: string; confirmationToken?: string; context?: any }) => {
+  const chatAssetAssistant = async (payload: {
+    query: string;
+    conversationId?: string;
+    confirmationToken?: string;
+    context?: any;
+  }) => {
     const wsId = state.activeWorkspaceId || 'default';
     return apiClient.chatAssetAssistant(wsId, payload);
   };
 
-  const confirmAssetAssistantAction = async (payload: { confirmationToken: string; conversationId?: string }) => {
+  const confirmAssetAssistantAction = async (payload: {
+    confirmationToken: string;
+    conversationId?: string;
+  }) => {
     const wsId = state.activeWorkspaceId || 'default';
     const res = await apiClient.confirmAssetAssistantAction(wsId, payload);
     showToast('Action confirmed and executed.');
@@ -3136,20 +3350,22 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ? {
               ...t,
               status: nextStatus,
-              completedAt: nextStatus === 'completed' ? (t.completedAt || nowIso) : undefined,
+              completedAt: nextStatus === 'completed' ? t.completedAt || nowIso : undefined,
             }
           : t
       ),
     }));
 
     if (state.activeWorkspaceId) {
-      apiClient.updateTask(state.activeWorkspaceId, taskId, { status: nextStatus }).catch((err: any) => {
-        setState((prev) => ({
-          ...prev,
-          tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, status: previousStatus } : t)),
-        }));
-        showToast(`Failed to update task: ${err?.message || 'Error'}`, { tone: 'error' });
-      });
+      apiClient
+        .updateTask(state.activeWorkspaceId, taskId, { status: nextStatus })
+        .catch((err: any) => {
+          setState((prev) => ({
+            ...prev,
+            tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, status: previousStatus } : t)),
+          }));
+          showToast(`Failed to update task: ${err?.message || 'Error'}`, { tone: 'error' });
+        });
     }
 
     const label =
@@ -3302,7 +3518,9 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setState((prev) => ({
           ...prev,
           experiments: prev.experiments.map((e) =>
-            e.id === expId ? { ...e, status: prevStatus || e.status, results: prevResults ?? '' } : e
+            e.id === expId
+              ? { ...e, status: prevStatus || e.status, results: prevResults ?? '' }
+              : e
           ),
         }));
         showToast(`Failed to update experiment: ${err?.message || 'Error'}`, { tone: 'error' });
@@ -3410,7 +3628,13 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const findings: any[] = Array.isArray(res?.data) ? res.data : [];
       const mapped: MarketEvent[] = findings
-        .filter((f) => f && f.headline && (!f.sourceUrl || (!f.sourceUrl.includes('example.com') && !f.sourceUrl.includes('example.gov'))))
+        .filter(
+          (f) =>
+            f &&
+            f.headline &&
+            (!f.sourceUrl ||
+              (!f.sourceUrl.includes('example.com') && !f.sourceUrl.includes('example.gov')))
+        )
         .map((f) => ({
           id: f.findingId || `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           competitorOrSource: f.publisher || 'Verified Web Source',
@@ -3445,9 +3669,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             marketEvents: [...uniqueNew, ...prev.marketEvents],
           };
         });
-        showToast(
-          res?.statusMessage || `Added ${mapped.length} verified live market signals.`
-        );
+        showToast(res?.statusMessage || `Added ${mapped.length} verified live market signals.`);
       } else {
         showToast(
           res?.statusMessage ||
@@ -3516,7 +3738,8 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     showToast('Personal profile updated.');
     apiClient
       .updateCurrentUser({
-        displayName: `${patch.firstName || state.user.firstName} ${patch.lastName || state.user.lastName}`.trim(),
+        displayName:
+          `${patch.firstName || state.user.firstName} ${patch.lastName || state.user.lastName}`.trim(),
         preferences: {
           timezone: patch.timezone || state.user.timezone,
           role: patch.role || state.user.role,
@@ -3593,11 +3816,9 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     showToast('Workspace preferences saved.');
 
     if (state.activeWorkspaceId) {
-      apiClient
-        .updateWorkspace(state.activeWorkspaceId, { preferences: newPrefs })
-        .catch((err) => {
-          console.warn('Backend workspace preferences synchronization notice:', err);
-        });
+      apiClient.updateWorkspace(state.activeWorkspaceId, { preferences: newPrefs }).catch((err) => {
+        console.warn('Backend workspace preferences synchronization notice:', err);
+      });
     }
   };
 

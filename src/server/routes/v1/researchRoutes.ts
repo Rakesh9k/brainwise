@@ -582,7 +582,10 @@ router.post(
       if (!industry || !geography || !targetSegment) {
         res.status(400).json({
           success: false,
-          error: { code: 'MISSING_SIZING_PARAMS', message: 'industry, geography, and targetSegment are required.' },
+          error: {
+            code: 'MISSING_SIZING_PARAMS',
+            message: 'industry, geography, and targetSegment are required.',
+          },
         });
         return;
       }
@@ -613,30 +616,27 @@ router.post(
  * GET /api/v1/workspaces/:workspaceId/research/market-intelligence
  * Retrieves complete market intelligence dossier including trends, demand signals, and territory analysis
  */
-router.get(
-  '/market-intelligence',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { industry, geography, targetSegment } = req.query;
+router.get('/market-intelligence', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { industry, geography, targetSegment } = req.query;
 
-      const dossier = await marketIntelligenceService.getMarketIntelligenceDossier({
-        workspaceId: req.workspace!.workspaceId,
-        industry: industry ? String(industry) : req.workspace!.industry || 'B2B Software',
-        geography: geography ? String(geography) : req.workspace!.country || 'India',
-        targetSegment: targetSegment ? String(targetSegment) : 'SME Business Owners',
-      });
+    const dossier = await marketIntelligenceService.getMarketIntelligenceDossier({
+      workspaceId: req.workspace!.workspaceId,
+      industry: industry ? String(industry) : req.workspace!.industry || 'B2B Software',
+      geography: geography ? String(geography) : req.workspace!.country || 'India',
+      targetSegment: targetSegment ? String(targetSegment) : 'SME Business Owners',
+    });
 
-      res.json({
-        success: true,
-        data: dossier,
-      });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'MARKET_INTELLIGENCE_FAILED', message: err.message },
-      });
-    }
+    res.json({
+      success: true,
+      data: dossier,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'MARKET_INTELLIGENCE_FAILED', message: err.message },
+    });
   }
-);
+});
 
 export const researchRoutes = router;

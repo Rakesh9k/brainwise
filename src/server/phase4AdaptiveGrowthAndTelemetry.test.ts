@@ -21,7 +21,10 @@ describe('PHASE 4 — GA4/GSC TELEMETRY INGESTION & ADAPTIVE GROWTH ENGINE', () 
 
     const pkg = await googleSearchConsoleProvider.fetchData(
       { accessToken: 'mock_token' },
-      { resourceId: 'sc-domain:deccancacao.in', params: { workspaceId: 'ws_p4_gsc', allowMockInTest: true } }
+      {
+        resourceId: 'sc-domain:deccancacao.in',
+        params: { workspaceId: 'ws_p4_gsc', allowMockInTest: true },
+      }
     );
     assert.equal(pkg.state, 'CONNECTED');
     assert.equal(pkg.records.length, 1);
@@ -50,7 +53,12 @@ describe('PHASE 4 — GA4/GSC TELEMETRY INGESTION & ADAPTIVE GROWTH ENGINE', () 
       revenueModel: 'Direct',
       primaryGoals: ['Increase website conversion'],
       provenance: {},
-      strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: [], lastUpdated: now },
+      strategicMemory: {
+        usedAngles: [],
+        fatiguedThemes: [],
+        explicitExclusions: [],
+        lastUpdated: now,
+      },
       approvalStatus: 'APPROVED',
       lastUpdated: now,
       version: 1,

@@ -113,26 +113,56 @@ export function validateSafeExternalUrl(urlStr: string): SsrfValidationResult {
     };
   }
 
-  // 5. IP Address validation
-  const ipType = net.isIP(hostname);
+  // 5. IP Address validation (strip IPv6 URL brackets if present)
+  const bareHost =
+    hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname;
+  const ipType = net.isIP(bareHost);
   if (ipType === 4) {
-    if (isPrivateOrReservedIpv4(hostname)) {
+    if (isPrivateOrReservedIpv4(bareHost)) {
       return {
         isSafe: false,
-        reason: `Access to private/reserved IPv4 address '${hostname}' is blocked.`,
+        reason: `Access to private/reserved IPv4 address '${bareHost}' is blocked.`,
       };
     }
   } else if (ipType === 6) {
-    // IPv6 checks (loopback ::1, unique local fc00::/7, link-local fe80::/10)
+    const lowerIp = bareHost.toLowerCase();
+    // IPv4-mapped IPv6 (::ffff:127.0.0.1 or ::ffff:7f00:1)
+    if (lowerIp.startsWith('::ffff:')) {
+      const mapped = lowerIp.slice('::ffff:'.length);
+      if (net.isIP(mapped) === 4 && isPrivateOrReservedIpv4(mapped)) {
+        return {
+          isSafe: false,
+          reason: `Access to private/reserved IPv4-mapped IPv6 address '${bareHost}' is blocked.`,
+        };
+      }
+      // Hex form e.g. ::ffff:7f00:1 or ::ffff:a9fe:a9fe
+      const hexParts = mapped.split(':');
+      if (hexParts.length === 2) {
+        const hi = parseInt(hexParts[0], 16);
+        const lo = parseInt(hexParts[1], 16);
+        if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
+          const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+          if (isPrivateOrReservedIpv4(ipv4)) {
+            return {
+              isSafe: false,
+              reason: `Access to private/reserved IPv4-mapped IPv6 address '${bareHost}' is blocked.`,
+            };
+          }
+        }
+      }
+    }
+    // IPv6 checks (unspecified ::, loopback ::1, unique local fc00::/7, link-local fe80::/10)
     if (
-      hostname === '::1' ||
-      hostname.startsWith('fc') ||
-      hostname.startsWith('fd') ||
-      hostname.startsWith('fe80')
+      lowerIp === '::' ||
+      lowerIp === '::1' ||
+      lowerIp === '0:0:0:0:0:0:0:1' ||
+      lowerIp.startsWith('fc') ||
+      lowerIp.startsWith('fd') ||
+      lowerIp.startsWith('fe80')
     ) {
       return {
         isSafe: false,
-        reason: `Access to private/reserved IPv6 address '${hostname}' is blocked.`,
+        reason: `Access to private/reserved IPv6 address '${bareHost}' is blocked.`,
       };
     }
   }

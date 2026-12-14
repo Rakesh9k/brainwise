@@ -136,13 +136,15 @@ export class LinkedInProvider implements IIntegrationProvider {
       };
     }
 
-    const isTestMode = Boolean(
-      options.params?.allowMockInTest ||
-      credentials?.apiKey === 'mock_key' ||
-      credentials?.accessToken === 'mock_token' ||
-      process.env.TEST_MODE ||
-      process.env.NODE_ENV === 'test'
-    );
+    const isTestMode =
+      process.env.NODE_ENV !== 'production' &&
+      Boolean(
+        options.params?.allowMockInTest ||
+        credentials?.apiKey === 'mock_key' ||
+        credentials?.accessToken === 'mock_token' ||
+        process.env.TEST_MODE ||
+        process.env.NODE_ENV === 'test'
+      );
 
     if (this.metadata.isApprovalRequired && this.metadata.approvalStatus === 'developer_preview') {
       if (!isTestMode) {
@@ -151,7 +153,8 @@ export class LinkedInProvider implements IIntegrationProvider {
           summary: {},
           hasMore: false,
           state: 'PERMISSION_REQUIRED',
-          stateReason: 'LinkedIn Developer Portal verification required for company page telemetry.',
+          stateReason:
+            'LinkedIn Developer Portal verification required for company page telemetry.',
         };
       }
     }

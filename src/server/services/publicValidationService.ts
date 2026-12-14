@@ -153,10 +153,12 @@ export class PublicValidationService {
         title: s.title,
         publisher: s.domain,
         date: s.publishedAt || s.retrievedAt.slice(0, 10),
-        reliability: (s.sourceType === 'GOVERNMENT' ? 'Primary' : 'Industry Report') as 'Primary' | 'Industry Report',
+        reliability: (s.sourceType === 'GOVERNMENT' ? 'Primary' : 'Industry Report') as
+          'Primary' | 'Industry Report',
         url: s.url,
         domain: s.domain,
-        domainReputation: s.sourceType === 'GOVERNMENT' ? 'Gov / Statistical' : 'Market Intelligence',
+        domainReputation:
+          s.sourceType === 'GOVERNMENT' ? 'Gov / Statistical' : 'Market Intelligence',
         authorityScore: Math.round((s.relevanceScore || 0.85) * 100),
         verificationStatus: 'verified_live' as const,
         metricCited: 'Live Web Signal',
@@ -174,7 +176,9 @@ export class PublicValidationService {
       targetMarket,
       budgetConstraint: budgetNote,
       understandingCompetitors: understanding.relevantCompetitors || [],
-      evidenceExcerpts: researchResults.sources.map((s) => `${s.domain}: ${s.evidenceExcerpt.slice(0, 160)}`),
+      evidenceExcerpts: researchResults.sources.map(
+        (s) => `${s.domain}: ${s.evidenceExcerpt.slice(0, 160)}`
+      ),
     });
 
     if (aiEnriched) {
@@ -234,7 +238,9 @@ export class PublicValidationService {
     let source: 'SERVER_PREVIEW' | 'CLIENT_FALLBACK_IMPORT' = 'SERVER_PREVIEW';
 
     if (previewId && claimToken) {
-      const snap = await db.doc<StoredPublicPreviewRecord>(`${PREVIEW_COLLECTION}/${previewId}`).get();
+      const snap = await db
+        .doc<StoredPublicPreviewRecord>(`${PREVIEW_COLLECTION}/${previewId}`)
+        .get();
       if (snap.exists) {
         const record = snap.data();
         if (record && Date.now() < record.expiresAtMs) {
@@ -242,7 +248,10 @@ export class PublicValidationService {
           if (constantTimeHexEqual(record.claimTokenHash, incomingHash)) {
             reportToSave = record.report;
             // Consume preview so token cannot be replayed
-            await db.doc(`${PREVIEW_COLLECTION}/${previewId}`).delete().catch(() => {});
+            await db
+              .doc(`${PREVIEW_COLLECTION}/${previewId}`)
+              .delete()
+              .catch(() => {});
           } else {
             throw new Error('INVALID_CLAIM_TOKEN: Preview claim token verification failed.');
           }
@@ -250,7 +259,12 @@ export class PublicValidationService {
       }
     }
 
-    if (!reportToSave && fallbackReport && fallbackReport.title && fallbackReport.executiveSummary) {
+    if (
+      !reportToSave &&
+      fallbackReport &&
+      fallbackReport.title &&
+      fallbackReport.executiveSummary
+    ) {
       reportToSave = fallbackReport;
       source = 'CLIENT_FALLBACK_IMPORT';
     }
@@ -328,8 +342,7 @@ export class PublicValidationService {
 
   public buildTeaser(report: ResearchReport): PublicValidationTeaser {
     const score = report.validationScorecard?.viabilityScore ?? 78;
-    const verdictLabel =
-      report.validationScorecard?.verdictLabel || 'GO — Validated Market Wedge';
+    const verdictLabel = report.validationScorecard?.verdictLabel || 'GO — Validated Market Wedge';
     const rawSummary = report.executiveSummary || '';
     const executiveSummaryPreview =
       rawSummary.length > 180 ? `${rawSummary.slice(0, 177).trim()}...` : rawSummary;
@@ -362,10 +375,7 @@ export class PublicValidationService {
       samLabel: report.tamSamSom?.samLabel || 'Sized',
       somLabel: report.tamSamSom?.somLabel || 'Sized',
       executiveSummaryPreview,
-      competitorsCount: Math.max(
-        topCompetitors.length,
-        report.emergingPlayers?.length || 0
-      ),
+      competitorsCount: Math.max(topCompetitors.length, report.emergingPlayers?.length || 0),
       opportunitiesCount: Math.max(
         report.structuredOpportunities?.length || 0,
         report.marketOpportunities?.length || 0

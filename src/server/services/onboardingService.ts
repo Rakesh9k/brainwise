@@ -116,6 +116,9 @@ export class OnboardingService {
       completedAt: new Date().toISOString(),
     });
     await userRepository.setOnboardingStatus(userId, 'COMPLETED');
+    if (session.workspaceId) {
+      await userRepository.setActiveWorkspace(userId, session.workspaceId);
+    }
     return updated;
   }
 }

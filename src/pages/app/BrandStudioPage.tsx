@@ -153,12 +153,13 @@ export const BrandStudioPage: React.FC = () => {
 
   const hasApprovedLogo = Boolean(
     ((state.brand?.concepts?.length || 0) > 0 && state.brand?.selectedConceptId) ||
-      state.brand?.status === 'Approved' ||
-      state.assets.some((a) => a.category === 'Logo' || (a as any).type === 'logo')
+    state.brand?.status === 'Approved' ||
+    state.assets.some((a) => a.category === 'Logo' || (a as any).type === 'logo')
   );
 
-  const activeConcept =
-    state.brand?.concepts?.find((c) => c.id === state.brand?.selectedConceptId) ??
+  const activeConcept = state.brand?.concepts?.find(
+    (c) => c.id === state.brand?.selectedConceptId
+  ) ??
     state.brand?.concepts?.[0] ?? {
       id: 'default',
       name: 'Primary Identity',
@@ -177,9 +178,8 @@ export const BrandStudioPage: React.FC = () => {
     raw: unknown
   ): Array<{ name: string; hex: string; role?: string }> => {
     if (Array.isArray(raw)) {
-      return raw.filter(
-        (item): item is { name: string; hex: string; role?: string } =>
-          Boolean(item && typeof item === 'object' && typeof (item as any).hex === 'string')
+      return raw.filter((item): item is { name: string; hex: string; role?: string } =>
+        Boolean(item && typeof item === 'object' && typeof (item as any).hex === 'string')
       );
     }
     if (raw && typeof raw === 'object') {
@@ -189,7 +189,10 @@ export const BrandStudioPage: React.FC = () => {
         { name: 'Secondary', hex: obj.secondary, role: 'secondary' },
         { name: 'Accent', hex: obj.accent, role: 'accent' },
         { name: 'Surface', hex: obj.surface, role: 'surface' },
-      ].filter((c): c is { name: string; hex: string; role: string } => typeof c.hex === 'string' && c.hex.startsWith('#'));
+      ].filter(
+        (c): c is { name: string; hex: string; role: string } =>
+          typeof c.hex === 'string' && c.hex.startsWith('#')
+      );
       if (mapped.length > 0) return mapped;
     }
     return [];
@@ -229,16 +232,23 @@ export const BrandStudioPage: React.FC = () => {
         /Verified Ground Truth|Deterministic Engineering|Customer-Obsessed Clarity/i.test(p)
       );
 
-    const competitorWeakness = state.competitors.find((c) => (c.weaknesses || []).length > 0)?.weaknesses?.[0];
+    const competitorWeakness = state.competitors.find((c) => (c.weaknesses || []).length > 0)
+      ?.weaknesses?.[0];
     const topRival =
-      state.competitors[0]?.name || (state.competitors[0] as any)?.companyName || 'legacy incumbents';
+      state.competitors[0]?.name ||
+      (state.competitors[0] as any)?.companyName ||
+      'legacy incumbents';
     const audience = (state.brain?.targetAudience || 'modern buyers').replace(/\.+$/, '');
     const location = state.brain?.location || 'your market';
 
     // Pool of grounded messaging angles that rotate automatically every day (and on manual refresh)
     const dynamicPool = [
-      state.brain?.valueProposition || activeIdeaReport?.ideaSummary || `${effectiveBrandName}: Built for ${audience} with zero compromises.`,
-      state.brain?.brandPositioning || state.competitiveStrategy?.whereToDifferentiate || `Differentiate ${effectiveBrandName} in ${location} through transparent quality and direct-to-customer speed.`,
+      state.brain?.valueProposition ||
+        activeIdeaReport?.ideaSummary ||
+        `${effectiveBrandName}: Built for ${audience} with zero compromises.`,
+      state.brain?.brandPositioning ||
+        state.competitiveStrategy?.whereToDifferentiate ||
+        `Differentiate ${effectiveBrandName} in ${location} through transparent quality and direct-to-customer speed.`,
       flagshipProduct
         ? `Lead with ${flagshipProduct.name} (${flagshipProduct.priceRange || 'Transparent Pricing'}) as your frictionless entry offer.`
         : `Deliver unmistakable value for ${audience} without hidden fees or middleman markups.`,
@@ -266,9 +276,10 @@ export const BrandStudioPage: React.FC = () => {
       spacingRule:
         raw?.spacingRule ||
         `Consistent 8px baseline grid with clean whitespace framing ${effectiveBrandName}'s primary offer.`,
-      visualStyle: !isGenericBoilerplate && raw?.visualStyle
-        ? raw.visualStyle
-        : `${state.brand?.visualDirection || 'Warm artisanal editorial'} tailored for ${state.brain?.industry || 'your category'} in ${state.brain?.location || 'your market'}.`,
+      visualStyle:
+        !isGenericBoilerplate && raw?.visualStyle
+          ? raw.visualStyle
+          : `${state.brand?.visualDirection || 'Warm artisanal editorial'} tailored for ${state.brain?.industry || 'your category'} in ${state.brain?.location || 'your market'}.`,
       brandVoice:
         state.brand?.guidelines?.brandVoice ||
         raw?.brandVoice ||
@@ -282,7 +293,6 @@ export const BrandStudioPage: React.FC = () => {
     pillarRotationOffset,
     state.competitors,
     state.competitiveStrategy?.whereToDifferentiate,
-    state.brain?.location,
     state.brain?.industry,
     state.brain?.targetAudience,
     state.brand?.tagline,
@@ -384,24 +394,29 @@ export const BrandStudioPage: React.FC = () => {
       { silent: true }
     );
 
-    showToast(
-      `Created 30-day launch campaign (3 tasks + 1 experiment) for ${effectiveBrandName}!`
-    );
+    showToast(`Created 30-day launch campaign (3 tasks + 1 experiment) for ${effectiveBrandName}!`);
   };
 
   // Dynamically recommend Style Archetype & Visual Mood based on Brand Identity, Industry & Competitors
   const recommendedLogoProfile = React.useMemo(() => {
-    const text = `${state.brain?.industry || ''} ${state.brain?.businessName || ''} ${state.brand?.guidelines?.brandVoice || ''} ${state.brand?.visualDirection || ''}`.toLowerCase();
-    if (/chocolate|bakery|coffee|food|artisan|craft|organic|botanical|tea|skin|beauty|spice/.test(text)) {
+    const text =
+      `${state.brain?.industry || ''} ${state.brain?.businessName || ''} ${state.brand?.guidelines?.brandVoice || ''} ${state.brand?.visualDirection || ''}`.toLowerCase();
+    if (
+      /chocolate|bakery|coffee|food|artisan|craft|organic|botanical|tea|skin|beauty|spice/.test(
+        text
+      )
+    ) {
       return {
-        archetype: LOGO_ARCHETYPES.find((a) => /seal|emblem|botanical|craft/i.test(a)) || LOGO_ARCHETYPES[0],
+        archetype:
+          LOGO_ARCHETYPES.find((a) => /seal|emblem|botanical|craft/i.test(a)) || LOGO_ARCHETYPES[0],
         mood: 'Warm Tactile Craft',
         reason: `Artisanal & consumer craft brands win trust with warm tactile seals and approachable heritage marks rather than cold corporate tech icons.`,
       };
     }
     if (/luxury|jewel|fashion|couture|atelier|estate|wealth/.test(text)) {
       return {
-        archetype: LOGO_ARCHETYPES.find((a) => /monogram|crest|serif/i.test(a)) || LOGO_ARCHETYPES[0],
+        archetype:
+          LOGO_ARCHETYPES.find((a) => /monogram|crest|serif/i.test(a)) || LOGO_ARCHETYPES[0],
         mood: 'Monochrome Luxury',
         reason: `High-ticket luxury categories signal exclusivity through refined monograms and restrained monochrome contrast.`,
       };
@@ -418,7 +433,12 @@ export const BrandStudioPage: React.FC = () => {
       mood: 'Swiss Editorial',
       reason: `Clean geometric balance creates immediate credibility and stands out against cluttered category competitors.`,
     };
-  }, [state.brain?.industry, state.brain?.businessName, state.brand?.guidelines?.brandVoice, state.brand?.visualDirection]);
+  }, [
+    state.brain?.industry,
+    state.brain?.businessName,
+    state.brand?.guidelines?.brandVoice,
+    state.brand?.visualDirection,
+  ]);
 
   // Center Brand Identity Chat state
   const [identityChatInput, setIdentityChatInput] = useState('');
@@ -506,13 +526,8 @@ export const BrandStudioPage: React.FC = () => {
       showToast('Brand Identity updated from your direction.');
     } catch (err: any) {
       const msgText =
-        typeof err?.message === 'string'
-          ? err.message
-          : 'Applied your brand direction locally.';
-      setIdentityChatHistory((prev) => [
-        ...prev,
-        { role: 'assistant', text: msgText },
-      ]);
+        typeof err?.message === 'string' ? err.message : 'Applied your brand direction locally.';
+      setIdentityChatHistory((prev) => [...prev, { role: 'assistant', text: msgText }]);
     } finally {
       setIdentityChatLoading(false);
     }
@@ -565,7 +580,9 @@ export const BrandStudioPage: React.FC = () => {
       }
     }
     // Preserve exact viewBox aspect ratio so landscape (600x400) or square (120x120) logos never squish
-    const vbMatch = rawSvg.match(/viewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+    const vbMatch = rawSvg.match(
+      /viewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i
+    );
     const vbW = vbMatch ? Math.max(1, parseFloat(vbMatch[1])) : 120;
     const vbH = vbMatch ? Math.max(1, parseFloat(vbMatch[2])) : 120;
     const canvasW = 2048;
@@ -938,10 +955,7 @@ export const BrandStudioPage: React.FC = () => {
             (idx === creativePkg.slides.length - 1 ? 'CTA' : `Slide ${slideNum}`),
           kicker: s.kicker || `${socialAngle.toUpperCase()} · 0${slideNum}`,
           headline: s.headline || s.title || `${effectiveBrandName} Highlight`,
-          body:
-            s.body ||
-            (Array.isArray(s.points) ? s.points.join(' · ') : s.subtitle) ||
-            '',
+          body: s.body || (Array.isArray(s.points) ? s.points.join(' · ') : s.subtitle) || '',
           artDirectionPrompt:
             s.artDirectionPrompt ||
             `Brand-locked ${socialDark ? 'dark charcoal' : 'Swiss minimal'} composition for ${effectiveBrandName}.`,
@@ -1233,9 +1247,7 @@ export const BrandStudioPage: React.FC = () => {
         statusPills={(() => {
           const conceptCount = (state.brand?.concepts || []).length;
           const isBrandUnstarted =
-            conceptCount === 0 &&
-            state.assets.length === 0 &&
-            state.brand.status === 'Not Started';
+            conceptCount === 0 && state.assets.length === 0 && state.brand.status === 'Not Started';
 
           return [
             isBrandUnstarted
@@ -1249,7 +1261,8 @@ export const BrandStudioPage: React.FC = () => {
                   label: `Brand Identity: ${
                     state.brand.status === 'Approved' ? '100% Calibrated' : state.brand.status
                   }`,
-                  tone: state.brand.status === 'Approved' ? ('emerald' as const) : ('amber' as const),
+                  tone:
+                    state.brand.status === 'Approved' ? ('emerald' as const) : ('amber' as const),
                   icon: <ShieldCheck className="w-3 h-3 text-[#10B981]" />,
                 },
             {
@@ -1296,11 +1309,7 @@ export const BrandStudioPage: React.FC = () => {
             conceptCount === 0 &&
             state.assets.length === 0 &&
             state.brand?.status === 'Not Started';
-          const brandConfidence = isBrandStandby
-            ? 0
-            : conceptCount > 0
-              ? 100
-              : 65;
+          const brandConfidence = isBrandStandby ? 0 : conceptCount > 0 ? 100 : 65;
 
           return {
             confidenceScore: brandConfidence,
@@ -1416,7 +1425,10 @@ export const BrandStudioPage: React.FC = () => {
                           const raw = (c.name || (c as any).companyName || '').trim();
                           if (raw) return raw;
                           if (c.website) {
-                            return c.website.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0].trim();
+                            return c.website
+                              .replace(/^https?:\/\/(www\.)?/i, '')
+                              .split('/')[0]
+                              .trim();
                           }
                           return '';
                         })
@@ -1466,7 +1478,8 @@ export const BrandStudioPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-[#252525] leading-relaxed">
-                  Stand apart for {(state.brain.targetAudience || 'your buyers').replace(/\.+$/, '')}.
+                  Stand apart for{' '}
+                  {(state.brain.targetAudience || 'your buyers').replace(/\.+$/, '')}.
                 </p>
               </div>
             </div>
@@ -1556,11 +1569,27 @@ export const BrandStudioPage: React.FC = () => {
                                   brandVoice: dir.voice,
                                 },
                                 palette: [
-                                  { name: 'Primary', hex: dir.swatches[0], role: 'Primary brand ink' },
-                                  { name: 'Accent', hex: dir.swatches[1], role: 'Highlight & CTA accent' },
-                                  { name: 'Surface', hex: dir.swatches[2], role: 'Background surface' },
+                                  {
+                                    name: 'Primary',
+                                    hex: dir.swatches[0],
+                                    role: 'Primary brand ink',
+                                  },
+                                  {
+                                    name: 'Accent',
+                                    hex: dir.swatches[1],
+                                    role: 'Highlight & CTA accent',
+                                  },
+                                  {
+                                    name: 'Surface',
+                                    hex: dir.swatches[2],
+                                    role: 'Background surface',
+                                  },
                                   { name: 'Dark Ink', hex: '#18181B', role: 'High-contrast text' },
-                                  { name: 'Muted Slate', hex: '#71717A', role: 'Secondary metadata' },
+                                  {
+                                    name: 'Muted Slate',
+                                    hex: '#71717A',
+                                    role: 'Secondary metadata',
+                                  },
                                 ],
                               });
                               void handleSendIdentityChat(dir.prompt);
@@ -1736,15 +1765,33 @@ export const BrandStudioPage: React.FC = () => {
                                   brandVoice: state.brand.guidelines?.brandVoice || activeDir.voice,
                                 },
                                 palette: [
-                                  { name: 'Primary', hex: activeDir.swatches[0], role: 'Primary brand ink' },
-                                  { name: 'Accent', hex: activeDir.swatches[1], role: 'Highlight & CTA accent' },
-                                  { name: 'Surface', hex: activeDir.swatches[2], role: 'Background surface' },
+                                  {
+                                    name: 'Primary',
+                                    hex: activeDir.swatches[0],
+                                    role: 'Primary brand ink',
+                                  },
+                                  {
+                                    name: 'Accent',
+                                    hex: activeDir.swatches[1],
+                                    role: 'Highlight & CTA accent',
+                                  },
+                                  {
+                                    name: 'Surface',
+                                    hex: activeDir.swatches[2],
+                                    role: 'Background surface',
+                                  },
                                   { name: 'Dark Ink', hex: '#18181B', role: 'High-contrast text' },
-                                  { name: 'Muted Slate', hex: '#71717A', role: 'Secondary metadata' },
+                                  {
+                                    name: 'Muted Slate',
+                                    hex: '#71717A',
+                                    role: 'Secondary metadata',
+                                  },
                                 ],
                                 status: 'Approved',
                               });
-                              showToast(`Brand Identity finalized & locked for ${effectiveBrandName}!`);
+                              showToast(
+                                `Brand Identity finalized & locked for ${effectiveBrandName}!`
+                              );
                             }}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -2086,7 +2133,14 @@ export const BrandStudioPage: React.FC = () => {
                               type="button"
                               onClick={() => {
                                 const updatedPalette = safePalette.map((p, idx) =>
-                                  idx === 2 ? { ...p, name: opt.name, hex: opt.hex, role: p.role || 'Surface' } : { ...p, role: p.role || 'Brand color' }
+                                  idx === 2
+                                    ? {
+                                        ...p,
+                                        name: opt.name,
+                                        hex: opt.hex,
+                                        role: p.role || 'Surface',
+                                      }
+                                    : { ...p, role: p.role || 'Brand color' }
                                 );
                                 updateBrandIdentity({ palette: updatedPalette });
                                 setLogoAccent(opt.hex);
@@ -2119,7 +2173,9 @@ export const BrandStudioPage: React.FC = () => {
                           { heading: 'Manrope', body: 'Plus Jakarta Sans', mono: 'JetBrains Mono' },
                           { heading: 'Newsreader', body: 'Inter', mono: 'IBM Plex Mono' },
                         ].map((pair) => {
-                          const selected = (state.brand?.typography?.heading || 'Plus Jakarta Sans') === pair.heading;
+                          const selected =
+                            (state.brand?.typography?.heading || 'Plus Jakarta Sans') ===
+                            pair.heading;
                           return (
                             <button
                               key={pair.heading}
@@ -2144,7 +2200,9 @@ export const BrandStudioPage: React.FC = () => {
                   {builderStep === 11 && (
                     <div className="space-y-2 text-xs">
                       <div className="font-semibold text-[#24724E]">Brand Guidelines Ready</div>
-                      <p className="text-[#686864]">{state.brand?.guidelines?.brandVoice || 'Authoritative and clear'}</p>
+                      <p className="text-[#686864]">
+                        {state.brand?.guidelines?.brandVoice || 'Authoritative and clear'}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -2188,7 +2246,9 @@ export const BrandStudioPage: React.FC = () => {
             <DarkSurfacePanel className="lg:col-span-5 p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#A8A8A2]">
-                  {hasApprovedLogo ? 'Approved Master Logo' : 'Master Logo · Awaiting Your Approval'}
+                  {hasApprovedLogo
+                    ? 'Approved Master Logo'
+                    : 'Master Logo · Awaiting Your Approval'}
                 </span>
                 <StatusBadge
                   status={hasApprovedLogo ? 'Approved ✓' : 'Not Generated Yet'}
@@ -2228,7 +2288,8 @@ export const BrandStudioPage: React.FC = () => {
                         No logo approved yet
                       </div>
                       <p className="text-xs text-[#A8A8A2] leading-relaxed">
-                        BrainWise will never auto-lock a logo for you. Generate 3 custom marks grounded in your Business Brain and approve your favorite.
+                        BrainWise will never auto-lock a logo for you. Generate 3 custom marks
+                        grounded in your Business Brain and approve your favorite.
                       </p>
                     </div>
                   </div>
@@ -2313,7 +2374,11 @@ export const BrandStudioPage: React.FC = () => {
                       { name: 'Espresso', hex: '#2A1810', role: 'Deep contrast' },
                       { name: 'Oat Slate', hex: '#8C7A6B', role: 'Secondary text' },
                     ],
-                    typography: { heading: 'Instrument Serif', body: 'DM Sans', mono: 'JetBrains Mono' },
+                    typography: {
+                      heading: 'Instrument Serif',
+                      body: 'DM Sans',
+                      mono: 'JetBrains Mono',
+                    },
                   },
                   {
                     name: 'Modern Minimalist Luxury',
@@ -2324,7 +2389,11 @@ export const BrandStudioPage: React.FC = () => {
                       { name: 'Charcoal', hex: '#262624', role: 'Secondary dark' },
                       { name: 'Warm Gray', hex: '#71717A', role: 'Metadata' },
                     ],
-                    typography: { heading: 'Playfair Display', body: 'Inter', mono: 'JetBrains Mono' },
+                    typography: {
+                      heading: 'Playfair Display',
+                      body: 'Inter',
+                      mono: 'JetBrains Mono',
+                    },
                   },
                   {
                     name: 'Vibrant D2C Everyday',
@@ -2335,7 +2404,11 @@ export const BrandStudioPage: React.FC = () => {
                       { name: 'Dark Ink', hex: '#18181B', role: 'Headlines' },
                       { name: 'Slate', hex: '#686864', role: 'Body copy' },
                     ],
-                    typography: { heading: 'Plus Jakarta Sans', body: 'DM Sans', mono: 'JetBrains Mono' },
+                    typography: {
+                      heading: 'Plus Jakarta Sans',
+                      body: 'DM Sans',
+                      mono: 'JetBrains Mono',
+                    },
                   },
                 ].map((preset) => (
                   <button
@@ -2436,7 +2509,9 @@ export const BrandStudioPage: React.FC = () => {
                     Touchpoint Previews Locked Until You Approve a Logo
                   </div>
                   <p className="text-xs text-[#5C5C58] max-w-xl leading-relaxed">
-                    Instead of showing a generic placeholder card, BrainWise renders your real Offer Card, 4:5 Instagram Launch Post, and Landing Header once you approve a logo concept and color palette.
+                    Instead of showing a generic placeholder card, BrainWise renders your real Offer
+                    Card, 4:5 Instagram Launch Post, and Landing Header once you approve a logo
+                    concept and color palette.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -2449,121 +2524,129 @@ export const BrandStudioPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-            <AnimatePresence mode="wait">
-              <MorphingPanel key={showcaseSurface}>
-                {showcaseSurface === 'packaging' && (
-                  <div className="rounded-[12px] bg-[#FAFAF9] border border-[#E6E6E2] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-                    <DarkSurfacePanel className="w-full md:w-80 p-6 space-y-6">
-                      <div className="flex items-center justify-between">
-                        {renderLogoMark(activeConcept, activeConcept.accentColor, false)}
-                        <span className="text-[10px] font-mono-num text-[#FF8A36] uppercase">
-                          {flagshipProduct?.category ?? state.brand.industry}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="font-heading text-xl font-bold">
-                          {effectiveBrandName}
+              <AnimatePresence mode="wait">
+                <MorphingPanel key={showcaseSurface}>
+                  {showcaseSurface === 'packaging' && (
+                    <div className="rounded-[12px] bg-[#FAFAF9] border border-[#E6E6E2] p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+                      <DarkSurfacePanel className="w-full md:w-80 p-6 space-y-6">
+                        <div className="flex items-center justify-between">
+                          {renderLogoMark(activeConcept, activeConcept.accentColor, false)}
+                          <span className="text-[10px] font-mono-num text-[#FF8A36] uppercase">
+                            {flagshipProduct?.category ?? state.brand.industry}
+                          </span>
                         </div>
-                        <div className="text-xs text-[#A8A8A2] mt-1">{state.brand.tagline}</div>
+                        <div>
+                          <div className="font-heading text-xl font-bold">{effectiveBrandName}</div>
+                          <div className="text-xs text-[#A8A8A2] mt-1">{state.brand.tagline}</div>
+                        </div>
+                        <div className="pt-3 border-t border-[#2E2E2E] flex items-center justify-between text-[11px] font-mono-num text-[#CCCCCC]">
+                          <span className="truncate max-w-[160px]">
+                            {flagshipProduct?.name ?? 'Flagship Package'}
+                          </span>
+                          <span>{flagshipProduct?.priceRange ?? state.brain.stage}</span>
+                        </div>
+                      </DarkSurfacePanel>
+                      <div className="flex-1 space-y-2 text-xs text-[#5C5C58]">
+                        <div className="font-semibold text-[#252525] text-sm">
+                          {activeConcept.name} Touchpoint Application
+                        </div>
+                        <p className="leading-relaxed">{state.brand.positioningStatement}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab('studio');
+                            setStudioMode('collateral');
+                          }}
+                          className="text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] cursor-pointer"
+                        >
+                          Generate packaging variations with AI →
+                        </button>
                       </div>
-                      <div className="pt-3 border-t border-[#2E2E2E] flex items-center justify-between text-[11px] font-mono-num text-[#CCCCCC]">
-                        <span className="truncate max-w-[160px]">
-                          {flagshipProduct?.name ?? 'Flagship Package'}
-                        </span>
-                        <span>{flagshipProduct?.priceRange ?? state.brain.stage}</span>
-                      </div>
-                    </DarkSurfacePanel>
-                    <div className="flex-1 space-y-2 text-xs text-[#5C5C58]">
-                      <div className="font-semibold text-[#252525] text-sm">
-                        {activeConcept.name} Touchpoint Application
-                      </div>
-                      <p className="leading-relaxed">{state.brand.positioningStatement}</p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTab('studio');
-                          setStudioMode('collateral');
-                        }}
-                        className="text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] cursor-pointer"
-                      >
-                        Generate packaging variations with AI →
-                      </button>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {showcaseSurface === 'instagram' && (
-                  <div className="rounded-[12px] bg-[#FAFAF9] border border-[#E6E6E2] p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6">
-                    <DarkSurfacePanel className="w-64 aspect-[4/5] p-5 flex flex-col justify-between shrink-0">
-                      <div className="flex items-center justify-between text-[10px] font-mono-num text-[#FF8A36]">
-                        <span>4:5 CAROUSEL SLIDE 01</span>
-                        <span>1080×1350</span>
+                  {showcaseSurface === 'instagram' && (
+                    <div className="rounded-[12px] bg-[#FAFAF9] border border-[#E6E6E2] p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6">
+                      <DarkSurfacePanel className="w-64 aspect-[4/5] p-5 flex flex-col justify-between shrink-0">
+                        <div className="flex items-center justify-between text-[10px] font-mono-num text-[#FF8A36]">
+                          <span>4:5 CAROUSEL SLIDE 01</span>
+                          <span>1080×1350</span>
+                        </div>
+                        <div className="space-y-2.5">
+                          <div
+                            className="w-8 h-1 rounded-full"
+                            style={{ backgroundColor: activeConcept.accentColor }}
+                          />
+                          <h3 className="font-heading text-lg font-bold leading-snug">
+                            {state.brand.tagline}
+                          </h3>
+                          <p className="text-[11px] text-[#A8A8A2]">
+                            {state.brand.positioningStatement.slice(0, 96)}…
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 pt-3 border-t border-[#2E2E2E]">
+                          {renderLogoMark(
+                            activeConcept,
+                            activeConcept.accentColor,
+                            false,
+                            'w-7 h-7'
+                          )}
+                          <span className="text-xs font-semibold">{state.brand.brandName}</span>
+                        </div>
+                      </DarkSurfacePanel>
+                      <div className="flex-1 space-y-2 text-xs text-[#5C5C58]">
+                        <div className="font-semibold text-[#252525] text-sm">
+                          AI Social Carousel System
+                        </div>
+                        <p className="leading-relaxed">
+                          Generate complete 5-slide Instagram carousels with hook, proof, CTA,
+                          captions, and hashtags directly in AI Social Studio.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab('studio');
+                            setStudioMode('social');
+                          }}
+                          className="text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] cursor-pointer"
+                        >
+                          Launch AI Social Media Studio →
+                        </button>
                       </div>
-                      <div className="space-y-2.5">
-                        <div
-                          className="w-8 h-1 rounded-full"
-                          style={{ backgroundColor: activeConcept.accentColor }}
-                        />
-                        <h3 className="font-heading text-lg font-bold leading-snug">
+                    </div>
+                  )}
+
+                  {showcaseSurface === 'hero' && (
+                    <div className="rounded-[12px] border border-[#E6E6E2] bg-[#FFFFFF] overflow-hidden">
+                      <div className="px-5 py-3 border-b border-[#E6E6E2] bg-[#FAFAF9] flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2 font-heading font-bold text-[#252525]">
+                          {renderLogoMark(
+                            activeConcept,
+                            activeConcept.accentColor,
+                            true,
+                            'w-7 h-7'
+                          )}
+                          <span>{state.brand.brandName}</span>
+                        </div>
+                        <span className="px-3 py-1 rounded-[6px] bg-[#FF7417] text-white text-[11px] font-semibold">
+                          {flagshipProduct ? `Explore ${flagshipProduct.name}` : 'Get Started'}
+                        </span>
+                      </div>
+                      <div className="p-6 sm:p-8 space-y-3">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#C44D00]">
+                          {state.brand.industry}
+                        </div>
+                        <h3 className="font-heading text-2xl font-bold text-[#252525] max-w-xl">
                           {state.brand.tagline}
                         </h3>
-                        <p className="text-[11px] text-[#A8A8A2]">
-                          {state.brand.positioningStatement.slice(0, 96)}…
+                        <p className="text-xs text-[#5C5C58] max-w-xl leading-relaxed">
+                          {state.brand.positioningStatement}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 pt-3 border-t border-[#2E2E2E]">
-                        {renderLogoMark(activeConcept, activeConcept.accentColor, false, 'w-7 h-7')}
-                        <span className="text-xs font-semibold">{state.brand.brandName}</span>
-                      </div>
-                    </DarkSurfacePanel>
-                    <div className="flex-1 space-y-2 text-xs text-[#5C5C58]">
-                      <div className="font-semibold text-[#252525] text-sm">
-                        AI Social Carousel System
-                      </div>
-                      <p className="leading-relaxed">
-                        Generate complete 5-slide Instagram carousels with hook, proof, CTA,
-                        captions, and hashtags directly in AI Social Studio.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTab('studio');
-                          setStudioMode('social');
-                        }}
-                        className="text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] cursor-pointer"
-                      >
-                        Launch AI Social Media Studio →
-                      </button>
                     </div>
-                  </div>
-                )}
-
-                {showcaseSurface === 'hero' && (
-                  <div className="rounded-[12px] border border-[#E6E6E2] bg-[#FFFFFF] overflow-hidden">
-                    <div className="px-5 py-3 border-b border-[#E6E6E2] bg-[#FAFAF9] flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 font-heading font-bold text-[#252525]">
-                        {renderLogoMark(activeConcept, activeConcept.accentColor, true, 'w-7 h-7')}
-                        <span>{state.brand.brandName}</span>
-                      </div>
-                      <span className="px-3 py-1 rounded-[6px] bg-[#FF7417] text-white text-[11px] font-semibold">
-                        {flagshipProduct ? `Explore ${flagshipProduct.name}` : 'Get Started'}
-                      </span>
-                    </div>
-                    <div className="p-6 sm:p-8 space-y-3">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#C44D00]">
-                        {state.brand.industry}
-                      </div>
-                      <h3 className="font-heading text-2xl font-bold text-[#252525] max-w-xl">
-                        {state.brand.tagline}
-                      </h3>
-                      <p className="text-xs text-[#5C5C58] max-w-xl leading-relaxed">
-                        {state.brand.positioningStatement}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </MorphingPanel>
-            </AnimatePresence>
+                  )}
+                </MorphingPanel>
+              </AnimatePresence>
             )}
           </div>
 
@@ -2621,12 +2704,13 @@ export const BrandStudioPage: React.FC = () => {
                   {recommendedLogoProfile.archetype}
                 </span>{' '}
                 +{' '}
-                <span className="font-semibold text-[#C44D00]">
-                  {recommendedLogoProfile.mood}
-                </span>{' '}
+                <span className="font-semibold text-[#C44D00]">{recommendedLogoProfile.mood}</span>{' '}
                 — {recommendedLogoProfile.reason}
                 {state.competitors.length > 0
-                  ? ` (Differentiates from ${state.competitors.slice(0, 3).map((c) => c.name).join(', ')}.)`
+                  ? ` (Differentiates from ${state.competitors
+                      .slice(0, 3)
+                      .map((c) => c.name)
+                      .join(', ')}.)`
                   : ''}
               </p>
             </div>
@@ -2761,10 +2845,16 @@ export const BrandStudioPage: React.FC = () => {
                       .map((w) => w[0])
                       .join('')
                       .toUpperCase() || 'BW';
-                  const prodLabel = flagshipProduct?.name || state.brain?.industry || effectiveBrandName;
-                  const text = `${state.brain?.industry || ''} ${effectiveBrandName} ${state.brain?.valueProposition || ''}`.toLowerCase();
-                  const isCraftFood = /chocolate|bakery|coffee|food|artisan|craft|organic|botanical|tea|skin|beauty|spice/.test(text);
-                  const isTechB2B = /saas|ai|tech|software|fintech|cloud|data|platform|b2b|agency/.test(text);
+                  const prodLabel =
+                    flagshipProduct?.name || state.brain?.industry || effectiveBrandName;
+                  const text =
+                    `${state.brain?.industry || ''} ${effectiveBrandName} ${state.brain?.valueProposition || ''}`.toLowerCase();
+                  const isCraftFood =
+                    /chocolate|bakery|coffee|food|artisan|craft|organic|botanical|tea|skin|beauty|spice/.test(
+                      text
+                    );
+                  const isTechB2B =
+                    /saas|ai|tech|software|fintech|cloud|data|platform|b2b|agency/.test(text);
                   const chips = isCraftFood
                     ? [
                         {
@@ -2894,7 +2984,12 @@ export const BrandStudioPage: React.FC = () => {
                           className="group relative w-full h-52 rounded-[12px] bg-[#FFFFFF] border border-[#E6E6E2] hover:border-[#FF7417] flex flex-col items-center justify-center gap-2 p-3 transition-colors cursor-pointer overflow-hidden"
                         >
                           {/<text\b/i.test(concept.customSvg || '') ? (
-                            renderLogoMark(concept, concept.accentColor, true, 'w-full h-full max-h-[180px]')
+                            renderLogoMark(
+                              concept,
+                              concept.accentColor,
+                              true,
+                              'w-full h-full max-h-[180px]'
+                            )
                           ) : (
                             <>
                               {renderLogoMark(concept, concept.accentColor, true, 'w-28 h-28')}
@@ -2972,7 +3067,8 @@ export const BrandStudioPage: React.FC = () => {
                   Master Mark Inspection &amp; AI Refinement
                 </h3>
                 <p className="text-xs text-[#686864] mt-0.5">
-                  Inspect your selected mark at full scale across light, dark, and icon lockups before exporting.
+                  Inspect your selected mark at full scale across light, dark, and icon lockups
+                  before exporting.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -3214,10 +3310,7 @@ export const BrandStudioPage: React.FC = () => {
                       variant="secondary"
                       size="sm"
                       onClick={() =>
-                        downloadLogoTransparentPng(
-                          enlargedLogoConcept,
-                          enlargedBackdrop !== 'dark'
-                        )
+                        downloadLogoTransparentPng(enlargedLogoConcept, enlargedBackdrop !== 'dark')
                       }
                     >
                       <Download className="w-3.5 h-3.5 text-[#FF7417]" />
@@ -3323,7 +3416,9 @@ export const BrandStudioPage: React.FC = () => {
                         ...effectiveGuidelines,
                       },
                     });
-                    showToast(`Synced Brand Guidelines with ${effectiveBrandName}'s finalized idea & identity.`);
+                    showToast(
+                      `Synced Brand Guidelines with ${effectiveBrandName}'s finalized idea & identity.`
+                    );
                   }}
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#FF7417]" />
@@ -3352,10 +3447,26 @@ export const BrandStudioPage: React.FC = () => {
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
             {[
-              { key: 'logoUsage' as const, title: 'Logo Usage & Clearspace', body: effectiveGuidelines.logoUsage },
-              { key: 'spacingRule' as const, title: 'Layout Spacing Grid', body: effectiveGuidelines.spacingRule },
-              { key: 'visualStyle' as const, title: 'Visual & Photography Style', body: effectiveGuidelines.visualStyle },
-              { key: 'brandVoice' as const, title: 'Brand Voice & Tone', body: effectiveGuidelines.brandVoice },
+              {
+                key: 'logoUsage' as const,
+                title: 'Logo Usage & Clearspace',
+                body: effectiveGuidelines.logoUsage,
+              },
+              {
+                key: 'spacingRule' as const,
+                title: 'Layout Spacing Grid',
+                body: effectiveGuidelines.spacingRule,
+              },
+              {
+                key: 'visualStyle' as const,
+                title: 'Visual & Photography Style',
+                body: effectiveGuidelines.visualStyle,
+              },
+              {
+                key: 'brandVoice' as const,
+                title: 'Brand Voice & Tone',
+                body: effectiveGuidelines.brandVoice,
+              },
             ].map((item) => (
               <div
                 key={item.title}
@@ -3509,8 +3620,8 @@ export const BrandStudioPage: React.FC = () => {
                   style={{ backgroundColor: activeConcept.accentColor }}
                 />
                 <span>
-                  Auto-context: <strong className="text-[#252525]">{effectiveBrandName}</strong>{' '}
-                  · {state.brand?.typography?.heading || 'Plus Jakarta Sans'}
+                  Auto-context: <strong className="text-[#252525]">{effectiveBrandName}</strong> ·{' '}
+                  {state.brand?.typography?.heading || 'Plus Jakarta Sans'}
                 </span>
               </span>
               <button
@@ -3538,7 +3649,8 @@ export const BrandStudioPage: React.FC = () => {
                         What should we create for {effectiveBrandName} today?
                       </h2>
                       <p className="text-xs text-[#5C5C58] max-w-xl mx-auto">
-                        Grounded in your Business Brain, competitor gaps, and locked brand tokens. Zero video/reels — crisp static posts and swipeable carousels only.
+                        Grounded in your Business Brain, competitor gaps, and locked brand tokens.
+                        Zero video/reels — crisp static posts and swipeable carousels only.
                       </p>
                     </div>
 
@@ -3732,322 +3844,284 @@ export const BrandStudioPage: React.FC = () => {
                       />
                     </div>
                   ) : (
-                  <LiquidSkeletonReveal
-                    loading={socialGenerating || regeneratingSlide !== null}
-                    contentKey={`social-${socialPackage.title}-${activeSlideIdx}-${socialPlatform}`}
-                    statusLabel="Synthesizing social creative artboard"
-                    skeleton={
-                      <SocialCreativeSkeleton
-                        dark={socialDark}
-                        aspectClass={
-                          socialPlatform === 'Instagram Post'
-                            ? 'aspect-square'
-                            : socialPlatform === 'Facebook Creative'
-                              ? 'aspect-[16/10]'
-                              : 'aspect-[4/5]'
-                        }
-                      />
-                    }
-                    className="max-w-5xl mx-auto"
-                  >
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                      <div className="lg:col-span-7 rounded-[14px] border border-[#E6E6E2] bg-[#F5F5F4] p-5 sm:p-6 space-y-4">
-                        {/* Stage Top Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C5C58]">
-                            <strong className="text-[#171717]">{socialPackage.title}</strong>
-                            <span className="mx-1" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="font-mono-num">
-                              Slide 0{activeSlide.slideNumber} / 0{socialPackage.slides.length}
-                            </span>
-                            {socialPackage.truthCheck && (
-                              <span
-                                title={`Truth Check Score: ${socialPackage.truthCheck.truthScore}% grounded against Business Brain`}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                  socialPackage.truthCheck.status === 'VERIFIED'
-                                    ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
-                                    : socialPackage.truthCheck.status === 'REMEDIATED'
-                                      ? 'bg-[#FFF4E5] text-[#A85E16] border-[#FBE0C2]'
-                                      : 'bg-[#FDF2F2] text-[#BC3E3E] border-[#F8D7D7]'
-                                }`}
-                              >
-                                <ShieldCheck className="w-3 h-3" />
-                                Truth Score: {socialPackage.truthCheck.truthScore}%
+                    <LiquidSkeletonReveal
+                      loading={socialGenerating || regeneratingSlide !== null}
+                      contentKey={`social-${socialPackage.title}-${activeSlideIdx}-${socialPlatform}`}
+                      statusLabel="Synthesizing social creative artboard"
+                      skeleton={
+                        <SocialCreativeSkeleton
+                          dark={socialDark}
+                          aspectClass={
+                            socialPlatform === 'Instagram Post'
+                              ? 'aspect-square'
+                              : socialPlatform === 'Facebook Creative'
+                                ? 'aspect-[16/10]'
+                                : 'aspect-[4/5]'
+                          }
+                        />
+                      }
+                      className="max-w-5xl mx-auto"
+                    >
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <div className="lg:col-span-7 rounded-[14px] border border-[#E6E6E2] bg-[#F5F5F4] p-5 sm:p-6 space-y-4">
+                          {/* Stage Top Bar */}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C5C58]">
+                              <strong className="text-[#171717]">{socialPackage.title}</strong>
+                              <span className="mx-1" aria-hidden="true">
+                                ·
                               </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={
-                                regeneratingSlide === activeSlide.slideNumber || socialGenerating
-                              }
-                              onClick={() => handleGenerateAiSocial(activeSlide.slideNumber)}
-                            >
-                              <RefreshCw
-                                className={`w-3.5 h-3.5 ${regeneratingSlide === activeSlide.slideNumber ? 'animate-spin' : ''}`}
-                              />
-                              {regeneratingSlide === activeSlide.slideNumber
-                                ? 'Rewriting…'
-                                : 'Regenerate Slide'}
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={handleDownloadActiveSlideSvg}
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              Export SVG
-                            </Button>
-                          </div>
-                        </div>
-
-                        {/* Minimal Instagram Post Frame */}
-                        <div className="max-w-[400px] mx-auto rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] overflow-hidden shadow-sm">
-                          {/* Instagram Account Header */}
-                          <div className="px-4 py-2.5 border-b border-[#E6E6E2] flex items-center justify-between text-xs">
+                              <span className="font-mono-num">
+                                Slide 0{activeSlide.slideNumber} / 0{socialPackage.slides.length}
+                              </span>
+                              {socialPackage.truthCheck && (
+                                <span
+                                  title={`Truth Check Score: ${socialPackage.truthCheck.truthScore}% grounded against Business Brain`}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                    socialPackage.truthCheck.status === 'VERIFIED'
+                                      ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
+                                      : socialPackage.truthCheck.status === 'REMEDIATED'
+                                        ? 'bg-[#FFF4E5] text-[#A85E16] border-[#FBE0C2]'
+                                        : 'bg-[#FDF2F2] text-[#BC3E3E] border-[#F8D7D7]'
+                                  }`}
+                                >
+                                  <ShieldCheck className="w-3 h-3" />
+                                  Truth Score: {socialPackage.truthCheck.truthScore}%
+                                </span>
+                              )}
+                            </div>
                             <div className="flex items-center gap-2">
-                              <div className="w-6 h-6 rounded-full bg-[#171717] text-white flex items-center justify-center p-1">
-                                {renderLogoMark(
-                                  activeConcept,
-                                  activeConcept.accentColor,
-                                  false,
-                                  'w-4 h-4'
-                                )}
-                              </div>
-                              <span className="font-semibold text-[#171717]">{brandHandle}</span>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={
+                                  regeneratingSlide === activeSlide.slideNumber || socialGenerating
+                                }
+                                onClick={() => handleGenerateAiSocial(activeSlide.slideNumber)}
+                              >
+                                <RefreshCw
+                                  className={`w-3.5 h-3.5 ${regeneratingSlide === activeSlide.slideNumber ? 'animate-spin' : ''}`}
+                                />
+                                {regeneratingSlide === activeSlide.slideNumber
+                                  ? 'Rewriting…'
+                                  : 'Regenerate Slide'}
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={handleDownloadActiveSlideSvg}
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                Export SVG
+                              </Button>
                             </div>
-                            <span className="font-mono-num text-[10px] text-[#858585]">
-                              {(activeSlide.role || 'SLIDE').toUpperCase()} · {activeSlide.slideNumber}/
-                              {socialPackage.slides.length}
-                            </span>
                           </div>
 
-                          {/* Interactive Artboard Canvas */}
-                          <div
-                            className={`relative p-6 sm:p-7 flex flex-col justify-between transition-colors ${
-                              socialPlatform === 'Instagram Post'
-                                ? 'aspect-square'
-                                : socialPlatform === 'Facebook Creative'
-                                  ? 'aspect-[16/10]'
-                                  : 'aspect-[4/5]'
-                            } ${
-                              socialDark
-                                ? 'bg-[#171717] text-white bw-dark-ambient-glow'
-                                : 'bg-[#FFFFFF] text-[#171717]'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between text-[10px] font-mono-num">
-                              <span className={socialDark ? 'text-[#FF8A36]' : 'text-[#C44D00]'}>
-                                {activeSlide.kicker}
+                          {/* Minimal Instagram Post Frame */}
+                          <div className="max-w-[400px] mx-auto rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] overflow-hidden shadow-sm">
+                            {/* Instagram Account Header */}
+                            <div className="px-4 py-2.5 border-b border-[#E6E6E2] flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-2">
+                                <div className="w-6 h-6 rounded-full bg-[#171717] text-white flex items-center justify-center p-1">
+                                  {renderLogoMark(
+                                    activeConcept,
+                                    activeConcept.accentColor,
+                                    false,
+                                    'w-4 h-4'
+                                  )}
+                                </div>
+                                <span className="font-semibold text-[#171717]">{brandHandle}</span>
+                              </div>
+                              <span className="font-mono-num text-[10px] text-[#858585]">
+                                {(activeSlide.role || 'SLIDE').toUpperCase()} ·{' '}
+                                {activeSlide.slideNumber}/{socialPackage.slides.length}
                               </span>
-                              <span className="opacity-55">{socialPlatform}</span>
                             </div>
 
+                            {/* Interactive Artboard Canvas */}
                             <div
-                              className={`my-auto py-4 space-y-3.5 ${
-                                socialPackage.slides.length > 1 ? 'px-8 sm:px-9' : ''
+                              className={`relative p-6 sm:p-7 flex flex-col justify-between transition-colors ${
+                                socialPlatform === 'Instagram Post'
+                                  ? 'aspect-square'
+                                  : socialPlatform === 'Facebook Creative'
+                                    ? 'aspect-[16/10]'
+                                    : 'aspect-[4/5]'
+                              } ${
+                                socialDark
+                                  ? 'bg-[#171717] text-white bw-dark-ambient-glow'
+                                  : 'bg-[#FFFFFF] text-[#171717]'
                               }`}
                             >
-                              {/* AI Generated Geometric Motif */}
-                              {activeSlide.svgMotif && (
-                                <div
-                                  className={`w-28 h-11 [&>svg]:w-full [&>svg]:h-full ${
-                                    socialDark ? 'text-white' : 'text-[#171717]'
-                                  }`}
-                                  dangerouslySetInnerHTML={{
-                                    __html: sanitizeAiSvgMarkup(activeSlide.svgMotif, '0 0 120 48'),
-                                  }}
-                                />
-                              )}
-                              <h3 className="font-heading text-xl sm:text-2xl font-bold leading-tight tracking-tight">
-                                {activeSlide.headline}
-                              </h3>
-                              <p
-                                className={`text-xs sm:text-sm leading-relaxed ${
-                                  socialDark ? 'text-[#CCCCCC]' : 'text-[#5C5C58]'
+                              <div className="flex items-center justify-between text-[10px] font-mono-num">
+                                <span className={socialDark ? 'text-[#FF8A36]' : 'text-[#C44D00]'}>
+                                  {activeSlide.kicker}
+                                </span>
+                                <span className="opacity-55">{socialPlatform}</span>
+                              </div>
+
+                              <div
+                                className={`my-auto py-4 space-y-3.5 ${
+                                  socialPackage.slides.length > 1 ? 'px-8 sm:px-9' : ''
                                 }`}
                               >
-                                {activeSlide.body}
-                              </p>
-                              {activeSlide.statCallout && (
-                                <div
-                                  className="inline-block pt-1 font-mono-num text-sm font-bold"
-                                  style={{ color: socialDark ? '#FF9A45' : '#C44D00' }}
+                                {/* AI Generated Geometric Motif */}
+                                {activeSlide.svgMotif && (
+                                  <div
+                                    className={`w-28 h-11 [&>svg]:w-full [&>svg]:h-full ${
+                                      socialDark ? 'text-white' : 'text-[#171717]'
+                                    }`}
+                                    dangerouslySetInnerHTML={{
+                                      __html: sanitizeAiSvgMarkup(
+                                        activeSlide.svgMotif,
+                                        '0 0 120 48'
+                                      ),
+                                    }}
+                                  />
+                                )}
+                                <h3 className="font-heading text-xl sm:text-2xl font-bold leading-tight tracking-tight">
+                                  {activeSlide.headline}
+                                </h3>
+                                <p
+                                  className={`text-xs sm:text-sm leading-relaxed ${
+                                    socialDark ? 'text-[#CCCCCC]' : 'text-[#5C5C58]'
+                                  }`}
                                 >
-                                  {activeSlide.statCallout}
+                                  {activeSlide.body}
+                                </p>
+                                {activeSlide.statCallout && (
+                                  <div
+                                    className="inline-block pt-1 font-mono-num text-sm font-bold"
+                                    style={{ color: socialDark ? '#FF9A45' : '#C44D00' }}
+                                  >
+                                    {activeSlide.statCallout}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="pt-3 border-t border-current/15 flex items-center justify-between text-[11px]">
+                                <div className="flex items-center gap-2">
+                                  {renderLogoMark(
+                                    activeConcept,
+                                    activeConcept.accentColor,
+                                    !socialDark,
+                                    'w-5 h-5'
+                                  )}
+                                  <span className="font-semibold">{effectiveBrandName}</span>
                                 </div>
+                                <span className="font-mono-num opacity-65">
+                                  {socialPackage.slides.length > 1 &&
+                                  activeSlideIdx < socialPackage.slides.length - 1
+                                    ? 'Swipe →'
+                                    : brandHandle}
+                                </span>
+                              </div>
+
+                              {/* Carousel Prev/Next Overlay Controls */}
+                              {socialPackage.slides.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label="Previous carousel slide"
+                                    disabled={activeSlideIdx === 0}
+                                    onClick={() => setActiveSlideIdx((i) => Math.max(0, i - 1))}
+                                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 disabled:opacity-25 text-white flex items-center justify-center cursor-pointer transition-opacity"
+                                  >
+                                    <ChevronLeft className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label="Next carousel slide"
+                                    disabled={activeSlideIdx === socialPackage.slides.length - 1}
+                                    onClick={() =>
+                                      setActiveSlideIdx((i) =>
+                                        Math.min(socialPackage.slides.length - 1, i + 1)
+                                      )
+                                    }
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 disabled:opacity-25 text-white flex items-center justify-center cursor-pointer transition-opacity"
+                                  >
+                                    <ChevronRight className="w-4 h-4" />
+                                  </button>
+                                </>
                               )}
                             </div>
 
-                            <div className="pt-3 border-t border-current/15 flex items-center justify-between text-[11px]">
-                              <div className="flex items-center gap-2">
-                                {renderLogoMark(
-                                  activeConcept,
-                                  activeConcept.accentColor,
-                                  !socialDark,
-                                  'w-5 h-5'
-                                )}
-                                <span className="font-semibold">{effectiveBrandName}</span>
+                            {/* Carousel Pagination Dots + Art Direction Note */}
+                            <div className="px-4 py-3 bg-[#FFFFFF] border-t border-[#E6E6E2] space-y-2">
+                              {socialPackage.slides.length > 1 && (
+                                <div className="flex items-center justify-center gap-1.5">
+                                  {socialPackage.slides.map((sl, i) => (
+                                    <button
+                                      key={sl.slideNumber}
+                                      type="button"
+                                      aria-label={`View slide ${sl.slideNumber}`}
+                                      onClick={() => setActiveSlideIdx(i)}
+                                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                        i === activeSlideIdx
+                                          ? 'w-5 bg-[#FF7417]'
+                                          : 'w-1.5 bg-[#D6D6D0]'
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              <div className="text-[11px] text-[#5C5C58] leading-relaxed">
+                                <span className="font-semibold text-[#252525]">
+                                  AI Visual Direction:{' '}
+                                </span>
+                                {activeSlide.artDirectionPrompt}
                               </div>
-                              <span className="font-mono-num opacity-65">
-                                {socialPackage.slides.length > 1 &&
-                                activeSlideIdx < socialPackage.slides.length - 1
-                                  ? 'Swipe →'
-                                  : brandHandle}
-                              </span>
                             </div>
-
-                            {/* Carousel Prev/Next Overlay Controls */}
-                            {socialPackage.slides.length > 1 && (
-                              <>
-                                <button
-                                  type="button"
-                                  aria-label="Previous carousel slide"
-                                  disabled={activeSlideIdx === 0}
-                                  onClick={() => setActiveSlideIdx((i) => Math.max(0, i - 1))}
-                                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 disabled:opacity-25 text-white flex items-center justify-center cursor-pointer transition-opacity"
-                                >
-                                  <ChevronLeft className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label="Next carousel slide"
-                                  disabled={activeSlideIdx === socialPackage.slides.length - 1}
-                                  onClick={() =>
-                                    setActiveSlideIdx((i) =>
-                                      Math.min(socialPackage.slides.length - 1, i + 1)
-                                    )
-                                  }
-                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 disabled:opacity-25 text-white flex items-center justify-center cursor-pointer transition-opacity"
-                                >
-                                  <ChevronRight className="w-4 h-4" />
-                                </button>
-                              </>
-                            )}
                           </div>
 
-                          {/* Carousel Pagination Dots + Art Direction Note */}
-                          <div className="px-4 py-3 bg-[#FFFFFF] border-t border-[#E6E6E2] space-y-2">
-                            {socialPackage.slides.length > 1 && (
-                              <div className="flex items-center justify-center gap-1.5">
-                                {socialPackage.slides.map((sl, i) => (
+                          {/* Horizontal Slide Filmstrip (for Carousels) */}
+                          {socialPackage.slides.length > 1 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                              {socialPackage.slides.map((sl, idx) => {
+                                const active = idx === activeSlideIdx;
+                                return (
                                   <button
                                     key={sl.slideNumber}
                                     type="button"
-                                    aria-label={`View slide ${sl.slideNumber}`}
-                                    onClick={() => setActiveSlideIdx(i)}
-                                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                      i === activeSlideIdx
-                                        ? 'w-5 bg-[#FF7417]'
-                                        : 'w-1.5 bg-[#D6D6D0]'
+                                    onClick={() => setActiveSlideIdx(idx)}
+                                    className={`p-2.5 rounded-[9px] border text-left transition-all cursor-pointer ${
+                                      active
+                                        ? 'border-[#FF7417] bg-[#FFFFFF] shadow-xs'
+                                        : 'border-[#E6E6E2] bg-[#FAFAF9] hover:border-[#252525]'
                                     }`}
-                                  />
-                                ))}
-                              </div>
-                            )}
-                            <div className="text-[11px] text-[#5C5C58] leading-relaxed">
-                              <span className="font-semibold text-[#252525]">
-                                AI Visual Direction:{' '}
-                              </span>
-                              {activeSlide.artDirectionPrompt}
+                                  >
+                                    <div className="text-[10px] font-mono-num text-[#C44D00]">
+                                      0{sl.slideNumber} · {sl.role}
+                                    </div>
+                                    <div className="text-[11px] font-semibold text-[#171717] line-clamp-2 mt-1">
+                                      {sl.headline}
+                                    </div>
+                                  </button>
+                                );
+                              })}
                             </div>
-                          </div>
-                        </div>
+                          )}
 
-                        {/* Horizontal Slide Filmstrip (for Carousels) */}
-                        {socialPackage.slides.length > 1 && (
-                          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                            {socialPackage.slides.map((sl, idx) => {
-                              const active = idx === activeSlideIdx;
-                              return (
-                                <button
-                                  key={sl.slideNumber}
-                                  type="button"
-                                  onClick={() => setActiveSlideIdx(idx)}
-                                  className={`p-2.5 rounded-[9px] border text-left transition-all cursor-pointer ${
-                                    active
-                                      ? 'border-[#FF7417] bg-[#FFFFFF] shadow-xs'
-                                      : 'border-[#E6E6E2] bg-[#FAFAF9] hover:border-[#252525]'
-                                  }`}
-                                >
-                                  <div className="text-[10px] font-mono-num text-[#C44D00]">
-                                    0{sl.slideNumber} · {sl.role}
-                                  </div>
-                                  <div className="text-[11px] font-semibold text-[#171717] line-clamp-2 mt-1">
-                                    {sl.headline}
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        {/* Optional Progressive-Disclosure Slide Copy Fine-Tuner */}
-                        <div className="border-t border-[#E6E6E2] pt-3">
-                          <button
-                            type="button"
-                            onClick={() => setShowSlideEditor((v) => !v)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C5C58] hover:text-[#171717] cursor-pointer"
-                          >
-                            <ChevronDown
-                              className={`w-3.5 h-3.5 transition-transform ${showSlideEditor ? 'rotate-180' : ''}`}
-                            />
-                            <span>
-                              Optional: Fine-tune Slide 0{activeSlide.slideNumber} text manually
-                            </span>
-                          </button>
-                          {showSlideEditor && (
-                            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-[10px] bg-[#FFFFFF] border border-[#E6E6E2]">
-                              <Field label="Slide Headline" htmlFor="edit-sl-head">
-                                <Input
-                                  id="edit-sl-head"
-                                  type="text"
-                                  value={activeSlide.headline}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setSocialPackage((prev) =>
-                                      prev
-                                        ? {
-                                            ...prev,
-                                            slides: prev.slides.map((s, i) =>
-                                              i === activeSlideIdx ? { ...s, headline: val } : s
-                                            ),
-                                          }
-                                        : prev
-                                    );
-                                  }}
-                                />
-                              </Field>
-                              <Field label="Stat / CTA Highlight" htmlFor="edit-sl-stat">
-                                <Input
-                                  id="edit-sl-stat"
-                                  type="text"
-                                  value={activeSlide.statCallout ?? ''}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setSocialPackage((prev) =>
-                                      prev
-                                        ? {
-                                            ...prev,
-                                            slides: prev.slides.map((s, i) =>
-                                              i === activeSlideIdx ? { ...s, statCallout: val } : s
-                                            ),
-                                          }
-                                        : prev
-                                    );
-                                  }}
-                                />
-                              </Field>
-                              <div className="sm:col-span-2">
-                                <Field label="Slide Body" htmlFor="edit-sl-body">
-                                  <Textarea
-                                    id="edit-sl-body"
-                                    rows={2}
-                                    value={activeSlide.body}
+                          {/* Optional Progressive-Disclosure Slide Copy Fine-Tuner */}
+                          <div className="border-t border-[#E6E6E2] pt-3">
+                            <button
+                              type="button"
+                              onClick={() => setShowSlideEditor((v) => !v)}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C5C58] hover:text-[#171717] cursor-pointer"
+                            >
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 transition-transform ${showSlideEditor ? 'rotate-180' : ''}`}
+                              />
+                              <span>
+                                Optional: Fine-tune Slide 0{activeSlide.slideNumber} text manually
+                              </span>
+                            </button>
+                            {showSlideEditor && (
+                              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-[10px] bg-[#FFFFFF] border border-[#E6E6E2]">
+                                <Field label="Slide Headline" htmlFor="edit-sl-head">
+                                  <Input
+                                    id="edit-sl-head"
+                                    type="text"
+                                    value={activeSlide.headline}
                                     onChange={(e) => {
                                       const val = e.target.value;
                                       setSocialPackage((prev) =>
@@ -4055,7 +4129,7 @@ export const BrandStudioPage: React.FC = () => {
                                           ? {
                                               ...prev,
                                               slides: prev.slides.map((s, i) =>
-                                                i === activeSlideIdx ? { ...s, body: val } : s
+                                                i === activeSlideIdx ? { ...s, headline: val } : s
                                               ),
                                             }
                                           : prev
@@ -4063,107 +4137,151 @@ export const BrandStudioPage: React.FC = () => {
                                     }}
                                   />
                                 </Field>
+                                <Field label="Stat / CTA Highlight" htmlFor="edit-sl-stat">
+                                  <Input
+                                    id="edit-sl-stat"
+                                    type="text"
+                                    value={activeSlide.statCallout ?? ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setSocialPackage((prev) =>
+                                        prev
+                                          ? {
+                                              ...prev,
+                                              slides: prev.slides.map((s, i) =>
+                                                i === activeSlideIdx
+                                                  ? { ...s, statCallout: val }
+                                                  : s
+                                              ),
+                                            }
+                                          : prev
+                                      );
+                                    }}
+                                  />
+                                </Field>
+                                <div className="sm:col-span-2">
+                                  <Field label="Slide Body" htmlFor="edit-sl-body">
+                                    <Textarea
+                                      id="edit-sl-body"
+                                      rows={2}
+                                      value={activeSlide.body}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setSocialPackage((prev) =>
+                                          prev
+                                            ? {
+                                                ...prev,
+                                                slides: prev.slides.map((s, i) =>
+                                                  i === activeSlideIdx ? { ...s, body: val } : s
+                                                ),
+                                              }
+                                            : prev
+                                        );
+                                      }}
+                                    />
+                                  </Field>
+                                </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* RIGHT COLUMN: AI Generated Caption, Hashtags & Save Actions */}
-                      <div className="lg:col-span-5 rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 space-y-4 bw-surface-raised">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="text-xs font-semibold text-[#171717]">
-                            AI-Written Caption &amp; Hashtags
+                            )}
                           </div>
-                          <LiquidButton
-                            variant="secondary"
-                            size="sm"
-                            success={copiedToken === 'caption'}
-                            onClick={() =>
-                              handleCopyPayload(
-                                'caption',
-                                `${socialPackage.caption}\n\n${socialPackage.hashtags.join(' ')}`
-                              )
-                            }
-                          >
-                            {copiedToken !== 'caption' && <Copy className="w-3.5 h-3.5" />}
-                            {copiedToken === 'caption' ? 'Copied Caption' : 'Copy Caption + Tags'}
-                          </LiquidButton>
-                        </div>
-                        <p className="text-xs text-[#252525] whitespace-pre-line leading-relaxed bg-[#FAFAF9] p-3.5 rounded-[10px] border border-[#E6E6E2]">
-                          {socialPackage.caption}
-                        </p>
-                        <div className="text-xs text-[#C44D00] font-medium">
-                          {socialPackage.hashtags.join('  ')}
                         </div>
 
-                        <div className="flex flex-col gap-2.5 pt-3 border-t border-[#E6E6E2]">
-                          <Button
-                            variant="primary"
-                            size="md"
-                            className="w-full"
-                            onClick={() => {
-                              const fmt = SOCIAL_FORMATS.find((f) => f.id === socialPlatform);
-                              addBrandAsset({
-                                title: socialPackage.title,
-                                category: socialPlatform,
-                                folder: fmt?.folder ?? 'Social Media',
-                                format: `${fmt?.ratio ?? '4:5'} · ${socialPackage.slides.length} slide${socialPackage.slides.length > 1 ? 's' : ''}`,
-                                status: 'Approved',
-                                headlineText:
-                                  socialPackage.slides[0]?.headline ?? state.brand.tagline,
-                                subtext:
-                                  socialPackage.slides[0]?.body ?? state.brand.positioningStatement,
-                                accentHex: activeConcept.accentColor,
-                                darkVariant: socialDark,
-                                aiGenerated: true,
-                                aiPrompt: socialPrompt,
-                                aiModel: socialModelUsed || 'BrainWise AI',
-                                svgMarkup: socialPackage.slides[0]?.svgMotif,
-                                slides: socialPackage.slides,
-                                caption: socialPackage.caption,
-                                hashtags: socialPackage.hashtags,
-                                artDirectionNote: socialPackage.postingRationale,
-                              });
-                            }}
-                          >
-                            Save{' '}
-                            {socialPlatform === 'Carousel'
-                              ? `${socialPackage.slides.length}-Slide Carousel`
-                              : socialPlatform}{' '}
-                            to Asset Library
-                          </Button>
+                        {/* RIGHT COLUMN: AI Generated Caption, Hashtags & Save Actions */}
+                        <div className="lg:col-span-5 rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 space-y-4 bw-surface-raised">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-xs font-semibold text-[#171717]">
+                              AI-Written Caption &amp; Hashtags
+                            </div>
+                            <LiquidButton
+                              variant="secondary"
+                              size="sm"
+                              success={copiedToken === 'caption'}
+                              onClick={() =>
+                                handleCopyPayload(
+                                  'caption',
+                                  `${socialPackage.caption}\n\n${socialPackage.hashtags.join(' ')}`
+                                )
+                              }
+                            >
+                              {copiedToken !== 'caption' && <Copy className="w-3.5 h-3.5" />}
+                              {copiedToken === 'caption' ? 'Copied Caption' : 'Copy Caption + Tags'}
+                            </LiquidButton>
+                          </div>
+                          <p className="text-xs text-[#252525] whitespace-pre-line leading-relaxed bg-[#FAFAF9] p-3.5 rounded-[10px] border border-[#E6E6E2]">
+                            {socialPackage.caption}
+                          </p>
+                          <div className="text-xs text-[#C44D00] font-medium">
+                            {socialPackage.hashtags.join('  ')}
+                          </div>
 
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="w-full"
-                            onClick={() => {
-                              addTask({
-                                title: `Publish AI ${socialPlatform}: ${socialPackage.title.slice(0, 36)}`,
-                                description: `Post ${socialPackage.slides.length}-slide ${socialPlatform} generated in Brand Studio.`,
-                                whyItMatters:
-                                  socialPackage.postingRationale ||
-                                  'Executes brand-locked social growth campaign.',
-                                expectedOutcome:
-                                  'Published social creative driving bio link clicks & saves.',
-                                priority: 'high',
-                                estimatedMinutes: 20,
-                                dueDate: new Date().toISOString().slice(0, 10),
-                                department: 'Brand Studio',
-                                status: 'pending',
-                                isTodayPriority: true,
-                              });
-                              navigate('growth-director');
-                            }}
-                          >
-                            <Compass className="w-3.5 h-3.5 text-[#FF7417]" />
-                            Schedule in Growth Planner
-                          </Button>
+                          <div className="flex flex-col gap-2.5 pt-3 border-t border-[#E6E6E2]">
+                            <Button
+                              variant="primary"
+                              size="md"
+                              className="w-full"
+                              onClick={() => {
+                                const fmt = SOCIAL_FORMATS.find((f) => f.id === socialPlatform);
+                                addBrandAsset({
+                                  title: socialPackage.title,
+                                  category: socialPlatform,
+                                  folder: fmt?.folder ?? 'Social Media',
+                                  format: `${fmt?.ratio ?? '4:5'} · ${socialPackage.slides.length} slide${socialPackage.slides.length > 1 ? 's' : ''}`,
+                                  status: 'Approved',
+                                  headlineText:
+                                    socialPackage.slides[0]?.headline ?? state.brand.tagline,
+                                  subtext:
+                                    socialPackage.slides[0]?.body ??
+                                    state.brand.positioningStatement,
+                                  accentHex: activeConcept.accentColor,
+                                  darkVariant: socialDark,
+                                  aiGenerated: true,
+                                  aiPrompt: socialPrompt,
+                                  aiModel: socialModelUsed || 'BrainWise AI',
+                                  svgMarkup: socialPackage.slides[0]?.svgMotif,
+                                  slides: socialPackage.slides,
+                                  caption: socialPackage.caption,
+                                  hashtags: socialPackage.hashtags,
+                                  artDirectionNote: socialPackage.postingRationale,
+                                });
+                              }}
+                            >
+                              Save{' '}
+                              {socialPlatform === 'Carousel'
+                                ? `${socialPackage.slides.length}-Slide Carousel`
+                                : socialPlatform}{' '}
+                              to Asset Library
+                            </Button>
+
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              className="w-full"
+                              onClick={() => {
+                                addTask({
+                                  title: `Publish AI ${socialPlatform}: ${socialPackage.title.slice(0, 36)}`,
+                                  description: `Post ${socialPackage.slides.length}-slide ${socialPlatform} generated in Brand Studio.`,
+                                  whyItMatters:
+                                    socialPackage.postingRationale ||
+                                    'Executes brand-locked social growth campaign.',
+                                  expectedOutcome:
+                                    'Published social creative driving bio link clicks & saves.',
+                                  priority: 'high',
+                                  estimatedMinutes: 20,
+                                  dueDate: new Date().toISOString().slice(0, 10),
+                                  department: 'Brand Studio',
+                                  status: 'pending',
+                                  isTodayPriority: true,
+                                });
+                                navigate('growth-director');
+                              }}
+                            >
+                              <Compass className="w-3.5 h-3.5 text-[#FF7417]" />
+                              Schedule in Growth Planner
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </LiquidSkeletonReveal>
+                    </LiquidSkeletonReveal>
                   )}
                 </div>
               ) : (
@@ -4292,188 +4410,188 @@ export const BrandStudioPage: React.FC = () => {
                       />
                     </div>
                   ) : (
-                  <LiquidSkeletonReveal
-                    loading={collateralGenerating}
-                    contentKey={`collateral-${selectedCollateral}-${collateralVariations.map((v) => v.id).join('-')}`}
-                    statusLabel={`Drafting 3 ${selectedCollateral} variations`}
-                    skeleton={<BrandCollateralSkeleton />}
-                    className="lg:col-span-7 space-y-4"
-                  >
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        {collateralVariations.map((v, idx) => {
-                          const active = idx === selectedVariationIdx;
-                          return (
-                            <button
-                              key={v.id}
-                              type="button"
-                              onClick={() => setSelectedVariationIdx(idx)}
-                              className={`p-3 rounded-[10px] border text-left transition-all cursor-pointer ${
-                                active
-                                  ? 'border-[#FF7417] bg-[#FFFFFF] shadow-xs'
-                                  : 'border-[#E6E6E2] bg-[#FAFAF9] hover:border-[#252525]'
-                              }`}
-                            >
-                              <div className="text-[10px] font-mono-num text-[#C44D00]">
-                                CONCEPT 0{idx + 1} · {v.darkVariant ? 'DARK' : 'LIGHT'}
-                              </div>
-                              <div className="text-xs font-semibold text-[#171717] mt-1 truncate">
-                                {v.layoutLabel}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
+                    <LiquidSkeletonReveal
+                      loading={collateralGenerating}
+                      contentKey={`collateral-${selectedCollateral}-${collateralVariations.map((v) => v.id).join('-')}`}
+                      statusLabel={`Drafting 3 ${selectedCollateral} variations`}
+                      skeleton={<BrandCollateralSkeleton />}
+                      className="lg:col-span-7 space-y-4"
+                    >
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          {collateralVariations.map((v, idx) => {
+                            const active = idx === selectedVariationIdx;
+                            return (
+                              <button
+                                key={v.id}
+                                type="button"
+                                onClick={() => setSelectedVariationIdx(idx)}
+                                className={`p-3 rounded-[10px] border text-left transition-all cursor-pointer ${
+                                  active
+                                    ? 'border-[#FF7417] bg-[#FFFFFF] shadow-xs'
+                                    : 'border-[#E6E6E2] bg-[#FAFAF9] hover:border-[#252525]'
+                                }`}
+                              >
+                                <div className="text-[10px] font-mono-num text-[#C44D00]">
+                                  CONCEPT 0{idx + 1} · {v.darkVariant ? 'DARK' : 'LIGHT'}
+                                </div>
+                                <div className="text-xs font-semibold text-[#171717] mt-1 truncate">
+                                  {v.layoutLabel}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                      <div className="rounded-[14px] border border-[#E6E6E2] bg-[#F5F5F4] p-6 sm:p-8 space-y-5">
-                        <div
-                          className={`rounded-[14px] p-8 min-h-[300px] flex flex-col justify-between border ${
-                            activeVariation.darkVariant
-                              ? 'bg-[#171717] text-white border-[#2C2C2C] bw-dark-ambient-glow'
-                              : 'bg-[#FFFFFF] text-[#242424] border-[#E6E6E2] bw-surface-raised'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5">
-                              {renderLogoMark(
-                                activeConcept,
-                                activeConcept.accentColor,
-                                !activeVariation.darkVariant,
-                                'w-8 h-8'
-                              )}
-                              <span className="font-heading font-bold text-sm">
-                                {state.brand.brandName}
+                        <div className="rounded-[14px] border border-[#E6E6E2] bg-[#F5F5F4] p-6 sm:p-8 space-y-5">
+                          <div
+                            className={`rounded-[14px] p-8 min-h-[300px] flex flex-col justify-between border ${
+                              activeVariation.darkVariant
+                                ? 'bg-[#171717] text-white border-[#2C2C2C] bw-dark-ambient-glow'
+                                : 'bg-[#FFFFFF] text-[#242424] border-[#E6E6E2] bw-surface-raised'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5">
+                                {renderLogoMark(
+                                  activeConcept,
+                                  activeConcept.accentColor,
+                                  !activeVariation.darkVariant,
+                                  'w-8 h-8'
+                                )}
+                                <span className="font-heading font-bold text-sm">
+                                  {state.brand.brandName}
+                                </span>
+                              </div>
+                              <span
+                                className={`text-[11px] font-mono-num ${
+                                  activeVariation.darkVariant ? 'text-[#FF8A36]' : 'text-[#C44D00]'
+                                }`}
+                              >
+                                {selectedCollateral.toUpperCase()} ·{' '}
+                                {activeVariation.layoutLabel.toUpperCase()}
                               </span>
                             </div>
-                            <span
-                              className={`text-[11px] font-mono-num ${
-                                activeVariation.darkVariant ? 'text-[#FF8A36]' : 'text-[#C44D00]'
-                              }`}
-                            >
-                              {selectedCollateral.toUpperCase()} ·{' '}
-                              {activeVariation.layoutLabel.toUpperCase()}
-                            </span>
-                          </div>
 
-                          <div className="my-6 space-y-3">
-                            {activeVariation.svgMotif && (
-                              <div
-                                className={`w-28 h-11 [&>svg]:w-full [&>svg]:h-full ${
-                                  activeVariation.darkVariant ? 'text-white' : 'text-[#171717]'
+                            <div className="my-6 space-y-3">
+                              {activeVariation.svgMotif && (
+                                <div
+                                  className={`w-28 h-11 [&>svg]:w-full [&>svg]:h-full ${
+                                    activeVariation.darkVariant ? 'text-white' : 'text-[#171717]'
+                                  }`}
+                                  dangerouslySetInnerHTML={{
+                                    __html: sanitizeAiSvgMarkup(
+                                      activeVariation.svgMotif,
+                                      '0 0 120 48'
+                                    ),
+                                  }}
+                                />
+                              )}
+                              <h3 className="font-heading text-2xl font-bold leading-snug">
+                                {activeVariation.headlineText}
+                              </h3>
+                              <p
+                                className={`text-sm leading-relaxed ${
+                                  activeVariation.darkVariant ? 'text-[#CCCCCC]' : 'text-[#686864]'
                                 }`}
-                                dangerouslySetInnerHTML={{
-                                  __html: sanitizeAiSvgMarkup(
-                                    activeVariation.svgMotif,
-                                    '0 0 120 48'
-                                  ),
-                                }}
-                              />
-                            )}
-                            <h3 className="font-heading text-2xl font-bold leading-snug">
-                              {activeVariation.headlineText}
-                            </h3>
-                            <p
-                              className={`text-sm leading-relaxed ${
-                                activeVariation.darkVariant ? 'text-[#CCCCCC]' : 'text-[#686864]'
-                              }`}
-                            >
-                              {activeVariation.subtext}
-                            </p>
-                          </div>
-
-                          <div className="pt-4 border-t border-current/15 flex items-center justify-between text-xs opacity-75">
-                            <span>{activeVariation.footerNote}</span>
-                            <span>{state.brain.location}</span>
-                          </div>
-                        </div>
-
-                        <div className="p-3.5 rounded-[10px] bg-[#FFFFFF] border border-[#E6E6E2] text-xs text-[#5C5C58] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div>
-                            <span className="font-semibold text-[#252525]">
-                              AI Art Direction &amp; Print Note:{' '}
-                            </span>
-                            {activeVariation.artDirectionNote}
-                          </div>
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            className="shrink-0"
-                            onClick={() =>
-                              addBrandAsset({
-                                title: activeVariation.title,
-                                category: selectedCollateral,
-                                folder: 'Print & Packaging',
-                                format: `AI ${activeVariation.layoutLabel} · Print Vector`,
-                                status: 'Approved',
-                                headlineText: activeVariation.headlineText,
-                                subtext: activeVariation.subtext,
-                                accentHex: activeConcept.accentColor,
-                                darkVariant: activeVariation.darkVariant,
-                                aiGenerated: true,
-                                aiPrompt: collateralPrompt,
-                                aiModel: collateralModelUsed || 'BrainWise AI',
-                                svgMarkup: activeVariation.svgMotif,
-                                artDirectionNote: activeVariation.artDirectionNote,
-                              })
-                            }
-                          >
-                            Save Concept to Asset Library
-                          </Button>
-                        </div>
-
-                        <div className="border-t border-[#E6E6E2] pt-3">
-                          <button
-                            type="button"
-                            onClick={() => setShowCollateralEditor((v) => !v)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C5C58] hover:text-[#171717] cursor-pointer"
-                          >
-                            <ChevronDown
-                              className={`w-3.5 h-3.5 transition-transform ${showCollateralEditor ? 'rotate-180' : ''}`}
-                            />
-                            <span>Optional: Fine-tune generated headline &amp; copy</span>
-                          </button>
-                          {showCollateralEditor && (
-                            <div className="mt-3 space-y-3 p-4 rounded-[10px] bg-[#FFFFFF] border border-[#E6E6E2]">
-                              <Field label="Headline" htmlFor="col-edit-head">
-                                <Input
-                                  id="col-edit-head"
-                                  type="text"
-                                  value={activeVariation.headlineText}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setCollateralVariations((prev) =>
-                                      prev.map((item, i) =>
-                                        i === selectedVariationIdx
-                                          ? { ...item, headlineText: val }
-                                          : item
-                                      )
-                                    );
-                                  }}
-                                />
-                              </Field>
-                              <Field label="Supporting Copy" htmlFor="col-edit-sub">
-                                <Textarea
-                                  id="col-edit-sub"
-                                  rows={2}
-                                  value={activeVariation.subtext}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setCollateralVariations((prev) =>
-                                      prev.map((item, i) =>
-                                        i === selectedVariationIdx
-                                          ? { ...item, subtext: val }
-                                          : item
-                                      )
-                                    );
-                                  }}
-                                />
-                              </Field>
+                              >
+                                {activeVariation.subtext}
+                              </p>
                             </div>
-                          )}
+
+                            <div className="pt-4 border-t border-current/15 flex items-center justify-between text-xs opacity-75">
+                              <span>{activeVariation.footerNote}</span>
+                              <span>{state.brain.location}</span>
+                            </div>
+                          </div>
+
+                          <div className="p-3.5 rounded-[10px] bg-[#FFFFFF] border border-[#E6E6E2] text-xs text-[#5C5C58] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <span className="font-semibold text-[#252525]">
+                                AI Art Direction &amp; Print Note:{' '}
+                              </span>
+                              {activeVariation.artDirectionNote}
+                            </div>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              className="shrink-0"
+                              onClick={() =>
+                                addBrandAsset({
+                                  title: activeVariation.title,
+                                  category: selectedCollateral,
+                                  folder: 'Print & Packaging',
+                                  format: `AI ${activeVariation.layoutLabel} · Print Vector`,
+                                  status: 'Approved',
+                                  headlineText: activeVariation.headlineText,
+                                  subtext: activeVariation.subtext,
+                                  accentHex: activeConcept.accentColor,
+                                  darkVariant: activeVariation.darkVariant,
+                                  aiGenerated: true,
+                                  aiPrompt: collateralPrompt,
+                                  aiModel: collateralModelUsed || 'BrainWise AI',
+                                  svgMarkup: activeVariation.svgMotif,
+                                  artDirectionNote: activeVariation.artDirectionNote,
+                                })
+                              }
+                            >
+                              Save Concept to Asset Library
+                            </Button>
+                          </div>
+
+                          <div className="border-t border-[#E6E6E2] pt-3">
+                            <button
+                              type="button"
+                              onClick={() => setShowCollateralEditor((v) => !v)}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C5C58] hover:text-[#171717] cursor-pointer"
+                            >
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 transition-transform ${showCollateralEditor ? 'rotate-180' : ''}`}
+                              />
+                              <span>Optional: Fine-tune generated headline &amp; copy</span>
+                            </button>
+                            {showCollateralEditor && (
+                              <div className="mt-3 space-y-3 p-4 rounded-[10px] bg-[#FFFFFF] border border-[#E6E6E2]">
+                                <Field label="Headline" htmlFor="col-edit-head">
+                                  <Input
+                                    id="col-edit-head"
+                                    type="text"
+                                    value={activeVariation.headlineText}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setCollateralVariations((prev) =>
+                                        prev.map((item, i) =>
+                                          i === selectedVariationIdx
+                                            ? { ...item, headlineText: val }
+                                            : item
+                                        )
+                                      );
+                                    }}
+                                  />
+                                </Field>
+                                <Field label="Supporting Copy" htmlFor="col-edit-sub">
+                                  <Textarea
+                                    id="col-edit-sub"
+                                    rows={2}
+                                    value={activeVariation.subtext}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setCollateralVariations((prev) =>
+                                        prev.map((item, i) =>
+                                          i === selectedVariationIdx
+                                            ? { ...item, subtext: val }
+                                            : item
+                                        )
+                                      );
+                                    }}
+                                  />
+                                </Field>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </LiquidSkeletonReveal>
+                    </LiquidSkeletonReveal>
                   )}
                 </div>
               )}

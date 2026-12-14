@@ -39,8 +39,7 @@ export const BusinessBrainContextBanner: React.FC<{
   const comp = calculateBrainCompleteness(state.brain);
   const sharingEnabled = contextKey ? (state.contextSharing?.[contextKey] ?? true) : true;
   const needsIdeaApprovalFirst =
-    state.brain.activationState === 'DORMANT_SANDBOX' &&
-    contextKey !== 'ideaIntelligence';
+    state.brain.activationState === 'DORMANT_SANDBOX' && contextKey !== 'ideaIntelligence';
 
   if (!sharingEnabled) {
     return (
@@ -102,7 +101,8 @@ export const BusinessBrainContextBanner: React.FC<{
             <Sparkles className="w-3.5 h-3.5 text-[#FF7417] shrink-0" />
             <span className="truncate">
               <strong className="text-[#171717]">Idea Validation First:</strong> Approve one
-              validated idea so {departmentLabel} auto-loads your real audience, pricing &amp; wedge.
+              validated idea so {departmentLabel} auto-loads your real audience, pricing &amp;
+              wedge.
             </span>
           </div>
           <button
@@ -152,7 +152,7 @@ export const JourneyNextStep: React.FC<{
     activationState: state.brain.activationState,
     hasApprovedIdea: Boolean(
       state.brain.graduatedFromReportId ||
-        state.reports.some((r) => r.ideaStatus === 'APPROVED_ACTIVE')
+      state.reports.some((r) => r.ideaStatus === 'APPROVED_ACTIVE')
     ),
   });
   if (!next) return null;

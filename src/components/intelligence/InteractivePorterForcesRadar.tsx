@@ -8,25 +8,52 @@ interface InteractivePorterForcesRadarProps {
   forces: PorterForcesReport;
 }
 
-export const InteractivePorterForcesRadar: React.FC<InteractivePorterForcesRadarProps> = ({ forces }) => {
+export const InteractivePorterForcesRadar: React.FC<InteractivePorterForcesRadarProps> = ({
+  forces,
+}) => {
   const [selectedForceKey, setSelectedForceKey] = useState<
-    'competitiveRivalry' | 'threatOfNewEntrants' | 'threatOfSubstitutes' | 'supplierPower' | 'buyerPower'
+    | 'competitiveRivalry'
+    | 'threatOfNewEntrants'
+    | 'threatOfSubstitutes'
+    | 'supplierPower'
+    | 'buyerPower'
   >('competitiveRivalry');
 
   const forceItems: {
-    key: 'competitiveRivalry' | 'threatOfNewEntrants' | 'threatOfSubstitutes' | 'supplierPower' | 'buyerPower';
+    key:
+      | 'competitiveRivalry'
+      | 'threatOfNewEntrants'
+      | 'threatOfSubstitutes'
+      | 'supplierPower'
+      | 'buyerPower';
     label: string;
     item: PorterForceItem;
     angleDeg: number; // For pentagon radar
   }[] = [
-    { key: 'competitiveRivalry', label: 'Competitive Rivalry', item: forces.competitiveRivalry, angleDeg: -90 },
-    { key: 'threatOfNewEntrants', label: 'New Entrants', item: forces.threatOfNewEntrants, angleDeg: -18 },
+    {
+      key: 'competitiveRivalry',
+      label: 'Competitive Rivalry',
+      item: forces.competitiveRivalry,
+      angleDeg: -90,
+    },
+    {
+      key: 'threatOfNewEntrants',
+      label: 'New Entrants',
+      item: forces.threatOfNewEntrants,
+      angleDeg: -18,
+    },
     { key: 'buyerPower', label: 'Buyer Power', item: forces.buyerPower, angleDeg: 54 },
     { key: 'supplierPower', label: 'Supplier Power', item: forces.supplierPower, angleDeg: 126 },
-    { key: 'threatOfSubstitutes', label: 'Substitutes', item: forces.threatOfSubstitutes, angleDeg: 198 },
+    {
+      key: 'threatOfSubstitutes',
+      label: 'Substitutes',
+      item: forces.threatOfSubstitutes,
+      angleDeg: 198,
+    },
   ];
 
-  const activeForce = forceItems.find((f) => f.key === selectedForceKey)?.item || forces.competitiveRivalry;
+  const activeForce =
+    forceItems.find((f) => f.key === selectedForceKey)?.item || forces.competitiveRivalry;
 
   // Radar geometry
   const size = 260;
@@ -75,7 +102,8 @@ export const InteractivePorterForcesRadar: React.FC<InteractivePorterForcesRadar
             Porter's Five Forces Pressure Map
           </h3>
           <p className="text-xs text-[#686864]">
-            Evaluates pricing leverage, substitution risk, and supplier dependency. Tap any force vertex to inspect defense.
+            Evaluates pricing leverage, substitution risk, and supplier dependency. Tap any force
+            vertex to inspect defense.
           </p>
         </div>
 
@@ -83,7 +111,8 @@ export const InteractivePorterForcesRadar: React.FC<InteractivePorterForcesRadar
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-[#F9F9F8] border border-[#E6E6E2] shrink-0">
           <Shield className="w-4 h-4 text-[#FF7417]" />
           <div className="text-xs font-semibold text-[#171717]">
-            Industry Threat Score: <span className="font-mono-num font-bold">{forces.overallThreatScore}/100</span>
+            Industry Threat Score:{' '}
+            <span className="font-mono-num font-bold">{forces.overallThreatScore}/100</span>
           </div>
         </div>
       </div>
@@ -143,7 +172,8 @@ export const InteractivePorterForcesRadar: React.FC<InteractivePorterForcesRadar
               {forceItems.map((f, idx) => {
                 const pt = dataPoints[idx];
                 const isSelected = selectedForceKey === f.key;
-                const nodeColor = f.item.score >= 4 ? '#B91C1C' : f.item.score === 3 ? '#C44D00' : '#1E6543';
+                const nodeColor =
+                  f.item.score >= 4 ? '#B91C1C' : f.item.score === 3 ? '#C44D00' : '#1E6543';
 
                 return (
                   <g
@@ -205,9 +235,7 @@ export const InteractivePorterForcesRadar: React.FC<InteractivePorterForcesRadar
               </span>
             </div>
 
-            <p className="text-xs text-[#52524E] leading-relaxed">
-              {activeForce.summary}
-            </p>
+            <p className="text-xs text-[#52524E] leading-relaxed">{activeForce.summary}</p>
 
             {/* AI Strategic Defense Box */}
             <div className="p-3 rounded-[9px] bg-white border border-[#E6E6E2] space-y-1">

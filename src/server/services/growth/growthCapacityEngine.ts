@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  ResourceCapacityProfile,
-  StructuredGrowthTask,
-} from './growthTypes';
+import type { ResourceCapacityProfile, StructuredGrowthTask } from './growthTypes';
 
 export interface FocusSprintSelectionParams {
   tasks: StructuredGrowthTask[];
@@ -34,13 +31,22 @@ export class GrowthCapacityEngine {
 
     // Sum estimated hours across pending/scheduled tasks for the next 7 days
     const immediateTasks = params.plannedTasks.filter(
-      (t) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED' && t.status !== 'ARCHIVED' && t.timeHorizon === 'IMMEDIATE_7_DAYS'
+      (t) =>
+        t.status !== 'COMPLETED' &&
+        t.status !== 'CANCELLED' &&
+        t.status !== 'ARCHIVED' &&
+        t.timeHorizon === 'IMMEDIATE_7_DAYS'
     );
-    const totalMinutes = immediateTasks.reduce((acc, t) => acc + (t.estimatedDurationMinutes || 30), 0);
+    const totalMinutes = immediateTasks.reduce(
+      (acc, t) => acc + (t.estimatedDurationMinutes || 30),
+      0
+    );
     const committedHoursWeekly = Math.round((totalMinutes / 60) * 10) / 10;
 
     const availableHoursWeekly = Math.max(0, weeklyTotalHours * teamSize - committedHoursWeekly);
-    const utilizationPercent = Math.round((committedHoursWeekly / (weeklyTotalHours * teamSize)) * 100);
+    const utilizationPercent = Math.round(
+      (committedHoursWeekly / (weeklyTotalHours * teamSize)) * 100
+    );
     const isOverloaded = utilizationPercent > 100;
 
     let overloadWarning: string | undefined;
@@ -70,8 +76,10 @@ export class GrowthCapacityEngine {
 
     // 1. Filter out completed, cancelled, or BLOCKED tasks (never schedule blocked tasks!)
     const eligibleTasks = tasks.filter((t) => {
-      if (t.status === 'COMPLETED' || t.status === 'CANCELLED' || t.status === 'ARCHIVED') return false;
-      if (t.status === 'BLOCKED' || (t.blockedByTaskIds && t.blockedByTaskIds.length > 0)) return false;
+      if (t.status === 'COMPLETED' || t.status === 'CANCELLED' || t.status === 'ARCHIVED')
+        return false;
+      if (t.status === 'BLOCKED' || (t.blockedByTaskIds && t.blockedByTaskIds.length > 0))
+        return false;
       return true;
     });
 

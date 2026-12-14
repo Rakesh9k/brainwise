@@ -12,7 +12,10 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
   isDemoMode = false,
 }) => {
   const [subView, setSubView] = useState<'health' | 'evidence' | 'timeline' | 'privacy'>('health');
-  const [facts, setFacts] = useState<{ current: any[]; historical: any[] }>({ current: [], historical: [] });
+  const [facts, setFacts] = useState<{ current: any[]; historical: any[] }>({
+    current: [],
+    historical: [],
+  });
   const [edges, setEdges] = useState<any[]>([]);
   const [evidence, setEvidence] = useState<any[]>([]);
   const [proactiveAlerts, setProactiveAlerts] = useState<any[]>([]);
@@ -24,7 +27,9 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
     let active = true;
     setLoading(true);
     Promise.all([
-      apiClient.getBusinessBrainFacts(workspaceId, true).catch(() => ({ current: [], historical: [] })),
+      apiClient
+        .getBusinessBrainFacts(workspaceId, true)
+        .catch(() => ({ current: [], historical: [] })),
       apiClient.getKnowledgeGraphEdges(workspaceId).catch(() => []),
       apiClient.getEvidenceFindings(workspaceId).catch(() => []),
       apiClient.getProactiveInsights(workspaceId).catch(() => []),
@@ -46,8 +51,12 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
     };
   }, [workspaceId, isDemoMode]);
 
-  const verifiedCount = facts.current.filter((f) => f.status === 'VERIFIED' || f.status === 'CONFIRMED').length;
-  const proposedCount = facts.current.filter((f) => f.status === 'PROPOSED' || f.status === 'ESTIMATED').length;
+  const verifiedCount = facts.current.filter(
+    (f) => f.status === 'VERIFIED' || f.status === 'CONFIRMED'
+  ).length;
+  const proposedCount = facts.current.filter(
+    (f) => f.status === 'PROPOSED' || f.status === 'ESTIMATED'
+  ).length;
   const expiredEvidenceCount = evidence.filter((e) => e.revalidationStatus === 'EXPIRED').length;
   const crossCustomerOptIn = consents.some(
     (c) => c.purpose === 'CROSS_CUSTOMER_ANONYMIZED_BENCHMARKING' && c.granted === true
@@ -119,7 +128,9 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
       </div>
 
       {loading ? (
-        <div className="text-xs text-[#686864] py-4">Loading workspace intelligence telemetry...</div>
+        <div className="text-xs text-[#686864] py-4">
+          Loading workspace intelligence telemetry...
+        </div>
       ) : (
         <>
           {subView === 'health' && (
@@ -153,7 +164,9 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
                   <Activity className="w-3.5 h-3.5 text-[#FF7417]" />
                   Proactive Signals
                 </div>
-                <div className="text-xl font-bold text-[#171717] mt-1">{proactiveAlerts.length}</div>
+                <div className="text-xl font-bold text-[#171717] mt-1">
+                  {proactiveAlerts.length}
+                </div>
                 <div className="text-[11px] text-[#686864]">Active workspace alerts</div>
               </div>
             </div>
@@ -163,7 +176,8 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
             <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
               {evidence.length === 0 ? (
                 <p className="text-xs text-[#686864]">
-                  No external evidence findings ingested yet. Run Market or Competitive Research to populate the Evidence Lake.
+                  No external evidence findings ingested yet. Run Market or Competitive Research to
+                  populate the Evidence Lake.
                 </p>
               ) : (
                 evidence.slice(0, 12).map((ev, idx) => (
@@ -180,7 +194,9 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
                           {ev.sourceTitle || ev.topic}
                         </span>
                       </div>
-                      <p className="text-xs text-[#5C5C58] line-clamp-2">{ev.extractedEvidence || ev.quoteOrSummary}</p>
+                      <p className="text-xs text-[#5C5C58] line-clamp-2">
+                        {ev.extractedEvidence || ev.quoteOrSummary}
+                      </p>
                     </div>
                     <span className="text-[10px] font-mono text-[#FF7417] shrink-0">
                       {ev.revalidationStatus || 'FRESH'}
@@ -245,7 +261,8 @@ export const IntelligenceFoundationPanel: React.FC<IntelligenceFoundationPanelPr
                       Anonymized Cross-Customer Benchmarking (Opt-In)
                     </div>
                     <div className="text-[11px] text-[#5C5C58]">
-                      Disabled by default under DPDPA 2023. Your Business Brain and embeddings remain strictly isolated.
+                      Disabled by default under DPDPA 2023. Your Business Brain and embeddings
+                      remain strictly isolated.
                     </div>
                   </div>
                 </div>

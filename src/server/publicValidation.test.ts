@@ -95,14 +95,17 @@ describe('PUBLIC PRE-LOGIN IDEA VALIDATION & POST-LOGIN CLAIM FLOW', () => {
       assert.ok(pubBody.data.teaser.viabilityScore >= 35);
 
       // 2. Unauthenticated caller cannot claim preview into workspace
-      const unauthClaimRes = await fetch(`${baseUrl}/api/v1/workspaces/ws_any/research/claim-preview`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          previewId: pubBody.data.previewId,
-          claimToken: pubBody.data.claimToken,
-        }),
-      });
+      const unauthClaimRes = await fetch(
+        `${baseUrl}/api/v1/workspaces/ws_any/research/claim-preview`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            previewId: pubBody.data.previewId,
+            claimToken: pubBody.data.claimToken,
+          }),
+        }
+      );
       assert.equal(unauthClaimRes.status, 401);
 
       // 3. Authenticated user creates workspace and claims the preview
@@ -140,7 +143,9 @@ describe('PUBLIC PRE-LOGIN IDEA VALIDATION & POST-LOGIN CLAIM FLOW', () => {
         headers: authHeaders,
       });
       assert.equal(listRes.status, 200);
-      const listBody = (await listRes.json()) as StandardApiResponse<Array<{ reportId: string; dossierData?: ResearchReport }>>;
+      const listBody = (await listRes.json()) as StandardApiResponse<
+        Array<{ reportId: string; dossierData?: ResearchReport }>
+      >;
       assert.ok(listBody.data.some((r) => r.reportId === claimBody.data.id));
     } finally {
       server.close();

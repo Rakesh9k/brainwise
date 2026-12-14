@@ -17,10 +17,7 @@ import {
   Target,
 } from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
-import {
-  fetchTrendingStartupIdeasApi,
-  publicValidateIdeaApi,
-} from '../../utils/aiClient';
+import { fetchTrendingStartupIdeasApi, publicValidateIdeaApi } from '../../utils/aiClient';
 import {
   INDIA_FIRST_GEO_PRESETS,
   isIndiaGeography,
@@ -83,12 +80,8 @@ const DEFAULT_TRENDING_PRESETS: TrendingStartupIdea[] = [
 ];
 
 export const PublicIdeaValidationContainer: React.FC = () => {
-  const {
-    navigate,
-    loginWithGoogle,
-    pendingValidationPreview,
-    setPendingValidationPreview,
-  } = useBrainWise();
+  const { navigate, loginWithGoogle, pendingValidationPreview, setPendingValidationPreview } =
+    useBrainWise();
 
   const [quickIdeaInput, setQuickIdeaInput] = useState(
     pendingValidationPreview?.teaser.ideaSummary || ''
@@ -100,9 +93,8 @@ export const PublicIdeaValidationContainer: React.FC = () => {
   const [contextAudience, setContextAudience] = useState('');
   const [contextBudget, setContextBudget] = useState('Bootstrapped (Lean Pilot)');
 
-  const [trendingIdeas, setTrendingIdeas] = useState<TrendingStartupIdea[]>(
-    DEFAULT_TRENDING_PRESETS
-  );
+  const [trendingIdeas, setTrendingIdeas] =
+    useState<TrendingStartupIdea[]>(DEFAULT_TRENDING_PRESETS);
   const [trendingSourceMode, setTrendingSourceMode] = useState<
     'LIVE_FORUMS' | 'AI_GROUNDED' | 'CURATED_FALLBACK'
   >('CURATED_FALLBACK');
@@ -205,9 +197,7 @@ export const PublicIdeaValidationContainer: React.FC = () => {
 
     const timer = window.setInterval(() => {
       if (activeRunRef.current !== runId) return;
-      setStageIdx((curr) =>
-        curr < PUBLIC_RESEARCH_STAGES.length - 1 ? curr + 1 : curr
-      );
+      setStageIdx((curr) => (curr < PUBLIC_RESEARCH_STAGES.length - 1 ? curr + 1 : curr));
     }, 320);
 
     const finalizePreview = (pending: PendingValidationPreview) => {
@@ -250,7 +240,9 @@ export const PublicIdeaValidationContainer: React.FC = () => {
             const cr = Math.round(val * 1000);
             return `₹${cr.toLocaleString('en-IN')} Cr`;
           }
-          return val < 100 ? `₹${val.toFixed(1)} Cr` : `₹${Math.round(val).toLocaleString('en-IN')} Cr`;
+          return val < 100
+            ? `₹${val.toFixed(1)} Cr`
+            : `₹${Math.round(val).toLocaleString('en-IN')} Cr`;
         });
       };
 
@@ -376,499 +368,498 @@ export const PublicIdeaValidationContainer: React.FC = () => {
       <div className="absolute inset-0 bg-[radial-gradient(#E5E7EB_1px,transparent_1px)] [background-size:16px_16px] opacity-40 pointer-events-none" />
 
       <AnimatePresence mode="wait">
-      {phase === 'idle' && (
-        <motion.div
-          key="public-idle"
-          initial={reduced ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduced ? undefined : { opacity: 0, y: -6 }}
-          transition={{ duration: 0.2 }}
-          className="relative max-w-3xl mx-auto text-center space-y-6"
-        >
-          {/* Trust & Social Proof Header */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E6E2] shadow-2xs text-xs">
-            <div className="flex -space-x-1.5 overflow-hidden">
-              <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#FF7417]/20 text-[9px] font-bold text-[#FF7417] text-center leading-4">
-                B
-              </span>
-              <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#1E6543]/20 text-[9px] font-bold text-[#1E6543] text-center leading-4">
-                W
-              </span>
-              <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#2563EB]/20 text-[9px] font-bold text-[#2563EB] text-center leading-4">
-                AI
-              </span>
-            </div>
-            <span className="text-[#FF7417] font-bold">★★★★★</span>
-            <span className="text-[#52524E] font-medium">
-              10,000+ Business Scenarios Validated
-            </span>
-          </div>
-
-          {/* Hero Headline */}
-          <div className="space-y-2.5">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] tracking-tight leading-tight">
-              Don&apos;t build products <br />
-              <span className="text-[#FF7417]">nobody wants.</span>
-            </h2>
-            <p className="text-sm sm:text-base text-[#686864] max-w-xl mx-auto leading-relaxed">
-              Validate your business idea before writing a line of code. Market sizing, competitor
-              breakdown, viability score, and risk flags—ready in seconds.
-            </p>
-          </div>
-
-          {/* Omnibar Input Card */}
-          <motion.form
-            animate={
-              isShaking && !reduced
-                ? { x: [0, -7, 7, -5, 5, -2, 2, 0] }
-                : { x: 0 }
-            }
-            transition={{ duration: 0.36 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleRunValidation(quickIdeaInput);
-            }}
-            className={`rounded-[16px] border bg-white p-2 sm:p-2.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)] transition-all text-left ${
-              errorMsg
-                ? 'border-[#BC3E3E] ring-2 ring-[#BC3E3E]/15'
-                : 'border-[#E6E6E2] hover:border-[#FF7417]/50 focus-within:border-[#FF7417] focus-within:ring-2 focus-within:ring-[#FF7417]/15'
-            }`}
+        {phase === 'idle' && (
+          <motion.div
+            key="public-idle"
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+            className="relative max-w-3xl mx-auto text-center space-y-6"
           >
-            <div className="flex flex-col sm:flex-row items-center gap-2">
-              <div className="flex items-center gap-2 w-full flex-1 px-2.5">
-                <Sparkles className="w-5 h-5 text-[#FF7417] shrink-0" />
-                <button
-                  type="button"
-                  title="Attach extra context or assumptions"
-                  onClick={() => setIsContextDrawerOpen((prev) => !prev)}
-                  className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
-                    isContextDrawerOpen ||
-                    contextAudience ||
-                    hasCustomGeography ||
-                    contextGeography !== 'India (Pan-India)'
-                      ? 'bg-[#FFF0E5] text-[#FF7417] border-[#FF7417]/30'
-                      : 'text-[#858585] border-transparent hover:bg-[#F5F5F4]'
-                  }`}
-                >
-                  <Paperclip className="w-4 h-4" />
-                </button>
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={quickIdeaInput}
-                  onChange={(e) => {
-                    setQuickIdeaInput(e.target.value);
-                    if (errorMsg) setErrorMsg(null);
-                  }}
-                  aria-label="Enter your business idea"
-                  placeholder="e.g. Telemedicine platform for rural areas..."
-                  className="w-full h-11 bg-transparent text-sm sm:text-base text-[#171717] placeholder:text-[#8E8E8A] focus:outline-none"
-                />
+            {/* Trust & Social Proof Header */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E6E2] shadow-2xs text-xs">
+              <div className="flex -space-x-1.5 overflow-hidden">
+                <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#FF7417]/20 text-[9px] font-bold text-[#FF7417] text-center leading-4">
+                  B
+                </span>
+                <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#1E6543]/20 text-[9px] font-bold text-[#1E6543] text-center leading-4">
+                  W
+                </span>
+                <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#2563EB]/20 text-[9px] font-bold text-[#2563EB] text-center leading-4">
+                  AI
+                </span>
               </div>
-
-              <button
-                type="submit"
-                disabled={(phase as string) === 'generating'}
-                aria-busy={(phase as string) === 'generating'}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 h-11 text-sm font-bold text-white bg-[#FF7417] hover:bg-[#E55F08] active:scale-[0.98] disabled:opacity-70 rounded-[12px] cursor-pointer shadow-[0_2px_8px_rgba(255,116,23,0.32)] transition-all shrink-0"
-              >
-                {(phase as string) === 'generating' ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Validating…</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Validate My Idea</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Expandable Context Drawer */}
-            {isContextDrawerOpen && (
-              <div className="mt-3 pt-3 border-t border-[#EAEAE7] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#686864] mb-1">
-                    Target Geography
-                  </label>
-                  <input
-                    type="text"
-                    value={contextGeography}
-                    onChange={(e) => {
-                      setContextGeography(e.target.value);
-                      setHasCustomGeography(true);
-                    }}
-                    placeholder="e.g. India (Pan-India), Global, Austin..."
-                    className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
-                  />
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {INDIA_FIRST_GEO_PRESETS.slice(0, 4).map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => {
-                          setContextGeography(preset.label);
-                          setHasCustomGeography(true);
-                        }}
-                        className={`px-2 py-0.5 rounded text-[10px] border cursor-pointer transition-colors ${
-                          contextGeography === preset.label
-                            ? 'border-[#FF7417] bg-[#FFF0E5] text-[#C44D00] font-semibold'
-                            : 'border-[#E6E6E2] bg-white text-[#686864] hover:text-[#171717]'
-                        }`}
-                      >
-                        {preset.shortLabel}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#686864] mb-1">
-                    Target Customer / Persona
-                  </label>
-                  <input
-                    type="text"
-                    value={contextAudience}
-                    onChange={(e) => setContextAudience(e.target.value)}
-                    placeholder="e.g. Busy mothers, SME law firms..."
-                    className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#686864] mb-1">
-                    Initial Budget / Capital
-                  </label>
-                  <input
-                    type="text"
-                    value={contextBudget}
-                    onChange={(e) => setContextBudget(e.target.value)}
-                    placeholder="e.g. ₹5 Lakh, Bootstrapped, $50k..."
-                    className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
-                  />
-                </div>
-              </div>
-            )}
-          </motion.form>
-
-          {errorMsg && (
-            <p className="text-xs font-medium text-[#BC3E3E]" role="alert">
-              {errorMsg}
-            </p>
-          )}
-
-          {/* Micro Trust Indicators */}
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#858585]">
-            <button
-              type="button"
-              onClick={() => setIsContextDrawerOpen((v) => !v)}
-              className="text-[#FF7417] hover:underline font-semibold cursor-pointer"
-            >
-              {isContextDrawerOpen ? '− Hide context' : '+ Add context (Optional)'}
-            </button>
-            <span aria-hidden="true">·</span>
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#1E6543]" />
-              No card required
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" />
-              Your idea is confidential &amp; safe
-            </span>
-          </div>
-
-          {/* Dynamic Trending Forum Presets */}
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span
-              className="text-[#858585] inline-flex items-center gap-1"
-              title={
-                trendingSourceMode === 'LIVE_FORUMS'
-                  ? 'Live trending startup discussions from Reddit, Quora & founder forums'
-                  : trendingSourceMode === 'AI_GROUNDED'
-                    ? 'AI-grounded startup trends from Reddit & Quora'
-                    : 'Curated founder forum startup ideas'
-              }
-            >
-              No ideas? Try one:
-            </span>
-            {trendingIdeas.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                title={
-                  preset.trendSignal
-                    ? `${preset.sourcePlatform}${preset.sourceCommunity ? ` (${preset.sourceCommunity})` : ''} — ${preset.trendSignal}`
-                    : preset.prompt
-                }
-                onClick={() => {
-                  void handleRunValidation(preset.prompt);
-                }}
-                className="px-2.5 py-1 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#52524E] cursor-pointer transition-colors shadow-2xs inline-flex items-center gap-1.5"
-              >
-                {preset.sourcePlatform && (
-                  <span className="text-[10px] font-semibold text-[#858585]">
-                    {preset.sourcePlatform}
-                  </span>
-                )}
-                <span>{preset.label} →</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => void handleRefreshTrending()}
-              disabled={isLoadingTrendingIdeas}
-              title="Refresh trending startup ideas from Reddit, Quora & founder forums"
-              aria-label="Refresh trending startup ideas"
-              className="p-1.5 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#858585] cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3 h-3 ${isLoadingTrendingIdeas ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        </motion.div>
-      )}
-
-      {phase === 'generating' && (
-        <ValidationProgressPanel
-          key="public-generating"
-          ideaPrompt={quickIdeaInput}
-          stages={PUBLIC_RESEARCH_STAGES}
-          stageIdx={stageIdx}
-          badgeText="Synthesizing 15-Section Validation Dossier"
-          isComplete={isCompleting}
-          onCancel={handleCancelValidation}
-        />
-      )}
-
-      {phase === 'ready_locked' && activePreview && (
-        <motion.div
-          key="public-ready"
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduced ? undefined : { opacity: 0, y: -8 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="relative max-w-4xl mx-auto space-y-5 text-left"
-        >
-          {/* Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E6E6E2]">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#1E6543] text-xs font-semibold">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Validation Report Generated
+              <span className="text-[#FF7417] font-bold">★★★★★</span>
+              <span className="text-[#52524E] font-medium">
+                10,000+ Business Scenarios Validated
               </span>
-              <StatusBadge
-                status={`${activePreview.teaser.viabilityScore}/100 · ${activePreview.teaser.viabilitySignal}`}
-                tone={activePreview.teaser.viabilitySignal === 'Strong Fit' ? 'success' : 'accent'}
-              />
             </div>
 
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#686864] hover:text-[#171717] cursor-pointer"
+            {/* Hero Headline */}
+            <div className="space-y-2.5">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] tracking-tight leading-tight">
+                Don&apos;t build products <br />
+                <span className="text-[#FF7417]">nobody wants.</span>
+              </h2>
+              <p className="text-sm sm:text-base text-[#686864] max-w-xl mx-auto leading-relaxed">
+                Validate your business idea before writing a line of code. Market sizing, competitor
+                breakdown, viability score, and risk flags—ready in seconds.
+              </p>
+            </div>
+
+            {/* Omnibar Input Card */}
+            <motion.form
+              animate={isShaking && !reduced ? { x: [0, -7, 7, -5, 5, -2, 2, 0] } : { x: 0 }}
+              transition={{ duration: 0.36 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleRunValidation(quickIdeaInput);
+              }}
+              className={`rounded-[16px] border bg-white p-2 sm:p-2.5 shadow-[0_4px_24px_rgba(0,0,0,0.06)] transition-all text-left ${
+                errorMsg
+                  ? 'border-[#BC3E3E] ring-2 ring-[#BC3E3E]/15'
+                  : 'border-[#E6E6E2] hover:border-[#FF7417]/50 focus-within:border-[#FF7417] focus-within:ring-2 focus-within:ring-[#FF7417]/15'
+              }`}
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Validate another idea</span>
-            </button>
-          </div>
-
-          {/* Teaser Summary Header */}
-          <div className="space-y-2.5">
-            <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#C44D00] font-semibold">
-              {activePreview.teaser.industry} · {activePreview.teaser.geography}
-            </div>
-            <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#171717]">
-              {activePreview.teaser.title}
-            </h3>
-            <p className="text-xs sm:text-sm text-[#5C5C58] leading-relaxed">
-              {activePreview.teaser.verdictLabel}
-            </p>
-
-            {/* Quick Market Recalibration Strip */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#686864] mr-1">
-                <Globe className="w-3.5 h-3.5 text-[#FF7417]" />
-                Target market:
-              </span>
-              {INDIA_FIRST_GEO_PRESETS.slice(0, 5).map((preset) => {
-                const isSelected =
-                  activePreview.teaser.geography.toLowerCase() === preset.label.toLowerCase();
-                return (
+              <div className="flex flex-col sm:flex-row items-center gap-2">
+                <div className="flex items-center gap-2 w-full flex-1 px-2.5">
+                  <Sparkles className="w-5 h-5 text-[#FF7417] shrink-0" />
                   <button
-                    key={preset.label}
                     type="button"
-                    aria-pressed={isSelected}
-                    onClick={() =>
-                      void handleRunValidation(activePreview.teaser.ideaSummary, preset.label)
-                    }
-                    className={`px-2.5 py-1 rounded-[7px] text-[11px] border cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'border-[#FF7417] bg-[#FFF0E5] text-[#C44D00] font-semibold'
-                        : 'border-[#E6E6E2] bg-white text-[#52524E] hover:border-[#FF7417]/50 hover:text-[#171717]'
+                    title="Attach extra context or assumptions"
+                    onClick={() => setIsContextDrawerOpen((prev) => !prev)}
+                    className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                      isContextDrawerOpen ||
+                      contextAudience ||
+                      hasCustomGeography ||
+                      contextGeography !== 'India (Pan-India)'
+                        ? 'bg-[#FFF0E5] text-[#FF7417] border-[#FF7417]/30'
+                        : 'text-[#858585] border-transparent hover:bg-[#F5F5F4]'
                     }`}
                   >
-                    {preset.label}
+                    <Paperclip className="w-4 h-4" />
                   </button>
-                );
-              })}
-              <div className="inline-flex items-center gap-1">
-                <input
-                  type="text"
-                  value={previewCustomGeo}
-                  onChange={(e) => setPreviewCustomGeo(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && previewCustomGeo.trim()) {
-                      e.preventDefault();
-                      void handleRunValidation(
-                        activePreview.teaser.ideaSummary,
-                        previewCustomGeo.trim()
-                      );
-                    }
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={quickIdeaInput}
+                    onChange={(e) => {
+                      setQuickIdeaInput(e.target.value);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    aria-label="Enter your business idea"
+                    placeholder="e.g. Telemedicine platform for rural areas..."
+                    className="w-full h-11 bg-transparent text-sm sm:text-base text-[#171717] placeholder:text-[#8E8E8A] focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={(phase as string) === 'generating'}
+                  aria-busy={(phase as string) === 'generating'}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 h-11 text-sm font-bold text-white bg-[#FF7417] hover:bg-[#E55F08] active:scale-[0.98] disabled:opacity-70 rounded-[12px] cursor-pointer shadow-[0_2px_8px_rgba(255,116,23,0.32)] transition-all shrink-0"
+                >
+                  {(phase as string) === 'generating' ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Validating…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Validate My Idea</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Expandable Context Drawer */}
+              {isContextDrawerOpen && (
+                <div className="mt-3 pt-3 border-t border-[#EAEAE7] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                      Target Geography
+                    </label>
+                    <input
+                      type="text"
+                      value={contextGeography}
+                      onChange={(e) => {
+                        setContextGeography(e.target.value);
+                        setHasCustomGeography(true);
+                      }}
+                      placeholder="e.g. India (Pan-India), Global, Austin..."
+                      className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                    />
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {INDIA_FIRST_GEO_PRESETS.slice(0, 4).map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setContextGeography(preset.label);
+                            setHasCustomGeography(true);
+                          }}
+                          className={`px-2 py-0.5 rounded text-[10px] border cursor-pointer transition-colors ${
+                            contextGeography === preset.label
+                              ? 'border-[#FF7417] bg-[#FFF0E5] text-[#C44D00] font-semibold'
+                              : 'border-[#E6E6E2] bg-white text-[#686864] hover:text-[#171717]'
+                          }`}
+                        >
+                          {preset.shortLabel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                      Target Customer / Persona
+                    </label>
+                    <input
+                      type="text"
+                      value={contextAudience}
+                      onChange={(e) => setContextAudience(e.target.value)}
+                      placeholder="e.g. Busy mothers, SME law firms..."
+                      className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                      Initial Budget / Capital
+                    </label>
+                    <input
+                      type="text"
+                      value={contextBudget}
+                      onChange={(e) => setContextBudget(e.target.value)}
+                      placeholder="e.g. ₹5 Lakh, Bootstrapped, $50k..."
+                      className="w-full px-2.5 py-1.5 rounded-md border border-[#E6E6E2] text-xs bg-[#FAFAF9]"
+                    />
+                  </div>
+                </div>
+              )}
+            </motion.form>
+
+            {errorMsg && (
+              <p className="text-xs font-medium text-[#BC3E3E]" role="alert">
+                {errorMsg}
+              </p>
+            )}
+
+            {/* Micro Trust Indicators */}
+            <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#858585]">
+              <button
+                type="button"
+                onClick={() => setIsContextDrawerOpen((v) => !v)}
+                className="text-[#FF7417] hover:underline font-semibold cursor-pointer"
+              >
+                {isContextDrawerOpen ? '− Hide context' : '+ Add context (Optional)'}
+              </button>
+              <span aria-hidden="true">·</span>
+              <span className="flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#1E6543]" />
+                No card required
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+                Your idea is confidential &amp; safe
+              </span>
+            </div>
+
+            {/* Dynamic Trending Forum Presets */}
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+              <span
+                className="text-[#858585] inline-flex items-center gap-1"
+                title={
+                  trendingSourceMode === 'LIVE_FORUMS'
+                    ? 'Live trending startup discussions from Reddit, Quora & founder forums'
+                    : trendingSourceMode === 'AI_GROUNDED'
+                      ? 'AI-grounded startup trends from Reddit & Quora'
+                      : 'Curated founder forum startup ideas'
+                }
+              >
+                No ideas? Try one:
+              </span>
+              {trendingIdeas.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  title={
+                    preset.trendSignal
+                      ? `${preset.sourcePlatform}${preset.sourceCommunity ? ` (${preset.sourceCommunity})` : ''} — ${preset.trendSignal}`
+                      : preset.prompt
+                  }
+                  onClick={() => {
+                    void handleRunValidation(preset.prompt);
                   }}
-                  aria-label="Enter custom target market for preview"
-                  placeholder="Other city/country..."
-                  className="h-7 w-36 px-2 rounded-[7px] border border-[#E6E6E2] bg-white text-[11px] text-[#171717] placeholder:text-[#8E8E8A] focus:outline-none focus:border-[#FF7417]"
+                  className="px-2.5 py-1 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#52524E] cursor-pointer transition-colors shadow-2xs inline-flex items-center gap-1.5"
+                >
+                  {preset.sourcePlatform && (
+                    <span className="text-[10px] font-semibold text-[#858585]">
+                      {preset.sourcePlatform}
+                    </span>
+                  )}
+                  <span>{preset.label} →</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => void handleRefreshTrending()}
+                disabled={isLoadingTrendingIdeas}
+                title="Refresh trending startup ideas from Reddit, Quora & founder forums"
+                aria-label="Refresh trending startup ideas"
+                className="p-1.5 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#858585] cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3 h-3 ${isLoadingTrendingIdeas ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {phase === 'generating' && (
+          <ValidationProgressPanel
+            key="public-generating"
+            ideaPrompt={quickIdeaInput}
+            stages={PUBLIC_RESEARCH_STAGES}
+            stageIdx={stageIdx}
+            badgeText="Synthesizing 15-Section Validation Dossier"
+            isComplete={isCompleting}
+            onCancel={handleCancelValidation}
+          />
+        )}
+
+        {phase === 'ready_locked' && activePreview && (
+          <motion.div
+            key="public-ready"
+            initial={reduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="relative max-w-4xl mx-auto space-y-5 text-left"
+          >
+            {/* Top Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E6E6E2]">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#1E6543] text-xs font-semibold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Validation Report Generated
+                </span>
+                <StatusBadge
+                  status={`${activePreview.teaser.viabilityScore}/100 · ${activePreview.teaser.viabilitySignal}`}
+                  tone={
+                    activePreview.teaser.viabilitySignal === 'Strong Fit' ? 'success' : 'accent'
+                  }
                 />
-                {previewCustomGeo.trim() && (
+              </div>
+
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#686864] hover:text-[#171717] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Validate another idea</span>
+              </button>
+            </div>
+
+            {/* Teaser Summary Header */}
+            <div className="space-y-2.5">
+              <div className="text-[11px] font-mono-num uppercase tracking-wider text-[#C44D00] font-semibold">
+                {activePreview.teaser.industry} · {activePreview.teaser.geography}
+              </div>
+              <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#171717]">
+                {activePreview.teaser.title}
+              </h3>
+              <p className="text-xs sm:text-sm text-[#5C5C58] leading-relaxed">
+                {activePreview.teaser.verdictLabel}
+              </p>
+
+              {/* Quick Market Recalibration Strip */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#686864] mr-1">
+                  <Globe className="w-3.5 h-3.5 text-[#FF7417]" />
+                  Target market:
+                </span>
+                {INDIA_FIRST_GEO_PRESETS.slice(0, 5).map((preset) => {
+                  const isSelected =
+                    activePreview.teaser.geography.toLowerCase() === preset.label.toLowerCase();
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() =>
+                        void handleRunValidation(activePreview.teaser.ideaSummary, preset.label)
+                      }
+                      className={`px-2.5 py-1 rounded-[7px] text-[11px] border cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'border-[#FF7417] bg-[#FFF0E5] text-[#C44D00] font-semibold'
+                          : 'border-[#E6E6E2] bg-white text-[#52524E] hover:border-[#FF7417]/50 hover:text-[#171717]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+                <div className="inline-flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={previewCustomGeo}
+                    onChange={(e) => setPreviewCustomGeo(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && previewCustomGeo.trim()) {
+                        e.preventDefault();
+                        void handleRunValidation(
+                          activePreview.teaser.ideaSummary,
+                          previewCustomGeo.trim()
+                        );
+                      }
+                    }}
+                    aria-label="Enter custom target market for preview"
+                    placeholder="Other city/country..."
+                    className="h-7 w-36 px-2 rounded-[7px] border border-[#E6E6E2] bg-white text-[11px] text-[#171717] placeholder:text-[#8E8E8A] focus:outline-none focus:border-[#FF7417]"
+                  />
+                  {previewCustomGeo.trim() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleRunValidation(
+                          activePreview.teaser.ideaSummary,
+                          previewCustomGeo.trim()
+                        )
+                      }
+                      className="h-7 px-2.5 rounded-[7px] bg-[#171717] text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      Switch
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Unlocked Headline KPIs */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
+                  <BarChart3 className="w-3.5 h-3.5 text-[#FF7417]" />
+                  <span>Estimated TAM</span>
+                </div>
+                <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
+                  {activePreview.teaser.tamLabel}
+                </div>
+              </div>
+              <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
+                  <Target className="w-3.5 h-3.5 text-[#1E6543]" />
+                  <span>Serviceable SAM</span>
+                </div>
+                <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
+                  {activePreview.teaser.samLabel}
+                </div>
+              </div>
+              <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
+                  <Swords className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>Competitors Mapped</span>
+                </div>
+                <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
+                  {activePreview.teaser.competitorsCount} Rivals
+                </div>
+              </div>
+              <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
+                  <Compass className="w-3.5 h-3.5 text-[#C44D00]" />
+                  <span>Full Dossier Built</span>
+                </div>
+                <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
+                  {activePreview.teaser.sectionsGenerated} Sections ·{' '}
+                  {activePreview.teaser.frameworksCount} Frameworks
+                </div>
+              </div>
+            </div>
+
+            {/* Gated / Locked Full Report Card */}
+            <div className="relative rounded-[16px] border border-[#FFD6BA] bg-white overflow-hidden">
+              {/* Blurred Preview Background */}
+              <div
+                aria-hidden="true"
+                className="p-5 sm:p-6 space-y-3 select-none blur-[4px] opacity-55 pointer-events-none"
+              >
+                <div className="text-xs font-bold text-[#171717]">
+                  01 Executive Summary &amp; Strategic Wedge
+                </div>
+                <p className="text-xs text-[#5C5C58]">
+                  {activePreview.teaser.executiveSummaryPreview ||
+                    'Comprehensive commercial assessment evaluating addressable demand, willingness-to-pay, competitive moat, and 90-day lean validation roadmap.'}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                  <div className="p-3 rounded-lg bg-[#FAFAF9] border border-[#E6E6E2] text-xs">
+                    03 Interactive TAM/SAM/SOM Sensitivity Model
+                  </div>
+                  <div className="p-3 rounded-lg bg-[#FAFAF9] border border-[#E6E6E2] text-xs">
+                    07 Competitor Pricing &amp; White-Space Matrix
+                  </div>
+                  <div className="p-3 rounded-lg bg-[#FAFAF9] border border-[#E6E6E2] text-xs">
+                    14 Lean Validation Experiments &amp; Kill Switches
+                  </div>
+                </div>
+              </div>
+
+              {/* Login Prompt Overlay */}
+              <div className="relative sm:absolute sm:inset-0 bg-white/92 backdrop-blur-[2px] p-5 sm:p-7 flex flex-col items-center justify-center text-center space-y-4 border-t sm:border-t-0 border-[#EFEFEB]">
+                <div className="w-10 h-10 rounded-full bg-[#FFF0E5] border border-[#FFD6BA] text-[#FF7417] flex items-center justify-center">
+                  <Lock className="w-5 h-5" />
+                </div>
+
+                <div className="space-y-1 max-w-lg">
+                  <h4 className="font-heading text-lg sm:text-xl font-bold text-[#171717]">
+                    Login to check your full 15-section report
+                  </h4>
+                  <p className="text-xs sm:text-sm text-[#5C5C58]">
+                    Your validation dossier (including SWOT, Porter&apos;s 5 Forces, PESTLE, unit
+                    economics, and {activePreview.teaser.experimentsCount} validation experiments)
+                    is ready and saved. Sign in or create a free account to unlock it.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2.5 w-full">
                   <button
                     type="button"
-                    onClick={() =>
-                      void handleRunValidation(
-                        activePreview.teaser.ideaSummary,
-                        previewCustomGeo.trim()
-                      )
-                    }
-                    className="h-7 px-2.5 rounded-[7px] bg-[#171717] text-white text-[11px] font-semibold cursor-pointer"
+                    onClick={() => navigate('login')}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#171717] hover:bg-[#2A2A2A] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
                   >
-                    Switch
+                    <span>Sign in to Check Report</span>
+                    <ArrowRight className="w-4 h-4 text-[#FF8A36]" />
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('signup')}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#FF7417] hover:bg-[#E55F08] text-white text-xs sm:text-sm font-semibold shadow-[0_6px_18px_-4px_rgba(255,116,23,0.45)] cursor-pointer transition-colors"
+                  >
+                    <span>Create Free Account (150 Credits)</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isGoogleSigningIn}
+                    onClick={() => void handleGoogleUnlock()}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-[#E6E6E2] bg-white hover:bg-[#F5F5F4] text-[#242424] text-xs sm:text-sm font-medium cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    <span>{isGoogleSigningIn ? 'Signing in…' : 'Continue with Google'}</span>
+                  </button>
+                </div>
+
+                {errorMsg && (
+                  <p className="text-xs text-[#BC3E3E]" role="alert">
+                    {errorMsg}
+                  </p>
                 )}
               </div>
             </div>
-          </div>
-
-          {/* Unlocked Headline KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
-                <BarChart3 className="w-3.5 h-3.5 text-[#FF7417]" />
-                <span>Estimated TAM</span>
-              </div>
-              <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
-                {activePreview.teaser.tamLabel}
-              </div>
-            </div>
-            <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
-                <Target className="w-3.5 h-3.5 text-[#1E6543]" />
-                <span>Serviceable SAM</span>
-              </div>
-              <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
-                {activePreview.teaser.samLabel}
-              </div>
-            </div>
-            <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
-                <Swords className="w-3.5 h-3.5 text-[#2563EB]" />
-                <span>Competitors Mapped</span>
-              </div>
-              <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
-                {activePreview.teaser.competitorsCount} Rivals
-              </div>
-            </div>
-            <div className="rounded-[12px] border border-[#E6E6E2] bg-white p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-[#858585]">
-                <Compass className="w-3.5 h-3.5 text-[#C44D00]" />
-                <span>Full Dossier Built</span>
-              </div>
-              <div className="font-mono-num text-base font-bold text-[#171717] mt-1">
-                {activePreview.teaser.sectionsGenerated} Sections · {activePreview.teaser.frameworksCount} Frameworks
-              </div>
-            </div>
-          </div>
-
-          {/* Gated / Locked Full Report Card */}
-          <div className="relative rounded-[16px] border border-[#FFD6BA] bg-white overflow-hidden">
-            {/* Blurred Preview Background */}
-            <div
-              aria-hidden="true"
-              className="p-5 sm:p-6 space-y-3 select-none blur-[4px] opacity-55 pointer-events-none"
-            >
-              <div className="text-xs font-bold text-[#171717]">
-                01 Executive Summary &amp; Strategic Wedge
-              </div>
-              <p className="text-xs text-[#5C5C58]">
-                {activePreview.teaser.executiveSummaryPreview ||
-                  'Comprehensive commercial assessment evaluating addressable demand, willingness-to-pay, competitive moat, and 90-day lean validation roadmap.'}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
-                <div className="p-3 rounded-lg bg-[#FAFAF9] border border-[#E6E6E2] text-xs">
-                  03 Interactive TAM/SAM/SOM Sensitivity Model
-                </div>
-                <div className="p-3 rounded-lg bg-[#FAFAF9] border border-[#E6E6E2] text-xs">
-                  07 Competitor Pricing &amp; White-Space Matrix
-                </div>
-                <div className="p-3 rounded-lg bg-[#FAFAF9] border border-[#E6E6E2] text-xs">
-                  14 Lean Validation Experiments &amp; Kill Switches
-                </div>
-              </div>
-            </div>
-
-            {/* Login Prompt Overlay */}
-            <div className="relative sm:absolute sm:inset-0 bg-white/92 backdrop-blur-[2px] p-5 sm:p-7 flex flex-col items-center justify-center text-center space-y-4 border-t sm:border-t-0 border-[#EFEFEB]">
-              <div className="w-10 h-10 rounded-full bg-[#FFF0E5] border border-[#FFD6BA] text-[#FF7417] flex items-center justify-center">
-                <Lock className="w-5 h-5" />
-              </div>
-
-              <div className="space-y-1 max-w-lg">
-                <h4 className="font-heading text-lg sm:text-xl font-bold text-[#171717]">
-                  Login to check your full 15-section report
-                </h4>
-                <p className="text-xs sm:text-sm text-[#5C5C58]">
-                  Your validation dossier (including SWOT, Porter&apos;s 5 Forces, PESTLE, unit
-                  economics, and {activePreview.teaser.experimentsCount} validation experiments) is
-                  ready and saved. Sign in or create a free account to unlock it.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-2.5 w-full">
-                <button
-                  type="button"
-                  onClick={() => navigate('login')}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#171717] hover:bg-[#2A2A2A] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
-                >
-                  <span>Sign in to Check Report</span>
-                  <ArrowRight className="w-4 h-4 text-[#FF8A36]" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('signup')}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#FF7417] hover:bg-[#E55F08] text-white text-xs sm:text-sm font-semibold shadow-[0_6px_18px_-4px_rgba(255,116,23,0.45)] cursor-pointer transition-colors"
-                >
-                  <span>Create Free Account (150 Credits)</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isGoogleSigningIn}
-                  onClick={() => void handleGoogleUnlock()}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-[#E6E6E2] bg-white hover:bg-[#F5F5F4] text-[#242424] text-xs sm:text-sm font-medium cursor-pointer transition-colors disabled:opacity-50"
-                >
-                  <span>{isGoogleSigningIn ? 'Signing in…' : 'Continue with Google'}</span>
-                </button>
-              </div>
-
-              {errorMsg && (
-                <p className="text-xs text-[#BC3E3E]" role="alert">
-                  {errorMsg}
-                </p>
-              )}
-            </div>
-          </div>
-        </motion.div>
-      )}
+          </motion.div>
+        )}
       </AnimatePresence>
     </div>
   );

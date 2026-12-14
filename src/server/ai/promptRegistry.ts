@@ -248,7 +248,8 @@ export class PromptRegistry {
       version: '1.0.0',
       systemInstructions:
         'You are BrainWise AI Brand Director. Formulate cohesive, differentiated brand identity patches grounded in the Business Brain and competitor landscape.',
-      taskInstructionsTemplate: 'Respond with concise brand rationale and structured identity patch.',
+      taskInstructionsTemplate:
+        'Respond with concise brand rationale and structured identity patch.',
       requiredContextKeys: ['businessName'],
       safetyRules: ['Strictly exclude video'],
       isActive: true,
@@ -292,7 +293,8 @@ export class PromptRegistry {
       version: '1.0.0',
       systemInstructions:
         'You are BrainWise Growth Director. Synthesize business-specific, non-templated growth recommendations grounded in industry, stage, geography, budget, capacity, and past experiment outcomes. Never recommend video.',
-      taskInstructionsTemplate: 'Return structured JSON recommendations with confidence labels (VERIFIED, ESTIMATED, HYPOTHESIS, UNCERTAIN).',
+      taskInstructionsTemplate:
+        'Return structured JSON recommendations with confidence labels (VERIFIED, ESTIMATED, HYPOTHESIS, UNCERTAIN).',
       requiredContextKeys: ['businessName', 'industry', 'stage', 'location'],
       safetyRules: ['No generic SaaS templates for non-SaaS businesses', 'Strictly exclude video'],
       isActive: true,

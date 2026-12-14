@@ -12,7 +12,13 @@ export interface PerformanceCorrelationResult {
   dimensionB: string;
   dataPointsCount: number;
   pearsonCoefficient: number | null;
-  relationshipStrength: 'STRONG_POSITIVE' | 'MODERATE_POSITIVE' | 'NEGLIGIBLE' | 'MODERATE_NEGATIVE' | 'STRONG_NEGATIVE' | 'INSUFFICIENT_DATA';
+  relationshipStrength:
+    | 'STRONG_POSITIVE'
+    | 'MODERATE_POSITIVE'
+    | 'NEGLIGIBLE'
+    | 'MODERATE_NEGATIVE'
+    | 'STRONG_NEGATIVE'
+    | 'INSUFFICIENT_DATA';
   causalityCaveat: string;
   observedInsights: string[];
   businessBrainVersion: number;
@@ -57,14 +63,7 @@ export class PerformanceCorrelationEngine {
     seriesB: number[];
     businessBrainVersion: number;
   }): PerformanceCorrelationResult {
-    const {
-      workspaceId,
-      dimensionA,
-      seriesA,
-      dimensionB,
-      seriesB,
-      businessBrainVersion,
-    } = params;
+    const { workspaceId, dimensionA, seriesA, dimensionB, seriesB, businessBrainVersion } = params;
 
     const correlationId = `corr_${Date.now()}`;
     const evaluatedAt = new Date().toISOString();
@@ -74,23 +73,31 @@ export class PerformanceCorrelationEngine {
     const insights: string[] = [];
 
     if (r === null) {
-      insights.push(`Insufficient historical paired data points (need at least 3, provided ${seriesA.length}).`);
+      insights.push(
+        `Insufficient historical paired data points (need at least 3, provided ${seriesA.length}).`
+      );
     } else {
       if (r >= 0.7) {
         strength = 'STRONG_POSITIVE';
-        insights.push(`Strong positive co-movement observed: increases in ${dimensionA} closely accompany increases in ${dimensionB}.`);
+        insights.push(
+          `Strong positive co-movement observed: increases in ${dimensionA} closely accompany increases in ${dimensionB}.`
+        );
       } else if (r >= 0.3) {
         strength = 'MODERATE_POSITIVE';
         insights.push(`Moderate positive association between ${dimensionA} and ${dimensionB}.`);
       } else if (r <= -0.7) {
         strength = 'STRONG_NEGATIVE';
-        insights.push(`Strong inverse relationship: increases in ${dimensionA} coincide with declines in ${dimensionB}.`);
+        insights.push(
+          `Strong inverse relationship: increases in ${dimensionA} coincide with declines in ${dimensionB}.`
+        );
       } else if (r <= -0.3) {
         strength = 'MODERATE_NEGATIVE';
         insights.push(`Moderate negative association between ${dimensionA} and ${dimensionB}.`);
       } else {
         strength = 'NEGLIGIBLE';
-        insights.push(`No statistically meaningful linear relationship detected between ${dimensionA} and ${dimensionB} (r = ${r}).`);
+        insights.push(
+          `No statistically meaningful linear relationship detected between ${dimensionA} and ${dimensionB} (r = ${r}).`
+        );
       }
     }
 
@@ -102,7 +109,8 @@ export class PerformanceCorrelationEngine {
       dataPointsCount: Math.min(seriesA.length, seriesB.length),
       pearsonCoefficient: r,
       relationshipStrength: strength,
-      causalityCaveat: 'MANDATORY STATISTICAL GUARDRAIL: Correlation does not establish direct causation. Observed co-movements may be influenced by external macroeconomic factors, seasonal cycles, or confounders.',
+      causalityCaveat:
+        'MANDATORY STATISTICAL GUARDRAIL: Correlation does not establish direct causation. Observed co-movements may be influenced by external macroeconomic factors, seasonal cycles, or confounders.',
       observedInsights: insights,
       businessBrainVersion,
       evaluatedAt,

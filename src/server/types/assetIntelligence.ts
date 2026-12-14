@@ -15,10 +15,7 @@ import type {
 // =============================================================================
 
 export type MetadataProvenanceSource =
-  | 'USER_CONFIRMED'
-  | 'AI_INFERRED'
-  | 'BUSINESS_BRAIN'
-  | 'SYSTEM_GENERATED';
+  'USER_CONFIRMED' | 'AI_INFERRED' | 'BUSINESS_BRAIN' | 'SYSTEM_GENERATED';
 
 export interface ProvenanceField<T> {
   value: T;
@@ -55,8 +52,15 @@ export interface MultimodalAssetUnderstanding {
   dominantColors: ColorPaletteItem[];
   backgroundColorHex?: string;
   isDarkTheme: boolean;
-  visualStyle: 'Minimalist' | 'Bold & Vibrant' | 'Artisanal & Organic' | 'Corporate' | 'Luxury & Editorial' | 'Playful';
-  layoutComposition: 'Centered' | 'Grid' | 'Split' | 'Hero Product' | 'Typography Focused' | 'Multi-Panel';
+  visualStyle:
+    | 'Minimalist'
+    | 'Bold & Vibrant'
+    | 'Artisanal & Organic'
+    | 'Corporate'
+    | 'Luxury & Editorial'
+    | 'Playful';
+  layoutComposition:
+    'Centered' | 'Grid' | 'Split' | 'Hero Product' | 'Typography Focused' | 'Multi-Panel';
   transparencyDetected: boolean;
   textDensity: 'Low' | 'Medium' | 'High';
 }
@@ -87,8 +91,21 @@ export interface AssetAutomaticClassification {
   };
   platform: 'Instagram' | 'Facebook' | 'LinkedIn' | 'Print' | 'Packaging' | 'Web' | 'Omnichannel';
   visualStyle: string;
-  contentSubject: 'Product Hero' | 'Packaging Label' | 'Brand Logo' | 'Social Banner' | 'Infographic' | 'Collateral' | 'Document';
-  intendedUsage: 'Social Feed' | 'Print Collateral' | 'Packaging Production' | 'Digital Ads' | 'Brand Standards' | 'Internal';
+  contentSubject:
+    | 'Product Hero'
+    | 'Packaging Label'
+    | 'Brand Logo'
+    | 'Social Banner'
+    | 'Infographic'
+    | 'Collateral'
+    | 'Document';
+  intendedUsage:
+    | 'Social Feed'
+    | 'Print Collateral'
+    | 'Packaging Production'
+    | 'Digital Ads'
+    | 'Brand Standards'
+    | 'Internal';
   confidence: number;
   provenance: MetadataProvenanceSource;
   humanOverrideApplied: boolean;
@@ -119,7 +136,8 @@ export interface AssetQualityIntelligence {
   isHighResolution: boolean;
   textReadabilityScore: number; // 0 - 100
   transparencyOptimal: boolean;
-  productionSuitability: 'print_ready' | 'web_ready' | 'social_ready' | 'needs_enhancement' | 'unsuitable';
+  productionSuitability:
+    'print_ready' | 'web_ready' | 'social_ready' | 'needs_enhancement' | 'unsuitable';
   issues: Array<{
     code: string;
     severity: 'info' | 'warning' | 'critical';
@@ -141,11 +159,7 @@ export interface PerceptualFingerprint {
   semanticEmbedding: number[];
 }
 
-export type DuplicateType =
-  | 'EXACT_DUPLICATE'
-  | 'NEAR_DUPLICATE'
-  | 'SIMILAR_STYLE'
-  | 'NONE';
+export type DuplicateType = 'EXACT_DUPLICATE' | 'NEAR_DUPLICATE' | 'SIMILAR_STYLE' | 'NONE';
 
 export interface DuplicateCheckResult {
   duplicateType: DuplicateType;
@@ -209,7 +223,12 @@ export interface AssetRecommendationRequest {
   campaignBrief?: string;
   productId?: string;
   targetChannel?: 'Instagram' | 'Facebook' | 'LinkedIn' | 'Print' | 'Packaging' | 'Web';
-  businessObjective?: 'Brand Awareness' | 'Conversion / Sales' | 'Festive Launch' | 'Retention' | 'Pre-Press Production';
+  businessObjective?:
+    | 'Brand Awareness'
+    | 'Conversion / Sales'
+    | 'Festive Launch'
+    | 'Retention'
+    | 'Pre-Press Production';
   audience?: string;
   limit?: number;
 }

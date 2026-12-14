@@ -57,6 +57,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isInvalidSessionError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 401;
+}
+
 interface StandardEnvelope<T> {
   success: boolean;
   data: T;
@@ -219,8 +223,13 @@ export class BrainWiseApiClient {
         );
       }
 
-      // Check if wrapped in standard { success: true, data: T } envelope
-      if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {
+      // Check if wrapped in standard { success: true, data: T } or { status: 'success', data: T } envelope
+      if (
+        payload &&
+        typeof payload === 'object' &&
+        'data' in payload &&
+        ('success' in payload || (payload as { status?: unknown }).status === 'success')
+      ) {
         const envelope = payload as StandardEnvelope<TResponse>;
         return envelope.data;
       }
@@ -507,14 +516,16 @@ export class BrainWiseApiClient {
   // ---------------------------------------------------------------------------
   public async getBrandAssets(
     workspaceId: string,
-    filters?: {
-      category?: string;
-      section?: string;
-      folder?: string;
-      status?: string;
-      collectionId?: string;
-      search?: string;
-    } | string
+    filters?:
+      | {
+          category?: string;
+          section?: string;
+          folder?: string;
+          status?: string;
+          collectionId?: string;
+          search?: string;
+        }
+      | string
   ): Promise<BrandAsset[]> {
     let q = '';
     if (typeof filters === 'string') {
@@ -522,7 +533,8 @@ export class BrainWiseApiClient {
     } else if (filters) {
       const params = new URLSearchParams();
       if (filters.category) params.set('category', filters.category);
-      if (filters.section || filters.folder) params.set('section', filters.section || filters.folder!);
+      if (filters.section || filters.folder)
+        params.set('section', filters.section || filters.folder!);
       if (filters.status) params.set('status', filters.status);
       if (filters.collectionId) params.set('collectionId', filters.collectionId);
       if (filters.search) params.set('search', filters.search);
@@ -618,10 +630,7 @@ export class BrainWiseApiClient {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/${assetId}`, 'PATCH', patch);
   }
 
-  public async archiveBrandAsset(
-    workspaceId: string,
-    assetId: string
-  ): Promise<BrandAsset> {
+  public async archiveBrandAsset(workspaceId: string, assetId: string): Promise<BrandAsset> {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/${assetId}/archive`, 'POST');
   }
 
@@ -630,7 +639,9 @@ export class BrainWiseApiClient {
     assetId: string,
     section = 'Active'
   ): Promise<BrandAsset> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/${assetId}/restore`, 'POST', { section });
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/${assetId}/restore`, 'POST', {
+      section,
+    });
   }
 
   public async deleteBrandAsset(workspaceId: string, assetId: string): Promise<void> {
@@ -645,8 +656,15 @@ export class BrainWiseApiClient {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/${assetId}/versions`, 'GET');
   }
 
-  public async restoreAssetVersion(workspaceId: string, assetId: string, versionId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/${assetId}/versions/${versionId}/restore`, 'POST');
+  public async restoreAssetVersion(
+    workspaceId: string,
+    assetId: string,
+    versionId: string
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/${assetId}/versions/${versionId}/restore`,
+      'POST'
+    );
   }
 
   public async getAssetCollections(workspaceId: string, type?: string): Promise<any[]> {
@@ -654,7 +672,10 @@ export class BrainWiseApiClient {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/collections${q}`, 'GET');
   }
 
-  public async createAssetCollection(workspaceId: string, payload: Record<string, unknown>): Promise<any> {
+  public async createAssetCollection(
+    workspaceId: string,
+    payload: Record<string, unknown>
+  ): Promise<any> {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/collections`, 'POST', payload);
   }
 
@@ -663,7 +684,11 @@ export class BrainWiseApiClient {
     assetId: string,
     collectionId: string
   ): Promise<void> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/collections/${collectionId}/assets`, 'POST', { assetId });
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/collections/${collectionId}/assets`,
+      'POST',
+      { assetId }
+    );
   }
 
   public async removeAssetFromCollection(
@@ -671,31 +696,67 @@ export class BrainWiseApiClient {
     assetId: string,
     collectionId: string
   ): Promise<void> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/collections/${collectionId}/assets/${assetId}`, 'DELETE');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/collections/${collectionId}/assets/${assetId}`,
+      'DELETE'
+    );
   }
 
   public async duplicateBrandAsset(workspaceId: string, assetId: string): Promise<BrandAsset> {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/${assetId}/duplicate`, 'POST');
   }
 
-  public async bulkArchiveBrandAssets(workspaceId: string, assetIds: string[]): Promise<{ archivedCount: number; assetIds: string[] }> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-archive`, 'POST', { assetIds });
+  public async bulkArchiveBrandAssets(
+    workspaceId: string,
+    assetIds: string[]
+  ): Promise<{ archivedCount: number; assetIds: string[] }> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-archive`, 'POST', {
+      assetIds,
+    });
   }
 
-  public async bulkRestoreBrandAssets(workspaceId: string, assetIds: string[], targetSection = 'Active'): Promise<{ restoredCount: number; assetIds: string[] }> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-restore`, 'POST', { assetIds, targetSection });
+  public async bulkRestoreBrandAssets(
+    workspaceId: string,
+    assetIds: string[],
+    targetSection = 'Active'
+  ): Promise<{ restoredCount: number; assetIds: string[] }> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-restore`, 'POST', {
+      assetIds,
+      targetSection,
+    });
   }
 
-  public async bulkTagBrandAssets(workspaceId: string, assetIds: string[], tagsToAdd: string[], tagsToRemove: string[] = []): Promise<{ updatedCount: number }> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-tag`, 'POST', { assetIds, tagsToAdd, tagsToRemove });
+  public async bulkTagBrandAssets(
+    workspaceId: string,
+    assetIds: string[],
+    tagsToAdd: string[],
+    tagsToRemove: string[] = []
+  ): Promise<{ updatedCount: number }> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-tag`, 'POST', {
+      assetIds,
+      tagsToAdd,
+      tagsToRemove,
+    });
   }
 
-  public async bulkMoveBrandAssets(workspaceId: string, assetIds: string[], targetSection: string): Promise<{ movedCount: number }> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-move`, 'POST', { assetIds, targetSection });
+  public async bulkMoveBrandAssets(
+    workspaceId: string,
+    assetIds: string[],
+    targetSection: string
+  ): Promise<{ movedCount: number }> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-move`, 'POST', {
+      assetIds,
+      targetSection,
+    });
   }
 
-  public async bulkDeleteBrandAssets(workspaceId: string, assetIds: string[]): Promise<{ deletedCount: number }> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-delete`, 'POST', { assetIds });
+  public async bulkDeleteBrandAssets(
+    workspaceId: string,
+    assetIds: string[]
+  ): Promise<{ deletedCount: number }> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/bulk-delete`, 'POST', {
+      assetIds,
+    });
   }
 
   public async aiClassifyAsset(
@@ -1032,10 +1093,7 @@ export class BrainWiseApiClient {
     return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/findings`, 'POST', finding);
   }
 
-  public async runMarketScan(
-    workspaceId: string,
-    payload?: Record<string, any>
-  ): Promise<any> {
+  public async runMarketScan(workspaceId: string, payload?: Record<string, any>): Promise<any> {
     return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/scan`, 'POST', payload);
   }
 
@@ -1091,10 +1149,16 @@ export class BrainWiseApiClient {
   }
 
   public async getAuthoritativeBrandIdentity(workspaceId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-identity/authoritative`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/brand-identity/authoritative`,
+      'GET'
+    );
   }
 
-  public async saveAuthoritativeBrandIdentity(workspaceId: string, identity: Record<string, any>): Promise<any> {
+  public async saveAuthoritativeBrandIdentity(
+    workspaceId: string,
+    identity: Record<string, any>
+  ): Promise<any> {
     return this.request(
       `/api/v1/workspaces/${workspaceId}/assets/brand-identity/authoritative`,
       'POST',
@@ -1107,29 +1171,55 @@ export class BrainWiseApiClient {
   }
 
   public async syncBrandWithBusinessBrain(workspaceId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-identity/sync-brain`, 'POST');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/brand-identity/sync-brain`,
+      'POST'
+    );
   }
 
-  public async analyzeBrandIdentityImpact(workspaceId: string, proposedChanges: Record<string, any>): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-identity/impact-analysis`, 'POST', proposedChanges);
+  public async analyzeBrandIdentityImpact(
+    workspaceId: string,
+    proposedChanges: Record<string, any>
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/brand-identity/impact-analysis`,
+      'POST',
+      proposedChanges
+    );
   }
 
-  public async evaluateBrandCompliance(workspaceId: string, params: Record<string, any>): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-guardian/evaluate`, 'POST', params);
+  public async evaluateBrandCompliance(
+    workspaceId: string,
+    params: Record<string, any>
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/brand-guardian/evaluate`,
+      'POST',
+      params
+    );
   }
 
   public async getBrandDriftReport(workspaceId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-guardian/drift-report`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/brand-guardian/drift-report`,
+      'GET'
+    );
   }
 
   // ---------------------------------------------------------------------------
   // Phase 4: Print & Packaging Intelligence
   // ---------------------------------------------------------------------------
-  public async createPackagingAsset(workspaceId: string, payload: Record<string, any>): Promise<any> {
+  public async createPackagingAsset(
+    workspaceId: string,
+    payload: Record<string, any>
+  ): Promise<any> {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/packaging`, 'POST', payload);
   }
 
-  public async listPackagingAssets(workspaceId: string, filter?: Record<string, any>): Promise<any[]> {
+  public async listPackagingAssets(
+    workspaceId: string,
+    filter?: Record<string, any>
+  ): Promise<any[]> {
     const q = filter ? `?${new URLSearchParams(filter).toString()}` : '';
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/packaging${q}`, 'GET');
   }
@@ -1139,11 +1229,22 @@ export class BrainWiseApiClient {
   }
 
   public async evaluatePrintReadiness(workspaceId: string, assetId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/packaging/${assetId}/readiness`, 'POST');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/packaging/${assetId}/readiness`,
+      'POST'
+    );
   }
 
-  public async extractPackagingContentIntelligence(workspaceId: string, assetId: string, rawText?: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/packaging/${assetId}/content-intelligence`, 'POST', { rawText });
+  public async extractPackagingContentIntelligence(
+    workspaceId: string,
+    assetId: string,
+    rawText?: string
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/packaging/${assetId}/content-intelligence`,
+      'POST',
+      { rawText }
+    );
   }
 
   public async advancePackagingWorkflow(
@@ -1151,7 +1252,11 @@ export class BrainWiseApiClient {
     assetId: string,
     payload: { targetStatus: string; notes?: string; vendorName?: string }
   ): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/packaging/${assetId}/workflow`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/packaging/${assetId}/workflow`,
+      'POST',
+      payload
+    );
   }
 
   public async checkProductPackagingDrift(
@@ -1159,26 +1264,46 @@ export class BrainWiseApiClient {
     productId: string,
     updatedProductData: Record<string, any>
   ): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/packaging/product-sync-check`, 'POST', {
-      productId,
-      updatedProductData,
-    });
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/packaging/product-sync-check`,
+      'POST',
+      {
+        productId,
+        updatedProductData,
+      }
+    );
   }
 
   // ---------------------------------------------------------------------------
   // Unified AI Asset Intelligence Engine (Phase 7)
   // ---------------------------------------------------------------------------
-  public async analyzeAssetIntelligence(workspaceId: string, assetId: string, bypassCredits = false): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/analyze`, 'POST', { assetId, bypassCredits });
+  public async analyzeAssetIntelligence(
+    workspaceId: string,
+    assetId: string,
+    bypassCredits = false
+  ): Promise<any> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/analyze`, 'POST', {
+      assetId,
+      bypassCredits,
+    });
   }
 
   public async getAssetIntelligence(workspaceId: string, assetId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/intelligence/${assetId}`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ai/intelligence/${assetId}`,
+      'GET'
+    );
   }
 
   public async applyHumanClassificationOverride(
     workspaceId: string,
-    payload: { assetId: string; category?: string; section?: string; productId?: string; tags?: string[] }
+    payload: {
+      assetId: string;
+      category?: string;
+      section?: string;
+      productId?: string;
+      tags?: string[];
+    }
   ): Promise<any> {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/override`, 'POST', payload);
   }
@@ -1188,7 +1313,10 @@ export class BrainWiseApiClient {
     query: string,
     filters?: { section?: string; category?: string; productId?: string; limit?: number }
   ): Promise<any[]> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/search`, 'POST', { query, ...filters });
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/search`, 'POST', {
+      query,
+      ...filters,
+    });
   }
 
   public async findVisuallySimilarAssets(
@@ -1196,19 +1324,37 @@ export class BrainWiseApiClient {
     assetId: string,
     options?: { maxDistance?: number; limit?: number }
   ): Promise<any[]> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/similarity`, 'POST', { assetId, ...options });
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/similarity`, 'POST', {
+      assetId,
+      ...options,
+    });
   }
 
   public async checkAssetDuplicates(
     workspaceId: string,
-    payload: { checksumSha256?: string; svgMarkup?: string; originalFileName?: string; excludeAssetId?: string }
+    payload: {
+      checksumSha256?: string;
+      svgMarkup?: string;
+      originalFileName?: string;
+      excludeAssetId?: string;
+    }
   ): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/check-duplicate`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ai/check-duplicate`,
+      'POST',
+      payload
+    );
   }
 
   public async recommendAssets(
     workspaceId: string,
-    payload: { campaignBrief?: string; productId?: string; targetChannel?: string; businessObjective?: string; limit?: number }
+    payload: {
+      campaignBrief?: string;
+      productId?: string;
+      targetChannel?: string;
+      businessObjective?: string;
+      limit?: number;
+    }
   ): Promise<any[]> {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/recommend`, 'POST', payload);
   }
@@ -1219,7 +1365,11 @@ export class BrainWiseApiClient {
     jobType: string,
     idempotencyKey?: string
   ): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/jobs`, 'POST', { assetId, jobType, idempotencyKey });
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ai/jobs`, 'POST', {
+      assetId,
+      jobType,
+      idempotencyKey,
+    });
   }
 
   public async getAssetAiJob(workspaceId: string, jobId: string): Promise<any> {
@@ -1240,61 +1390,116 @@ export class BrainWiseApiClient {
     workspaceId: string,
     payload: { confirmationToken: string; conversationId?: string }
   ): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/assistant/confirm`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/assistant/confirm`,
+      'POST',
+      payload
+    );
   }
 
   public async listAssetAssistantConversations(workspaceId: string): Promise<any[]> {
     return this.request(`/api/v1/workspaces/${workspaceId}/assets/assistant/conversations`, 'GET');
   }
 
-  public async getAssetAssistantConversation(workspaceId: string, conversationId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/assistant/conversations/${conversationId}`, 'GET');
+  public async getAssetAssistantConversation(
+    workspaceId: string,
+    conversationId: string
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/assistant/conversations/${conversationId}`,
+      'GET'
+    );
   }
 
   // ---------------------------------------------------------------------------
   // Phase 9: AssetLibrary Ecosystem Integration Gateway
   // ---------------------------------------------------------------------------
   public async syncAssetProduct(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/sync-product`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/sync-product`,
+      'POST',
+      payload
+    );
   }
 
   public async ingestBrandStudioAsset(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/brand-studio/ingest`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/brand-studio/ingest`,
+      'POST',
+      payload
+    );
   }
 
-  public async discoverCampaignAssets(workspaceId: string, params?: Record<string, any>): Promise<any[]> {
+  public async discoverCampaignAssets(
+    workspaceId: string,
+    params?: Record<string, any>
+  ): Promise<any[]> {
     const qs = params ? '?' + new URLSearchParams(params as any).toString() : '';
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/campaign/discover${qs}`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/campaign/discover${qs}`,
+      'GET'
+    );
   }
 
   public async bindAssetsToCampaign(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/campaign/bind`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/campaign/bind`,
+      'POST',
+      payload
+    );
   }
 
   public async saveCampaignCreative(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/campaign/save-creative`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/campaign/save-creative`,
+      'POST',
+      payload
+    );
   }
 
   public async createAssetDerivative(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/content-studio/derivative`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/content-studio/derivative`,
+      'POST',
+      payload
+    );
   }
 
-  public async getCompetitiveCreativeOpportunities(workspaceId: string, params?: Record<string, any>): Promise<any[]> {
+  public async getCompetitiveCreativeOpportunities(
+    workspaceId: string,
+    params?: Record<string, any>
+  ): Promise<any[]> {
     const qs = params ? '?' + new URLSearchParams(params as any).toString() : '';
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/competitive/opportunities${qs}`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/competitive/opportunities${qs}`,
+      'GET'
+    );
   }
 
   public async recordAssetPerformance(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/analytics/performance`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/analytics/performance`,
+      'POST',
+      payload
+    );
   }
 
   public async getAssetPerformanceSummary(workspaceId: string, assetId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/analytics/${assetId}/performance`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/analytics/${assetId}/performance`,
+      'GET'
+    );
   }
 
-  public async listTopPerformingAssets(workspaceId: string, params?: { metric?: string; limit?: number }): Promise<any[]> {
+  public async listTopPerformingAssets(
+    workspaceId: string,
+    params?: { metric?: string; limit?: number }
+  ): Promise<any[]> {
     const qs = params ? '?' + new URLSearchParams(params as any).toString() : '';
-    return this.request(`/api/v1/workspaces/${workspaceId}/assets/ecosystem/analytics/top-performing${qs}`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/assets/ecosystem/analytics/top-performing${qs}`,
+      'GET'
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -1837,6 +2042,7 @@ export class BrainWiseApiClient {
     orderId: string;
     paymentId: string;
     totalAmount: number;
+    environment?: 'sandbox' | 'production';
   }> {
     return this.request(`/api/v1/workspaces/${workspaceId}/billing/checkout`, 'POST', payload);
   }
@@ -2674,10 +2880,7 @@ export class BrainWiseApiClient {
     return this.request(`/api/v1/workspaces/${workspaceId}/evidence/graph/edges`, 'POST', payload);
   }
 
-  public async getEvidenceGraphEdges(
-    workspaceId: string,
-    nodeId?: string
-  ): Promise<any[]> {
+  public async getEvidenceGraphEdges(workspaceId: string, nodeId?: string): Promise<any[]> {
     const qs = nodeId ? `?nodeId=${encodeURIComponent(nodeId)}` : '';
     return this.request(`/api/v1/workspaces/${workspaceId}/evidence/graph/edges${qs}`, 'GET');
   }
@@ -2720,7 +2923,11 @@ export class BrainWiseApiClient {
       targetAudience?: string;
     }
   ): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/research/validate-idea`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/research/validate-idea`,
+      'POST',
+      payload
+    );
   }
 
   public async calculateMarketSizing(
@@ -2733,7 +2940,11 @@ export class BrainWiseApiClient {
       currency?: string;
     }
   ): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/research/market-sizing`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/research/market-sizing`,
+      'POST',
+      payload
+    );
   }
 
   public async getMarketIntelligence(
@@ -2775,7 +2986,9 @@ export class BrainWiseApiClient {
   }
 
   public async discoverCompetitors(workspaceId: string, prompt: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/competitors/discover`, 'POST', { prompt });
+    return this.request(`/api/v1/workspaces/${workspaceId}/competitors/discover`, 'POST', {
+      prompt,
+    });
   }
 
   public async getLatestCompetitiveReport(workspaceId: string): Promise<any> {
@@ -2786,8 +2999,15 @@ export class BrainWiseApiClient {
     return this.request(`/api/v1/workspaces/${workspaceId}/competitors/report/${reportId}`, 'GET');
   }
 
-  public async askCompetitiveAdvisor(workspaceId: string, query: string, projectId?: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/competitors/advisor/chat`, 'POST', { query, projectId });
+  public async askCompetitiveAdvisor(
+    workspaceId: string,
+    query: string,
+    projectId?: string
+  ): Promise<any> {
+    return this.request(`/api/v1/workspaces/${workspaceId}/competitors/advisor/chat`, 'POST', {
+      query,
+      projectId,
+    });
   }
 
   public async getCompetitiveEvidence(workspaceId: string): Promise<any[]> {
@@ -2813,10 +3033,7 @@ export class BrainWiseApiClient {
     );
   }
 
-  public async getStartupCostEstimate(
-    workspaceId: string,
-    currency?: string
-  ): Promise<any> {
+  public async getStartupCostEstimate(workspaceId: string, currency?: string): Promise<any> {
     const qs = currency ? `?currency=${encodeURIComponent(currency)}` : '';
     return this.request(
       `/api/v1/workspaces/${workspaceId}/reasoning/financial/startup-costs${qs}`,
@@ -2824,10 +3041,7 @@ export class BrainWiseApiClient {
     );
   }
 
-  public async exportFinancialModelCsv(
-    workspaceId: string,
-    simulation: any
-  ): Promise<string> {
+  public async exportFinancialModelCsv(workspaceId: string, simulation: any): Promise<string> {
     return this.request(
       `/api/v1/workspaces/${workspaceId}/reasoning/financial/export-csv`,
       'POST',
@@ -2853,7 +3067,12 @@ export class BrainWiseApiClient {
   public async generateCollateralVectorSvg(
     workspaceId: string,
     payload: {
-      assetType: 'VECTOR_LOGO' | 'BUSINESS_CARD_SVG' | 'STATIONERY_LETTERHEAD_SVG' | 'POSTER_FLYER_SVG' | 'STATIC_CAROUSEL_SVG';
+      assetType:
+        | 'VECTOR_LOGO'
+        | 'BUSINESS_CARD_SVG'
+        | 'STATIONERY_LETTERHEAD_SVG'
+        | 'POSTER_FLYER_SVG'
+        | 'STATIC_CAROUSEL_SVG';
       brandName?: string;
       tagline?: string;
     }
@@ -3000,13 +3219,14 @@ export class BrainWiseApiClient {
 
   public async approveBrandResource(
     workspaceId: string,
-    payload: { resourceType?: string; resourceId?: string; resourceVersion?: number; notes?: string }
+    payload: {
+      resourceType?: string;
+      resourceId?: string;
+      resourceVersion?: number;
+      notes?: string;
+    }
   ): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/assets/approve`,
-      'POST',
-      payload
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/approve`, 'POST', payload);
   }
 
   // ---------------------------------------------------------------------------
@@ -3206,10 +3426,7 @@ export class BrainWiseApiClient {
     );
   }
 
-  public async generateBrandBook(
-    workspaceId: string,
-    payload?: { overrides?: any }
-  ): Promise<any> {
+  public async generateBrandBook(workspaceId: string, payload?: { overrides?: any }): Promise<any> {
     return this.request(
       `/api/v1/workspaces/${workspaceId}/assets/brand-guidelines/generate-book`,
       'POST',
@@ -3225,17 +3442,11 @@ export class BrainWiseApiClient {
   }
 
   public async getLivingDesignTokens(workspaceId: string): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/assets/brand-guidelines/tokens`,
-      'GET'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-guidelines/tokens`, 'GET');
   }
 
   public async getDesignRules(workspaceId: string): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/assets/brand-guidelines/rules`,
-      'GET'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-guidelines/rules`, 'GET');
   }
 
   public async evaluateBrandConsistency(
@@ -3260,10 +3471,7 @@ export class BrainWiseApiClient {
     );
   }
 
-  public async updateBrandBook(
-    workspaceId: string,
-    payload: { updates: any }
-  ): Promise<any> {
+  public async updateBrandBook(workspaceId: string, payload: { updates: any }): Promise<any> {
     return this.request(
       `/api/v1/workspaces/${workspaceId}/assets/brand-guidelines/update`,
       'POST',
@@ -3271,10 +3479,7 @@ export class BrainWiseApiClient {
     );
   }
 
-  public async exportDesignTokensJson(
-    workspaceId: string,
-    download = false
-  ): Promise<any> {
+  public async exportDesignTokensJson(workspaceId: string, download = false): Promise<any> {
     return this.request(
       `/api/v1/workspaces/${workspaceId}/assets/brand-guidelines/export-tokens-json${download ? '?download=true' : ''}`,
       'GET'
@@ -3509,17 +3714,11 @@ export class BrainWiseApiClient {
   }
 
   public async getLatestBrandLaunch(workspaceId: string): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/assets/brand-launch/latest`,
-      'GET'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-launch/latest`, 'GET');
   }
 
   public async getBrandLaunch(workspaceId: string, launchId: string): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/assets/brand-launch/${launchId}`,
-      'GET'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/assets/brand-launch/${launchId}`, 'GET');
   }
 
   public async exportBrandLaunchBundle(
@@ -3610,10 +3809,7 @@ export class BrainWiseApiClient {
     params?: { timeHorizon?: string; status?: string }
   ): Promise<any> {
     const q = params ? '?' + new URLSearchParams(params as any).toString() : '';
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/tasks/growth-plans${q}`,
-      'GET'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/tasks/growth-plans${q}`, 'GET');
   }
 
   public async recordGrowthTaskOutcome(
@@ -3639,23 +3835,51 @@ export class BrainWiseApiClient {
   // =========================================================================
 
   public async createGrowthMission(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/missions`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/missions`,
+      'POST',
+      payload
+    );
   }
 
   public async getGrowthMissions(workspaceId: string): Promise<any> {
     return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/missions`, 'GET');
   }
 
-  public async transitionGrowthMissionStatus(workspaceId: string, missionId: string, payload: { targetStatus: string; notes?: string }): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/missions/${missionId}/status`, 'PATCH', payload);
+  public async transitionGrowthMissionStatus(
+    workspaceId: string,
+    missionId: string,
+    payload: { targetStatus: string; notes?: string }
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/missions/${missionId}/status`,
+      'PATCH',
+      payload
+    );
   }
 
-  public async recordGrowthMissionOutcome(workspaceId: string, missionId: string, payload: { metricsAchieved?: Record<string, number>; summaryNotes?: string; strategicLearnings?: string[] }): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/missions/${missionId}/outcome`, 'POST', payload);
+  public async recordGrowthMissionOutcome(
+    workspaceId: string,
+    missionId: string,
+    payload: {
+      metricsAchieved?: Record<string, number>;
+      summaryNotes?: string;
+      strategicLearnings?: string[];
+    }
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/missions/${missionId}/outcome`,
+      'POST',
+      payload
+    );
   }
 
   public async formulateGrowthStrategy(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/strategy/formulate`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/strategy/formulate`,
+      'POST',
+      payload
+    );
   }
 
   public async getActiveGrowthStrategy(workspaceId: string): Promise<any> {
@@ -3663,23 +3887,39 @@ export class BrainWiseApiClient {
   }
 
   public async getGrowthScenariosComparison(workspaceId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/strategy/scenarios`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/strategy/scenarios`,
+      'GET'
+    );
   }
 
   public async getGrowthDepartmentsOverview(workspaceId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/departments/overview`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/departments/overview`,
+      'GET'
+    );
   }
 
   public async enqueueExecutionJob(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/execution/jobs`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/execution/jobs`,
+      'POST',
+      payload
+    );
   }
 
   public async approveExecutionJob(workspaceId: string, jobId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/execution/jobs/${jobId}/approve`, 'POST');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/execution/jobs/${jobId}/approve`,
+      'POST'
+    );
   }
 
   public async processExecutionJob(workspaceId: string, jobId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/execution/jobs/${jobId}/process`, 'POST');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/execution/jobs/${jobId}/process`,
+      'POST'
+    );
   }
 
   public async getExecutionJobs(workspaceId: string): Promise<any> {
@@ -3687,22 +3927,32 @@ export class BrainWiseApiClient {
   }
 
   public async simulateGrowthScenario(workspaceId: string, payload: any): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/simulator/simulate`, 'POST', payload);
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/simulator/simulate`,
+      'POST',
+      payload
+    );
   }
 
-  public async convertGrowthScenarioToMission(workspaceId: string, scenarioId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/simulator/scenarios/${scenarioId}/convert`, 'POST');
+  public async convertGrowthScenarioToMission(
+    workspaceId: string,
+    scenarioId: string
+  ): Promise<any> {
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/simulator/scenarios/${scenarioId}/convert`,
+      'POST'
+    );
   }
 
   public async getGrowthScenarios(workspaceId: string): Promise<any> {
-    return this.request(`/api/v1/workspaces/${workspaceId}/growth-agency/simulator/scenarios`, 'GET');
+    return this.request(
+      `/api/v1/workspaces/${workspaceId}/growth-agency/simulator/scenarios`,
+      'GET'
+    );
   }
 
   public async runBusinessWatchCycle(workspaceId: string): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/market-watch/cycle/run`,
-      'POST'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/cycle/run`, 'POST');
   }
 
   public async getBusinessWatchAlerts(
@@ -3710,10 +3960,7 @@ export class BrainWiseApiClient {
     params?: { category?: string; severity?: string }
   ): Promise<any> {
     const q = params ? '?' + new URLSearchParams(params as any).toString() : '';
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/market-watch/alerts${q}`,
-      'GET'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/alerts${q}`, 'GET');
   }
 
   public async acknowledgeBusinessWatchAlert(
@@ -3729,10 +3976,7 @@ export class BrainWiseApiClient {
   }
 
   public async generateWeeklyBusinessDigest(workspaceId: string): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/market-watch/digest/weekly`,
-      'POST'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/market-watch/digest/weekly`, 'POST');
   }
 
   public async generateUnifiedDossier(
@@ -3747,10 +3991,7 @@ export class BrainWiseApiClient {
   }
 
   public async getUnifiedDossier(workspaceId: string, dossierId: string): Promise<any> {
-    return this.request(
-      `/api/v1/workspaces/${workspaceId}/reports/dossier/${dossierId}`,
-      'GET'
-    );
+    return this.request(`/api/v1/workspaces/${workspaceId}/reports/dossier/${dossierId}`, 'GET');
   }
 
   public getUnifiedDossierHtmlExportUrl(workspaceId: string, dossierId: string): string {
@@ -3837,7 +4078,12 @@ export class BrainWiseApiClient {
         pricingAnalysis: { tiers: [], recommendation: '' },
         marketOpportunities: item.growthDrivers || [],
         businessModelOptions: [],
-        revenuePotential: { year1Conservative: '', year1Target: '', unitEconomicsNote: '', factType: 'estimate' },
+        revenuePotential: {
+          year1Conservative: '',
+          year1Target: '',
+          unitEconomicsNote: '',
+          factType: 'estimate',
+        },
         startupCostEstimates: [],
         risksAndChallenges: [],
         validationExperiments: [],
@@ -3882,15 +4128,16 @@ export class BrainWiseApiClient {
   public async abandonActiveIdea(
     workspaceId: string,
     reason?: string
-  ): Promise<{ profile: any; abandonedReportIds: string[]; abandonedAt: string; archiveId: string }> {
+  ): Promise<{
+    profile: any;
+    abandonedReportIds: string[];
+    abandonedAt: string;
+    archiveId: string;
+  }> {
     const res = await this.request<{
       success: boolean;
       data: { profile: any; abandonedReportIds: string[]; abandonedAt: string; archiveId: string };
-    }>(
-      `/api/v1/workspaces/${workspaceId}/research/abandon-active-idea`,
-      'POST',
-      { reason }
-    );
+    }>(`/api/v1/workspaces/${workspaceId}/research/abandon-active-idea`, 'POST', { reason });
     return (res as any)?.data ?? (res as any);
   }
 
@@ -4023,10 +4270,7 @@ export class BrainWiseApiClient {
   }
 
   public async getPrivacyConsents(workspaceId: string): Promise<any[]> {
-    const res = await this.request<any>(
-      `/api/v1/workspaces/${workspaceId}/privacy/consent`,
-      'GET'
-    );
+    const res = await this.request<any>(`/api/v1/workspaces/${workspaceId}/privacy/consent`, 'GET');
     return res.data || [];
   }
 
@@ -4043,10 +4287,7 @@ export class BrainWiseApiClient {
   }
 
   public async exportWorkspacePrivacyData(workspaceId: string): Promise<any> {
-    const res = await this.request<any>(
-      `/api/v1/workspaces/${workspaceId}/privacy/export`,
-      'GET'
-    );
+    const res = await this.request<any>(`/api/v1/workspaces/${workspaceId}/privacy/export`, 'GET');
     return res.data || res;
   }
 

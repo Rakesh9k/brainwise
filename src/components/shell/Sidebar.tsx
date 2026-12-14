@@ -31,28 +31,27 @@ interface NavItemDef {
   icon: React.ReactNode;
 }
 
-const STAGE_1_ITEMS: NavItemDef[] = [
+const PRIMARY_STAGE_ITEMS: NavItemDef[] = [
   { id: 'dashboard', label: 'Home Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
   { id: 'business-brain', label: 'Business Brain', icon: <Brain className="w-4 h-4" /> },
-  { id: 'competitive-intelligence', aliases: ['idea-intelligence', 'market-watch'], label: 'Competitor & Market Radar', icon: <Swords className="w-4 h-4" /> },
-  { id: 'brand-studio', aliases: ['asset-library'], label: 'Brand & Campaign Studio', icon: <Palette className="w-4 h-4" /> },
-  { id: 'growth-director', aliases: ['tasks-experiments'], label: 'Weekly Growth Planner', icon: <Compass className="w-4 h-4" /> },
-];
-
-const STAGE_2_ITEMS: NavItemDef[] = [
-  { id: 'dashboard', label: 'Home Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-  { id: 'business-brain', label: 'Business Brain', icon: <Brain className="w-4 h-4" /> },
-  { id: 'competitive-intelligence', aliases: ['idea-intelligence', 'market-watch'], label: 'Competitor & Market Radar', icon: <Swords className="w-4 h-4" /> },
-  { id: 'brand-studio', aliases: ['asset-library'], label: 'Brand & Campaign Studio', icon: <Palette className="w-4 h-4" /> },
-  { id: 'growth-director', aliases: ['tasks-experiments'], label: 'Weekly Growth Planner', icon: <Compass className="w-4 h-4" /> },
-];
-
-const STAGE_3_ITEMS: NavItemDef[] = [
-  { id: 'dashboard', label: 'Home Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-  { id: 'business-brain', label: 'Business Brain', icon: <Brain className="w-4 h-4" /> },
-  { id: 'competitive-intelligence', aliases: ['idea-intelligence', 'market-watch'], label: 'Competitor & Market Radar', icon: <Swords className="w-4 h-4" /> },
-  { id: 'brand-studio', aliases: ['asset-library'], label: 'Brand & Campaign Studio', icon: <Palette className="w-4 h-4" /> },
-  { id: 'growth-director', aliases: ['tasks-experiments'], label: 'Weekly Growth Planner', icon: <Compass className="w-4 h-4" /> },
+  {
+    id: 'competitive-intelligence',
+    aliases: ['idea-intelligence', 'market-watch'],
+    label: 'Competitor & Market Radar',
+    icon: <Swords className="w-4 h-4" />,
+  },
+  {
+    id: 'brand-studio',
+    aliases: ['asset-library'],
+    label: 'Brand & Campaign Studio',
+    icon: <Palette className="w-4 h-4" />,
+  },
+  {
+    id: 'growth-director',
+    aliases: ['tasks-experiments'],
+    label: 'Weekly Growth Planner',
+    icon: <Compass className="w-4 h-4" />,
+  },
 ];
 
 const NAV_GROUPS: {
@@ -94,7 +93,11 @@ const NAV_GROUPS: {
     label: '3. Brand & Campaign Studio',
     items: [
       { id: 'brand-studio', label: 'Brand Studio', icon: <Palette className="w-4 h-4" /> },
-      { id: 'asset-library', label: 'Launch Kits & Assets', icon: <FolderKanban className="w-4 h-4" /> },
+      {
+        id: 'asset-library',
+        label: 'Launch Kits & Assets',
+        icon: <FolderKanban className="w-4 h-4" />,
+      },
     ],
   },
   {
@@ -117,7 +120,8 @@ export const Sidebar: React.FC<{
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }> = ({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) => {
-  const { state, navigate, updateBrain, openExampleWorkspace, exitExampleWorkspace } = useBrainWise();
+  const { state, navigate, updateBrain, openExampleWorkspace, exitExampleWorkspace } =
+    useBrainWise();
   const [isAllToolsModalOpen, setIsAllToolsModalOpen] = useState(false);
   const [navMode, setNavMode] = useState<'stage' | 'all'>('stage');
   const [isStageMenuOpen, setIsStageMenuOpen] = useState(false);
@@ -139,12 +143,7 @@ export const Sidebar: React.FC<{
         ? 'Brand & Launch'
         : 'Traction & Scale';
 
-  const stageItems =
-    currentStageNum === 1
-      ? STAGE_1_ITEMS
-      : currentStageNum === 2
-        ? STAGE_2_ITEMS
-        : STAGE_3_ITEMS;
+  const stageItems = PRIMARY_STAGE_ITEMS;
 
   const handleChangeStage = (newStage: BusinessBrainData['stage']) => {
     updateBrain({ stage: newStage });
@@ -174,7 +173,11 @@ export const Sidebar: React.FC<{
             {isCompact ? (
               <BrandLogoMark size={28} />
             ) : (
-              <img src="/brainwise-logo.png" alt="BrainWise" className="h-7 max-w-[150px] object-contain" />
+              <img
+                src="/brainwise-logo.png"
+                alt="BrainWise"
+                className="h-7 max-w-[150px] object-contain"
+              />
             )}
           </button>
 
@@ -228,7 +231,9 @@ export const Sidebar: React.FC<{
                       : 'Business Brain synced'
                   }
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    state.brain.activationState === 'DORMANT_SANDBOX' ? 'bg-[#FF9A45]' : 'bg-[#24724E]'
+                    state.brain.activationState === 'DORMANT_SANDBOX'
+                      ? 'bg-[#FF9A45]'
+                      : 'bg-[#24724E]'
                   }`}
                 />
               )}
@@ -451,7 +456,9 @@ export const Sidebar: React.FC<{
                       <Globe className="w-3.5 h-3.5 text-[#FF7417]" />
                       <span>All 14 Departments</span>
                     </span>
-                    <span className="text-[10px] font-mono font-bold text-[#8A8A85]">Directory ↗</span>
+                    <span className="text-[10px] font-mono font-bold text-[#8A8A85]">
+                      Directory ↗
+                    </span>
                   </button>
                 </div>
               )}

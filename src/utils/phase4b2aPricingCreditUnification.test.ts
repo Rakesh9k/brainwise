@@ -45,7 +45,11 @@ test('4B2A: Canonical catalog plans match LandingPage & BillingDashboardView wit
   for (const src of [landingSrc, billingSrc, settingsSrc, ctxSrc]) {
     assert.equal(src.includes('2763'), false, 'Stale 2763 price must be removed');
     assert.equal(src.includes('16499'), false, 'Stale 16499 price must be removed');
-    assert.equal(src.includes('Business Enterprise'), false, 'Stale Business Enterprise name must be removed');
+    assert.equal(
+      src.includes('Business Enterprise'),
+      false,
+      'Stale Business Enterprise name must be removed'
+    );
     assert.equal(src.includes('Growth Pro'), false, 'Non-existent Growth Pro plan must be removed');
   }
 
@@ -75,7 +79,11 @@ test('4B2A: Subscription Cancel eligibility rejects null, free, inactive, expire
   assert.equal(isSubscriptionCancelEligible({ planId: 'starter', status: 'expired' }), false);
   assert.equal(isSubscriptionCancelEligible({ planId: 'starter', status: 'cancelled' }), false);
   assert.equal(
-    isSubscriptionCancelEligible({ planId: 'professional', status: 'active', cancelAtPeriodEnd: true }),
+    isSubscriptionCancelEligible({
+      planId: 'professional',
+      status: 'active',
+      cancelAtPeriodEnd: true,
+    }),
     false
   );
   assert.equal(
@@ -83,7 +91,11 @@ test('4B2A: Subscription Cancel eligibility rejects null, free, inactive, expire
     false
   );
   assert.equal(
-    isSubscriptionCancelEligible({ planId: 'professional', status: 'active', cancelAtPeriodEnd: false }),
+    isSubscriptionCancelEligible({
+      planId: 'professional',
+      status: 'active',
+      cancelAtPeriodEnd: false,
+    }),
     true
   );
 });

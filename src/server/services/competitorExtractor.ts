@@ -247,7 +247,9 @@ export class CompetitorExtractorService {
    * Checks robots.txt for crawl permission using SSRF-safe, redirect-blocked fetch.
    * Fails open only on missing/404 robots.txt; blocks on explicit Disallow for target path.
    */
-  public async checkRobotsPolicy(sanitizedUrl: string): Promise<{ allowed: boolean; reason?: string }> {
+  public async checkRobotsPolicy(
+    sanitizedUrl: string
+  ): Promise<{ allowed: boolean; reason?: string }> {
     try {
       const parsed = new URL(sanitizedUrl);
       const robotsUrl = `${parsed.protocol}//${parsed.host}/robots.txt`;
@@ -429,11 +431,14 @@ export class CompetitorExtractorService {
     const parsed = managed.data || {};
     const pricingTiers = Array.isArray(parsed.pricingTiers)
       ? parsed.pricingTiers
-          .filter((t: any) => t && typeof t.tierName === 'string' && Number.isFinite(Number(t.price)))
+          .filter(
+            (t: any) => t && typeof t.tierName === 'string' && Number.isFinite(Number(t.price))
+          )
           .map((t: any) => ({
             tierName: String(t.tierName),
             price: Number(t.price),
-            billingPeriod: t.billingPeriod === 'yearly' ? ('yearly' as const) : ('monthly' as const),
+            billingPeriod:
+              t.billingPeriod === 'yearly' ? ('yearly' as const) : ('monthly' as const),
             features: Array.isArray(t.features) ? t.features.map(String) : [],
           }))
       : [];

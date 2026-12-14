@@ -5,7 +5,11 @@
 
 import crypto from 'node:crypto';
 import { db } from '../db/firestore';
-import { brandAssetRepository, type UnifiedBrandAssetEntity, type AssetSection } from '../repositories/brandAssetRepository';
+import {
+  brandAssetRepository,
+  type UnifiedBrandAssetEntity,
+  type AssetSection,
+} from '../repositories/brandAssetRepository';
 import { departmentEventBus, type DepartmentEvent } from '../events/eventBus';
 import { storageService } from './storageService';
 import { sanitizeAiSvgMarkup } from '../../utils/logic';
@@ -39,11 +43,7 @@ export class AssetEcosystemGatewayService {
   // GUARDRAIL: STRICT VIDEO EXCLUSION
   // ==========================================
 
-  public assertNoVideo(params: {
-    mimeType?: string;
-    filename?: string;
-    assetType?: string;
-  }): void {
+  public assertNoVideo(params: { mimeType?: string; filename?: string; assetType?: string }): void {
     const { mimeType, filename, assetType } = params;
 
     if (mimeType && FORBIDDEN_VIDEO_MIME_TYPES.some((v) => mimeType.toLowerCase().includes(v))) {
@@ -61,7 +61,10 @@ export class AssetEcosystemGatewayService {
       }
     }
 
-    if (assetType && (assetType.toLowerCase().includes('video') || assetType.toLowerCase().includes('reel'))) {
+    if (
+      assetType &&
+      (assetType.toLowerCase().includes('video') || assetType.toLowerCase().includes('reel'))
+    ) {
       throw new Error(
         `[STRICT_VIDEO_EXCLUSION] Forbidden asset type '${assetType}'. BrainWise strictly excludes all video types.`
       );
@@ -80,16 +83,14 @@ export class AssetEcosystemGatewayService {
 
     // Find all assets associated with this product
     const assets = await brandAssetRepository.listByWorkspace(workspaceId, { limit: 500 });
-    const matchedAssets = assets.filter(
-      (a) => a.productIds && a.productIds.includes(productId)
-    );
+    const matchedAssets = assets.filter((a) => a.productIds && a.productIds.includes(productId));
 
     const updatedAssetIds: string[] = [];
 
     for (const asset of matchedAssets) {
       const existingMeta = asset.metadata || {};
       const updatedProductMetadata = {
-        ...(existingMeta.productDetails as Record<string, unknown> || {}),
+        ...((existingMeta.productDetails as Record<string, unknown>) || {}),
         lastSyncedProductId: productId,
         productName,
         sku,
@@ -213,7 +214,7 @@ export class AssetEcosystemGatewayService {
         });
         finalUrl = uploadResult.publicUrl || uploadResult.downloadUrl || '';
         storagePath = uploadResult.storagePath;
-      } catch (e) {
+      } catch {
         // Fallback: encode as inline data uri if storage fails
         finalUrl = `data:image/svg+xml;utf8,${encodeURIComponent(sanitizedSvg)}`;
         storagePath = `workspaces/${workspaceId}/brand/${assetName}.svg`;
@@ -234,13 +235,20 @@ export class AssetEcosystemGatewayService {
       name: assetName,
       description: description || `BrandStudio generated ${assetType}`,
       section,
-      type: assetType === 'logo' ? 'logo' : assetType === 'stationery' ? 'marketing_collateral' : 'graphic',
+      type:
+        assetType === 'logo'
+          ? 'logo'
+          : assetType === 'stationery'
+            ? 'marketing_collateral'
+            : 'graphic',
       category: 'brand_identity',
       mimeType: mimeType || 'image/svg+xml',
       fileUrl: finalUrl,
       storagePath,
       approvalStatus,
-      tags: Array.from(new Set([...tags, 'brand-studio', assetType, `brand-v:${brandIdentityVersion}`])),
+      tags: Array.from(
+        new Set([...tags, 'brand-studio', assetType, `brand-v:${brandIdentityVersion}`])
+      ),
       productIds,
       campaignIds,
       createdBy: userId,
@@ -698,8 +706,10 @@ export class AssetEcosystemGatewayService {
         category,
         title: 'High-Contrast Benefit Framing vs. Generic Minimalist Packaging',
         rationale: '80% of top competitors rely on muted pastel backgrounds and small typography.',
-        competitorGap: 'Competitor collateral lacks immediate shelf standout and clear legibility at 3 meters.',
-        recommendedAngle: 'Introduce bold energetic orange accents (#FF7417) with heavy-weight typographic benefit callouts.',
+        competitorGap:
+          'Competitor collateral lacks immediate shelf standout and clear legibility at 3 meters.',
+        recommendedAngle:
+          'Introduce bold energetic orange accents (#FF7417) with heavy-weight typographic benefit callouts.',
         suggestedFormats: ['flyer_print', 'square_post', 'poster_print'],
         suggestedVisualTone: 'Authoritative, vibrant, punchy, clear',
         nonInfringementCertified: true,
@@ -709,9 +719,12 @@ export class AssetEcosystemGatewayService {
         opportunityId: `opp_gap_${Date.now()}_2`,
         category,
         title: 'Ingredient Transparency Proof Matrix',
-        rationale: 'Competitors hide ingredient provenance behind QR codes without front-of-pack validation.',
-        competitorGap: 'Lack of visible, verified claims leads to customer skepticism during checkout.',
-        recommendedAngle: 'Deploy clean 3-badge proof points (100% Organic, Zero Preservatives, Lab Certified) on social carousels and packaging labels.',
+        rationale:
+          'Competitors hide ingredient provenance behind QR codes without front-of-pack validation.',
+        competitorGap:
+          'Lack of visible, verified claims leads to customer skepticism during checkout.',
+        recommendedAngle:
+          'Deploy clean 3-badge proof points (100% Organic, Zero Preservatives, Lab Certified) on social carousels and packaging labels.',
         suggestedFormats: ['square_post', 'story_vertical'],
         suggestedVisualTone: 'Scientific, trustworthy, clean, transparent',
         nonInfringementCertified: true,
@@ -723,7 +736,8 @@ export class AssetEcosystemGatewayService {
         title: 'Comparison Feature Card for Quick-Scan Decision Making',
         rationale: 'Customers bounce when forced to compare detailed specification tables.',
         competitorGap: 'Competitor marketing lacks visual side-by-side differentiation collateral.',
-        recommendedAngle: 'Design high-converting comparison cards highlighting your unique value proposition without disparaging competitor names.',
+        recommendedAngle:
+          'Design high-converting comparison cards highlighting your unique value proposition without disparaging competitor names.',
         suggestedFormats: ['square_post', 'landscape_banner'],
         suggestedVisualTone: 'Objective, modern, clean, user-centric',
         nonInfringementCertified: true,
@@ -741,7 +755,17 @@ export class AssetEcosystemGatewayService {
   public async recordAssetPerformance(
     record: Omit<AssetPerformanceRecord, 'recordId' | 'recordedAt'>
   ): Promise<AssetPerformanceSummary> {
-    const { workspaceId, assetId, campaignId, channel, impressions, clicks, conversions, spend, revenue } = record;
+    const {
+      workspaceId,
+      assetId,
+      campaignId,
+      channel,
+      impressions,
+      clicks,
+      conversions,
+      spend,
+      revenue,
+    } = record;
 
     const recordId = `perf_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const recordedAt = new Date().toISOString();
@@ -848,8 +872,10 @@ export class AssetEcosystemGatewayService {
       if (r.campaignId) campaignsSet.add(r.campaignId);
     }
 
-    const ctr = totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
-    const conversionRate = totalClicks > 0 ? Number(((totalConversions / totalClicks) * 100).toFixed(2)) : 0;
+    const ctr =
+      totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
+    const conversionRate =
+      totalClicks > 0 ? Number(((totalConversions / totalClicks) * 100).toFixed(2)) : 0;
     const roas = totalSpend > 0 ? Number((totalRevenue / totalSpend).toFixed(2)) : undefined;
 
     return {
@@ -882,7 +908,7 @@ export class AssetEcosystemGatewayService {
         if (sum.totalImpressions > 0 || sum.totalClicks > 0) {
           summaries.push(sum);
         }
-      } catch (e) {
+      } catch {
         // skip on error
       }
     }
@@ -939,7 +965,8 @@ export class AssetEcosystemGatewayService {
 
         await this.syncBusinessProfile({
           workspaceId: event.workspaceId,
-          businessName: (meta.businessName as string) || (meta.name as string) || 'BrainWise Business',
+          businessName:
+            (meta.businessName as string) || (meta.name as string) || 'BrainWise Business',
           primaryBrandColor: meta.primaryBrandColor as string | undefined,
           toneOfVoice: meta.toneOfVoice as string | undefined,
         });

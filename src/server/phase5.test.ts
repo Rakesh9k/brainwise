@@ -47,8 +47,16 @@ test('Phase 5A: Full Registration, Email Verification, Login, and Password Recov
     assert.equal(regBody.success, true);
     assert.equal(regBody.data.user.email, 'rohan@test.com');
     assert.equal(regBody.data.user.emailVerified, false);
-    assert.equal(regBody.data.user.passwordHash, undefined, 'passwordHash must never be returned in API responses');
-    assert.equal(regBody.data.user.emailVerificationToken, undefined, 'emailVerificationToken must never be returned on user object');
+    assert.equal(
+      regBody.data.user.passwordHash,
+      undefined,
+      'passwordHash must never be returned in API responses'
+    );
+    assert.equal(
+      regBody.data.user.emailVerificationToken,
+      undefined,
+      'emailVerificationToken must never be returned on user object'
+    );
     const verificationCode = regBody.data.verificationCode;
     assert.ok(verificationCode, 'Must generate a verification code');
 
@@ -97,7 +105,11 @@ test('Phase 5A: Full Registration, Email Verification, Login, and Password Recov
     assert.equal(loginRes.status, 200);
     const loginBody = (await loginRes.json()) as StandardApiResponse<any>;
     assert.equal(loginBody.success, true);
-    assert.equal(loginBody.data.user.passwordHash, undefined, 'passwordHash must never be returned on login');
+    assert.equal(
+      loginBody.data.user.passwordHash,
+      undefined,
+      'passwordHash must never be returned on login'
+    );
     assert.ok(loginBody.data.token.startsWith('bw-token-'));
     assert.equal(loginBody.data.nextRoute, 'onboarding');
 

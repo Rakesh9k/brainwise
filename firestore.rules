@@ -54,6 +54,11 @@ rules_version = '2';
 //      - transactions/{txId}: Append-only credit ledger (client read-only)
 //      - reservations/{resId}: Two-phase reservation locks (client read-only)
 //    - subscriptions/rootSubscription: Billing state from webhooks (client read-only)
+//    - creditAccount/root: Authoritative multi-pool credit account (client read-only)
+//      - ledger/{txId}: Append-only credit ledger (client read-only)
+//      - reservations/{resId}: Two-phase reservation locks (client read-only)
+//    - subscription/current: Authoritative subscription record (client read-only)
+//    - payments/{paymentId}: Authoritative payment records (client read-only)
 //
 // 4. Root Collection: workspaceMembers/{memberId} (Composite key: uid_workspaceId)
 //    - membershipId: string (optional)
@@ -1050,6 +1055,34 @@ service cloud.firestore {
       match /subscriptions/{docId} {
         allow read: if isWorkspaceMember(workspaceId);
         allow write: if false; // Webhooks and backend subscription management only
+      }
+
+      // --- Subcollection: Authoritative Credit Account (Client read-only; writes strictly DENIED) ---
+      match /creditAccount/{docId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow write: if false; // Server-side Two-Phase Reservation Protocol only
+
+        match /ledger/{txId} {
+          allow read: if isWorkspaceMember(workspaceId);
+          allow write: if false; // Immutable ledger written by backend CreditEngine
+        }
+
+        match /reservations/{resId} {
+          allow read: if isWorkspaceMember(workspaceId);
+          allow write: if false; // Two-phase lock handled by server Admin SDK
+        }
+      }
+
+      // --- Subcollection: Authoritative Subscription (Client read-only; writes strictly DENIED) ---
+      match /subscription/{docId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow write: if false; // Webhooks and backend SubscriptionEngine only
+      }
+
+      // --- Subcollection: Payments (Client read-only; writes strictly DENIED) ---
+      match /payments/{paymentId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow write: if false; // Server-side payment gateway verification & webhook processing only
       }
     }
 

@@ -20,7 +20,8 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'A speciality coffee roaster called Monsooned Peak roasting single-estate Chikmagalur beans with complete farmgate transparency',
+      rawIdea:
+        'A speciality coffee roaster called Monsooned Peak roasting single-estate Chikmagalur beans with complete farmgate transparency',
       targetCategory: 'Speciality Coffee',
     });
 
@@ -28,7 +29,11 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     assert.ok(result.profile.pricePositioning.includes('₹'));
     assert.ok(result.profile.targetAudience.toLowerCase().includes('coffee'));
     assert.ok(result.hypothesesVsConfirmed.inferredHypotheses.length > 0);
-    assert.ok(result.hypothesesVsConfirmed.needsValidation.some((v) => v.toLowerCase().includes('trademark')));
+    assert.ok(
+      result.hypothesesVsConfirmed.needsValidation.some((v) =>
+        v.toLowerCase().includes('trademark')
+      )
+    );
 
     // Generate Comprehensive Strategy
     const strat = await brandIntelligenceEngine.generateComprehensiveBrandStrategy({
@@ -48,7 +53,8 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'An independent youth streetwear label called Kaal Studio crafting 380 GSM heavyweight French terry garments inspired by South Asian brutalism',
+      rawIdea:
+        'An independent youth streetwear label called Kaal Studio crafting 380 GSM heavyweight French terry garments inspired by South Asian brutalism',
       targetCategory: 'Streetwear Apparel',
     });
 
@@ -61,7 +67,10 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     });
 
     assert.equal(strat.foundations.brandArchetype, 'The Rebel / The Artist');
-    assert.ok(strat.messaging.vocabulary.includes('Heavyweight') || strat.messaging.vocabulary.includes('GSM'));
+    assert.ok(
+      strat.messaging.vocabulary.includes('Heavyweight') ||
+        strat.messaging.vocabulary.includes('GSM')
+    );
     assert.ok(strat.messaging.wordsToAvoid.includes('Fast Fashion'));
     assert.ok(strat.audience.customerPersonas.some((p) => p.name.includes('Kabir')));
   });
@@ -71,7 +80,8 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'A craft bean-to-bar dark chocolate maker named Malabar Cacao sourcing from organic Idukki cacao farmers without palm oil or preservatives',
+      rawIdea:
+        'A craft bean-to-bar dark chocolate maker named Malabar Cacao sourcing from organic Idukki cacao farmers without palm oil or preservatives',
       targetCategory: 'Confectionery Chocolate',
     });
 
@@ -92,12 +102,16 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'A clean dermatological skincare brand named DermaSutra uniting peptide science with cold-pressed gotu kola for barrier repair',
+      rawIdea:
+        'A clean dermatological skincare brand named DermaSutra uniting peptide science with cold-pressed gotu kola for barrier repair',
       targetCategory: 'Skincare',
     });
 
     assert.equal(result.profile.brandName, 'DermaSutra');
-    assert.ok(result.profile.industry.toLowerCase().includes('beauty') || result.profile.industry.toLowerCase().includes('skincare'));
+    assert.ok(
+      result.profile.industry.toLowerCase().includes('beauty') ||
+        result.profile.industry.toLowerCase().includes('skincare')
+    );
   });
 
   it('5. Category 5: Experiential Restaurant — Regional Culinary Narrative & Restorative Space', async () => {
@@ -105,12 +119,16 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'An upscale micro-regional coastal dining room named Samudra Table offering heirloom Konkan recipes in an architectural stone sanctuary',
+      rawIdea:
+        'An upscale micro-regional coastal dining room named Samudra Table offering heirloom Konkan recipes in an architectural stone sanctuary',
       targetCategory: 'Restaurant',
     });
 
     assert.equal(result.profile.brandName, 'Samudra Table');
-    assert.ok(result.profile.pricePositioning.includes('Cover') || result.profile.pricePositioning.includes('₹'));
+    assert.ok(
+      result.profile.pricePositioning.includes('Cover') ||
+        result.profile.pricePositioning.includes('₹')
+    );
   });
 
   it('6. Category 6: Craft Soft Drinks — Botanical Tonics & Cold-Pressed Real Fruit', async () => {
@@ -118,12 +136,16 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'A botanical sparkling soda called Botanica Fizz using real Alphonso puree and wild Himalayan herbs with zero refined sugar',
+      rawIdea:
+        'A botanical sparkling soda called Botanica Fizz using real Alphonso puree and wild Himalayan herbs with zero refined sugar',
       targetCategory: 'Craft Beverages',
     });
 
     assert.equal(result.profile.brandName, 'Botanica Fizz');
-    assert.ok(result.profile.pricePositioning.includes('330ml') || result.profile.pricePositioning.includes('₹'));
+    assert.ok(
+      result.profile.pricePositioning.includes('330ml') ||
+        result.profile.pricePositioning.includes('₹')
+    );
   });
 
   it('7. Category 7: Technology Startup — Verifiable B2B Intelligence & TopoGrid Precision', async () => {
@@ -131,12 +153,16 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'An autonomous enterprise data monitoring platform called VectraPulse delivering real-time telemetry anomaly detection',
+      rawIdea:
+        'An autonomous enterprise data monitoring platform called VectraPulse delivering real-time telemetry anomaly detection',
       targetCategory: 'B2B Software & AI',
     });
 
     assert.equal(result.profile.brandName, 'VectraPulse');
-    assert.ok(result.profile.pricePositioning.includes('SaaS') || result.profile.pricePositioning.includes('₹'));
+    assert.ok(
+      result.profile.pricePositioning.includes('SaaS') ||
+        result.profile.pricePositioning.includes('₹')
+    );
   });
 
   it('8. Category 8: Contemporary Jewellery — Recycled Solid Gold & Conflict-Free Provenance', async () => {
@@ -144,7 +170,8 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'A modern fine jewellery atelier named Aurum Veda crafting architectural 18k solid recycled gold earrings with lab-grown diamonds',
+      rawIdea:
+        'A modern fine jewellery atelier named Aurum Veda crafting architectural 18k solid recycled gold earrings with lab-grown diamonds',
       targetCategory: 'Fine Jewellery',
     });
 
@@ -157,7 +184,8 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'A brutalist hair atelier and scalp sanctuary named Studio Kanso providing personalized Japanese head spas and master scissor cuts',
+      rawIdea:
+        'A brutalist hair atelier and scalp sanctuary named Studio Kanso providing personalized Japanese head spas and master scissor cuts',
       targetCategory: 'Luxury Salon',
     });
 
@@ -170,12 +198,16 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
       workspaceId: ws,
       userId: testUserId,
-      rawIdea: 'A preventative health and metabolic care clinic named Aegis Health pairing continuous glucose monitoring with dedicated physician coaching',
+      rawIdea:
+        'A preventative health and metabolic care clinic named Aegis Health pairing continuous glucose monitoring with dedicated physician coaching',
       targetCategory: 'Clinical Healthcare',
     });
 
     assert.equal(result.profile.brandName, 'Aegis Health');
-    assert.ok(result.profile.pricePositioning.includes('Subscription') || result.profile.pricePositioning.includes('₹'));
+    assert.ok(
+      result.profile.pricePositioning.includes('Subscription') ||
+        result.profile.pricePositioning.includes('₹')
+    );
   });
 
   // ===========================================================================
@@ -199,8 +231,16 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
   it('12. Preserves and tags existing brand assets provided by an established business', async () => {
     const ws = `ws_existing_assets_${Date.now()}`;
     const assets = [
-      { type: 'LOGO_VECTOR', url: 'https://storage.example.com/logo.svg', notes: 'Primary SVG logo' },
-      { type: 'PACKAGING_DIE', url: 'https://storage.example.com/die.pdf', notes: 'Box die-cut specs' },
+      {
+        type: 'LOGO_VECTOR',
+        url: 'https://storage.example.com/logo.svg',
+        notes: 'Primary SVG logo',
+      },
+      {
+        type: 'PACKAGING_DIE',
+        url: 'https://storage.example.com/die.pdf',
+        notes: 'Box die-cut specs',
+      },
     ];
 
     const result = await brandIntelligenceEngine.discoverBusinessBrandProfile({
@@ -211,7 +251,11 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
       targetCategory: 'Coffee',
     });
 
-    assert.ok(result.hypothesesVsConfirmed.confirmedFacts.some((f) => f.includes('2 verified existing brand assets')));
+    assert.ok(
+      result.hypothesesVsConfirmed.confirmedFacts.some((f) =>
+        f.includes('2 verified existing brand assets')
+      )
+    );
     assert.equal(result.profile.provenance.assetCount, 2);
   });
 
@@ -247,7 +291,10 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     assert.ok(comp1.observationDate, 'Dimension 9: observationDate');
     assert.ok(comp1.confidenceLevel >= 0.8, 'Dimension 10: confidenceLevel');
     assert.ok(comp1.contrarianOpportunities.length > 0, 'Dimension 11: contrarianOpportunities');
-    assert.ok(comp1.contrarianOpportunities.some((o) => o.includes('Anti-Imitation Directive')), 'Dimension 12: Anti-Imitation Rule');
+    assert.ok(
+      comp1.contrarianOpportunities.some((o) => o.includes('Anti-Imitation Directive')),
+      'Dimension 12: Anti-Imitation Rule'
+    );
 
     assert.ok(teardowns.overusedApproaches.length > 0);
     assert.ok(teardowns.underservedDirections.length > 0);
@@ -272,12 +319,21 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
       category: 'Speciality Coffee',
     });
 
-    assert.ok(whitespace.recommendedVisualDirection.includes('Indian Estate') || whitespace.recommendedVisualDirection.includes('Western Ghats'));
+    assert.ok(
+      whitespace.recommendedVisualDirection.includes('Indian Estate') ||
+        whitespace.recommendedVisualDirection.includes('Western Ghats')
+    );
     assert.ok(whitespace.whyItWorks.length > 20);
     assert.ok(whitespace.targetAudienceRelevance.length > 20);
     assert.ok(whitespace.potentialAdvantages.length >= 2);
-    assert.ok(whitespace.practicalExecutionGuidelines.some((g) => g.includes('Plus Jakarta Sans') || g.includes('Charcoal')));
-    assert.ok(whitespace.nonNegotiableCategoryExpectations.some((e) => e.toLowerCase().includes('roast')));
+    assert.ok(
+      whitespace.practicalExecutionGuidelines.some(
+        (g) => g.includes('Plus Jakarta Sans') || g.includes('Charcoal')
+      )
+    );
+    assert.ok(
+      whitespace.nonNegotiableCategoryExpectations.some((e) => e.toLowerCase().includes('roast'))
+    );
   });
 
   // ===========================================================================
@@ -308,12 +364,18 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     // Direction 2: Expressive Editorial
     assert.equal(directions[1].styleArchetype, 'Expressive Editorial');
     assert.equal(directions[1].typographyRecommendations.ratio, 1.25);
-    assert.notEqual(directions[1].colorRecommendations.primary, directions[0].colorRecommendations.primary);
+    assert.notEqual(
+      directions[1].colorRecommendations.primary,
+      directions[0].colorRecommendations.primary
+    );
 
     // Direction 3: Botanical / Tactile Craft
     assert.equal(directions[2].styleArchetype, 'Botanical Craft');
     assert.equal(directions[2].typographyRecommendations.ratio, 1.25);
-    assert.notEqual(directions[2].colorRecommendations.primary, directions[1].colorRecommendations.primary);
+    assert.notEqual(
+      directions[2].colorRecommendations.primary,
+      directions[1].colorRecommendations.primary
+    );
 
     // Verify persistence in repository
     const retrieved = await brandStudioRepository.listCreativeDirections(ws);
@@ -386,7 +448,10 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     assert.ok(posMap.mapId.startsWith('pmap_'));
     assert.ok(posMap.xAxis.label.length > 5);
     assert.ok(posMap.yAxis.label.length > 5);
-    assert.ok(posMap.userPlacement.x > 70 && posMap.userPlacement.y > 70, 'User brand placed in high-integrity quadrant');
+    assert.ok(
+      posMap.userPlacement.x > 70 && posMap.userPlacement.y > 70,
+      'User brand placed in high-integrity quadrant'
+    );
     assert.equal(posMap.userPlacement.isEstimated, false);
 
     assert.ok(posMap.competitorPlacements.length >= 2);
@@ -441,8 +506,8 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     // Check Mandatory Trademark Disclaimer
     assert.ok(
       validation.trademarkDisclaimer.includes('DISCLAIMER') &&
-      validation.trademarkDisclaimer.includes('trademark') &&
-      validation.trademarkDisclaimer.includes('attorney'),
+        validation.trademarkDisclaimer.includes('trademark') &&
+        validation.trademarkDisclaimer.includes('attorney'),
       'Must contain explicit trademark legal disclaimer'
     );
 
@@ -491,8 +556,11 @@ describe('BRAND IDENTITY STUDIO — DEEP INTELLIGENCE & PRODUCTION TEST SUITE', 
     });
     assert.ok(ref2.refinedDirection.title.includes('Deep Indian Heritage'));
     assert.equal(ref2.refinedDirection.colorRecommendations.secondary, '#7C2D12'); // Terracotta
-    assert.equal(ref2.refinedDirection.colorRecommendations.accent, '#D97706');    // Saffron Amber
-    assert.ok(ref2.refinedDirection.visualMetaphor.includes('Western Ghats') || ref2.refinedDirection.visualMetaphor.includes('Chettinad'));
+    assert.equal(ref2.refinedDirection.colorRecommendations.accent, '#D97706'); // Saffron Amber
+    assert.ok(
+      ref2.refinedDirection.visualMetaphor.includes('Western Ghats') ||
+        ref2.refinedDirection.visualMetaphor.includes('Chettinad')
+    );
 
     // Directive 3: MORE_YOUTHFUL
     const ref3 = await brandIntelligenceEngine.refineCreativeDirection({

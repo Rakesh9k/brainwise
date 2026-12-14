@@ -11,7 +11,16 @@ export interface DynamicResearchPlanItem {
   taskId: string;
   name: string;
   objective: string;
-  category: 'context' | 'discovery' | 'product' | 'pricing' | 'positioning' | 'voice' | 'trends' | 'benchmarking' | 'strategy';
+  category:
+    | 'context'
+    | 'discovery'
+    | 'product'
+    | 'pricing'
+    | 'positioning'
+    | 'voice'
+    | 'trends'
+    | 'benchmarking'
+    | 'strategy';
   dependencies: string[];
   status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED' | 'SKIPPED';
   executionModel: 'cheaper_classifier' | 'advanced_reasoner' | 'search_scraper';

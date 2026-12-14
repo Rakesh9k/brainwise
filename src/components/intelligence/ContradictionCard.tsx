@@ -16,7 +16,9 @@ export const ContradictionCard: React.FC<ContradictionCardProps> = ({ report, cl
   if (!report.hasContradiction) return null;
 
   return (
-    <div className={`p-4 rounded-xl border border-[#A85E16]/30 bg-[#FDF4EA]/60 text-[#171717] space-y-3 ${className}`}>
+    <div
+      className={`p-4 rounded-xl border border-[#A85E16]/30 bg-[#FDF4EA]/60 text-[#171717] space-y-3 ${className}`}
+    >
       <div className="flex items-start gap-2.5">
         <div className="p-1.5 rounded-lg bg-[#A85E16]/10 text-[#A85E16] shrink-0 mt-0.5">
           <AlertTriangle className="w-4 h-4" />
@@ -25,9 +27,7 @@ export const ContradictionCard: React.FC<ContradictionCardProps> = ({ report, cl
           <h4 className="text-xs font-mono uppercase tracking-wider text-[#A85E16] font-semibold">
             Evidence Discrepancy Detected: {report.topic}
           </h4>
-          <p className="text-sm text-[#252525] mt-0.5">
-            {report.reconciliationVerdict}
-          </p>
+          <p className="text-sm text-[#252525] mt-0.5">{report.reconciliationVerdict}</p>
         </div>
       </div>
 
@@ -36,7 +36,9 @@ export const ContradictionCard: React.FC<ContradictionCardProps> = ({ report, cl
           <div className="flex items-center gap-1.5 text-[#5C5C58]">
             <Calendar className="w-3.5 h-3.5 text-[#A85E16]" />
             <span>
-              Temporal shift: Latest {new Date(report.dateComparison.newestDate).toLocaleDateString()} vs {new Date(report.dateComparison.oldestDate || '').toLocaleDateString()}
+              Temporal shift: Latest{' '}
+              {new Date(report.dateComparison.newestDate).toLocaleDateString()} vs{' '}
+              {new Date(report.dateComparison.oldestDate || '').toLocaleDateString()}
             </span>
           </div>
         )}
@@ -45,7 +47,8 @@ export const ContradictionCard: React.FC<ContradictionCardProps> = ({ report, cl
           <div className="flex items-center gap-1.5 text-[#5C5C58]">
             <Globe className="w-3.5 h-3.5 text-[#A85E16]" />
             <span>
-              Scope difference: {report.geographicDifference.geoA} vs {report.geographicDifference.geoB}
+              Scope difference: {report.geographicDifference.geoA} vs{' '}
+              {report.geographicDifference.geoB}
             </span>
           </div>
         )}
@@ -63,7 +66,10 @@ export const ContradictionCard: React.FC<ContradictionCardProps> = ({ report, cl
           <span className="text-[11px] font-mono uppercase text-[#858585]">Disputed Claims:</span>
           <div className="space-y-1">
             {report.conflictingFindings.map((f, idx) => (
-              <div key={idx} className="flex items-start justify-between text-xs p-2 rounded-lg bg-white/70 border border-[#E6E6E2]">
+              <div
+                key={idx}
+                className="flex items-start justify-between text-xs p-2 rounded-lg bg-white/70 border border-[#E6E6E2]"
+              >
                 <div className="space-y-0.5">
                   <span className="font-medium text-[#171717]">{f.sourceTitle}</span>
                   <p className="text-[#5C5C58] italic line-clamp-1">"{f.quoteOrSummary}"</p>

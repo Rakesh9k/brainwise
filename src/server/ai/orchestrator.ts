@@ -26,6 +26,78 @@ import type {
 } from './types';
 
 export class AiOrchestrator {
+  public isFallbackUsage(usage: { provider?: string; model?: string }): boolean {
+    const provider = String(usage.provider || '');
+    const model = String(usage.model || '').toLowerCase();
+    return (
+      provider === 'FallbackMockProvider' ||
+      provider === 'BrainWise Deterministic Core' ||
+      provider === 'BrainWise Fallback Engine' ||
+      model.includes('fallback') ||
+      model.includes('deterministic')
+    );
+  }
+
+  public computeEvidenceConfidence(params: {
+    isFallback: boolean;
+    sources: AiSource[];
+    confirmedFactsCount: number;
+    validationStatus: 'PASSED' | 'WARNINGS' | 'FAILED';
+  }): {
+    level: 'HIGH' | 'MEDIUM' | 'LOW';
+    qualitativeLabel: 'VERIFIED' | 'LIKELY' | 'UNCERTAIN';
+    score: number | null;
+    explanation: string;
+  } {
+    if (params.isFallback) {
+      return {
+        level: 'LOW',
+        qualitativeLabel: 'UNCERTAIN',
+        score: null,
+        explanation:
+          'AI provider unavailable; deterministic template returned without live model synthesis (0 credits charged).',
+      };
+    }
+
+    const validSources = params.sources.filter(
+      (s) => typeof s.url === 'string' && s.url.startsWith('http')
+    );
+    const supportedSources = validSources.filter((s) => s.verificationStatus === 'SUPPORTED');
+
+    if (
+      supportedSources.length >= 2 &&
+      params.confirmedFactsCount >= 2 &&
+      params.validationStatus === 'PASSED'
+    ) {
+      return {
+        level: 'HIGH',
+        qualitativeLabel: 'VERIFIED',
+        score: null,
+        explanation: `Verified against ${supportedSources.length} supported external sources and ${params.confirmedFactsCount} confirmed Business Brain facts.`,
+      };
+    }
+
+    if (validSources.length >= 1 || params.confirmedFactsCount >= 1) {
+      return {
+        level: 'MEDIUM',
+        qualitativeLabel: 'LIKELY',
+        score: null,
+        explanation:
+          validSources.length >= 1
+            ? `Grounded in ${validSources.length} external source(s) and ${params.confirmedFactsCount} confirmed Business Brain fact(s); independent verification recommended.`
+            : `Grounded in ${params.confirmedFactsCount} confirmed Business Brain fact(s) without external web citations.`,
+      };
+    }
+
+    return {
+      level: 'LOW',
+      qualitativeLabel: 'UNCERTAIN',
+      score: null,
+      explanation:
+        'Generated without external web citations or confirmed Business Brain facts; treat as directional hypothesis.',
+    };
+  }
+
   /**
    * Executes the full 15-step AI Orchestration Lifecycle
    */
@@ -196,8 +268,9 @@ export class AiOrchestrator {
       const promptDef = promptRegistry.getActivePrompt(department, workflow);
       const systemInstruction = [
         promptDef.systemInstructions,
-        `Business Context: ${context.businessName} (${context.stage} stage in ${context.location})`,
-        `Operating Industry: ${context.industry}`,
+        `ACTIVE BUSINESS CONTEXT (authoritative): ${context.businessName}; Industry: ${context.industry}; Location: ${context.location}; Stage: ${context.stage}.`,
+        'Use only facts, memories, market evidence and recommendations that match this exact business context.',
+        'Never transfer products, prices, competitors, market statistics, logistics risks or strategies from another industry or unrelated workspace.',
         relevantMemories.length > 0
           ? `Relevant Business Memories: ${relevantMemories.map((m) => m.content).join('; ')}`
           : '',
@@ -250,6 +323,8 @@ export class AiOrchestrator {
         throw new Error(`VALIDATION_FAILED: ${validationRes.validation.issues[0].message}`);
       }
 
+      const isFallback = this.isFallbackUsage(usage);
+
       // STEP 11: Grounded Strategic Recommendations via StrategyEngine
       const strategyDiagnosis = strategyEngine.synthesizeStrategy({
         context,
@@ -258,13 +333,24 @@ export class AiOrchestrator {
         userPrompt,
       });
 
-      // STEP 14B: Credit Settlement (Commit reservation)
-      await creditService.settleCredits({
-        workspaceId,
-        reservation,
-        featureId: workflowDef.creditFeatureId,
-        notes: `${department}: ${workflowDef.name}`,
-      });
+      // STEP 14B: Credit Settlement or Automatic Refund on Deterministic Fallback (P0-03 / AI-01)
+      let creditsDeducted = 0;
+      if (isFallback) {
+        await creditService.refundCredits({
+          workspaceId,
+          reservation,
+          reason:
+            'AI provider unavailable; deterministic fallback returned with zero credit charge.',
+        });
+      } else {
+        await creditService.settleCredits({
+          workspaceId,
+          reservation,
+          featureId: workflowDef.creditFeatureId,
+          notes: `${department}: ${workflowDef.name}`,
+        });
+        creditsDeducted = workflowDef.creditCost;
+      }
 
       const executionDurationMs = Date.now() - startTimeMs;
 
@@ -279,26 +365,35 @@ export class AiOrchestrator {
         contextVersion: `v${context.brainVersion}`,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
-        providerCostUsd: Number(
-          (usage.inputTokens * 0.00000015 + usage.outputTokens * 0.0000006).toFixed(6)
-        ),
+        providerCostUsd: isFallback
+          ? 0
+          : Number((usage.inputTokens * 0.00000015 + usage.outputTokens * 0.0000006).toFixed(6)),
         executionDurationMs,
-        status: 'SUCCESS',
+        status: isFallback ? 'FALLBACK' : 'SUCCESS',
         createdAt: now,
       };
       await aiRequestRepository.saveExecution(executionEntity);
+
+      const confidence = this.computeEvidenceConfidence({
+        isFallback,
+        sources,
+        confirmedFactsCount: context.confirmedFacts.length,
+        validationStatus: validationRes.validation.status,
+      });
 
       const structuredOutput: StructuredAiOutput = {
         requestId,
         status: 'COMPLETED',
         department,
         workflow,
-        summary:
-          rawResult.summary ||
-          `Strategic synthesis completed for ${context.businessName}. Grounded in verified Business Brain facts.`,
+        summary: isFallback
+          ? `[Deterministic Fallback — 0 credits charged] ${rawResult.summary || `Baseline synthesis for ${context.businessName} while live AI provider was unavailable.`}`
+          : rawResult.summary ||
+            `Strategic synthesis completed for ${context.businessName}. Grounded in verified Business Brain facts.`,
         result: {
           ...(typeof rawResult === 'object' ? rawResult : {}),
           strategyDiagnosis,
+          fallbackUsed: isFallback,
         },
         findings: Array.isArray(rawResult.findings)
           ? rawResult.findings
@@ -307,21 +402,24 @@ export class AiOrchestrator {
         analysis: [
           `Grounding verified across ${context.confirmedFacts.length} Business Brain facts.`,
           `Evidence supported by ${sources.length} external sources.`,
+          ...(isFallback
+            ? [
+                'Live AI synthesis was unavailable; deterministic fallback used (0 credits charged).',
+              ]
+            : []),
         ],
         estimates: validationRes.estimates,
-        assumptions: validationRes.assumptions,
+        assumptions: [
+          ...validationRes.assumptions,
+          ...(isFallback
+            ? ['Output generated by deterministic fallback template, not live LLM reasoning.']
+            : []),
+        ],
         recommendations: strategyDiagnosis.recommendations,
         missingInformation: context.inferredAssumptions,
         claims: validationRes.classifiedClaims,
         sources,
-        confidence: {
-          level: sources.length > 0 ? 'HIGH' : 'MEDIUM',
-          score: sources.length > 0 ? 0.92 : 0.85,
-          explanation:
-            sources.length > 0
-              ? 'Multi-source external validation and confirmed Business Brain facts.'
-              : 'Directly grounded in confirmed Business Brain knowledge.',
-        },
+        confidence,
         validation: validationRes.validation,
         metadata: {
           model: usage.model,
@@ -332,7 +430,9 @@ export class AiOrchestrator {
           tokensIn: usage.inputTokens,
           tokensOut: usage.outputTokens,
           providerCostUsd: executionEntity.providerCostUsd,
-          creditsDeducted: workflowDef.creditCost,
+          creditsDeducted,
+          fallbackUsed: isFallback,
+          executionOutcome: isFallback ? 'DETERMINISTIC_FALLBACK' : 'LIVE_MODEL',
           createdAt: now,
         },
       };
@@ -514,12 +614,7 @@ export class AiOrchestrator {
       usage = structuredRes.usage;
     }
 
-    const fallbackUsed =
-      usage.provider === 'FallbackMockProvider' ||
-      usage.provider === 'BrainWise Deterministic Core' ||
-      usage.provider === 'BrainWise Fallback Engine' ||
-      String(usage.model || '').toLowerCase().includes('fallback') ||
-      String(usage.model || '').toLowerCase().includes('deterministic');
+    const fallbackUsed = this.isFallbackUsage(usage);
 
     await aiRequestRepository.saveExecution({
       executionId,
@@ -531,11 +626,11 @@ export class AiOrchestrator {
       contextVersion: 'managed-service',
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
-      providerCostUsd: Number(
-        (usage.inputTokens * 0.00000015 + usage.outputTokens * 0.0000006).toFixed(6)
-      ),
+      providerCostUsd: fallbackUsed
+        ? 0
+        : Number((usage.inputTokens * 0.00000015 + usage.outputTokens * 0.0000006).toFixed(6)),
       executionDurationMs: Date.now() - startMs,
-      status: 'SUCCESS',
+      status: fallbackUsed ? 'FALLBACK' : 'SUCCESS',
       createdAt: new Date().toISOString(),
     });
 

@@ -58,7 +58,7 @@ test('4D-02: holdCredits checks idempotencyKey before availableBalance and grant
         amount: 1,
         idempotencyKey: 'hold-different-key',
       }),
-    /INSUFFICIENT_CREDITS/,
+    /INSUFFICIENT_CREDITS/
   );
 
   // Release original hold
@@ -97,7 +97,11 @@ test('4D-02: holdCredits checks idempotencyKey before availableBalance and grant
     }),
   ]);
   const afterGrant = (await creditEngine.getAccount(ws.workspaceId)).availableBalance;
-  assert.equal(afterGrant, beforeGrant + 100, 'Concurrent grantCredits with same paymentId must grant only once');
+  assert.equal(
+    afterGrant,
+    beforeGrant + 100,
+    'Concurrent grantCredits with same paymentId must grant only once'
+  );
 });
 
 test('4D-01: Concurrent completePackPurchase calls for same orderId grant credits and invoice exactly once', async () => {
@@ -128,20 +132,25 @@ test('4D-01: Concurrent completePackPurchase calls for same orderId grant credit
     customerEmail: 'founder@brainwise.test',
     createdAt: new Date().toISOString(),
   };
-  await db.doc<PaymentRecord>(`workspaces/${ws.workspaceId}/payments/${paymentId}`).set(paymentRecord);
+  await db
+    .doc<PaymentRecord>(`workspaces/${ws.workspaceId}/payments/${paymentId}`)
+    .set(paymentRecord);
 
   const startBalance = (await creditEngine.getAccount(ws.workspaceId)).availableBalance;
 
   const originalGetProvider = billingManager.getProvider.bind(billingManager);
-  (billingManager as unknown as { getProvider: typeof billingManager.getProvider }).getProvider = () =>
-    ({
-      verifyPayment: async () => ({
-        isPaid: true,
-        paymentStatus: 'paid',
-        providerReference: 'cf_ref_race_1',
-        paymentMethod: 'upi',
-      }),
-    }) as unknown as ReturnType<typeof billingManager.getProvider>;
+  (billingManager as unknown as { getProvider: typeof billingManager.getProvider }).getProvider =
+    () =>
+      ({
+        verifyPayment: async () => ({
+          isPaid: true,
+          paymentStatus: 'successful',
+          providerReference: 'cf_ref_race_1',
+          paymentMethod: 'upi',
+          amountPaid: paymentRecord.amount,
+          currency: paymentRecord.currency,
+        }),
+      }) as unknown as ReturnType<typeof billingManager.getProvider>;
 
   try {
     const results = await Promise.all([
@@ -154,16 +163,101 @@ test('4D-01: Concurrent completePackPurchase calls for same orderId grant credit
     assert.deepEqual(
       grantedCounts,
       [0, 0, pack.creditQuantity],
-      'Exactly one concurrent completePackPurchase call may grant credits',
+      'Exactly one concurrent completePackPurchase call may grant credits'
     );
 
     const endBalance = (await creditEngine.getAccount(ws.workspaceId)).availableBalance;
     assert.equal(
       endBalance,
       startBalance + pack.creditQuantity,
-      'Total credits granted across concurrent pack completions must equal 1x pack.creditQuantity',
+      'Total credits granted across concurrent pack completions must equal 1x pack.creditQuantity'
     );
   } finally {
-    (billingManager as unknown as { getProvider: typeof billingManager.getProvider }).getProvider = originalGetProvider;
+    (billingManager as unknown as { getProvider: typeof billingManager.getProvider }).getProvider =
+      originalGetProvider;
+  }
+});
+
+test('4D-03: Credit-pack fulfillment rejects provider amount or currency mismatches', async () => {
+  db.resetForTesting();
+  const ownerId = `p4d1_mismatch_owner_${Date.now()}`;
+  const { workspace: ws } = await workspaceService.createWorkspace({
+    ownerUserId: ownerId,
+    workspaceName: '4D1 Payment Verification WS',
+  });
+  const pack = getCreditPack('pack_quick_500');
+  const orderId = `order_pack_mismatch_${Date.now()}`;
+  const paymentId = `pay_pack_mismatch_${Date.now()}`;
+  const paymentRecord: PaymentRecord = {
+    paymentId,
+    orderId,
+    workspaceId: ws.workspaceId,
+    amount: pack.price,
+    currency: pack.currency,
+    baseAmount: pack.price,
+    taxAmount: 0,
+    taxRate: 0,
+    status: 'created',
+    type: 'credit_pack',
+    itemReferenceId: pack.packId,
+    providerName: 'cashfree',
+    customerEmail: 'founder@brainwise.test',
+    createdAt: new Date().toISOString(),
+  };
+  await db
+    .doc<PaymentRecord>(`workspaces/${ws.workspaceId}/payments/${paymentId}`)
+    .set(paymentRecord);
+  const startingBalance = (await creditEngine.getAccount(ws.workspaceId)).availableBalance;
+
+  const originalGetProvider = billingManager.getProvider.bind(billingManager);
+  (billingManager as unknown as { getProvider: typeof billingManager.getProvider }).getProvider =
+    () =>
+      ({
+        verifyPayment: async () => ({
+          isPaid: true,
+          paymentStatus: 'successful',
+          providerReference: 'cf_ref_mismatch',
+          paymentMethod: 'upi',
+          amountPaid: paymentRecord.amount - 1,
+          currency: paymentRecord.currency,
+        }),
+      }) as unknown as ReturnType<typeof billingManager.getProvider>;
+
+  try {
+    await assert.rejects(
+      creditPackService.completePackPurchase({ workspaceId: ws.workspaceId, orderId }),
+      /PAYMENT_AMOUNT_MISMATCH/
+    );
+    assert.equal(
+      (await creditEngine.getAccount(ws.workspaceId)).availableBalance,
+      startingBalance,
+      'An amount mismatch must not grant credits'
+    );
+
+    (billingManager as unknown as { getProvider: typeof billingManager.getProvider }).getProvider =
+      () =>
+        ({
+          verifyPayment: async () => ({
+            isPaid: true,
+            paymentStatus: 'successful',
+            providerReference: 'cf_ref_mismatch',
+            paymentMethod: 'upi',
+            amountPaid: paymentRecord.amount,
+            currency: 'USD',
+          }),
+        }) as unknown as ReturnType<typeof billingManager.getProvider>;
+
+    await assert.rejects(
+      creditPackService.completePackPurchase({ workspaceId: ws.workspaceId, orderId }),
+      /PAYMENT_CURRENCY_MISMATCH/
+    );
+    assert.equal(
+      (await creditEngine.getAccount(ws.workspaceId)).availableBalance,
+      startingBalance,
+      'A currency mismatch must not grant credits'
+    );
+  } finally {
+    (billingManager as unknown as { getProvider: typeof billingManager.getProvider }).getProvider =
+      originalGetProvider;
   }
 });

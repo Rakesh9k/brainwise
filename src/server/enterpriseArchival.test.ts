@@ -33,8 +33,15 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
 
     const taxPolicy = policies.find((p) => p.scheduleType === 'TAX_FINANCIAL');
     assert.ok(taxPolicy, 'Should contain TAX_FINANCIAL policy');
-    assert.equal(taxPolicy?.retentionPeriodDays, 2555, 'TAX_FINANCIAL must mandate 7 years (2555 days)');
-    assert.ok(taxPolicy?.legalBasis.includes('Income Tax Act') || taxPolicy?.legalBasis.includes('Companies Act'));
+    assert.equal(
+      taxPolicy?.retentionPeriodDays,
+      2555,
+      'TAX_FINANCIAL must mandate 7 years (2555 days)'
+    );
+    assert.ok(
+      taxPolicy?.legalBasis.includes('Income Tax Act') ||
+        taxPolicy?.legalBasis.includes('Companies Act')
+    );
 
     const tmPolicy = policies.find((p) => p.scheduleType === 'IP_TRADEMARK');
     assert.ok(tmPolicy, 'Should contain IP_TRADEMARK policy');
@@ -42,7 +49,11 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
 
     const permPolicy = policies.find((p) => p.scheduleType === 'PERMANENT_HISTORICAL');
     assert.ok(permPolicy, 'Should contain PERMANENT_HISTORICAL policy');
-    assert.equal(permPolicy?.retentionPeriodDays, -1, 'PERMANENT_HISTORICAL must be indefinite (-1)');
+    assert.equal(
+      permPolicy?.retentionPeriodDays,
+      -1,
+      'PERMANENT_HISTORICAL must be indefinite (-1)'
+    );
   });
 
   it('2. Retention Policy Assignment: Calculates expiration and records chain-of-custody event', async () => {
@@ -69,7 +80,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
     assert.equal(expirationDate.getFullYear(), expectedYear, 'Must expire 7 years from creation');
 
     // Verify custody audit log
-    const custodyTrail = await enterpriseArchivalService.getChainOfCustody(TEST_WORKSPACE, asset.assetId);
+    const custodyTrail = await enterpriseArchivalService.getChainOfCustody(
+      TEST_WORKSPACE,
+      asset.assetId
+    );
     assert.ok(custodyTrail.length >= 1, 'Chain of custody must record policy assignment');
     const assignEvent = custodyTrail.find((e) => e.action === 'RETENTION_POLICY_ASSIGNED');
     assert.ok(assignEvent, 'Audit event must match RETENTION_POLICY_ASSIGNED');
@@ -107,7 +121,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
     assert.equal(refreshed?.activeLegalHoldId, hold.holdId);
 
     // Verify active hold query
-    const hasHold = await enterpriseArchivalService.hasActiveLegalHold(TEST_WORKSPACE, asset.assetId);
+    const hasHold = await enterpriseArchivalService.hasActiveLegalHold(
+      TEST_WORKSPACE,
+      asset.assetId
+    );
     assert.equal(hasHold, true);
   });
 
@@ -188,14 +205,20 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
     assert.equal(released.releasedByUserId, TEST_USER);
 
     // Asset should no longer have legal hold
-    const hasHold = await enterpriseArchivalService.hasActiveLegalHold(TEST_WORKSPACE, asset.assetId);
+    const hasHold = await enterpriseArchivalService.hasActiveLegalHold(
+      TEST_WORKSPACE,
+      asset.assetId
+    );
     assert.equal(hasHold, false);
 
     const refreshed = await brandAssetRepository.findById(TEST_WORKSPACE, asset.assetId);
     assert.equal(refreshed?.hasLegalHold, false);
 
     // Verify chain-of-custody event logged
-    const custody = await enterpriseArchivalService.getChainOfCustody(TEST_WORKSPACE, asset.assetId);
+    const custody = await enterpriseArchivalService.getChainOfCustody(
+      TEST_WORKSPACE,
+      asset.assetId
+    );
     const releaseEvent = custody.find((e) => e.action === 'LITIGATION_HOLD_RELEASED');
     assert.ok(releaseEvent, 'Must record LITIGATION_HOLD_RELEASED in chain of custody');
   });
@@ -226,7 +249,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
     const refreshed = await brandAssetRepository.findById(TEST_WORKSPACE, asset.assetId);
     assert.equal(refreshed?.storageClass, 'COLDLINE');
 
-    const custody = await enterpriseArchivalService.getChainOfCustody(TEST_WORKSPACE, asset.assetId);
+    const custody = await enterpriseArchivalService.getChainOfCustody(
+      TEST_WORKSPACE,
+      asset.assetId
+    );
     const tierEvent = custody.find((e) => e.action === 'STORAGE_CLASS_TIERED');
     assert.ok(tierEvent, 'Must record STORAGE_CLASS_TIERED event');
   });
@@ -251,7 +277,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
       TEST_USER
     );
 
-    const heldEval = await enterpriseArchivalService.evaluateAssetRetention(TEST_WORKSPACE, heldAsset.assetId);
+    const heldEval = await enterpriseArchivalService.evaluateAssetRetention(
+      TEST_WORKSPACE,
+      heldAsset.assetId
+    );
     assert.equal(heldEval.recommendedAction, 'AWAIT_LEGAL_RELEASE');
     assert.equal(heldEval.eligibleForPurge, false);
 
@@ -265,7 +294,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
       createdBy: TEST_USER,
     });
 
-    const permEval = await enterpriseArchivalService.evaluateAssetRetention(TEST_WORKSPACE, permAsset.assetId);
+    const permEval = await enterpriseArchivalService.evaluateAssetRetention(
+      TEST_WORKSPACE,
+      permAsset.assetId
+    );
     assert.equal(permEval.recommendedAction, 'PRESERVE');
     assert.equal(permEval.eligibleForPurge, false);
 
@@ -282,12 +314,16 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
       createdBy: TEST_USER,
     });
 
-    const expEval = await enterpriseArchivalService.evaluateAssetRetention(TEST_WORKSPACE, expiredAsset.assetId);
+    const expEval = await enterpriseArchivalService.evaluateAssetRetention(
+      TEST_WORKSPACE,
+      expiredAsset.assetId
+    );
     assert.equal(expEval.recommendedAction, 'ELIGIBLE_FOR_DESTRUCTION');
     assert.equal(expEval.eligibleForPurge, true);
 
     // 4. Workspace-wide audit roll-up
-    const workspaceAudit = await enterpriseArchivalService.evaluateWorkspaceRetention(TEST_WORKSPACE);
+    const workspaceAudit =
+      await enterpriseArchivalService.evaluateWorkspaceRetention(TEST_WORKSPACE);
     assert.ok(workspaceAudit.totalArchivedAssetsCount >= 3);
     assert.ok(workspaceAudit.activeLegalHoldsCount >= 1);
     assert.ok(workspaceAudit.eligibleForPurgeCount >= 1);
@@ -327,7 +363,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
     assert.ok(cert.certificateId.startsWith('cert_disp_'));
     assert.equal(cert.purgedAssetCount, 2);
     assert.equal(cert.authorizedByUserId, TEST_USER);
-    assert.ok(cert.cryptographicSignatureSha256.length === 64, 'Signature must be valid 64-char hex SHA-256');
+    assert.ok(
+      cert.cryptographicSignatureSha256.length === 64,
+      'Signature must be valid 64-char hex SHA-256'
+    );
 
     // Verify assets are purged from repository
     const check1 = await brandAssetRepository.findById(TEST_WORKSPACE, a1.assetId);
@@ -336,7 +375,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
     assert.equal(check2, null, 'Purged asset B must no longer exist');
 
     // Retrieve certificate by ID
-    const retrievedCert = await enterpriseArchivalService.getDisposalCertificate(TEST_WORKSPACE, cert.certificateId);
+    const retrievedCert = await enterpriseArchivalService.getDisposalCertificate(
+      TEST_WORKSPACE,
+      cert.certificateId
+    );
     assert.ok(retrievedCert, 'Disposal certificate must be retrievable');
     assert.equal(retrievedCert?.cryptographicSignatureSha256, cert.cryptographicSignatureSha256);
   });
@@ -371,7 +413,11 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
       TEST_USER
     );
 
-    const activeHolds = await enterpriseArchivalService.listLegalHolds(TEST_WORKSPACE, asset.assetId, 'ACTIVE');
+    const activeHolds = await enterpriseArchivalService.listLegalHolds(
+      TEST_WORKSPACE,
+      asset.assetId,
+      'ACTIVE'
+    );
     assert.equal(activeHolds.length, 2);
 
     // Release hold 1
@@ -424,7 +470,10 @@ describe('PHASE 6 — ENTERPRISE ARCHIVAL, RETENTION & COMPLIANCE SYSTEM', () =>
     assert.equal(customPolicy.retentionPeriodDays, 1825);
     assert.equal(customPolicy.legalBasis, 'Food Safety and Standards Act 2006 Sec 23');
 
-    const fetched = await enterpriseArchivalService.getRetentionPolicy(TEST_WORKSPACE, customPolicy.policyId);
+    const fetched = await enterpriseArchivalService.getRetentionPolicy(
+      TEST_WORKSPACE,
+      customPolicy.policyId
+    );
     assert.equal(fetched?.name, 'FSSAI Food Safety Packaging Compliance');
   });
 

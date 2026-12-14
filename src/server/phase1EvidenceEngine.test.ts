@@ -44,7 +44,8 @@ describe('PHASE 1 — MASTER CENTRAL EVIDENCE ENGINE SUITE', () => {
       sourceTitle: 'Logistics Industry Benchmarks Consolidated',
       sourceUrl: 'https://industryreport.com/logistics-benchmarks',
       sourceType: 'INDUSTRY_REPORT',
-      extractedEvidence: 'Average forward shipping cost is ₹65 per 500g package across tier 1-2 cities.',
+      extractedEvidence:
+        'Average forward shipping cost is ₹65 per 500g package across tier 1-2 cities.',
       quoteOrSummary: 'Consensus from 3 carrier networks indicates median delivery cost of ₹65.',
       geographicRelevance: 'IN',
       evidenceConfidence: 0.78,
@@ -62,8 +63,10 @@ describe('PHASE 1 — MASTER CENTRAL EVIDENCE ENGINE SUITE', () => {
       sourceTitle: 'Bottom-up Addressable Market Model',
       sourceUrl: 'https://internal.brainwise.app/models/tam',
       sourceType: 'PUBLIC_MARKET_DATA',
-      extractedEvidence: 'Calculated SOM estimated at ₹45 Cr assuming 2.5% market capture of target salons.',
-      quoteOrSummary: 'Estimated revenue model based on 15,000 target establishments paying ₹30,000 ARR.',
+      extractedEvidence:
+        'Calculated SOM estimated at ₹45 Cr assuming 2.5% market capture of target salons.',
+      quoteOrSummary:
+        'Estimated revenue model based on 15,000 target establishments paying ₹30,000 ARR.',
       geographicRelevance: 'IN',
       evidenceConfidence: 0.65,
       relatedDepartment: 'IDEA',
@@ -79,7 +82,8 @@ describe('PHASE 1 — MASTER CENTRAL EVIDENCE ENGINE SUITE', () => {
       sourceTitle: 'Reddit r/startups Discussion Thread',
       sourceUrl: 'https://reddit.com/r/startups/comments/rumor-competitor',
       sourceType: 'COMMUNITY_DISCUSSION',
-      extractedEvidence: 'User claims competitor XYZ is shutting down their enterprise tier next month.',
+      extractedEvidence:
+        'User claims competitor XYZ is shutting down their enterprise tier next month.',
       quoteOrSummary: 'I heard from a friend working there that enterprise is being axed.',
       geographicRelevance: 'GLOBAL',
       evidenceConfidence: 0.45,
@@ -195,13 +199,17 @@ describe('PHASE 1 — MASTER CENTRAL EVIDENCE ENGINE SUITE', () => {
       targetNodeType: 'PRICING',
       relationshipType: 'IMPACTS',
       confidence: 0.92,
-      description: 'Competitor dropped price to ₹499/mo, triggering pricing sensitivity evaluation in Strategy Simulator.',
+      description:
+        'Competitor dropped price to ₹499/mo, triggering pricing sensitivity evaluation in Strategy Simulator.',
     });
 
     assert.ok(edge.edgeId.startsWith('edge_'));
     assert.equal(edge.relationshipType, 'IMPACTS');
 
-    const edges = await evidenceEngineService.getEvidenceGraphEdges(workspaceA, 'product_core_subscription');
+    const edges = await evidenceEngineService.getEvidenceGraphEdges(
+      workspaceA,
+      'product_core_subscription'
+    );
     assert.ok(edges.length >= 1);
     assert.equal(edges[0].sourceNodeId, 'ev_find_competitor_price_drop');
   });
@@ -225,8 +233,12 @@ describe('PHASE 1 — MASTER CENTRAL EVIDENCE ENGINE SUITE', () => {
     });
 
     // Query findings for Workspace A
-    const findingsA = await evidenceEngineService.getFindings(workspaceA, { department: 'COMPETITIVE' });
-    const hasLeakage = findingsA.some((f) => f.workspaceId === workspaceB || f.topic.includes('Secret Competitive Strategy B'));
+    const findingsA = await evidenceEngineService.getFindings(workspaceA, {
+      department: 'COMPETITIVE',
+    });
+    const hasLeakage = findingsA.some(
+      (f) => f.workspaceId === workspaceB || f.topic.includes('Secret Competitive Strategy B')
+    );
     assert.equal(hasLeakage, false, 'Workspace A must never access Workspace B evidence records.');
   });
 });

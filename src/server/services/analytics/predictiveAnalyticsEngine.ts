@@ -19,7 +19,8 @@ export interface PredictiveScenarioReport {
   metricId: string;
   historicalPeriodsCount: number;
   historicalTrainingWindow: { start: string; end: string };
-  methodology: 'DOUBLE_EXPONENTIAL_SMOOTHING' | 'LINEAR_TREND_EXTRAPOLATION' | 'INSUFFICIENT_HISTORY';
+  methodology:
+    'DOUBLE_EXPONENTIAL_SMOOTHING' | 'LINEAR_TREND_EXTRAPOLATION' | 'INSUFFICIENT_HISTORY';
   modelVersion: string;
   generatedAt: string;
   mapePercent: number | null; // Mean Absolute Percentage Error
@@ -44,12 +45,7 @@ export class PredictiveAnalyticsEngine {
     historicalSeries: Array<{ period: string; value: number }>;
     horizonPeriodsCount?: number;
   }): PredictiveScenarioReport {
-    const {
-      workspaceId,
-      metricId,
-      historicalSeries,
-      horizonPeriodsCount = 3,
-    } = params;
+    const { workspaceId, metricId, historicalSeries, horizonPeriodsCount = 3 } = params;
 
     const forecastId = `fc_${Date.now()}`;
     const generatedAt = new Date().toISOString();
@@ -71,13 +67,26 @@ export class PredictiveAnalyticsEngine {
         generatedAt,
         mapePercent: null,
         scenarios: {
-          conservative: { label: 'Conservative', assumptions: ['Insufficient historical data'], projectedTotal: 0 },
-          expected: { label: 'Expected', assumptions: ['Insufficient historical data'], projectedTotal: 0 },
-          optimistic: { label: 'Optimistic', assumptions: ['Insufficient historical data'], projectedTotal: 0 },
+          conservative: {
+            label: 'Conservative',
+            assumptions: ['Insufficient historical data'],
+            projectedTotal: 0,
+          },
+          expected: {
+            label: 'Expected',
+            assumptions: ['Insufficient historical data'],
+            projectedTotal: 0,
+          },
+          optimistic: {
+            label: 'Optimistic',
+            assumptions: ['Insufficient historical data'],
+            projectedTotal: 0,
+          },
         },
         horizonForecast: [],
         forecastReliability: 'UNRELIABLE',
-        uncertaintyDisclosure: 'MANDATORY DISCLOSURE: Forecasting is statistically unavailable because fewer than 3 historical periods exist. BrainWise refuses to fabricate synthetic trends.',
+        uncertaintyDisclosure:
+          'MANDATORY DISCLOSURE: Forecasting is statistically unavailable because fewer than 3 historical periods exist. BrainWise refuses to fabricate synthetic trends.',
         knownLimitations: ['Historical time series contains fewer than 3 observations.'],
       };
     }
@@ -203,7 +212,8 @@ export class PredictiveAnalyticsEngine {
       },
       horizonForecast,
       forecastReliability: reliability,
-      uncertaintyDisclosure: 'MANDATORY PROJECTION NOTICE: Statistical forecasts are probabilistic projections based on historical trajectory. They do NOT constitute guaranteed future revenue or commitments.',
+      uncertaintyDisclosure:
+        'MANDATORY PROJECTION NOTICE: Statistical forecasts are probabilistic projections based on historical trajectory. They do NOT constitute guaranteed future revenue or commitments.',
       knownLimitations,
     };
   }

@@ -11,18 +11,14 @@ import type {
 } from '../types/competitiveIntelligence';
 
 const isOfflineOrTest = (): boolean =>
-  process.env.NODE_ENV === 'test' ||
-  serverConfig.isTest ||
-  !serverConfig.geminiApiKey;
+  process.env.NODE_ENV === 'test' || serverConfig.isTest || !serverConfig.geminiApiKey;
 
 export class BusinessContextEngine {
   /**
    * Analyzes raw business input and extracts 12 core dimensions with dynamic research plan.
    * Operates autonomously from a single sentence.
    */
-  public async analyzeBusinessContext(
-    prompt: string
-  ): Promise<BusinessContextAnalysis> {
+  public async analyzeBusinessContext(prompt: string): Promise<BusinessContextAnalysis> {
     const trimmed = (prompt || '').trim();
     if (!trimmed) {
       throw new Error('Business idea prompt cannot be empty');
@@ -71,10 +67,7 @@ Return ONLY valid JSON matching this exact structure:
     return this.deterministicContextExtraction(trimmed);
   }
 
-  private constructContextFromParsed(
-    prompt: string,
-    parsed: any
-  ): BusinessContextAnalysis {
+  private constructContextFromParsed(prompt: string, parsed: any): BusinessContextAnalysis {
     const researchPlan = this.generateDynamicResearchPlan(
       parsed.industry || 'General Business',
       parsed.targetGeography || 'Global',
@@ -87,23 +80,28 @@ Return ONLY valid JSON matching this exact structure:
       subIndustry: parsed.subIndustry || 'Specialty Goods',
       category: parsed.category || 'Lifestyle & Retail',
       targetGeography: parsed.targetGeography || 'India & Global',
-      customerSegments: Array.isArray(parsed.customerSegments) && parsed.customerSegments.length
-        ? parsed.customerSegments
-        : ['Urban Consumers', 'Quality-Conscious Buyers'],
-      intendedBusinessModel: Array.isArray(parsed.intendedBusinessModel) && parsed.intendedBusinessModel.length
-        ? parsed.intendedBusinessModel
-        : ['D2C / Direct-to-Consumer', 'Curated Retail'],
+      customerSegments:
+        Array.isArray(parsed.customerSegments) && parsed.customerSegments.length
+          ? parsed.customerSegments
+          : ['Urban Consumers', 'Quality-Conscious Buyers'],
+      intendedBusinessModel:
+        Array.isArray(parsed.intendedBusinessModel) && parsed.intendedBusinessModel.length
+          ? parsed.intendedBusinessModel
+          : ['D2C / Direct-to-Consumer', 'Curated Retail'],
       pricePositioning: parsed.pricePositioning || 'Premium',
-      distributionModel: Array.isArray(parsed.distributionModel) && parsed.distributionModel.length
-        ? parsed.distributionModel
-        : ['Direct Online Store', 'Premium Offline Boutiques'],
+      distributionModel:
+        Array.isArray(parsed.distributionModel) && parsed.distributionModel.length
+          ? parsed.distributionModel
+          : ['Direct Online Store', 'Premium Offline Boutiques'],
       businessStage: parsed.businessStage || 'Concept',
-      potentialMarketSegments: Array.isArray(parsed.potentialMarketSegments) && parsed.potentialMarketSegments.length
-        ? parsed.potentialMarketSegments
-        : ['Festive & Corporate Gifting', 'Clean Label Artisanal Offerings'],
-      relevantAdjacentIndustries: Array.isArray(parsed.relevantAdjacentIndustries) && parsed.relevantAdjacentIndustries.length
-        ? parsed.relevantAdjacentIndustries
-        : ['Specialty Coffee & Beverages', 'Gourmet Food Retail'],
+      potentialMarketSegments:
+        Array.isArray(parsed.potentialMarketSegments) && parsed.potentialMarketSegments.length
+          ? parsed.potentialMarketSegments
+          : ['Festive & Corporate Gifting', 'Clean Label Artisanal Offerings'],
+      relevantAdjacentIndustries:
+        Array.isArray(parsed.relevantAdjacentIndustries) && parsed.relevantAdjacentIndustries.length
+          ? parsed.relevantAdjacentIndustries
+          : ['Specialty Coffee & Beverages', 'Gourmet Food Retail'],
       dynamicResearchPlan: researchPlan,
       analyzedAt: new Date().toISOString(),
     };
@@ -119,7 +117,12 @@ Return ONLY valid JSON matching this exact structure:
     let geo = 'India';
     if (lower.includes('uk') || lower.includes('london') || lower.includes('united kingdom')) {
       geo = 'United Kingdom';
-    } else if (lower.includes('us') || lower.includes('usa') || lower.includes('united states') || lower.includes('america')) {
+    } else if (
+      lower.includes('us') ||
+      lower.includes('usa') ||
+      lower.includes('united states') ||
+      lower.includes('america')
+    ) {
       geo = 'United States';
     } else if (lower.includes('global') || lower.includes('worldwide')) {
       geo = 'Global';
@@ -141,7 +144,11 @@ Return ONLY valid JSON matching this exact structure:
     let models = ['D2C (Online Store)', 'Specialty Retail'];
     let pricePos: BusinessContextAnalysis['pricePositioning'] = 'Premium';
     let distribution = ['Direct Online Website', 'Boutique Retail / Modern Trade'];
-    let potentialSegments = ['Artisanal Single-Origin', 'Gifting & Celebrations', 'Subscription Boxes'];
+    let potentialSegments = [
+      'Artisanal Single-Origin',
+      'Gifting & Celebrations',
+      'Subscription Boxes',
+    ];
     let adjacent = ['Specialty Coffee & Tea', 'Gourmet Food & Beverage'];
 
     if (
@@ -160,16 +167,29 @@ Return ONLY valid JSON matching this exact structure:
         'Health-Conscious Dark Chocolate Eaters',
         'Specialty Treat Connoisseurs',
       ];
-      models = ['Direct-to-Consumer (D2C)', 'Corporate Bulk Gifting', 'Specialty Gourmet Retail', 'Subscription Tasting Flights'];
+      models = [
+        'Direct-to-Consumer (D2C)',
+        'Corporate Bulk Gifting',
+        'Specialty Gourmet Retail',
+        'Subscription Tasting Flights',
+      ];
       pricePos = lower.includes('luxury') ? 'Luxury' : 'Premium';
-      distribution = ['Temperature-Controlled D2C Logistics', 'Gourmet Supermarkets (Nature\'s Basket, Foodhall)', 'B2B Gifting Direct Invoicing'];
+      distribution = [
+        'Temperature-Controlled D2C Logistics',
+        "Gourmet Supermarkets (Nature's Basket, Foodhall)",
+        'B2B Gifting Direct Invoicing',
+      ];
       potentialSegments = [
         'Single-Origin Indian Bean-to-Bar',
         'Diabetic-Friendly / Zero Refined Sugar',
         'Regional Botanical Flavor Pairings (Kerala Vanilla, Gondhoraj Lime)',
         'Custom Curated Corporate Gift Hampers',
       ];
-      adjacent = ['Third-Wave Specialty Coffee', 'Organic Fine Foods', 'Luxury Floral & Confectionery Hampers'];
+      adjacent = [
+        'Third-Wave Specialty Coffee',
+        'Organic Fine Foods',
+        'Luxury Floral & Confectionery Hampers',
+      ];
     } else if (
       lower.includes('salon') ||
       lower.includes('spa') ||
@@ -182,11 +202,27 @@ Return ONLY valid JSON matching this exact structure:
       industry = 'Personal Care & Wellness';
       subIndustry = 'Salon, Spa & Aesthetic Services';
       category = 'Boutique Personal Grooming';
-      customerSegments = ['Urban Professionals', 'Bridal & Occasion Styling Clients', 'Self-Care Wellness Seekers'];
-      models = ['Service Appointment Booking', 'Membership / Subscription Care Passes', 'Retail Product Cross-Selling'];
+      customerSegments = [
+        'Urban Professionals',
+        'Bridal & Occasion Styling Clients',
+        'Self-Care Wellness Seekers',
+      ];
+      models = [
+        'Service Appointment Booking',
+        'Membership / Subscription Care Passes',
+        'Retail Product Cross-Selling',
+      ];
       pricePos = 'Premium';
-      distribution = ['Physical Boutique Salon Location', 'Online Appointment Scheduling App', 'Concierge At-Home Visits'];
-      potentialSegments = ['Organic & Clean Toxin-Free Hair Care', 'Express 30-Minute Executive Grooming', 'Curated Bridal Packages'];
+      distribution = [
+        'Physical Boutique Salon Location',
+        'Online Appointment Scheduling App',
+        'Concierge At-Home Visits',
+      ];
+      potentialSegments = [
+        'Organic & Clean Toxin-Free Hair Care',
+        'Express 30-Minute Executive Grooming',
+        'Curated Bridal Packages',
+      ];
       adjacent = ['D2C Botanical Haircare Products', 'Med-Spa Diagnostics'];
     } else if (
       /\bsaas\b/.test(lower) ||
@@ -199,16 +235,27 @@ Return ONLY valid JSON matching this exact structure:
     ) {
       industry = 'Technology & Software';
       subIndustry = 'Enterprise & Productivity SaaS';
-      category = lower.includes('accounting') || lower.includes('finance') ? 'Fintech & Accounting SaaS' : 'AI-Powered Business Software';
+      category =
+        lower.includes('accounting') || lower.includes('finance')
+          ? 'Fintech & Accounting SaaS'
+          : 'AI-Powered Business Software';
       customerSegments = [
         'SMB Founders & Operators',
         'Freelancers & Solo Practitioners',
         'Accounting & Bookkeeping Firms',
         'Finance Operations Teams',
       ];
-      models = ['Subscription SaaS (Monthly/Annual Tiers)', 'Usage-Based Consumption', 'Seat-Based Licensing'];
+      models = [
+        'Subscription SaaS (Monthly/Annual Tiers)',
+        'Usage-Based Consumption',
+        'Seat-Based Licensing',
+      ];
       pricePos = 'Mid-Market';
-      distribution = ['Self-Serve Product-Led Growth (PLG)', 'Inbound Organic Search & Content', 'Inside Sales for Mid-Market'];
+      distribution = [
+        'Self-Serve Product-Led Growth (PLG)',
+        'Inbound Organic Search & Content',
+        'Inside Sales for Mid-Market',
+      ];
       potentialSegments = [
         'Automated GST / Tax Reconciliation for Micro-SMEs',
         'Autonomous Invoice Matching with WhatsApp Ingestion',
@@ -224,13 +271,27 @@ Return ONLY valid JSON matching this exact structure:
       lower.includes('food')
     ) {
       industry = 'Food & Beverage';
-      subIndustry = lower.includes('cloud kitchen') ? 'Cloud Kitchen & Delivery QSR' : 'Dining & Hospitality';
+      subIndustry = lower.includes('cloud kitchen')
+        ? 'Cloud Kitchen & Delivery QSR'
+        : 'Dining & Hospitality';
       category = 'Quick Service & Casual Dining';
-      customerSegments = ['Neighborhood Residents & Foodies', 'Office Lunch Delivery Crowd', 'Late-Night Digital Orderers'];
+      customerSegments = [
+        'Neighborhood Residents & Foodies',
+        'Office Lunch Delivery Crowd',
+        'Late-Night Digital Orderers',
+      ];
       models = ['Delivery-First QSR', 'Dine-In Experience', 'Catering & Pre-Orders'];
       pricePos = lower.includes('premium') ? 'Premium' : 'Mid-Market';
-      distribution = ['Food Aggregators (Swiggy, Zomato)', 'Direct WhatsApp / Web Ordering', 'Storefront Takeaway'];
-      potentialSegments = ['Healthy Macro-Calibrated Meal Bowls', 'Artisanal Sourdough & Baked Goods', 'Regional Comfort Classics'];
+      distribution = [
+        'Food Aggregators (Swiggy, Zomato)',
+        'Direct WhatsApp / Web Ordering',
+        'Storefront Takeaway',
+      ];
+      potentialSegments = [
+        'Healthy Macro-Calibrated Meal Bowls',
+        'Artisanal Sourdough & Baked Goods',
+        'Regional Comfort Classics',
+      ];
       adjacent = ['Beverage Bars', 'Packaged Condiments & Sauces'];
     }
 

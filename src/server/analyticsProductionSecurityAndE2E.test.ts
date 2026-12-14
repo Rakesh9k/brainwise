@@ -50,11 +50,17 @@ describe('PHASE 13 & 14 — SECURITY, FINANCIAL INTEGRITY & END-TO-END VALIDATIO
     // Query Workspace A
     const listA = await decisionIntelligenceEngine.listDecisions(wsA);
     assert.ok(listA.some((d) => d.decisionId === decA.decisionId));
-    assert.ok(!listA.some((d) => d.workspaceId === wsB), 'Tenant A must NEVER access Tenant B data');
+    assert.ok(
+      !listA.some((d) => d.workspaceId === wsB),
+      'Tenant A must NEVER access Tenant B data'
+    );
 
     // Query Workspace B
     const listB = await decisionIntelligenceEngine.listDecisions(wsB);
-    assert.ok(!listB.some((d) => d.workspaceId === wsA), 'Tenant B must NEVER access Tenant A data');
+    assert.ok(
+      !listB.some((d) => d.workspaceId === wsA),
+      'Tenant B must NEVER access Tenant A data'
+    );
   });
 
   it('2. ADR-006 Two-Phase Credit Reservation: reserves 5 credits, settles on success', async () => {
@@ -130,14 +136,15 @@ describe('PHASE 13 & 14 — SECURITY, FINANCIAL INTEGRITY & END-TO-END VALIDATIO
     });
     const cac = metricCalculator.calculateMetric({
       metricId: 'MKT_CAC',
-      directValue: 14.50,
+      directValue: 14.5,
       currency: 'USD',
       reportingPeriod: period,
     });
 
     // Adversarial case 1: Hallucinated revenue ($85,000)
     const adv1 = reportValidator.validateReportNarrative({
-      narrativeText: 'Our enterprise operations produced $85,000 this month with unprecedented demand.',
+      narrativeText:
+        'Our enterprise operations produced $85,000 this month with unprecedented demand.',
       verifiedMetrics: [revNet, cac],
     });
     assert.strictEqual(adv1.isValid, false);
@@ -165,12 +172,46 @@ describe('PHASE 13 & 14 — SECURITY, FINANCIAL INTEGRITY & END-TO-END VALIDATIO
 
     // 1. Data Ingestion & Reconciliation
     const sourceRecords = [
-      { sourceId: 'tx_e1', source: 'STRIPE', amount: 1000, currency: 'USD', timestamp: '2026-11-05T10:00:00Z', type: 'PAYMENT' as const, channel: 'organic' },
-      { sourceId: 'tx_e2', source: 'STRIPE', amount: 680, currency: 'USD', timestamp: '2026-11-12T10:00:00Z', type: 'PAYMENT' as const, channel: 'paid' },
+      {
+        sourceId: 'tx_e1',
+        source: 'STRIPE',
+        amount: 1000,
+        currency: 'USD',
+        timestamp: '2026-11-05T10:00:00Z',
+        type: 'PAYMENT' as const,
+        channel: 'organic',
+      },
+      {
+        sourceId: 'tx_e2',
+        source: 'STRIPE',
+        amount: 680,
+        currency: 'USD',
+        timestamp: '2026-11-12T10:00:00Z',
+        type: 'PAYMENT' as const,
+        channel: 'paid',
+      },
     ];
     const importedRecords = [
-      { importId: 'imp_e1', externalSourceId: 'tx_e1', source: 'STRIPE', amount: 1000, currency: 'USD', timestamp: '2026-11-05T10:00:00Z', type: 'PAYMENT' as const, channel: 'organic' },
-      { importId: 'imp_e2', externalSourceId: 'tx_e2', source: 'STRIPE', amount: 680, currency: 'USD', timestamp: '2026-11-12T10:00:00Z', type: 'PAYMENT' as const, channel: 'paid' },
+      {
+        importId: 'imp_e1',
+        externalSourceId: 'tx_e1',
+        source: 'STRIPE',
+        amount: 1000,
+        currency: 'USD',
+        timestamp: '2026-11-05T10:00:00Z',
+        type: 'PAYMENT' as const,
+        channel: 'organic',
+      },
+      {
+        importId: 'imp_e2',
+        externalSourceId: 'tx_e2',
+        source: 'STRIPE',
+        amount: 680,
+        currency: 'USD',
+        timestamp: '2026-11-12T10:00:00Z',
+        type: 'PAYMENT' as const,
+        channel: 'paid',
+      },
     ];
 
     const recon = dataReconciliationEngine.reconcile({
@@ -219,7 +260,12 @@ describe('PHASE 13 & 14 — SECURITY, FINANCIAL INTEGRITY & END-TO-END VALIDATIO
     const cohorts = customerCohortEngine.analyzeCohorts({
       workspaceId: wsE2E,
       transactions: [
-        { customerId: 'c_alpha', orderId: 'ord_1', amount: 1000, timestamp: '2026-11-05T10:00:00Z' },
+        {
+          customerId: 'c_alpha',
+          orderId: 'ord_1',
+          amount: 1000,
+          timestamp: '2026-11-05T10:00:00Z',
+        },
         { customerId: 'c_beta', orderId: 'ord_2', amount: 680, timestamp: '2026-11-12T10:00:00Z' },
       ],
       reportingPeriod: period,
@@ -234,7 +280,8 @@ describe('PHASE 13 & 14 — SECURITY, FINANCIAL INTEGRITY & END-TO-END VALIDATIO
       reportingPeriod: period,
       businessBrainVersion: 3,
       metrics: [revNet],
-      narrativeSummary: 'Master Enterprise achieved $1,680.00 Net Revenue with verified ledger reconciliation.',
+      narrativeSummary:
+        'Master Enterprise achieved $1,680.00 Net Revenue with verified ledger reconciliation.',
     });
     assert.strictEqual(report.status, 'VERIFIED');
     assert.ok(report.snapshotHash.length === 64);

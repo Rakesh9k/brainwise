@@ -171,17 +171,19 @@ export class GoogleAnalytics4Provider implements IIntegrationProvider {
       };
     }
 
-    // 3. Test Fixture Support (Controlled test environments only)
-    const isTestMode = Boolean(
-      options.params?.allowMockInTest ||
-      credentials.apiKey === 'mock_key' ||
-      credentials.accessToken === 'mock_token' ||
-      credentials.apiKey?.includes('test') ||
-      credentials.accessToken?.includes('test') ||
-      serverConfig.isTest ||
-      process.env.TEST_MODE ||
-      process.env.NODE_ENV === 'test'
-    );
+    // 3. Test Fixture Support (Controlled non-production test environments only)
+    const isTestMode =
+      process.env.NODE_ENV !== 'production' &&
+      Boolean(
+        options.params?.allowMockInTest ||
+        credentials.apiKey === 'mock_key' ||
+        credentials.accessToken === 'mock_token' ||
+        credentials.apiKey?.includes('test') ||
+        credentials.accessToken?.includes('test') ||
+        serverConfig.isTest ||
+        process.env.TEST_MODE ||
+        process.env.NODE_ENV === 'test'
+      );
     if (isTestMode) {
       const now = new Date().toISOString();
       const propertyId = options.resourceId || 'properties/test_property_01';
@@ -256,7 +258,9 @@ export class GoogleAnalytics4Provider implements IIntegrationProvider {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            dateRanges: [{ startDate: options.startDate || '30daysAgo', endDate: options.endDate || 'today' }],
+            dateRanges: [
+              { startDate: options.startDate || '30daysAgo', endDate: options.endDate || 'today' },
+            ],
             dimensions: [{ name: 'sessionDefaultChannelGroup' }],
             metrics: [
               { name: 'activeUsers' },
@@ -296,7 +300,8 @@ export class GoogleAnalytics4Provider implements IIntegrationProvider {
           summary: {},
           hasMore: false,
           state: 'INSUFFICIENT_DATA',
-          stateReason: 'Google Analytics 4 property has zero recorded sessions for the selected period.',
+          stateReason:
+            'Google Analytics 4 property has zero recorded sessions for the selected period.',
         };
       }
 
@@ -347,7 +352,8 @@ export class GoogleAnalytics4Provider implements IIntegrationProvider {
         summary: {},
         hasMore: false,
         state: 'PROVIDER_UNAVAILABLE',
-        stateReason: 'Google Analytics Data API request failed due to a network or upstream provider error.',
+        stateReason:
+          'Google Analytics Data API request failed due to a network or upstream provider error.',
       };
     }
   }

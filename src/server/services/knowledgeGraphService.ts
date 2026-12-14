@@ -31,10 +31,7 @@ export class KnowledgeGraphService {
         await this.syncFromEvent(event);
       } catch (err) {
         this.processedEventIds.delete(event.eventId); // allow retry
-        console.warn(
-          '[KG_EVENT_SYNC_WARN]',
-          err instanceof Error ? err.message : String(err)
-        );
+        console.warn('[KG_EVENT_SYNC_WARN]', err instanceof Error ? err.message : String(err));
       }
     });
   }

@@ -1,0 +1,104 @@
+name: Deploy Competitor Crawler (Cloud Run)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'services/competitor-crawler/**'
+      - '.github/workflows/deploy-crawler.yml'
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 'Target GCP environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+concurrency:
+  group: deploy-crawler-${{ github.event.inputs.target_env || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-crawler:
+    name: Build & Deploy Competitor Crawler to Cloud Run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set Target Project
+        id: target
+        run: |
+          if [ "${{ github.event.inputs.target_env }}" = "staging" ]; then
+            echo "project_id=brainwise-ai-marketing-engine" >> $GITHUB_OUTPUT
+            echo "sa_secret=GCP_SA_KEY_STAGING" >> $GITHUB_OUTPUT
+          else
+            echo "project_id=the-brainwise-app" >> $GITHUB_OUTPUT
+            echo "sa_secret=GCP_SA_KEY_PRODUCTION" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Authenticate to Google Cloud Platform (Production WIF)
+        if: ${{ steps.target.outputs.project_id == 'the-brainwise-app' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/242928977092/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-actions-deployer@the-brainwise-app.iam.gserviceaccount.com
+
+      - name: Authenticate to Google Cloud Platform (Staging SA Key)
+        if: ${{ steps.target.outputs.project_id == 'brainwise-ai-marketing-engine' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY_STAGING }}
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ steps.target.outputs.project_id }}
+
+      - name: Configure Docker for Google Artifact Registry
+        run: gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and Push Crawler Container
+        uses: docker/build-push-action@v5
+        with:
+          context: ./services/competitor-crawler
+          file: ./services/competitor-crawler/Dockerfile
+          push: true
+          tags: |
+            asia-south1-docker.pkg.dev/${{ steps.target.outputs.project_id }}/brainwise/brainwise-competitor-crawler:${{ github.sha }}
+            asia-south1-docker.pkg.dev/${{ steps.target.outputs.project_id }}/brainwise/brainwise-competitor-crawler:latest
+
+      - name: Deploy Crawler to Cloud Run
+        run: |
+          gcloud run deploy brainwise-competitor-crawler \
+            --image=asia-south1-docker.pkg.dev/${{ steps.target.outputs.project_id }}/brainwise/brainwise-competitor-crawler:${{ github.sha }} \
+            --region=asia-south1 \
+            --platform=managed \
+            --allow-unauthenticated \
+            --port=8080 \
+            --min-instances=0 \
+            --max-instances=5 \
+            --concurrency=4 \
+            --cpu=1 \
+            --memory=1Gi \
+            --set-secrets="INTERNAL_WORKER_SECRET=INTERNAL_WORKER_SECRET:latest" \
+            --project=${{ steps.target.outputs.project_id }}
+
+          CRAWLER_URL=$(gcloud run services describe brainwise-competitor-crawler \
+            --region=asia-south1 \
+            --project=${{ steps.target.outputs.project_id }} \
+            --format="value(status.url)")
+          echo "Deployed Competitor Crawler URL: $CRAWLER_URL"
+          echo "Set GitHub repository/environment variable CLOUD_RUN_CRAWLER_URL=$CRAWLER_URL to wire it into brainwise-backend."

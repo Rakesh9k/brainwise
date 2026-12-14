@@ -259,9 +259,7 @@ export const Header: React.FC<{
                       setJourneyMenuOpen(false);
                       navigate(
                         nextMove.targetRoute,
-                        nextMove.targetReportId
-                          ? { reportId: nextMove.targetReportId }
-                          : undefined
+                        nextMove.targetReportId ? { reportId: nextMove.targetReportId } : undefined
                       );
                     }}
                     className="w-full py-2 px-3 rounded-[10px] bg-[#171717] hover:bg-[#2A2A2A] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
@@ -326,10 +324,7 @@ export const Header: React.FC<{
           <AnimatePresence>
             {marketAlertsOpen && marketNotifications.length > 0 && (
               <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setMarketAlertsOpen(false)}
-                />
+                <div className="fixed inset-0 z-40" onClick={() => setMarketAlertsOpen(false)} />
                 <motion.div
                   initial={reduced ? false : { opacity: 0, y: -4, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}

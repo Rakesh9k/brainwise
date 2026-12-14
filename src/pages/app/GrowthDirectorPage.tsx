@@ -222,7 +222,15 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
   const [eBudget, setEBudget] = useState('$150');
 
   // Agency Extensions State
-  const [activeDept, setActiveDept] = useState<'Marketing' | 'Content' | 'Acquisition' | 'Conversion' | 'Retention' | 'Partnerships' | 'Economics'>('Marketing');
+  const [activeDept, setActiveDept] = useState<
+    | 'Marketing'
+    | 'Content'
+    | 'Acquisition'
+    | 'Conversion'
+    | 'Retention'
+    | 'Partnerships'
+    | 'Economics'
+  >('Marketing');
   const [simBudget, setSimBudget] = useState('15000');
   const [simPrice, setSimPrice] = useState('499');
   const [simConversion, setSimConversion] = useState('3.5');
@@ -233,7 +241,14 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
     missionId: string;
     title: string;
     strategicRationale: string;
-    department: 'Marketing' | 'Content' | 'Acquisition' | 'Conversion' | 'Retention' | 'Partnerships' | 'Economics';
+    department:
+      | 'Marketing'
+      | 'Content'
+      | 'Acquisition'
+      | 'Conversion'
+      | 'Retention'
+      | 'Partnerships'
+      | 'Economics';
     timeHorizon: '7_DAYS' | '30_DAYS' | '90_DAYS';
     priority: 'HIGH' | 'MEDIUM' | 'LOW';
     budgetCap: number;
@@ -241,7 +256,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
     status: 'PROPOSED' | 'APPROVED' | 'IN_PROGRESS' | 'COMPLETED' | 'VERIFIED';
     isApproved: boolean;
     approvalRequired: boolean;
-    successCriteria: Array<{ metricName: string; baselineValue: number; targetValue: number; unit: string }>;
+    successCriteria: Array<{
+      metricName: string;
+      baselineValue: number;
+      targetValue: number;
+      unit: string;
+    }>;
   }
 
   interface UiExecutionJob {
@@ -271,7 +291,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             isApproved: true,
             approvalRequired: true,
             successCriteria: [
-              { metricName: 'Direct Positive Replies', baselineValue: 0, targetValue: 12, unit: 'replies' },
+              {
+                metricName: 'Direct Positive Replies',
+                baselineValue: 0,
+                targetValue: 12,
+                unit: 'replies',
+              },
               { metricName: 'Demo Conversions', baselineValue: 0, targetValue: 5, unit: 'demos' },
             ],
           },
@@ -288,7 +313,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             isApproved: false,
             approvalRequired: true,
             successCriteria: [
-              { metricName: 'Step-2 Checkout Completion', baselineValue: 3.2, targetValue: 4.8, unit: '%' },
+              {
+                metricName: 'Step-2 Checkout Completion',
+                baselineValue: 3.2,
+                targetValue: 4.8,
+                unit: '%',
+              },
             ],
           },
           {
@@ -304,7 +334,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             isApproved: true,
             approvalRequired: true,
             successCriteria: [
-              { metricName: 'Referred Paying Accounts', baselineValue: 0, targetValue: 20, unit: 'accounts' },
+              {
+                metricName: 'Referred Paying Accounts',
+                baselineValue: 0,
+                targetValue: 20,
+                unit: 'accounts',
+              },
             ],
           },
         ]
@@ -332,7 +367,11 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             requiresApproval: false,
             approvalStatus: 'APPROVED',
             status: 'COMPLETED',
-            receipt: { providerName: 'Meta Graph API / Buffer', providerTransactionId: 'tx_83921_buf', dispatchedAt: '2026-11-22T10:30:00Z' },
+            receipt: {
+              providerName: 'Meta Graph API / Buffer',
+              providerTransactionId: 'tx_83921_buf',
+              dispatchedAt: '2026-11-22T10:30:00Z',
+            },
           },
         ]
       : []
@@ -346,24 +385,26 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
       return;
     }
 
-    apiClient.getGrowthMissions(workspaceId)
+    apiClient
+      .getGrowthMissions(workspaceId)
       .then((res: any) => {
         if (isMounted && res?.data && Array.isArray(res.data) && res.data.length > 0) {
           setMissionsList(res.data);
         }
       })
       .catch((err: any) => {
-        console.debug('Growth missions server hydration note:', err?.message);
+        console.info('Growth missions server hydration note:', err?.message);
       });
 
-    apiClient.getExecutionJobs(workspaceId)
+    apiClient
+      .getExecutionJobs(workspaceId)
       .then((res: any) => {
         if (isMounted && res?.data && Array.isArray(res.data) && res.data.length > 0) {
           setJobsList(res.data);
         }
       })
       .catch((err: any) => {
-        console.debug('Execution jobs server hydration note:', err?.message);
+        console.info('Execution jobs server hydration note:', err?.message);
       });
 
     return () => {
@@ -391,7 +432,9 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
 
   const handleGenerateWeeklyAiPlan = async () => {
     if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
-      showToast('Sign in with a verified account to generate a live AI 7-Day Plan.', { tone: 'info' });
+      showToast('Sign in with a verified account to generate a live AI 7-Day Plan.', {
+        tone: 'info',
+      });
       return;
     }
     setWeeklyAiLoading(true);
@@ -442,10 +485,9 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
         `Generated ${plan.tasks.length}-day AI weekly plan & ${plan.goals.length} measurable goals (${plan.effectiveLocation}).`
       );
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'Unable to generate 7-day AI weekly plan.',
-        { tone: 'error' }
-      );
+      showToast(err instanceof Error ? err.message : 'Unable to generate 7-day AI weekly plan.', {
+        tone: 'error',
+      });
     } finally {
       setWeeklyAiLoading(false);
     }
@@ -456,7 +498,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
     const todayStr = new Date().toISOString().slice(0, 10);
     const weekEndStr = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
     const weekTasks = state.tasks.filter(
-      (t) => !t.dueDate || (t.dueDate >= todayStr && t.dueDate <= weekEndStr) || t.status === 'completed'
+      (t) =>
+        !t.dueDate || (t.dueDate >= todayStr && t.dueDate <= weekEndStr) || t.status === 'completed'
     );
     const total = weekTasks.length;
     const completed = weekTasks.filter((t) => t.status === 'completed').length;
@@ -487,7 +530,9 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
 
   const handleSynthesizeRecommendations = async () => {
     if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
-      setRecsError('Sign in with a verified account to run live AI recommendations on your workspace.');
+      setRecsError(
+        'Sign in with a verified account to run live AI recommendations on your workspace.'
+      );
       showToast('Sign in to run live AI recommendations.', { tone: 'info' });
       return;
     }
@@ -616,12 +661,17 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
           icon: <Plus className="w-3.5 h-3.5 text-[#71717A]" />,
         }}
         proofTelemetry={(() => {
-          const hasExecutionData = (taskStats.total > 0 || state.goals.length > 0 || state.experiments.length > 0);
-          const avgGoalProgress = state.goals.length > 0
-            ? Math.round(state.goals.reduce((acc, g) => acc + calculateGoalProgress(g).percentage, 0) / state.goals.length)
-            : 0;
+          const hasExecutionData =
+            taskStats.total > 0 || state.goals.length > 0 || state.experiments.length > 0;
+          const avgGoalProgress =
+            state.goals.length > 0
+              ? Math.round(
+                  state.goals.reduce((acc, g) => acc + calculateGoalProgress(g).percentage, 0) /
+                    state.goals.length
+                )
+              : 0;
           const growthConfidence = hasExecutionData
-            ? Math.round((taskStats.completionRate * 0.6) + (avgGoalProgress * 0.4))
+            ? Math.round(taskStats.completionRate * 0.6 + avgGoalProgress * 0.4)
             : 0;
 
           return {
@@ -629,19 +679,29 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             confidenceLabel: hasExecutionData
               ? 'Strategic Execution Velocity & Goal Pacing'
               : 'Execution Roadmap Standby',
-            statusBadge: hasExecutionData ? (growthConfidence >= 50 ? 'PASS' : 'CALIBRATING') : 'STANDBY',
+            statusBadge: hasExecutionData
+              ? growthConfidence >= 50
+                ? 'PASS'
+                : 'CALIBRATING'
+              : 'STANDBY',
             isStandby: !hasExecutionData,
             metrics: [
               {
                 label: 'Sprint Velocity Rate',
                 value: `${taskStats.completionRate}%`,
                 subtext: `${taskStats.pending} pending actions`,
-                status: taskStats.total > 0 ? (taskStats.completionRate >= 50 ? 'optimal' : 'warning') : 'inferred',
+                status:
+                  taskStats.total > 0
+                    ? taskStats.completionRate >= 50
+                      ? 'optimal'
+                      : 'warning'
+                    : 'inferred',
               },
               {
                 label: 'Active Business Goals',
                 value: state.goals.length,
-                subtext: state.goals.length > 0 ? `${avgGoalProgress}% avg progress` : '0 goals set',
+                subtext:
+                  state.goals.length > 0 ? `${avgGoalProgress}% avg progress` : '0 goals set',
                 status: state.goals.length > 0 ? 'optimal' : 'warning',
               },
               {
@@ -841,7 +901,9 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                 </span>
               </div>
               <p className="text-xs text-[#5C5C58] mt-0.5">
-                Always review and confirm extracted facts in the Business Brain verification queue before launching downstream campaigns. Confirmed ground truth prevents AI hallucinations in marketing copy and pricing models.
+                Always review and confirm extracted facts in the Business Brain verification queue
+                before launching downstream campaigns. Confirmed ground truth prevents AI
+                hallucinations in marketing copy and pricing models.
               </p>
             </div>
           </div>
@@ -910,7 +972,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                       Daily Action Plan
                     </h2>
                     <p className="text-xs text-[#5C5C58] mt-0.5">
-                      {taskStats.highPriorityPending} high priority · {taskStats.remainingMinutes} mins estimated remaining
+                      {taskStats.highPriorityPending} high priority · {taskStats.remainingMinutes}{' '}
+                      mins estimated remaining
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -923,11 +986,7 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                       <Sparkles className="w-3.5 h-3.5 text-[#FF7417]" />
                       {weeklyAiLoading ? 'Planning 7-Day Sprint…' : 'AI 7-Day Plan'}
                     </Button>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => setTaskModalOpen(true)}
-                    >
+                    <Button variant="primary" size="sm" onClick={() => setTaskModalOpen(true)}>
                       <Plus className="w-3.5 h-3.5" />
                       Add Task
                     </Button>
@@ -1062,7 +1121,9 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                   stepLabel="Execution Queue"
                   title="No daily execution tasks queued"
                   description="Generate a 7-day AI weekly schedule & measurable goals from your Business Brain, location, and Idea Intelligence report."
-                  actionLabel={weeklyAiLoading ? 'Generating 7-Day Plan…' : 'Generate 7-Day AI Weekly Plan'}
+                  actionLabel={
+                    weeklyAiLoading ? 'Generating 7-Day Plan…' : 'Generate 7-Day AI Weekly Plan'
+                  }
                   onAction={handleGenerateWeeklyAiPlan}
                   secondaryLabel="New Custom Task"
                   onSecondaryAction={() => setTaskModalOpen(true)}
@@ -1164,7 +1225,9 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                                 `Hook: ${t.title} | Primary Angle: ${t.notes || 'High-leverage positioning'} | Budget Guardrail: ${state.brain.monthlyMarketingBudget || '₹0–₹5k (Organic)'}`,
                               ].join('\n');
                               const truth = executeTruthCheck(rawCopyPack, state.brain);
-                              await navigator.clipboard?.writeText(truth.remediatedContent || rawCopyPack).catch(() => undefined);
+                              await navigator.clipboard
+                                ?.writeText(truth.remediatedContent || rawCopyPack)
+                                .catch(() => undefined);
                               showToast('Truth-checked Launch Kit Copy Pack copied to clipboard!');
                             }}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] text-xs font-semibold border border-[#E6E6E2] bg-[#FAFAF9] text-[#242424] hover:border-[#FF7417] hover:text-[#C44D00] transition-colors cursor-pointer"
@@ -1175,10 +1238,15 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                           <button
                             type="button"
                             onClick={() => {
-                              const safeBrand = (state.brain.businessName || 'BrainWise').replace(/[<>&"]/g, '');
+                              const safeBrand = (state.brain.businessName || 'BrainWise').replace(
+                                /[<>&"]/g,
+                                ''
+                              );
                               const safeTitle = t.title.slice(0, 64).replace(/[<>&"]/g, '');
                               const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#171717"/><rect x="64" y="64" width="952" height="952" rx="32" fill="#222222" stroke="#FF7417" stroke-width="4"/><text x="112" y="160" fill="#FF7417" font-family="sans-serif" font-size="28" font-weight="700">${safeBrand.toUpperCase()} · LAUNCH KIT</text><text x="112" y="340" fill="#FFFFFF" font-family="sans-serif" font-size="48" font-weight="700">${safeTitle}</text><text x="112" y="920" fill="#A8A8A2" font-family="sans-serif" font-size="24">Budget: ${state.brain.monthlyMarketingBudget || 'Organic'} · Truth-Checked by BrainWise</text></svg>`;
-                              const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+                              const blob = new Blob([svgContent], {
+                                type: 'image/svg+xml;charset=utf-8',
+                              });
                               const url = URL.createObjectURL(blob);
                               const a = document.createElement('a');
                               a.href = url;
@@ -1223,7 +1291,9 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                                         })
                                         .catch(() => undefined);
                                     }
-                                    showToast(`Saved "${outcome}" to Learning Engine for next week's sprint.`);
+                                    showToast(
+                                      `Saved "${outcome}" to Learning Engine for next week's sprint.`
+                                    );
                                   }}
                                   className="px-1.5 py-0.5 rounded bg-[#F5F5F4] hover:bg-[#FFF0E5] hover:text-[#C44D00] text-[#242424] font-semibold cursor-pointer transition-colors"
                                 >
@@ -1265,7 +1335,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                 {state.goals.length === 0 ? (
                   <div className="space-y-3 text-xs text-[#686864]">
                     <p className="leading-relaxed">
-                      Set measurable targets (leads, revenue, or retention) so every daily sprint task rolls up to an outcome.
+                      Set measurable targets (leads, revenue, or retention) so every daily sprint
+                      task rolls up to an outcome.
                     </p>
                     <Button variant="primary" size="sm" onClick={() => setGoalModalOpen(true)}>
                       <Plus className="w-3.5 h-3.5" />
@@ -1276,7 +1347,10 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                   state.goals.map((g) => {
                     const prog = calculateGoalProgress(g);
                     return (
-                      <div key={g.id} className="space-y-1.5 pb-3 border-b border-[#F1F1EE] last:border-b-0 last:pb-0">
+                      <div
+                        key={g.id}
+                        className="space-y-1.5 pb-3 border-b border-[#F1F1EE] last:border-b-0 last:pb-0"
+                      >
                         <div className="flex items-center justify-between text-xs gap-2">
                           <span className="font-semibold text-[#242424] truncate">{g.title}</span>
                           <span className="font-mono-num text-[#686864] shrink-0">
@@ -1320,7 +1394,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                     budgetCap: 10000,
                     approvalRequired: true,
                     successCriteria: [
-                      { metricName: 'Qualified Inbound Inquiries', baselineValue: 0, targetValue: 20, unit: 'leads' },
+                      {
+                        metricName: 'Qualified Inbound Inquiries',
+                        baselineValue: 0,
+                        targetValue: 20,
+                        unit: 'leads',
+                      },
                     ],
                   };
 
@@ -1368,146 +1447,170 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               />
             ) : (
               missionsList.map((m) => (
-              <div
-                key={m.missionId}
-                className="rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 space-y-4 bw-surface-raised"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F0F0EE]">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFF3EB] text-[#C44D00] border border-[#FFD3B3]">
-                      {m.department.toUpperCase()} DEPT
+                <div
+                  key={m.missionId}
+                  className="rounded-[14px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 space-y-4 bw-surface-raised"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F0F0EE]">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFF3EB] text-[#C44D00] border border-[#FFD3B3]">
+                        {m.department.toUpperCase()} DEPT
+                      </span>
+                      <span className="text-xs font-mono-num text-[#686864]">
+                        Horizon: {m.timeHorizon.replace('_', ' ')} · Budget Cap: ₹
+                        {m.budgetCap.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge
+                        status={
+                          m.status === 'IN_PROGRESS'
+                            ? 'In Progress'
+                            : m.status === 'APPROVED'
+                              ? 'Approved'
+                              : m.status === 'VERIFIED'
+                                ? 'Verified'
+                                : 'Proposed'
+                        }
+                        tone={
+                          m.status === 'VERIFIED'
+                            ? 'success'
+                            : m.status === 'IN_PROGRESS'
+                              ? 'warning'
+                              : 'neutral'
+                        }
+                      />
+                      <PriorityBadge priority={m.priority.toLowerCase() as any} />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <h3 className="font-heading text-base font-bold text-[#242424]">{m.title}</h3>
+                    <p className="text-xs text-[#686864] leading-relaxed">{m.strategicRationale}</p>
+                  </div>
+
+                  <div className="p-3.5 rounded-[10px] bg-[#F5F5F4] border border-[#ECECE9] text-xs space-y-2">
+                    <span className="font-semibold text-[#252525] block">
+                      Target Success Criteria &amp; Key Results:
                     </span>
-                    <span className="text-xs font-mono-num text-[#686864]">
-                      Horizon: {m.timeHorizon.replace('_', ' ')} · Budget Cap: ₹{m.budgetCap.toLocaleString()}
-                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {m.successCriteria.map((sc, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between p-2 rounded bg-white border border-[#E6E6E2]"
+                        >
+                          <span className="text-[#5C5C58]">{sc.metricName}:</span>
+                          <strong className="text-[#C44D00] font-mono-num">
+                            {sc.baselineValue} &rarr; {sc.targetValue} {sc.unit}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <StatusBadge
-                      status={
-                        m.status === 'IN_PROGRESS'
-                          ? 'In Progress'
-                          : m.status === 'APPROVED'
-                            ? 'Approved'
-                            : m.status === 'VERIFIED'
-                              ? 'Verified'
-                              : 'Proposed'
-                      }
-                      tone={
-                        m.status === 'VERIFIED'
-                          ? 'success'
-                          : m.status === 'IN_PROGRESS'
-                            ? 'warning'
-                            : 'neutral'
-                      }
-                    />
-                    <PriorityBadge priority={m.priority.toLowerCase() as any} />
-                  </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <h3 className="font-heading text-base font-bold text-[#242424]">{m.title}</h3>
-                  <p className="text-xs text-[#686864] leading-relaxed">{m.strategicRationale}</p>
-                </div>
-
-                <div className="p-3.5 rounded-[10px] bg-[#F5F5F4] border border-[#ECECE9] text-xs space-y-2">
-                  <span className="font-semibold text-[#252525] block">Target Success Criteria &amp; Key Results:</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {m.successCriteria.map((sc, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-2 rounded bg-white border border-[#E6E6E2]">
-                        <span className="text-[#5C5C58]">{sc.metricName}:</span>
-                        <strong className="text-[#C44D00] font-mono-num">
-                          {sc.baselineValue} &rarr; {sc.targetValue} {sc.unit}
-                        </strong>
-                      </div>
-                    ))}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <div className="text-[11px] text-[#858585]">
+                      Expenditure:{' '}
+                      <strong className="text-[#252525]">
+                        ₹{m.currentExpenditure.toLocaleString()}
+                      </strong>{' '}
+                      / ₹{m.budgetCap.toLocaleString()}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {m.status === 'PROPOSED' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={async () => {
+                            const workspaceId = state.activeWorkspaceId || state.workspaceId;
+                            if (!workspaceId) return;
+                            try {
+                              await apiClient.transitionGrowthMissionStatus(
+                                workspaceId,
+                                m.missionId,
+                                { targetStatus: 'APPROVED' }
+                              );
+                            } catch {
+                              // Local fallback
+                            }
+                            setMissionsList((prev) =>
+                              prev.map((item) =>
+                                item.missionId === m.missionId
+                                  ? { ...item, status: 'APPROVED' as const, isApproved: true }
+                                  : item
+                              )
+                            );
+                            showToast('Mission approved by founder.');
+                          }}
+                        >
+                          <Check className="w-3.5 h-3.5 text-[#24724E]" />
+                          Approve Mission
+                        </Button>
+                      )}
+                      {m.status === 'APPROVED' && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={async () => {
+                            const workspaceId = state.activeWorkspaceId || state.workspaceId;
+                            if (!workspaceId) return;
+                            try {
+                              await apiClient.transitionGrowthMissionStatus(
+                                workspaceId,
+                                m.missionId,
+                                { targetStatus: 'IN_PROGRESS' }
+                              );
+                            } catch {
+                              // Local fallback
+                            }
+                            setMissionsList((prev) =>
+                              prev.map((item) =>
+                                item.missionId === m.missionId
+                                  ? { ...item, status: 'IN_PROGRESS' as const }
+                                  : item
+                              )
+                            );
+                            showToast('Mission activated into In Progress state.');
+                          }}
+                        >
+                          <Play className="w-3.5 h-3.5" />
+                          Start Execution
+                        </Button>
+                      )}
+                      {m.status === 'IN_PROGRESS' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={async () => {
+                            const workspaceId = state.activeWorkspaceId || state.workspaceId;
+                            if (!workspaceId) return;
+                            try {
+                              await apiClient.recordGrowthMissionOutcome(workspaceId, m.missionId, {
+                                metricsAchieved: { 'Target Completion': 1 },
+                                summaryNotes: 'Completed and verified by founder',
+                              });
+                            } catch {
+                              // Local fallback
+                            }
+                            setMissionsList((prev) =>
+                              prev.map((item) =>
+                                item.missionId === m.missionId
+                                  ? { ...item, status: 'VERIFIED' as const }
+                                  : item
+                              )
+                            );
+                            showToast('Mission verified! Results recorded in Strategic Memory.');
+                          }}
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#24724E]" />
+                          Verify Key Results
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                  <div className="text-[11px] text-[#858585]">
-                    Expenditure: <strong className="text-[#252525]">₹{m.currentExpenditure.toLocaleString()}</strong> / ₹{m.budgetCap.toLocaleString()}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {m.status === 'PROPOSED' && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={async () => {
-                          const workspaceId = state.activeWorkspaceId || state.workspaceId;
-                          if (!workspaceId) return;
-                          try {
-                            await apiClient.transitionGrowthMissionStatus(workspaceId, m.missionId, { targetStatus: 'APPROVED' });
-                          } catch {
-                            // Local fallback
-                          }
-                          setMissionsList((prev) =>
-                            prev.map((item) =>
-                              item.missionId === m.missionId ? { ...item, status: 'APPROVED' as const, isApproved: true } : item
-                            )
-                          );
-                          showToast('Mission approved by founder.');
-                        }}
-                      >
-                        <Check className="w-3.5 h-3.5 text-[#24724E]" />
-                        Approve Mission
-                      </Button>
-                    )}
-                    {m.status === 'APPROVED' && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={async () => {
-                          const workspaceId = state.activeWorkspaceId || state.workspaceId;
-                          if (!workspaceId) return;
-                          try {
-                            await apiClient.transitionGrowthMissionStatus(workspaceId, m.missionId, { targetStatus: 'IN_PROGRESS' });
-                          } catch {
-                            // Local fallback
-                          }
-                          setMissionsList((prev) =>
-                            prev.map((item) =>
-                              item.missionId === m.missionId ? { ...item, status: 'IN_PROGRESS' as const } : item
-                            )
-                          );
-                          showToast('Mission activated into In Progress state.');
-                        }}
-                      >
-                        <Play className="w-3.5 h-3.5" />
-                        Start Execution
-                      </Button>
-                    )}
-                    {m.status === 'IN_PROGRESS' && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={async () => {
-                          const workspaceId = state.activeWorkspaceId || state.workspaceId;
-                          if (!workspaceId) return;
-                          try {
-                            await apiClient.recordGrowthMissionOutcome(workspaceId, m.missionId, {
-                              metricsAchieved: { 'Target Completion': 1 },
-                              summaryNotes: 'Completed and verified by founder',
-                            });
-                          } catch {
-                            // Local fallback
-                          }
-                          setMissionsList((prev) =>
-                            prev.map((item) =>
-                              item.missionId === m.missionId ? { ...item, status: 'VERIFIED' as const } : item
-                            )
-                          );
-                          showToast('Mission verified! Results recorded in Strategic Memory.');
-                        }}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#24724E]" />
-                        Verify Key Results
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )))
-            }
+              ))
+            )}
           </div>
         </FluidTransition>
       )}
@@ -1529,7 +1632,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                 timeframe: '3 Weeks',
                 budget: '₹2,500',
                 confidence: '92% Confidence',
-                description: 'Direct founder outbound targeting competitor pricing opacity with mathematical proof.',
+                description:
+                  'Direct founder outbound targeting competitor pricing opacity with mathematical proof.',
                 fit: 'Recommended for Idea & Pre-Launch Validation',
               },
               {
@@ -1538,7 +1642,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                 timeframe: '8 Weeks',
                 budget: '₹5,000',
                 confidence: '85% Confidence',
-                description: 'Multi-slide static vector carousels tearing down customer pain points and false industry promises.',
+                description:
+                  'Multi-slide static vector carousels tearing down customer pain points and false industry promises.',
                 fit: 'Recommended for Early Traction',
               },
               {
@@ -1547,7 +1652,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                 timeframe: '6 Weeks',
                 budget: '₹8,000',
                 confidence: '78% Confidence',
-                description: 'Collaborative launch bundles with complementary non-competing software or services.',
+                description:
+                  'Collaborative launch bundles with complementary non-competing software or services.',
                 fit: 'Recommended for Scaling Businesses',
               },
             ].map((arch) => (
@@ -1601,7 +1707,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                     isApproved: false,
                     approvalRequired: true,
                     successCriteria: [
-                      { metricName: 'Customers Acquired', baselineValue: 0, targetValue: customers, unit: 'customers' },
+                      {
+                        metricName: 'Customers Acquired',
+                        baselineValue: 0,
+                        targetValue: customers,
+                        unit: 'customers',
+                      },
                     ],
                   };
                   setMissionsList((prev) => [newMsn, ...prev]);
@@ -1657,9 +1768,14 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
               {/* Base Case */}
               <div className="rounded-[10px] bg-white border border-[#E6E6E2] p-4 space-y-2">
-                <span className="text-[11px] font-bold text-[#686864] block">BASE-CASE PROJECTION</span>
+                <span className="text-[11px] font-bold text-[#686864] block">
+                  BASE-CASE PROJECTION
+                </span>
                 <div className="font-heading text-xl font-bold text-[#252525]">
-                  ₹{(Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * Number(simPrice)).toLocaleString()}
+                  ₹
+                  {(
+                    Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * Number(simPrice)
+                  ).toLocaleString()}
                 </div>
                 <div className="text-xs text-[#5C5C58] space-y-1">
                   <div className="flex justify-between">
@@ -1671,7 +1787,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                   <div className="flex justify-between">
                     <span>Estimated ROAS:</span>
                     <strong className="font-mono-num text-[#24724E]">
-                      {((Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * Number(simPrice)) / Math.max(1, Number(simBudget))).toFixed(1)}x
+                      {(
+                        (Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) *
+                          Number(simPrice)) /
+                        Math.max(1, Number(simBudget))
+                      ).toFixed(1)}
+                      x
                     </strong>
                   </div>
                 </div>
@@ -1679,21 +1800,36 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
 
               {/* Best Case */}
               <div className="rounded-[10px] bg-white border border-[#CDE5D7] p-4 space-y-2">
-                <span className="text-[11px] font-bold text-[#1E6543] block">BEST-CASE PROJECTION (+35%)</span>
+                <span className="text-[11px] font-bold text-[#1E6543] block">
+                  BEST-CASE PROJECTION (+35%)
+                </span>
                 <div className="font-heading text-xl font-bold text-[#1E6543]">
-                  ₹{Math.round(Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 1.35 * Number(simPrice)).toLocaleString()}
+                  ₹
+                  {Math.round(
+                    Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) *
+                      1.35 *
+                      Number(simPrice)
+                  ).toLocaleString()}
                 </div>
                 <div className="text-xs text-[#5C5C58] space-y-1">
                   <div className="flex justify-between">
                     <span>New Customers:</span>
                     <strong className="font-mono-num text-[#1E6543]">
-                      {Math.floor(Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 1.35)}
+                      {Math.floor(
+                        Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 1.35
+                      )}
                     </strong>
                   </div>
                   <div className="flex justify-between">
                     <span>Estimated ROAS:</span>
                     <strong className="font-mono-num text-[#24724E]">
-                      {((Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 1.35 * Number(simPrice)) / Math.max(1, Number(simBudget))).toFixed(1)}x
+                      {(
+                        (Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) *
+                          1.35 *
+                          Number(simPrice)) /
+                        Math.max(1, Number(simBudget))
+                      ).toFixed(1)}
+                      x
                     </strong>
                   </div>
                 </div>
@@ -1701,21 +1837,39 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
 
               {/* Downside Case */}
               <div className="rounded-[10px] bg-white border border-[#FECACA] p-4 space-y-2">
-                <span className="text-[11px] font-bold text-[#BC3E3E] block">DOWNSIDE CASE (-35%)</span>
+                <span className="text-[11px] font-bold text-[#BC3E3E] block">
+                  DOWNSIDE CASE (-35%)
+                </span>
                 <div className="font-heading text-xl font-bold text-[#BC3E3E]">
-                  ₹{Math.round(Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 0.65 * Number(simPrice)).toLocaleString()}
+                  ₹
+                  {Math.round(
+                    Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) *
+                      0.65 *
+                      Number(simPrice)
+                  ).toLocaleString()}
                 </div>
                 <div className="text-xs text-[#5C5C58] space-y-1">
                   <div className="flex justify-between">
                     <span>New Customers:</span>
                     <strong className="font-mono-num text-[#BC3E3E]">
-                      {Math.max(1, Math.floor(Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 0.65))}
+                      {Math.max(
+                        1,
+                        Math.floor(
+                          Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 0.65
+                        )
+                      )}
                     </strong>
                   </div>
                   <div className="flex justify-between">
                     <span>Estimated ROAS:</span>
                     <strong className="font-mono-num text-[#686864]">
-                      {((Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) * 0.65 * Number(simPrice)) / Math.max(1, Number(simBudget))).toFixed(1)}x
+                      {(
+                        (Math.floor(Number(simBudget) / Math.max(1, Number(simCac))) *
+                          0.65 *
+                          Number(simPrice)) /
+                        Math.max(1, Number(simBudget))
+                      ).toFixed(1)}
+                      x
                     </strong>
                   </div>
                 </div>
@@ -1765,8 +1919,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0F0EE]">
                   <div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Growth Marketing Director</h3>
-                    <p className="text-xs text-[#686864]">Multi-channel campaign planning &amp; Brand Studio creative requirements</p>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Growth Marketing Director
+                    </h3>
+                    <p className="text-xs text-[#686864]">
+                      Multi-channel campaign planning &amp; Brand Studio creative requirements
+                    </p>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECF7F1] text-[#24724E]">
                     ZERO VIDEO MANDATE ACTIVE
@@ -1774,10 +1932,16 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                 </div>
                 <div className="space-y-2 text-xs">
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1">
-                    <strong className="text-[#252525] block">Campaign: Whitespace Contrast Campaign</strong>
-                    <p className="text-[#686864]">Objective: Contrast transparent pricing against {state.competitors[0]?.name || 'incumbent'} opacity.</p>
+                    <strong className="text-[#252525] block">
+                      Campaign: Whitespace Contrast Campaign
+                    </strong>
+                    <p className="text-[#686864]">
+                      Objective: Contrast transparent pricing against{' '}
+                      {state.competitors[0]?.name || 'incumbent'} opacity.
+                    </p>
                     <div className="text-[11px] text-[#C44D00] font-semibold mt-1">
-                      Creative Brief: 5-Slide Static Instagram &amp; LinkedIn Carousel in Brand Studio
+                      Creative Brief: 5-Slide Static Instagram &amp; LinkedIn Carousel in Brand
+                      Studio
                     </div>
                   </div>
                 </div>
@@ -1788,22 +1952,36 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0F0EE]">
                   <div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Content &amp; Distribution Director</h3>
-                    <p className="text-xs text-[#686864]">Content pillars, editorial calendars, and distribution velocity</p>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Content &amp; Distribution Director
+                    </h3>
+                    <p className="text-xs text-[#686864]">
+                      Content pillars, editorial calendars, and distribution velocity
+                    </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1">
                     <strong className="text-[#252525] block">Pillar 1: Evidence Teardowns</strong>
-                    <p className="text-[#686864]">Teardowns of vague claims vs deterministic facts (2x weekly).</p>
+                    <p className="text-[#686864]">
+                      Teardowns of vague claims vs deterministic facts (2x weekly).
+                    </p>
                   </div>
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1">
-                    <strong className="text-[#252525] block">Pillar 2: Build in Public Notes</strong>
-                    <p className="text-[#686864]">Observations from daily customer interviews and pricing tests (1x weekly).</p>
+                    <strong className="text-[#252525] block">
+                      Pillar 2: Build in Public Notes
+                    </strong>
+                    <p className="text-[#686864]">
+                      Observations from daily customer interviews and pricing tests (1x weekly).
+                    </p>
                   </div>
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1">
-                    <strong className="text-[#252525] block">Pillar 3: Customer Friction Resolution</strong>
-                    <p className="text-[#686864]">Before &amp; After proof cards highlighting customer wins (1x weekly).</p>
+                    <strong className="text-[#252525] block">
+                      Pillar 3: Customer Friction Resolution
+                    </strong>
+                    <p className="text-[#686864]">
+                      Before &amp; After proof cards highlighting customer wins (1x weekly).
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1813,8 +1991,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0F0EE]">
                   <div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Sales &amp; Customer Acquisition Director</h3>
-                    <p className="text-xs text-[#686864]">Targeted outbound messaging &amp; cold outreach sequence</p>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Sales &amp; Customer Acquisition Director
+                    </h3>
+                    <p className="text-xs text-[#686864]">
+                      Targeted outbound messaging &amp; cold outreach sequence
+                    </p>
                   </div>
                 </div>
                 <div className="space-y-3 text-xs">
@@ -1823,9 +2005,13 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                       <span>STEP 01 · DAY 0</span>
                       <span>Target: Founders &amp; Operators</span>
                     </div>
-                    <strong className="text-[#252525] block">Subject: Quick question regarding your current setup</strong>
+                    <strong className="text-[#252525] block">
+                      Subject: Quick question regarding your current setup
+                    </strong>
                     <p className="text-[#686864] italic">
-                      "Noticed you're operating in this category. Most founders are frustrated by opaque enterprise lock-ins. We built {state.brain.businessName || 'BrainWise'} to deliver deterministic intelligence at transparent pricing..."
+                      "Noticed you're operating in this category. Most founders are frustrated by
+                      opaque enterprise lock-ins. We built {state.brain.businessName || 'BrainWise'}{' '}
+                      to deliver deterministic intelligence at transparent pricing..."
                     </p>
                   </div>
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1">
@@ -1833,9 +2019,12 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                       <span>STEP 02 · DAY 3</span>
                       <span>Follow-up Proof</span>
                     </div>
-                    <strong className="text-[#252525] block">Subject: Evidence teardown: Why transparent pricing converts 2.4x higher</strong>
+                    <strong className="text-[#252525] block">
+                      Subject: Evidence teardown: Why transparent pricing converts 2.4x higher
+                    </strong>
                     <p className="text-[#686864] italic">
-                      "Following up with a 1-page evidence teardown showing how upfront pricing eliminates buyer friction..."
+                      "Following up with a 1-page evidence teardown showing how upfront pricing
+                      eliminates buyer friction..."
                     </p>
                   </div>
                 </div>
@@ -1846,20 +2035,35 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0F0EE]">
                   <div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Conversion Optimization Director (CRO)</h3>
-                    <p className="text-xs text-[#686864]">Friction audits, pricing card proof badges, and checkout tests</p>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Conversion Optimization Director (CRO)
+                    </h3>
+                    <p className="text-xs text-[#686864]">
+                      Friction audits, pricing card proof badges, and checkout tests
+                    </p>
                   </div>
                 </div>
                 <div className="space-y-3 text-xs">
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-2">
                     <div className="flex justify-between">
-                      <strong className="text-[#252525]">Area: Checkout Step-2 Decision Point</strong>
-                      <span className="font-mono-num text-[#24724E] font-semibold">+24% Projected Lift</span>
+                      <strong className="text-[#252525]">
+                        Area: Checkout Step-2 Decision Point
+                      </strong>
+                      <span className="font-mono-num text-[#24724E] font-semibold">
+                        +24% Projected Lift
+                      </span>
                     </div>
-                    <p className="text-[#686864]">Friction: Buyers hesitate without explicit reassurance and proof badges.</p>
+                    <p className="text-[#686864]">
+                      Friction: Buyers hesitate without explicit reassurance and proof badges.
+                    </p>
                     <div className="p-2 rounded bg-white border border-[#E6E6E2] space-y-1">
-                      <div className="text-[#BC3E3E] line-through">Before: "Enter Card Details to Subscribe"</div>
-                      <div className="text-[#24724E] font-medium">After: "Secure Instant Checkout · 100% Two-Phase Credit Protection · Cancel Anytime"</div>
+                      <div className="text-[#BC3E3E] line-through">
+                        Before: "Enter Card Details to Subscribe"
+                      </div>
+                      <div className="text-[#24724E] font-medium">
+                        After: "Secure Instant Checkout · 100% Two-Phase Credit Protection · Cancel
+                        Anytime"
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1870,20 +2074,38 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0F0EE]">
                   <div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Customer Retention Director</h3>
-                    <p className="text-xs text-[#686864]">Customer lifecycle milestones &amp; referral velocity loops</p>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Customer Retention Director
+                    </h3>
+                    <p className="text-xs text-[#686864]">
+                      Customer lifecycle milestones &amp; referral velocity loops
+                    </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1">
-                    <strong className="text-[#252525] block">Day-14 Automated Satisfaction Prompt</strong>
-                    <p className="text-[#686864]">Triggers after user views 2+ reports. Awards 25 complimentary validation credits upon 1-click rating.</p>
-                    <span className="text-[#24724E] font-semibold block text-[11px]">-15% Churn Reduction</span>
+                    <strong className="text-[#252525] block">
+                      Day-14 Automated Satisfaction Prompt
+                    </strong>
+                    <p className="text-[#686864]">
+                      Triggers after user views 2+ reports. Awards 25 complimentary validation
+                      credits upon 1-click rating.
+                    </p>
+                    <span className="text-[#24724E] font-semibold block text-[11px]">
+                      -15% Churn Reduction
+                    </span>
                   </div>
                   <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1">
-                    <strong className="text-[#252525] block">Two-Sided Founder Referral Link</strong>
-                    <p className="text-[#686864]">Both referrer and referee receive 50 bonus credits on first completed business validation.</p>
-                    <span className="text-[#24724E] font-semibold block text-[11px]">-22% Churn Reduction</span>
+                    <strong className="text-[#252525] block">
+                      Two-Sided Founder Referral Link
+                    </strong>
+                    <p className="text-[#686864]">
+                      Both referrer and referee receive 50 bonus credits on first completed business
+                      validation.
+                    </p>
+                    <span className="text-[#24724E] font-semibold block text-[11px]">
+                      -22% Churn Reduction
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1893,13 +2115,23 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0F0EE]">
                   <div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Partnership &amp; Distribution Director</h3>
-                    <p className="text-xs text-[#686864]">Complementary co-marketing &amp; joint venture proposals</p>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Partnership &amp; Distribution Director
+                    </h3>
+                    <p className="text-xs text-[#686864]">
+                      Complementary co-marketing &amp; joint venture proposals
+                    </p>
                   </div>
                 </div>
                 <div className="p-3.5 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9] space-y-1 text-xs">
-                  <strong className="text-[#252525] block">Complementary SaaS Co-Marketing Bundle</strong>
-                  <p className="text-[#686864]">Pitch: Bundle a 30-day trial of {state.brain.businessName || 'BrainWise'} with top accounting and CRM platforms. 20% revenue share with zero channel cannibalization.</p>
+                  <strong className="text-[#252525] block">
+                    Complementary SaaS Co-Marketing Bundle
+                  </strong>
+                  <p className="text-[#686864]">
+                    Pitch: Bundle a 30-day trial of {state.brain.businessName || 'BrainWise'} with
+                    top accounting and CRM platforms. 20% revenue share with zero channel
+                    cannibalization.
+                  </p>
                 </div>
               </div>
             )}
@@ -1908,26 +2140,38 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0F0EE]">
                   <div>
-                    <h3 className="font-heading text-base font-bold text-[#242424]">Growth Economics &amp; Financial Analyst</h3>
-                    <p className="text-xs text-[#686864]">LTV, CAC, gross margin, and payback schedule modeling</p>
+                    <h3 className="font-heading text-base font-bold text-[#242424]">
+                      Growth Economics &amp; Financial Analyst
+                    </h3>
+                    <p className="text-xs text-[#686864]">
+                      LTV, CAC, gross margin, and payback schedule modeling
+                    </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="p-3 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9]">
                     <span className="text-[#858585] block">LTV / CAC Ratio</span>
-                    <strong className="text-[#24724E] font-mono-num text-base block mt-0.5">3.8x (Healthy)</strong>
+                    <strong className="text-[#24724E] font-mono-num text-base block mt-0.5">
+                      3.8x (Healthy)
+                    </strong>
                   </div>
                   <div className="p-3 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9]">
                     <span className="text-[#858585] block">Payback Period</span>
-                    <strong className="text-[#252525] font-mono-num text-base block mt-0.5">2.4 Months</strong>
+                    <strong className="text-[#252525] font-mono-num text-base block mt-0.5">
+                      2.4 Months
+                    </strong>
                   </div>
                   <div className="p-3 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9]">
                     <span className="text-[#858585] block">Max Affordable CAC</span>
-                    <strong className="text-[#C44D00] font-mono-num text-base block mt-0.5">₹495</strong>
+                    <strong className="text-[#C44D00] font-mono-num text-base block mt-0.5">
+                      ₹495
+                    </strong>
                   </div>
                   <div className="p-3 rounded-[8px] bg-[#F5F5F4] border border-[#ECECE9]">
                     <span className="text-[#858585] block">Gross Margin</span>
-                    <strong className="text-[#252525] font-mono-num text-base block mt-0.5">72%</strong>
+                    <strong className="text-[#252525] font-mono-num text-base block mt-0.5">
+                      72%
+                    </strong>
                   </div>
                 </div>
               </div>
@@ -1951,75 +2195,90 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
               <span>FOUNDER APPROVAL GATE · LEVEL 3 CONSEQUENTIAL ACTIONS</span>
             </div>
             <p className="text-xs text-[#5C5C58]">
-              BrainWise strictly requires explicit founder sign-off before dispatching emails, spending budget, or publishing public content.
+              BrainWise strictly requires explicit founder sign-off before dispatching emails,
+              spending budget, or publishing public content.
             </p>
 
             <div className="space-y-3">
-              {jobsList.filter((j) => j.status === 'AWAITING_APPROVAL').map((job) => (
-                <div
-                  key={job.jobId}
-                  className="rounded-[10px] bg-white border border-[#FECACA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FDF2F2] text-[#BC3E3E]">
-                        LEVEL 3 ACTION
-                      </span>
-                      <strong className="text-xs font-heading text-[#252525]">{job.actionType}</strong>
+              {jobsList
+                .filter((j) => j.status === 'AWAITING_APPROVAL')
+                .map((job) => (
+                  <div
+                    key={job.jobId}
+                    className="rounded-[10px] bg-white border border-[#FECACA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FDF2F2] text-[#BC3E3E]">
+                          LEVEL 3 ACTION
+                        </span>
+                        <strong className="text-xs font-heading text-[#252525]">
+                          {job.actionType}
+                        </strong>
+                      </div>
+                      <p className="text-xs text-[#686864]">
+                        Payload: Target role {job.payload.targetRole} · Batch count:{' '}
+                        {job.payload.batchCount} emails
+                      </p>
                     </div>
-                    <p className="text-xs text-[#686864]">
-                      Payload: Target role {job.payload.targetRole} · Batch count: {job.payload.batchCount} emails
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={async () => {
-                        const workspaceId = state.activeWorkspaceId || state.workspaceId;
-                        if (!workspaceId) return;
-                        try {
-                          await apiClient.approveExecutionJob(workspaceId, job.jobId);
-                          const processed = await apiClient.processExecutionJob(workspaceId, job.jobId);
-                          const serverJob = processed?.data;
-                          if (!serverJob) {
-                            throw new Error('Execution endpoint returned an empty job response.');
-                          }
-                          setJobsList((prev) =>
-                            prev.map((item) =>
-                              item.jobId === job.jobId
-                                ? {
-                                    ...item,
-                                    status: serverJob.status || item.status,
-                                    approvalStatus: serverJob.approvalStatus || 'APPROVED',
-                                    receipt: serverJob.executionReceipt ?? item.receipt,
-                                  }
-                                : item
-                            )
-                          );
-                          if (serverJob.status === 'COMPLETED' && serverJob.executionReceipt) {
-                            showToast(
-                              serverJob.executionReceipt.isSimulated
-                                ? 'Job approved and executed in sandbox mode (no live provider key).'
-                                : 'Job approved and dispatched with verified provider receipt.'
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={async () => {
+                          const workspaceId = state.activeWorkspaceId || state.workspaceId;
+                          if (!workspaceId) return;
+                          try {
+                            await apiClient.approveExecutionJob(workspaceId, job.jobId);
+                            const processed = await apiClient.processExecutionJob(
+                              workspaceId,
+                              job.jobId
                             );
-                          } else if (serverJob.status === 'FAILED') {
-                            showToast('Job approved, but provider dispatch failed. Check error log.', { tone: 'error' });
-                          } else {
-                            showToast(`Job approved. Current status: ${serverJob.status}.`);
+                            const serverJob = processed?.data;
+                            if (!serverJob) {
+                              throw new Error('Execution endpoint returned an empty job response.');
+                            }
+                            setJobsList((prev) =>
+                              prev.map((item) =>
+                                item.jobId === job.jobId
+                                  ? {
+                                      ...item,
+                                      status: serverJob.status || item.status,
+                                      approvalStatus: serverJob.approvalStatus || 'APPROVED',
+                                      receipt: serverJob.executionReceipt ?? item.receipt,
+                                    }
+                                  : item
+                              )
+                            );
+                            if (serverJob.status === 'COMPLETED' && serverJob.executionReceipt) {
+                              showToast(
+                                serverJob.executionReceipt.isSimulated
+                                  ? 'Job approved and executed in sandbox mode (no live provider key).'
+                                  : 'Job approved and dispatched with verified provider receipt.'
+                              );
+                            } else if (serverJob.status === 'FAILED') {
+                              showToast(
+                                'Job approved, but provider dispatch failed. Check error log.',
+                                { tone: 'error' }
+                              );
+                            } else {
+                              showToast(`Job approved. Current status: ${serverJob.status}.`);
+                            }
+                          } catch (err: any) {
+                            const msg =
+                              err instanceof Error
+                                ? err.message
+                                : 'Failed to approve and dispatch execution job.';
+                            showToast(msg, { tone: 'error' });
                           }
-                        } catch (err: any) {
-                          const msg = err instanceof Error ? err.message : 'Failed to approve and dispatch execution job.';
-                          showToast(msg, { tone: 'error' });
-                        }
-                      }}
-                    >
-                      <Check className="w-3.5 h-3.5 text-white" />
-                      Approve &amp; Dispatch
-                    </Button>
+                        }}
+                      >
+                        <Check className="w-3.5 h-3.5 text-white" />
+                        Approve &amp; Dispatch
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
               {jobsList.filter((j) => j.status === 'AWAITING_APPROVAL').length === 0 && (
                 <div className="p-3 text-xs text-[#24724E] bg-white rounded border border-[#CDE5D7]">
                   Zero pending actions awaiting founder approval. All execution jobs are clear.
@@ -2030,11 +2289,14 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
 
           {/* Execution Queue & Audit Log */}
           <div className="rounded-[14px] border border-[#E6E6E2] bg-white p-5 space-y-4 bw-surface-raised">
-            <h3 className="font-heading text-base font-bold text-[#242424]">Execution Queue &amp; Provider Audit Log</h3>
+            <h3 className="font-heading text-base font-bold text-[#242424]">
+              Execution Queue &amp; Provider Audit Log
+            </h3>
             <div className="space-y-2 text-xs">
               {jobsList.length === 0 ? (
                 <p className="text-xs text-[#686864] py-3">
-                  No automated execution jobs queued or dispatched yet. Approve a Growth Mission to queue actions here.
+                  No automated execution jobs queued or dispatched yet. Approve a Growth Mission to
+                  queue actions here.
                 </p>
               ) : (
                 jobsList.map((job) => (
@@ -2044,12 +2306,15 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono-num text-[11px] font-semibold text-[#858585]">{job.jobId}</span>
+                        <span className="font-mono-num text-[11px] font-semibold text-[#858585]">
+                          {job.jobId}
+                        </span>
                         <strong className="text-[#252525]">{job.actionType}</strong>
                       </div>
                       {job.receipt && (
                         <div className="text-[11px] text-[#24724E] font-mono-num">
-                          Provider: {job.receipt.providerName} · TxID: {job.receipt.providerTransactionId}
+                          Provider: {job.receipt.providerName} · TxID:{' '}
+                          {job.receipt.providerTransactionId}
                         </div>
                       )}
                     </div>
@@ -2094,7 +2359,8 @@ export const GrowthDirectorPage: React.FC<{ initialMode?: 'director' | 'tasks' }
                 Weekly Completion Velocity
               </div>
               <div className="text-sm font-semibold text-[#171717]">
-                {weeklyVelocity.completed} of {weeklyVelocity.total} tasks completed ({weeklyVelocity.rate}%)
+                {weeklyVelocity.completed} of {weeklyVelocity.total} tasks completed (
+                {weeklyVelocity.rate}%)
               </div>
               <div className="text-xs text-[#686864]">
                 {weeklyPlanMeta?.weeklyTheme ||

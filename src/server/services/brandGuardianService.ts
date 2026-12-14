@@ -28,7 +28,10 @@ import type {
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   let clean = hex.replace('#', '').trim();
   if (clean.length === 3) {
-    clean = clean.split('').map((c) => c + c).join('');
+    clean = clean
+      .split('')
+      .map((c) => c + c)
+      .join('');
   }
   const num = parseInt(clean, 16);
   return {
@@ -113,7 +116,8 @@ export class BrandGuardianService {
 
     const now = new Date().toISOString();
     const brandName = profile.businessName || existingBrand?.brandName || 'BrainWise Brand';
-    const tagline = profile.tagline || existingBrand?.tagline || 'Intelligent Brand Operating System';
+    const tagline =
+      profile.tagline || existingBrand?.tagline || 'Intelligent Brand Operating System';
     const primaryHex = existingBrand?.palette?.primary || '#171717';
     const secondaryHex = existingBrand?.palette?.secondary || '#C44D00';
     const accentHex = existingBrand?.palette?.accent || '#FF7417';
@@ -250,11 +254,15 @@ export class BrandGuardianService {
         },
       },
       visualStyle: {
-        photographyDirection: 'Authentic lighting, candid human subjects, zero artificial saturation, warm organic tone.',
-        illustrationStyle: 'Geometric vector line work, monochromatic primary with accent spot highlights.',
+        photographyDirection:
+          'Authentic lighting, candid human subjects, zero artificial saturation, warm organic tone.',
+        illustrationStyle:
+          'Geometric vector line work, monochromatic primary with accent spot highlights.',
         patterns: 'Subtle topographic contours (TopoGrid), 24px grid spacing, 10% opacity.',
-        backgroundTreatments: 'Clean off-white canvas with radial ambient glow in brand accent tone.',
-        layoutConventions: '8-point grid alignment, 24px baseline gutter, 16px minimum safe area margins.',
+        backgroundTreatments:
+          'Clean off-white canvas with radial ambient glow in brand accent tone.',
+        layoutConventions:
+          '8-point grid alignment, 24px baseline gutter, 16px minimum safe area margins.',
       },
       rawTokensJson: '',
     };
@@ -385,7 +393,8 @@ export class BrandGuardianService {
         minWidthPx: 160,
         minWidthPrintMm: 35,
         isApproved: true,
-        usageRule: 'Primary lockup for top-level headers, website navbars, and official correspondence.',
+        usageRule:
+          'Primary lockup for top-level headers, website navbars, and official correspondence.',
       },
 
       secondary: {
@@ -422,7 +431,8 @@ export class BrandGuardianService {
         minWidthPx: 180,
         minWidthPrintMm: 40,
         isApproved: true,
-        usageRule: 'Constrained vertical spaces such as sticky app navigation bars and invoice headers.',
+        usageRule:
+          'Constrained vertical spaces such as sticky app navigation bars and invoice headers.',
       },
 
       vertical: {
@@ -458,7 +468,8 @@ export class BrandGuardianService {
         minWidthPx: 32,
         minWidthPrintMm: 8,
         isApproved: true,
-        usageRule: 'Profile avatars, social media profile pictures, and discreet hardware embossings.',
+        usageRule:
+          'Profile avatars, social media profile pictures, and discreet hardware embossings.',
       },
 
       monochrome: {
@@ -478,7 +489,8 @@ export class BrandGuardianService {
         minWidthPx: 160,
         minWidthPrintMm: 35,
         isApproved: true,
-        usageRule: 'Single-color black laser engraving, thermal receipts, newspaper ads, and photocopies.',
+        usageRule:
+          'Single-color black laser engraving, thermal receipts, newspaper ads, and photocopies.',
       },
 
       white: {
@@ -519,7 +531,8 @@ export class BrandGuardianService {
         minWidthPx: 160,
         minWidthPrintMm: 35,
         isApproved: true,
-        usageRule: 'Self-contained badge on dark-mode interfaces, exhibition stalls, and illuminated signs.',
+        usageRule:
+          'Self-contained badge on dark-mode interfaces, exhibition stalls, and illuminated signs.',
       },
 
       favicon: {
@@ -833,14 +846,20 @@ export class BrandGuardianService {
     if (svgMarkup && svgMarkup.includes('viewBox')) {
       const vbMatch = svgMarkup.match(/viewBox="([^"]+)"/);
       if (vbMatch) {
-        const parts = vbMatch[1].trim().split(/[\s,]+/).map(Number);
+        const parts = vbMatch[1]
+          .trim()
+          .split(/[\s,]+/)
+          .map(Number);
         if (parts.length === 4) {
           const width = parts[2];
           const height = parts[3];
           const ratio = width / height;
 
           // If identified as horizontal logo, verify ratio
-          if (params.assetTitle?.toLowerCase().includes('horizontal') && Math.abs(ratio - (700 / 140)) > 0.5) {
+          if (
+            params.assetTitle?.toLowerCase().includes('horizontal') &&
+            Math.abs(ratio - 700 / 140) > 0.5
+          ) {
             logoPassed = false;
             logoEvidence = `Horizontal logo aspect ratio ${ratio.toFixed(2)} deviates from standard 5.0 (700x140).`;
           }
@@ -863,7 +882,10 @@ export class BrandGuardianService {
 
     // D. Check 4: Spacing and Clear Space
     let spacingPassed = true;
-    if (svgMarkup && (svgMarkup.includes('translate(0, 0)') || svgMarkup.includes('translate(0,0)'))) {
+    if (
+      svgMarkup &&
+      (svgMarkup.includes('translate(0, 0)') || svgMarkup.includes('translate(0,0)'))
+    ) {
       spacingPassed = false;
     }
 
@@ -985,17 +1007,24 @@ export class BrandGuardianService {
       const deprecatedTokensDetected: string[] = [];
 
       // Check if created with legacy/deprecated colors
-      if (asset.accentHex && asset.accentHex.toUpperCase() !== identity.tokens.colors.accent.hex.toUpperCase()) {
+      if (
+        asset.accentHex &&
+        asset.accentHex.toUpperCase() !== identity.tokens.colors.accent.hex.toUpperCase()
+      ) {
         const dist = colorDistance(asset.accentHex, identity.tokens.colors.accent.hex);
         if (dist > 40) {
-          driftReasons.push(`Accent color (${asset.accentHex}) drifts from active identity (${identity.tokens.colors.accent.hex}).`);
+          driftReasons.push(
+            `Accent color (${asset.accentHex}) drifts from active identity (${identity.tokens.colors.accent.hex}).`
+          );
           deprecatedTokensDetected.push(asset.accentHex);
         }
       }
 
       // Check for outdated version links
       if (asset.version === 1 && identity.version > 2) {
-        driftReasons.push(`Asset created under legacy identity version; misses latest brand book guidelines.`);
+        driftReasons.push(
+          `Asset created under legacy identity version; misses latest brand book guidelines.`
+        );
       }
 
       if (driftReasons.length > 0) {
@@ -1043,14 +1072,20 @@ export class BrandGuardianService {
     const assets = await brandAssetRepository.listByWorkspace(workspaceId);
 
     const colorChanges: Array<{ token: string; fromHex: string; toHex: string }> = [];
-    if (proposedChanges.colors?.primary && proposedChanges.colors.primary !== current.tokens.colors.primary.hex) {
+    if (
+      proposedChanges.colors?.primary &&
+      proposedChanges.colors.primary !== current.tokens.colors.primary.hex
+    ) {
       colorChanges.push({
         token: 'primary',
         fromHex: current.tokens.colors.primary.hex,
         toHex: proposedChanges.colors.primary,
       });
     }
-    if (proposedChanges.colors?.accent && proposedChanges.colors.accent !== current.tokens.colors.accent.hex) {
+    if (
+      proposedChanges.colors?.accent &&
+      proposedChanges.colors.accent !== current.tokens.colors.accent.hex
+    ) {
       colorChanges.push({
         token: 'accent',
         fromHex: current.tokens.colors.accent.hex,
@@ -1059,7 +1094,10 @@ export class BrandGuardianService {
     }
 
     const typographyChanges: Array<{ token: string; fromFont: string; toFont: string }> = [];
-    if (proposedChanges.typography?.heading && proposedChanges.typography.heading !== current.tokens.typography.heading.family) {
+    if (
+      proposedChanges.typography?.heading &&
+      proposedChanges.typography.heading !== current.tokens.typography.heading.family
+    ) {
       typographyChanges.push({
         token: 'heading',
         fromFont: current.tokens.typography.heading.family,

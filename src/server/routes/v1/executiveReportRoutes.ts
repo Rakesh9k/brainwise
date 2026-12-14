@@ -237,25 +237,24 @@ router.post(
  * GET /api/v1/workspaces/:workspaceId/reports/dossier/:dossierId
  * Retrieves a unified executive dossier
  */
-router.get(
-  '/dossier/:dossierId',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const workspaceId = req.workspace!.workspaceId;
-      const dossier = await unifiedReportService.getDossier(workspaceId, req.params.dossierId);
-      if (!dossier) {
-        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Dossier not found' } });
-        return;
-      }
-      res.json({ success: true, data: dossier });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'DOSSIER_FETCH_FAILED', message: err.message },
-      });
+router.get('/dossier/:dossierId', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const dossier = await unifiedReportService.getDossier(workspaceId, req.params.dossierId);
+    if (!dossier) {
+      res
+        .status(404)
+        .json({ success: false, error: { code: 'NOT_FOUND', message: 'Dossier not found' } });
+      return;
     }
+    res.json({ success: true, data: dossier });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'DOSSIER_FETCH_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/reports/dossier/:dossierId/export-html
@@ -268,7 +267,9 @@ router.get(
       const workspaceId = req.workspace!.workspaceId;
       const dossier = await unifiedReportService.getDossier(workspaceId, req.params.dossierId);
       if (!dossier) {
-        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Dossier not found' } });
+        res
+          .status(404)
+          .json({ success: false, error: { code: 'NOT_FOUND', message: 'Dossier not found' } });
         return;
       }
       const html = unifiedReportService.formatHtmlExport(dossier);
@@ -287,27 +288,26 @@ router.get(
  * GET /api/v1/workspaces/:workspaceId/reports/dossier/:dossierId/export-csv
  * Returns structured CSV data export for the dossier
  */
-router.get(
-  '/dossier/:dossierId/export-csv',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const workspaceId = req.workspace!.workspaceId;
-      const dossier = await unifiedReportService.getDossier(workspaceId, req.params.dossierId);
-      if (!dossier) {
-        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Dossier not found' } });
-        return;
-      }
-      const csv = unifiedReportService.formatCsvExport(dossier);
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', `attachment; filename="${dossier.dossierId}.csv"`);
-      res.send(csv);
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'CSV_EXPORT_FAILED', message: err.message },
-      });
+router.get('/dossier/:dossierId/export-csv', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const dossier = await unifiedReportService.getDossier(workspaceId, req.params.dossierId);
+    if (!dossier) {
+      res
+        .status(404)
+        .json({ success: false, error: { code: 'NOT_FOUND', message: 'Dossier not found' } });
+      return;
     }
+    const csv = unifiedReportService.formatCsvExport(dossier);
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="${dossier.dossierId}.csv"`);
+    res.send(csv);
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'CSV_EXPORT_FAILED', message: err.message },
+    });
   }
-);
+});
 
 export const executiveReportRoutes = router;

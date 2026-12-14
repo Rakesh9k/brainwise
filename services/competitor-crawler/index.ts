@@ -108,7 +108,7 @@ app.post('/extract', async (req: Request, res: Response) => {
 
   const ssrf = await validateExternalUrl(rawUrl);
   if (!ssrf.ok) {
-    res.status(403).json({ error: ssrf.reason });
+    res.status(403).json({ error: 'reason' in ssrf ? ssrf.reason : 'URL blocked by SSRF policy.' });
     return;
   }
 

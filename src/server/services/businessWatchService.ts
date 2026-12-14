@@ -34,7 +34,8 @@ export interface BusinessWatchAlert {
   whatChanged: string;
   whenChanged: string; // ISO 8601
   evidence: {
-    sourceType: 'COMPETITOR_WEBSITE' | 'GOVERNMENT_GAZETTE' | 'REVIEW_PLATFORM' | 'WORKSPACE_TELEMETRY';
+    sourceType:
+      'COMPETITOR_WEBSITE' | 'GOVERNMENT_GAZETTE' | 'REVIEW_PLATFORM' | 'WORKSPACE_TELEMETRY';
     sourceUrl?: string;
     verifiedAt: string;
     confidence: number; // 0.0 - 1.0
@@ -114,7 +115,8 @@ export class BusinessWatchService {
     // 1. Competitor Surveillance
     let competitorsChecked = 0;
     try {
-      const compWatchResult = await competitiveIntelligenceService.executeCompetitorWatchRun(workspaceId);
+      const compWatchResult =
+        await competitiveIntelligenceService.executeCompetitorWatchRun(workspaceId);
       competitorsChecked = compWatchResult.monitoredCount;
 
       for (const compAlert of compWatchResult.alertsGenerated) {
@@ -153,7 +155,9 @@ export class BusinessWatchService {
         };
 
         alertsGenerated.push(alert);
-        await db.doc<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts/${alert.alertId}`).set(alert);
+        await db
+          .doc<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts/${alert.alertId}`)
+          .set(alert);
       }
     } catch {
       // Fallback
@@ -165,15 +169,21 @@ export class BusinessWatchService {
 
     // Evaluate India DPDPA Data Residency Compliance
     const profile = await businessProfileRepository.getProfile(workspaceId);
-    const country = profile?.country || (typeof profile?.location === 'string' ? profile.location : 'India');
-    if (country.toLowerCase() === 'india' || country.toLowerCase() === 'in' || country.toLowerCase().includes('india')) {
+    const country =
+      profile?.country || (typeof profile?.location === 'string' ? profile.location : 'India');
+    if (
+      country.toLowerCase() === 'india' ||
+      country.toLowerCase() === 'in' ||
+      country.toLowerCase().includes('india')
+    ) {
       const regAlertId = `bwa_reg_${Date.now()}_dpdpa`;
       const regAlert: BusinessWatchAlert = {
         alertId: regAlertId,
         workspaceId,
         category: 'REGULATORY_CHANGE',
         severity: 'MEDIUM',
-        whatChanged: 'Digital Personal Data Protection Act (DPDPA 2023) enforcement guidelines enacted.',
+        whatChanged:
+          'Digital Personal Data Protection Act (DPDPA 2023) enforcement guidelines enacted.',
         whenChanged: now,
         evidence: {
           sourceType: 'GOVERNMENT_GAZETTE',
@@ -181,7 +191,8 @@ export class BusinessWatchService {
           verifiedAt: now,
           confidence: 1.0,
         },
-        whyItMatters: 'Mandates strict consent notice mechanisms and verifiable audit logs for Indian customer data.',
+        whyItMatters:
+          'Mandates strict consent notice mechanisms and verifiable audit logs for Indian customer data.',
         potentialImpact: {
           financialOrOperationalRisk: 'Non-compliance penalties under Section 33 of DPDPA 2023.',
           estimatedRevenueImpact: 0,
@@ -189,7 +200,8 @@ export class BusinessWatchService {
         recommendedResponse: {
           actionTitle: 'Verify Mumbai Data Residency & User Consent Audit Log',
           targetDepartment: 'Operations',
-          suggestedTaskTitle: 'Audit Firestore regional deployment under asia-south1 and enable explicit consent ledger.',
+          suggestedTaskTitle:
+            'Audit Firestore regional deployment under asia-south1 and enable explicit consent ledger.',
           urgencyDays: 14,
         },
         status: 'ACTIVE',
@@ -198,7 +210,9 @@ export class BusinessWatchService {
       };
 
       alertsGenerated.push(regAlert);
-      await db.doc<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts/${regAlertId}`).set(regAlert);
+      await db
+        .doc<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts/${regAlertId}`)
+        .set(regAlert);
     }
 
     // 3. Goal Velocity & Execution Anomaly Surveillance
@@ -222,7 +236,8 @@ export class BusinessWatchService {
               verifiedAt: now,
               confidence: 1.0,
             },
-            whyItMatters: 'Projected completion will miss the quarterly deadline without immediate task reallocation.',
+            whyItMatters:
+              'Projected completion will miss the quarterly deadline without immediate task reallocation.',
             potentialImpact: {
               financialOrOperationalRisk: 'Commercial targets will not be achieved this quarter.',
               estimatedRevenueImpact: 35000,
@@ -239,7 +254,9 @@ export class BusinessWatchService {
           };
 
           alertsGenerated.push(lagAlert);
-          await db.doc<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts/${lagAlertId}`).set(lagAlert);
+          await db
+            .doc<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts/${lagAlertId}`)
+            .set(lagAlert);
         }
       }
     }
@@ -284,7 +301,9 @@ export class BusinessWatchService {
     const tasks = await taskRepository.listByWorkspace(workspaceId);
 
     const completedTasksThisWeek = tasks.filter((t) => t.status === 'completed').length;
-    const goalsOnTrack = goals.filter((g) => g.status === 'achieved' || (g.targetValue > 0 && (g.currentValue / g.targetValue) >= 0.5)).length;
+    const goalsOnTrack = goals.filter(
+      (g) => g.status === 'achieved' || (g.targetValue > 0 && g.currentValue / g.targetValue >= 0.5)
+    ).length;
     const goalsLagging = goals.length - goalsOnTrack;
 
     // Calculate dynamic health score
@@ -303,7 +322,9 @@ export class BusinessWatchService {
       competitorSurveillanceSummary: {
         competitorsMonitoredCount: 3,
         activeMovesDetected: alerts.filter((a) => a.category === 'COMPETITOR_MOVE').length,
-        notableShifts: alerts.filter((a) => a.category === 'COMPETITOR_MOVE').map((a) => a.whatChanged),
+        notableShifts: alerts
+          .filter((a) => a.category === 'COMPETITOR_MOVE')
+          .map((a) => a.whatChanged),
       },
       marketAndRegulatorySummary: {
         newTrendsIdentified: [
@@ -325,7 +346,9 @@ export class BusinessWatchService {
       createdAt: now,
     };
 
-    await db.doc<WeeklyBusinessDigest>(`workspaces/${workspaceId}/weeklyDigests/${digestId}`).set(digest);
+    await db
+      .doc<WeeklyBusinessDigest>(`workspaces/${workspaceId}/weeklyDigests/${digestId}`)
+      .set(digest);
 
     return digest;
   }
@@ -333,10 +356,13 @@ export class BusinessWatchService {
   /**
    * Retrieves active, unacknowledged alerts sorted by severity and recency
    */
-  public async getActiveAlerts(workspaceId: string, filter?: {
-    category?: WatchCategory;
-    severity?: AlertSeverity;
-  }): Promise<BusinessWatchAlert[]> {
+  public async getActiveAlerts(
+    workspaceId: string,
+    filter?: {
+      category?: WatchCategory;
+      severity?: AlertSeverity;
+    }
+  ): Promise<BusinessWatchAlert[]> {
     const coll = db.collection<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts`);
     const snap = await coll.get();
     let alerts = snap.docs.map((d) => d.data()).filter((d): d is BusinessWatchAlert => Boolean(d));
@@ -371,13 +397,15 @@ export class BusinessWatchService {
     resolutionNotes?: string;
   }): Promise<BusinessWatchAlert> {
     const { workspaceId, alertId, status = 'ACKNOWLEDGED', resolutionNotes = '' } = params;
-    const ref = db.doc<BusinessWatchAlert>(`workspaces/${workspaceId}/businessWatchAlerts/${alertId}`);
+    const ref = db.doc<BusinessWatchAlert>(
+      `workspaces/${workspaceId}/businessWatchAlerts/${alertId}`
+    );
     const snap = await ref.get();
     if (!snap.exists) {
       throw new Error(`BusinessWatchAlert '${alertId}' not found in workspace '${workspaceId}'`);
     }
 
-    const existing = (snap.data() as unknown) as BusinessWatchAlert;
+    const existing = snap.data() as unknown as BusinessWatchAlert;
     const updated: BusinessWatchAlert = {
       ...existing,
       status,

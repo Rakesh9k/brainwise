@@ -114,7 +114,8 @@ export interface ArchivalDispositionEvaluation {
   daysRemaining: number;
   hasActiveLegalHold: boolean;
   eligibleForPurge: boolean;
-  recommendedAction: 'PRESERVE' | 'TIER_TO_COLDLINE' | 'AWAIT_LEGAL_RELEASE' | 'ELIGIBLE_FOR_DESTRUCTION';
+  recommendedAction:
+    'PRESERVE' | 'TIER_TO_COLDLINE' | 'AWAIT_LEGAL_RELEASE' | 'ELIGIBLE_FOR_DESTRUCTION';
 }
 
 export interface WorkspaceRetentionAuditSummary {

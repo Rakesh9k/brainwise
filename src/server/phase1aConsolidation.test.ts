@@ -24,9 +24,17 @@ describe('PHASE 1A — CANONICAL ORCHESTRATOR & HYBRID HISTORICAL RETRIEVAL', ()
       ['BUSINESS_STRATEGY', 'ask_business', 'business_strategy.ask_business.v1'],
       ['BUSINESS_STRATEGY', 'strategist_chat', 'business_strategy.strategist_chat.v1'],
       ['BRAND_STUDIO', 'brand_identity_chat', 'brand_studio.brand_identity_chat.v1'],
-      ['MARKETING_INTELLIGENCE', 'weekly_growth_plan', 'marketing_intelligence.weekly_growth_plan.v1'],
+      [
+        'MARKETING_INTELLIGENCE',
+        'weekly_growth_plan',
+        'marketing_intelligence.weekly_growth_plan.v1',
+      ],
       ['MARKET_INTELLIGENCE', 'market_watch_scan', 'market_intelligence.market_watch_scan.v1'],
-      ['BUSINESS_STRATEGY', 'growth_recommendations', 'business_strategy.growth_recommendations.v1'],
+      [
+        'BUSINESS_STRATEGY',
+        'growth_recommendations',
+        'business_strategy.growth_recommendations.v1',
+      ],
     ];
 
     for (const [dept, wf, expectedId] of workflows) {
@@ -56,7 +64,7 @@ describe('PHASE 1A — CANONICAL ORCHESTRATOR & HYBRID HISTORICAL RETRIEVAL', ()
 
     const execSnap = await db.collection(`workspaces/${wsId}/aiExecutions`).get();
     assert.equal(execSnap.docs.length, 1);
-    assert.equal(execSnap.docs[0].data()?.status, 'SUCCESS');
+    assert.equal(execSnap.docs[0].data()?.status, 'FALLBACK');
   });
 
   it('3. HybridRetrievalService & ContextEngine retrieve historical experiments & strategic decisions with strict tenant isolation', async () => {

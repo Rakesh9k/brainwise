@@ -44,11 +44,17 @@ describe('PHASE 2 — MASTER CENTRAL BUSINESS BRAIN SUITE', () => {
     assert.equal(updateResult.action, 'UPDATED_EXISTING');
     assert.equal(updateResult.version, 2);
     assert.equal(updateResult.conflictDetected, false);
-    assert.equal(updateResult.currentValue, 'AI-powered Business Intelligence for high-growth SMEs in India.');
+    assert.equal(
+      updateResult.currentValue,
+      'AI-powered Business Intelligence for high-growth SMEs in India.'
+    );
 
     // Verify profile reflects updated value and provenance
     const updated = await businessBrainService.getProfile(workspaceA);
-    assert.equal(updated.valueProposition, 'AI-powered Business Intelligence for high-growth SMEs in India.');
+    assert.equal(
+      updated.valueProposition,
+      'AI-powered Business Intelligence for high-growth SMEs in India.'
+    );
     assert.equal(updated.provenance?.valueProposition?.source, 'USER_CONFIRMED');
   });
 
@@ -68,11 +74,17 @@ describe('PHASE 2 — MASTER CENTRAL BUSINESS BRAIN SUITE', () => {
 
     assert.equal(conflictResult.action, 'FLAGGED_CONFLICT');
     assert.equal(conflictResult.conflictDetected, true);
-    assert.match(conflictResult.conflictDetails!, /cannot silently override the user-confirmed fact/);
-    
+    assert.match(
+      conflictResult.conflictDetails!,
+      /cannot silently override the user-confirmed fact/
+    );
+
     // Crucial: The ground truth MUST remain the user-confirmed value!
     const profile = await businessBrainService.getProfile(workspaceA);
-    assert.equal(profile.valueProposition, 'AI-powered Business Intelligence for high-growth SMEs in India.');
+    assert.equal(
+      profile.valueProposition,
+      'AI-powered Business Intelligence for high-growth SMEs in India.'
+    );
     assert.equal(profile.version, 2); // Version must NOT increment on rejected overwrite
   });
 
@@ -137,7 +149,9 @@ describe('PHASE 2 — MASTER CENTRAL BUSINESS BRAIN SUITE', () => {
       activityType: 'CAMPAIGN_LAUNCH',
       title: 'LinkedIn InMail B2B Campaign',
       summary: 'Targeted 500 SaaS founders with ROI messaging.',
-      learnings: ['Direct ROI calculator link yielded 3.8x higher response than generic demo invite.'],
+      learnings: [
+        'Direct ROI calculator link yielded 3.8x higher response than generic demo invite.',
+      ],
       userAttribution: 'Growth Lead',
     });
 
@@ -172,6 +186,9 @@ describe('PHASE 2 — MASTER CENTRAL BUSINESS BRAIN SUITE', () => {
   it('9. Enforces strict multi-tenant boundary between workspaces in Business Brain', async () => {
     const profileB = await businessBrainService.getProfile(workspaceB);
     assert.equal(profileB.workspaceId, workspaceB);
-    assert.notEqual(profileB.valueProposition, 'AI-powered Business Intelligence for high-growth SMEs in India.');
+    assert.notEqual(
+      profileB.valueProposition,
+      'AI-powered Business Intelligence for high-growth SMEs in India.'
+    );
   });
 });

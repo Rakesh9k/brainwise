@@ -106,7 +106,10 @@ export class GoogleResearchProvider implements IIntegrationProvider {
     const apiKey = credentials?.apiKey || serverConfig.tavilyApiKey;
 
     if (!apiKey) {
-      if (!options.params?.allowMockInTest || (!process.env.TEST_MODE && process.env.NODE_ENV !== 'test')) {
+      if (
+        !options.params?.allowMockInTest ||
+        (!process.env.TEST_MODE && process.env.NODE_ENV !== 'test')
+      ) {
         return {
           records: [],
           summary: {},
@@ -178,13 +181,15 @@ export class GoogleResearchProvider implements IIntegrationProvider {
       }
     }
 
-    const isTestMode = Boolean(
-      options.params?.allowMockInTest ||
-      credentials?.apiKey === 'mock_key' ||
-      credentials?.accessToken === 'mock_token' ||
-      process.env.TEST_MODE ||
-      process.env.NODE_ENV === 'test'
-    );
+    const isTestMode =
+      process.env.NODE_ENV !== 'production' &&
+      Boolean(
+        options.params?.allowMockInTest ||
+        credentials?.apiKey === 'mock_key' ||
+        credentials?.accessToken === 'mock_token' ||
+        process.env.TEST_MODE ||
+        process.env.NODE_ENV === 'test'
+      );
     if (!fetchedExternal && isTestMode) {
       return {
         records: [

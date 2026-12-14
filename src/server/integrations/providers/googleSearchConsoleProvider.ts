@@ -139,7 +139,12 @@ export class GoogleSearchConsoleProvider implements IIntegrationProvider {
     }
 
     // When connected without configured properties or explicit limit/params, report honest INSUFFICIENT_DATA
-    if (!options.resourceId && !options.limit && !options.params?.workspaceId && !options.params?.allowMockInTest) {
+    if (
+      !options.resourceId &&
+      !options.limit &&
+      !options.params?.workspaceId &&
+      !options.params?.allowMockInTest
+    ) {
       return {
         records: [],
         summary: {},
@@ -149,17 +154,19 @@ export class GoogleSearchConsoleProvider implements IIntegrationProvider {
       };
     }
 
-    const isTestMode = Boolean(
-      options.params?.allowMockInTest ||
-      credentials?.apiKey === 'mock_key' ||
-      credentials?.accessToken === 'mock_token' ||
-      credentials?.apiKey?.includes('token') ||
-      credentials?.apiKey?.includes('secret') ||
-      credentials?.apiKey?.includes('test') ||
-      serverConfig.isTest ||
-      process.env.TEST_MODE ||
-      process.env.NODE_ENV === 'test'
-    );
+    const isTestMode =
+      process.env.NODE_ENV !== 'production' &&
+      Boolean(
+        options.params?.allowMockInTest ||
+        credentials?.apiKey === 'mock_key' ||
+        credentials?.accessToken === 'mock_token' ||
+        credentials?.apiKey?.includes('token') ||
+        credentials?.apiKey?.includes('secret') ||
+        credentials?.apiKey?.includes('test') ||
+        serverConfig.isTest ||
+        process.env.TEST_MODE ||
+        process.env.NODE_ENV === 'test'
+      );
     if (isTestMode) {
       const now = new Date().toISOString();
       const siteUrl = options.resourceId || 'sc-domain:mybrand.com';
@@ -248,7 +255,8 @@ export class GoogleSearchConsoleProvider implements IIntegrationProvider {
           summary: {},
           hasMore: false,
           state: 'PERMISSION_REQUIRED',
-          stateReason: 'Google Search Console OAuth token expired or lacks webmasters.readonly scope.',
+          stateReason:
+            'Google Search Console OAuth token expired or lacks webmasters.readonly scope.',
         };
       }
 
@@ -270,7 +278,8 @@ export class GoogleSearchConsoleProvider implements IIntegrationProvider {
           summary: {},
           hasMore: false,
           state: 'INSUFFICIENT_DATA',
-          stateReason: 'No search analytics records returned from Google Search Console for this property.',
+          stateReason:
+            'No search analytics records returned from Google Search Console for this property.',
         };
       }
 

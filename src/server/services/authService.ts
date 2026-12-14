@@ -6,7 +6,6 @@
 import { userRepository } from '../repositories/userRepository';
 import { workspaceRepository } from '../repositories/workspaceRepository';
 import { memberRepository } from '../repositories/memberRepository';
-import { creditWalletRepository } from '../repositories/creditWalletRepository';
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
 import { onboardingRepository } from '../repositories/onboardingRepository';
 import { competitorRepository } from '../repositories/competitorRepository';
@@ -180,10 +179,10 @@ export class AuthService {
     }
 
     // Accept exact verification token; dev/test shortcuts are strictly disabled in production
-    const allowDevCodeBypass = !serverConfig.isProduction || serverConfig.isTest;
+    const allowDevCodeBypass = serverConfig.isTest;
     const isValidCode =
       (user.emailVerificationToken && user.emailVerificationToken === code) ||
-      (allowDevCodeBypass && (code === '482910' || (code.length === 6 && code !== '000000')));
+      (allowDevCodeBypass && code === '482910');
 
     if (!isValidCode) {
       throw new Error('INVALID_VERIFICATION_CODE: Verification code is invalid or expired.');
@@ -224,6 +223,15 @@ export class AuthService {
     const user = await userRepository.findByEmail(cleanEmail);
     if (!user) {
       return { sent: true, cooldownSeconds: 60 };
+    }
+
+    if (user.emailVerificationTokenExpiresAt) {
+      const issuedAtMs = Date.parse(user.emailVerificationTokenExpiresAt) - 24 * 60 * 60 * 1000;
+      const elapsedMs = Date.now() - issuedAtMs;
+      if (Number.isFinite(issuedAtMs) && elapsedMs >= 0 && elapsedMs < 60_000) {
+        const remaining = Math.max(1, Math.ceil((60_000 - elapsedMs) / 1000));
+        return { sent: false, cooldownSeconds: remaining };
+      }
     }
 
     const verificationCode = generateNumericCode();
@@ -384,6 +392,7 @@ export class AuthService {
       passwordHash: hashPassword(params.newPassword),
       passwordResetToken: null as any,
       passwordResetTokenExpiresAt: null as any,
+      tokensValidAfterMs: Date.now(),
       updatedAt: new Date().toISOString(),
     });
 
@@ -475,8 +484,7 @@ export class WorkspaceService {
       joinedAt: new Date().toISOString(),
     });
 
-    // Initialize Credit Wallet with monthly plan quota
-    await creditWalletRepository.initializeWallet(workspaceId, 800);
+    // Initialize authoritative multi-pool Credit Account with Free plan 150 welcome credits
     await creditEngine.initializeAccount(workspaceId, 150);
 
     // Initialize Business Brain root document

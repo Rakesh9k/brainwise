@@ -96,7 +96,8 @@ export class GrowthDepartmentEngines {
           `Zero video production bloat: clean, high-DPI deterministic execution.`,
           `Grounded in verified customer evidence.`,
         ],
-        brandStudioDirective: 'Generate a 5-slide static carousel using Brand Studio with brand primary colors and high-contrast typography.',
+        brandStudioDirective:
+          'Generate a 5-slide static carousel using Brand Studio with brand primary colors and high-contrast typography.',
       },
       successMetrics: {
         targetMetric: 'Qualified Clicks to Pricing Page',
@@ -114,7 +115,8 @@ export class GrowthDepartmentEngines {
       {
         pillarId: 'pillar_evidence',
         title: 'Evidence-Backed Business Proof',
-        description: 'Teardowns contrasting vague marketing claims with deterministic facts and verified metrics.',
+        description:
+          'Teardowns contrasting vague marketing claims with deterministic facts and verified metrics.',
         suggestedFrequency: '2x weekly',
         format: 'Multi-frame static carousel (5 slides)',
       },
@@ -128,7 +130,8 @@ export class GrowthDepartmentEngines {
       {
         pillarId: 'pillar_customer_win',
         title: 'Customer Friction Resolution',
-        description: 'Real pain points resolved using our core offering, emphasizing speed and transparent pricing.',
+        description:
+          'Real pain points resolved using our core offering, emphasizing speed and transparent pricing.',
         suggestedFrequency: '1x weekly',
         format: 'Before/After proof comparison card',
       },
@@ -181,7 +184,8 @@ export class GrowthDepartmentEngines {
       {
         findingId: 'cro_pricing_proof',
         pageArea: 'PRICING_CARDS',
-        observedFriction: 'Buyers hesitate when price is not immediately supported by concrete calculation proofs or ROI justification.',
+        observedFriction:
+          'Buyers hesitate when price is not immediately supported by concrete calculation proofs or ROI justification.',
         beforeCopy: `Starter Plan — ${unitEconomics.currency} ${unitEconomics.averageOrderValue} / month`,
         recommendedAfterCopy: `Starter Plan — ${unitEconomics.currency} ${unitEconomics.averageOrderValue} / mo [Evidence Verified: Saves 14 hours/mo of manual analysis]`,
         projectedConversionUpliftPercent: 24,
@@ -190,9 +194,11 @@ export class GrowthDepartmentEngines {
       {
         findingId: 'cro_checkout_reassurance',
         pageArea: 'CHECKOUT_FORM',
-        observedFriction: 'Lack of refund transparency and fear of automatic renewals causes Step-2 drop-off.',
+        observedFriction:
+          'Lack of refund transparency and fear of automatic renewals causes Step-2 drop-off.',
         beforeCopy: 'Enter Card Details to Subscribe',
-        recommendedAfterCopy: 'Secure Instant Checkout · 100% Two-Phase Credit Protection · Cancel Anytime in 1 Click',
+        recommendedAfterCopy:
+          'Secure Instant Checkout · 100% Two-Phase Credit Protection · Cancel Anytime in 1 Click',
         projectedConversionUpliftPercent: 18,
         implementationEffortHours: 1,
       },
@@ -209,7 +215,8 @@ export class GrowthDepartmentEngines {
         initiativeId: 'ret_day14_nps',
         lifecycleStage: 'DAY_14_ACTIVE',
         triggerCondition: 'Customer has completed 3+ active growth tasks or viewed 2+ reports',
-        actionSummary: 'Trigger 1-click in-app satisfaction prompt asking "How well did this task match your expectations?"',
+        actionSummary:
+          'Trigger 1-click in-app satisfaction prompt asking "How well did this task match your expectations?"',
         incentive: 'Award 25 complimentary validation credits upon response.',
         expectedChurnReductionPercent: 15,
       },
@@ -253,7 +260,10 @@ export class GrowthDepartmentEngines {
 
     const ltvCacRatio = ltv / Math.max(1, cac);
     const grossProfitPerCustomer = aov * (margin / 100);
-    const paybackMonths = Math.max(0.5, Math.round((cac / Math.max(1, grossProfitPerCustomer)) * 10) / 10);
+    const paybackMonths = Math.max(
+      0.5,
+      Math.round((cac / Math.max(1, grossProfitPerCustomer)) * 10) / 10
+    );
     const maxAffordableCac = Math.round(ltv * 0.33);
 
     return {
@@ -265,9 +275,10 @@ export class GrowthDepartmentEngines {
       paybackPeriodMonths: paybackMonths,
       maxAffordableCac,
       capitalEfficiencyStatus: ltvCacRatio >= 3 ? 'HEALTHY' : 'NEEDS_OPTIMIZATION',
-      recommendation: ltvCacRatio >= 3
-        ? 'Unit economics are strong. Expand top-of-funnel outbound and organic distribution.'
-        : 'Optimize conversion rate and pricing before scaling marketing expenditures.',
+      recommendation:
+        ltvCacRatio >= 3
+          ? 'Unit economics are strong. Expand top-of-funnel outbound and organic distribution.'
+          : 'Optimize conversion rate and pricing before scaling marketing expenditures.',
     };
   }
 }

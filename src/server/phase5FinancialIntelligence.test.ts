@@ -34,19 +34,19 @@ describe('PHASE 5 — MASTER FINANCIAL INTELLIGENCE & STRATEGY SIMULATOR SUITE',
     assert.equal(metrics.annualRunRate, 49900 * 12);
     assert.equal(metrics.grossProfitMonthly, Math.round(49900 * 0.8));
     assert.equal(metrics.contributionMarginMonthly, Math.round(49900 * 0.8) - 10000);
-    
+
     // Break-even customers = (15000 + 10000) / (499 * 0.8) = 25000 / 399.2 = 63 accounts
     assert.equal(metrics.breakEvenCustomers, 63);
-    
+
     // Customer lifetime = 100 / 4 = 25 months
     assert.equal(metrics.customerLifetimeMonths, 25);
-    
+
     // LTV = 399.2 * 25 = 9980
     assert.equal(metrics.customerLtv, Math.round(399.2 * 25));
-    
+
     // LTV:CAC = 9980 / 800 = 12.48x
     assert.ok(metrics.ltvCacRatio > 10);
-    
+
     // Payback = 800 / 399.2 = 2.0 months
     assert.equal(metrics.paybackMonths, 2.0);
     assert.equal(metrics.healthZone, 'healthy');
@@ -93,8 +93,14 @@ describe('PHASE 5 — MASTER FINANCIAL INTELLIGENCE & STRATEGY SIMULATOR SUITE',
     assert.ok(comparison.deltaAnalysis.recommendedDecision.length > 0);
 
     // Verify 3-tier sensitivity bands
-    assert.ok(comparison.threeTierBands.optimistic.annualRunRate > comparison.threeTierBands.realistic.annualRunRate);
-    assert.ok(comparison.threeTierBands.pessimistic.annualRunRate < comparison.threeTierBands.realistic.annualRunRate);
+    assert.ok(
+      comparison.threeTierBands.optimistic.annualRunRate >
+        comparison.threeTierBands.realistic.annualRunRate
+    );
+    assert.ok(
+      comparison.threeTierBands.pessimistic.annualRunRate <
+        comparison.threeTierBands.realistic.annualRunRate
+    );
     assert.ok(comparison.disclaimer.includes('Financial model projections'));
   });
 
@@ -115,7 +121,7 @@ describe('PHASE 5 — MASTER FINANCIAL INTELLIGENCE & STRATEGY SIMULATOR SUITE',
     assert.equal(startupCosts.recommendedRunwayMonths, 6);
     assert.equal(
       startupCosts.totalWorkingCapitalNeeded,
-      startupCosts.totalInitialCapEx + (startupCosts.monthlyOpExBurn * 6)
+      startupCosts.totalInitialCapEx + startupCosts.monthlyOpExBurn * 6
     );
   });
 

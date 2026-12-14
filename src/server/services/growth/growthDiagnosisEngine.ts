@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  AssembledGrowthContext,
-  GrowthBottleneckDiagnosis,
-} from './growthTypes';
+import type { AssembledGrowthContext, GrowthBottleneckDiagnosis } from './growthTypes';
 
 export class GrowthDiagnosisEngine {
   /**
@@ -100,7 +97,8 @@ export class GrowthDiagnosisEngine {
       diagnoses.push({
         diagnosisId: `diag_${timestamp}_conv_insufficient`,
         dimension: 'CONVERSION',
-        problem: 'Conversion efficiency cannot be verified due to lack of instrumented funnel analytics.',
+        problem:
+          'Conversion efficiency cannot be verified due to lack of instrumented funnel analytics.',
         supportingEvidence: [
           'No direct funnel tracking or checkout telemetry connected to Business Brain.',
         ],
@@ -134,9 +132,15 @@ export class GrowthDiagnosisEngine {
         supportingEvidence: [
           `Estimated Customer Lifetime Value: ${unitEconomics.currency} ${estimatedLtv}.`,
           `Estimated Customer Acquisition Cost: ${unitEconomics.currency} ${estimatedCac}.`,
-          `Ratio is ${(ltvCacRatio).toFixed(2)}x (Target: >= 3.0x).`,
+          `Ratio is ${ltvCacRatio.toFixed(2)}x (Target: >= 3.0x).`,
         ],
-        affectedGoalIds: activeGoals.filter((g) => g.category.toLowerCase().includes('cac') || g.category.toLowerCase().includes('revenue')).map((g) => g.goalId),
+        affectedGoalIds: activeGoals
+          .filter(
+            (g) =>
+              g.category.toLowerCase().includes('cac') ||
+              g.category.toLowerCase().includes('revenue')
+          )
+          .map((g) => g.goalId),
         likelyCauses: [
           'Heavy reliance on unoptimized or competitive paid channels.',
           'Absence of organic referral loops or founder advocacy velocity.',
@@ -151,8 +155,7 @@ export class GrowthDiagnosisEngine {
         classification: 'PROBABLE_BOTTLENECK',
         recommendedInvestigation:
           'Audit channel-by-channel blended CAC and calculate 60-day payback period.',
-        recommendedCorrectiveAction:
-          `Target ${nearestCompetitor} whitespace via organic static carousels and two-sided referral incentives.`,
+        recommendedCorrectiveAction: `Target ${nearestCompetitor} whitespace via organic static carousels and two-sided referral incentives.`,
       });
     }
 
@@ -177,8 +180,7 @@ export class GrowthDiagnosisEngine {
         ],
         severity: 'MEDIUM',
         confidence: 0.9,
-        businessImpact:
-          'Execution delays across 30-day and 90-day operational roadmaps.',
+        businessImpact: 'Execution delays across 30-day and 90-day operational roadmaps.',
         classification: 'CONFIRMED_BOTTLENECK',
         recommendedInvestigation:
           'Conduct a task audit to identify low-leverage repetitive activities for postponement.',
@@ -198,14 +200,17 @@ export class GrowthDiagnosisEngine {
           `Growth targets require systematic multi-channel expansion.`,
         ],
         affectedGoalIds: activeGoals.map((g) => g.goalId),
-        likelyCauses: ['Inbound pipeline requires diversification across verified outbound channels.'],
+        likelyCauses: [
+          'Inbound pipeline requires diversification across verified outbound channels.',
+        ],
         alternativeExplanations: ['Seasonal industry fluctuations.'],
         severity: 'LOW',
         confidence: 0.7,
         businessImpact: 'Steady growth but potential vulnerability to single-channel saturation.',
         classification: 'POTENTIAL_BOTTLENECK',
         recommendedInvestigation: 'Monitor competitor positioning changes in Competitive Radar.',
-        recommendedCorrectiveAction: 'Test structured experiments across 2 distinct acquisition channels.',
+        recommendedCorrectiveAction:
+          'Test structured experiments across 2 distinct acquisition channels.',
       });
     }
 

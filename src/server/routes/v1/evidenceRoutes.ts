@@ -63,10 +63,18 @@ evidenceRoutes.post('/', async (req: Request, res: Response) => {
       corroboratingSourcesCount,
     } = req.body;
 
-    if (!topic || !sourceTitle || !sourceUrl || !sourceType || !extractedEvidence || !relatedDepartment) {
+    if (
+      !topic ||
+      !sourceTitle ||
+      !sourceUrl ||
+      !sourceType ||
+      !extractedEvidence ||
+      !relatedDepartment
+    ) {
       res.status(400).json({
         success: false,
-        error: 'Missing required evidence attributes: topic, sourceTitle, sourceUrl, sourceType, extractedEvidence, and relatedDepartment are mandatory.',
+        error:
+          'Missing required evidence attributes: topic, sourceTitle, sourceUrl, sourceType, extractedEvidence, and relatedDepartment are mandatory.',
       });
       return;
     }
@@ -108,12 +116,17 @@ evidenceRoutes.post('/reconcile', async (req: Request, res: Response) => {
     if (!topic || !metricOrClaim || !Array.isArray(findings)) {
       res.status(400).json({
         success: false,
-        error: 'Missing required parameters: topic, metricOrClaim, and findings array are required.',
+        error:
+          'Missing required parameters: topic, metricOrClaim, and findings array are required.',
       });
       return;
     }
 
-    const report = evidenceEngineService.reconcileTopicContradictions(topic, metricOrClaim, findings);
+    const report = evidenceEngineService.reconcileTopicContradictions(
+      topic,
+      metricOrClaim,
+      findings
+    );
 
     res.json({
       success: true,
@@ -141,10 +154,18 @@ evidenceRoutes.post('/graph/edges', async (req: Request, res: Response) => {
       description,
     } = req.body;
 
-    if (!sourceNodeId || !sourceNodeType || !targetNodeId || !targetNodeType || !relationshipType || !description) {
+    if (
+      !sourceNodeId ||
+      !sourceNodeType ||
+      !targetNodeId ||
+      !targetNodeType ||
+      !relationshipType ||
+      !description
+    ) {
       res.status(400).json({
         success: false,
-        error: 'Missing required graph edge attributes: sourceNodeId, sourceNodeType, targetNodeId, targetNodeType, relationshipType, and description are mandatory.',
+        error:
+          'Missing required graph edge attributes: sourceNodeId, sourceNodeType, targetNodeId, targetNodeType, relationshipType, and description are mandatory.',
       });
       return;
     }

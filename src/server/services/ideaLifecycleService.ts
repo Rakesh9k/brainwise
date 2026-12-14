@@ -14,11 +14,7 @@ import { auditService } from './auditService';
 import { departmentEventBus } from '../events/eventBus';
 import { ideaIntelligenceService } from './ideaIntelligenceService';
 import { entitlementEngine } from '../billing/entitlementEngine';
-import type {
-  BusinessProfileEntity,
-  CompetitorEntity,
-  ResearchReportEntity,
-} from '../types/api';
+import type { BusinessProfileEntity, CompetitorEntity, ResearchReportEntity } from '../types/api';
 import type { ResearchReport } from '../../types/brainwise';
 
 export interface ApproveIdeaResult {
@@ -38,7 +34,12 @@ async function deleteCollectionDocs(collectionPath: string): Promise<void> {
   try {
     const snap = await db.collection(collectionPath).get();
     await Promise.all(
-      snap.docs.map((d) => db.doc(`${collectionPath}/${d.id}`).delete().catch(() => {}))
+      snap.docs.map((d) =>
+        db
+          .doc(`${collectionPath}/${d.id}`)
+          .delete()
+          .catch(() => {})
+      )
     );
   } catch {
     // Non-fatal if collection does not exist
@@ -90,7 +91,8 @@ export class IdeaLifecycleService {
     }
 
     const now = new Date().toISOString();
-    const dossier = (targetReport.dossierData as unknown as ResearchReport) || ({} as ResearchReport);
+    const dossier =
+      (targetReport.dossierData as unknown as ResearchReport) || ({} as ResearchReport);
     const latestProfile = await businessProfileRepository.getProfile(workspaceId);
 
     const industry =
@@ -106,8 +108,7 @@ export class IdeaLifecycleService {
     const targetAudience =
       dossier.targetMarket || latestProfile?.targetAudience || 'Core Target Customers';
     const strategicWedge =
-      dossier.validationScorecard?.strategicWedge ||
-      targetReport.executiveSummary.slice(0, 140);
+      dossier.validationScorecard?.strategicWedge || targetReport.executiveSummary.slice(0, 140);
 
     const productsAndServices = (dossier.pricingAnalysis?.tiers || []).map((t, idx) => ({
       id: `prod_grad_${Date.now()}_${idx}`,
@@ -344,7 +345,10 @@ export class IdeaLifecycleService {
       ...experiments.map((e) => experimentRepository.delete(workspaceId, e.experimentId)),
       ...topics.map((t) => marketWatchRepository.deleteTopic(workspaceId, t.topicId)),
       ...findings.map((f) =>
-        db.doc(`workspaces/${workspaceId}/marketFindings/${f.findingId}`).delete().catch(() => {})
+        db
+          .doc(`workspaces/${workspaceId}/marketFindings/${f.findingId}`)
+          .delete()
+          .catch(() => {})
       ),
       deleteCollectionDocs(`workspaces/${workspaceId}/brandIdentities`),
       deleteCollectionDocs(`workspaces/${workspaceId}/brandAssets`),
@@ -374,12 +378,11 @@ export class IdeaLifecycleService {
       strategicMemory: {
         usedAngles: [],
         fatiguedThemes: [],
-        explicitExclusions:
-          existingProfile?.strategicMemory?.explicitExclusions || [
-            'guaranteed revenue',
-            '100% risk free',
-            'overnight scale',
-          ],
+        explicitExclusions: existingProfile?.strategicMemory?.explicitExclusions || [
+          'guaranteed revenue',
+          '100% risk free',
+          'overnight scale',
+        ],
         lastUpdated: now,
       },
       approvalStatus: 'DRAFT',

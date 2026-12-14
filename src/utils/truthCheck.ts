@@ -238,7 +238,8 @@ export function executeTruthCheck(content: string, brain: BusinessBrainData): Tr
   // 4. Check Unsubstantiated Marketing Superlatives (#1 in the world, cheapest on earth)
   const superlativePatterns = [
     {
-      pattern: /\b(?:#1|number\s+(?:1|one)|the\s+best)\b.*?\b(?:in\s+the\s+world|globally|on\s+earth|in\s+the\s+market|in\s+the\s+industry)\b/i,
+      pattern:
+        /\b(?:#1|number\s+(?:1|one)|the\s+best)\b.*?\b(?:in\s+the\s+world|globally|on\s+earth|in\s+the\s+market|in\s+the\s+industry)\b/i,
       name: 'Unsubstantiated absolute market leader superlative',
     },
     {
@@ -273,7 +274,8 @@ export function executeTruthCheck(content: string, brain: BusinessBrainData): Tr
   // 5. Check Fabricated Testimonials and Review Claims
   const fakeReviewPatterns = [
     {
-      pattern: /\b(?:rated|reviewed|loved|trusted)\s+by\s+(?:over\s+)?(?:\d{2,}\+?|\d+k|\d+,\d+)\s+(?:5-star|happy|satisfied)?\s*customers?\b/i,
+      pattern:
+        /\b(?:rated|reviewed|loved|trusted)\s+by\s+(?:over\s+)?(?:\d{2,}\+?|\d+k|\d+,\d+)\s+(?:5-star|happy|satisfied)?\s*customers?\b/i,
       name: 'Unsubstantiated mass review claim',
     },
     {
@@ -304,7 +306,8 @@ export function executeTruthCheck(content: string, brain: BusinessBrainData): Tr
   // 6. Check Unsupported Competitor Disparagement
   const competitorDisparagementPatterns = [
     {
-      pattern: /\bunlike\s+([a-zA-Z0-9\s]+)\s+which\s+(?:uses|charges|delivers|has)\s+([a-zA-Z0-9\s]+)\b/i,
+      pattern:
+        /\bunlike\s+([a-zA-Z0-9\s]+)\s+which\s+(?:uses|charges|delivers|has)\s+([a-zA-Z0-9\s]+)\b/i,
       name: 'Unsubstantiated comparative competitor assertion',
     },
     {
@@ -312,7 +315,8 @@ export function executeTruthCheck(content: string, brain: BusinessBrainData): Tr
       name: 'Defamatory competitor assertion',
     },
     {
-      pattern: /\ball\s+other\s+competitors\s+(?:are\s+inferior|rip\s+you\s+off|charge\s+5x\s+more)\b/i,
+      pattern:
+        /\ball\s+other\s+competitors\s+(?:are\s+inferior|rip\s+you\s+off|charge\s+5x\s+more)\b/i,
       name: 'Blanket competitor disparagement claim',
     },
   ];
@@ -339,7 +343,8 @@ export function executeTruthCheck(content: string, brain: BusinessBrainData): Tr
   // 7. Check Uncited Macro Statistics
   const uncitedStatsPatterns = [
     {
-      pattern: /\b(?:market\s+will\s+reach|market\s+is\s+worth)\s+\$\d+(?:\.\d+)?\s*(?:billion|trillion|B|T)\b(?![^(]*\([^)]*(?:source|report|202\d)[^)]*\))/i,
+      pattern:
+        /\b(?:market\s+will\s+reach|market\s+is\s+worth)\s+\$\d+(?:\.\d+)?\s*(?:billion|trillion|B|T)\b(?![^(]*\([^)]*(?:source|report|202\d)[^)]*\))/i,
       name: 'Uncited macro market-size claim',
     },
     {
@@ -649,7 +654,8 @@ export function calculateTransparentConfidence(params: {
       confidenceScore: null,
       level: 'LOW',
       explanation: 'Numerical score omitted due to absent or unverified primary sources.',
-      methodology: 'Qualitative classification without numerical score due to absent or unverified primary sources.',
+      methodology:
+        'Qualitative classification without numerical score due to absent or unverified primary sources.',
       limitations: [
         'No verified external primary or secondary sources retrieved.',
         'Claim represents an uncorroborated hypothesis or unverified assertion.',

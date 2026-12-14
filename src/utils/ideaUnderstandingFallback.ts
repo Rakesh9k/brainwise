@@ -170,10 +170,7 @@ export function buildLocalIdeaUnderstanding(
     fallbackIndustry = 'Personal Care & Wellness Services';
     fallbackSubIndustry = 'Premium Salon & Aesthetics';
     fallbackCat = 'Brick-and-Mortar Consumer Services';
-    fallbackGroups = [
-      'High-net-worth urban professionals',
-      'Bridal & event styling clients',
-    ];
+    fallbackGroups = ['High-net-worth urban professionals', 'Bridal & event styling clients'];
     fallbackCompetitors = isIndiaGeo
       ? ['Toni & Guy', 'Bounce Salon & Spa', 'Looks Salon', 'Geetanjali Salon']
       : ['Drybar', 'Madison Reed', 'Sola Salon Studios', 'Ulta Salon'];
@@ -202,9 +199,7 @@ export function buildLocalIdeaUnderstanding(
           'What Day-90 subscription retention rate sustains $25–$40 digital CAC?',
         ];
   } else if (
-    /\b(pet|pets|dog|dogs|cat|cats|puppy|puppies|kitten|kittens|veterinary|vet|vets)\b/i.test(
-      lower
-    )
+    /\b(pet|pets|dog|dogs|cat|cats|puppy|puppies|kitten|kittens|veterinary|vet|vets)\b/i.test(lower)
   ) {
     fallbackIndustry = 'Pet Care & Veterinary Services';
     fallbackSubIndustry = 'Premium Pet Nutrition & Veterinary Telehealth';

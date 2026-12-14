@@ -31,7 +31,12 @@ export class MarketingAndVoiceEngine {
     if (isChocolate) {
       if (competitor.canonicalName.includes('paulandmike')) {
         return {
-          channels: ['Instagram (Primary)', 'Gourmet Food Tastings', 'Organic Google Search', 'LinkedIn (Founder Thought Leadership)'],
+          channels: [
+            'Instagram (Primary)',
+            'Gourmet Food Tastings',
+            'Organic Google Search',
+            'LinkedIn (Founder Thought Leadership)',
+          ],
           contentCadence: '4-5 feed posts & reels per week; daily behind-the-scenes stories',
           messagingPillars: [
             'Fermentation & craft agricultural science',
@@ -42,7 +47,7 @@ export class MarketingAndVoiceEngine {
           repeatableTactics: [
             'Award-badge retargeting ads on Meta during gifting seasons.',
             'Collaborations with luxury culinary pastry chefs and baristas.',
-            'Limited festival discovery boxes launched 3 weeks ahead of Diwali & Valentine\'s.',
+            "Limited festival discovery boxes launched 3 weeks ahead of Diwali & Valentine's.",
           ],
           socialFootprint: [
             { channel: 'Instagram', cadence: 'Daily', estimatedFollowersBand: '65K - 85K' },
@@ -54,7 +59,12 @@ export class MarketingAndVoiceEngine {
 
       if (competitor.canonicalName.includes('manam')) {
         return {
-          channels: ['Instagram (Architectural Aesthetic)', 'PR & Lifestyle Press', 'Flagship Experiential Footfall', 'High-Ticket Influencers'],
+          channels: [
+            'Instagram (Architectural Aesthetic)',
+            'PR & Lifestyle Press',
+            'Flagship Experiential Footfall',
+            'High-Ticket Influencers',
+          ],
           contentCadence: '2-3 high-production cinematic aesthetic reels per week',
           messagingPillars: [
             'Architectural craft and experiential confectionery',
@@ -76,16 +86,29 @@ export class MarketingAndVoiceEngine {
 
     // Default marketing footprint
     return {
-      channels: ['Google Search Ads', 'LinkedIn B2B Content', 'SEO Long-Tail Articles', 'Direct Email Newsletters'],
+      channels: [
+        'Google Search Ads',
+        'LinkedIn B2B Content',
+        'SEO Long-Tail Articles',
+        'Direct Email Newsletters',
+      ],
       contentCadence: '2 posts per week + bi-weekly newsletter',
-      messagingPillars: ['Operational efficiency', 'Trustworthy compliance', 'Customer success case studies'],
+      messagingPillars: [
+        'Operational efficiency',
+        'Trustworthy compliance',
+        'Customer success case studies',
+      ],
       repeatableTactics: [
         'Search ads bidding on core intent keywords.',
         'Downloadable PDF whitepapers and regulatory checklists for lead generation.',
       ],
       socialFootprint: [
         { channel: 'LinkedIn', cadence: '2x / week', estimatedFollowersBand: '10K - 30K' },
-        { channel: 'Google Search', cadence: 'Continuous', estimatedFollowersBand: 'High Commercial Intent' },
+        {
+          channel: 'Google Search',
+          cadence: 'Continuous',
+          estimatedFollowersBand: 'High Commercial Intent',
+        },
       ],
     };
   }
@@ -113,65 +136,78 @@ export class MarketingAndVoiceEngine {
           themeId: 'pain_choc_melt_01',
           category: 'Delivery',
           title: 'Warm-Weather Transit Melting & Heat Damage',
-          description: 'Consumers frequently report chocolates arriving soft or bloomed when shipped during summer/monsoon months outside metro cold chains.',
+          description:
+            'Consumers frequently report chocolates arriving soft or bloomed when shipped during summer/monsoon months outside metro cold chains.',
           frequencyScore: 78,
           severityLevel: 'HIGH',
           affectedCompetitors: ['Paul And Mike', 'Subko Cacao', 'Mason & Co'],
           sampleQuotes: [
             {
-              quote: 'Ordered the gift box for my sister in Jaipur; chocolate arrived completely melted into the cardboard corners despite the gel ice pack.',
+              quote:
+                'Ordered the gift box for my sister in Jaipur; chocolate arrived completely melted into the cardboard corners despite the gel ice pack.',
               source: 'Google Reviews / Reddit IndianFood',
               date: '2026-06-14',
             },
             {
-              quote: 'Summer transit ruins the temper. Great flavor once cooled, but unpresentable as a gift.',
+              quote:
+                'Summer transit ruins the temper. Great flavor once cooled, but unpresentable as a gift.',
               source: 'Instagram Comment / D2C Feedback',
               date: '2026-08-02',
             },
           ],
-          switchingMotivation: 'Customers will switch to brands that guarantee insulated thermal-lined active cold shipping or same-day local delivery.',
-          exploitableOpportunity: 'Architect temperature-guaranteed packaging with temperature indicator strips and local dark-store fulfillment.',
+          switchingMotivation:
+            'Customers will switch to brands that guarantee insulated thermal-lined active cold shipping or same-day local delivery.',
+          exploitableOpportunity:
+            'Architect temperature-guaranteed packaging with temperature indicator strips and local dark-store fulfillment.',
         },
         {
           themeId: 'pain_choc_b2b_02',
           category: 'Service',
           title: 'Friction in Bulk Corporate Custom Gifting Portals',
-          description: 'Corporate executive assistants struggle with rigid D2C checkouts that do not support multi-address spreadsheets or instant GST invoices.',
+          description:
+            'Corporate executive assistants struggle with rigid D2C checkouts that do not support multi-address spreadsheets or instant GST invoices.',
           frequencyScore: 65,
           severityLevel: 'HIGH',
           affectedCompetitors: ['Paul And Mike', 'Manam Chocolate', 'Fabelle (ITC)'],
           sampleQuotes: [
             {
-              quote: 'Needed 120 Diwali gift boxes sent to 45 client offices; had to email customer support 12 times because their website only lets you enter one shipping address.',
+              quote:
+                'Needed 120 Diwali gift boxes sent to 45 client offices; had to email customer support 12 times because their website only lets you enter one shipping address.',
               source: 'LinkedIn Discussion / Founders Club India',
               date: '2026-10-18',
             },
             {
-              quote: 'Getting a proper GST B2B invoice from artisan food websites took 3 weeks of chasing finance.',
+              quote:
+                'Getting a proper GST B2B invoice from artisan food websites took 3 weeks of chasing finance.',
               source: 'Trustpilot India',
               date: '2026-11-05',
             },
           ],
-          switchingMotivation: 'Corporate buyers immediately switch to any brand that provides 1-click multi-address CSV upload and automated GST invoicing.',
-          exploitableOpportunity: 'Launch a self-serve B2B Corporate Gifting portal with automated GST input and bulk recipient address spreadsheet upload.',
+          switchingMotivation:
+            'Corporate buyers immediately switch to any brand that provides 1-click multi-address CSV upload and automated GST invoicing.',
+          exploitableOpportunity:
+            'Launch a self-serve B2B Corporate Gifting portal with automated GST input and bulk recipient address spreadsheet upload.',
         },
         {
           themeId: 'pain_choc_sugar_03',
           category: 'Product',
           title: 'Lack of Diabetic-Friendly & Zero-Sugar Artisan Variants',
-          description: 'Health-conscious and diabetic buyers love craft dark chocolate but lament that 90% of craft bars still contain 25-35% cane sugar.',
+          description:
+            'Health-conscious and diabetic buyers love craft dark chocolate but lament that 90% of craft bars still contain 25-35% cane sugar.',
           frequencyScore: 60,
           severityLevel: 'MEDIUM',
           affectedCompetitors: ['Cadbury Silk', 'Paul And Mike', 'Amul Dark'],
           sampleQuotes: [
             {
-              quote: 'Why is it so hard to find clean dark chocolate sweetened with monk fruit or stevia that doesn’t taste bitter or chemical?',
+              quote:
+                'Why is it so hard to find clean dark chocolate sweetened with monk fruit or stevia that doesn’t taste bitter or chemical?',
               source: 'Amazon India Customer Reviews',
               date: '2026-09-21',
             },
           ],
           switchingMotivation: 'Desire for health indulgence without spiking blood glucose.',
-          exploitableOpportunity: 'Introduce a clean-label line using monk fruit or allulose paired with single-origin Indian cacao.',
+          exploitableOpportunity:
+            'Introduce a clean-label line using monk fruit or allulose paired with single-origin Indian cacao.',
         },
       ];
 
@@ -198,7 +234,8 @@ export class MarketingAndVoiceEngine {
         themeId: `pain_gen_01`,
         category: 'Pricing',
         title: 'Unexpected Price Increases on Contract Renewal',
-        description: 'Customers complain about steep price jumps upon renewal without corresponding feature improvements.',
+        description:
+          'Customers complain about steep price jumps upon renewal without corresponding feature improvements.',
         frequencyScore: 70,
         severityLevel: 'HIGH',
         affectedCompetitors: competitors.slice(0, 2).map((c) => c.name),
@@ -209,14 +246,17 @@ export class MarketingAndVoiceEngine {
             date: '2026-07-10',
           },
         ],
-        switchingMotivation: 'Seeking transparent, predictable pricing without renewal penalty traps.',
-        exploitableOpportunity: 'Guarantee transparent pricing with inflation-capped multi-year price locks.',
+        switchingMotivation:
+          'Seeking transparent, predictable pricing without renewal penalty traps.',
+        exploitableOpportunity:
+          'Guarantee transparent pricing with inflation-capped multi-year price locks.',
       },
       {
         themeId: `pain_gen_02`,
         category: 'Support',
         title: 'Slow, Automated-Only Customer Support Loops',
-        description: 'End-users express frustration when urgent issues are gated behind slow AI chatbots with no human escalation.',
+        description:
+          'End-users express frustration when urgent issues are gated behind slow AI chatbots with no human escalation.',
         frequencyScore: 62,
         severityLevel: 'MEDIUM',
         affectedCompetitors: competitors.slice(0, 2).map((c) => c.name),
@@ -227,7 +267,8 @@ export class MarketingAndVoiceEngine {
             date: '2026-08-15',
           },
         ],
-        switchingMotivation: 'Preference for fast, accessible human support channels (e.g. WhatsApp / Direct Phone).',
+        switchingMotivation:
+          'Preference for fast, accessible human support channels (e.g. WhatsApp / Direct Phone).',
         exploitableOpportunity: 'Offer responsive 15-minute SLA direct support.',
       },
     ];
@@ -258,9 +299,21 @@ export class MarketingAndVoiceEngine {
           domain: 'paulandmike.co',
           estimatedVisibilityTier: 'Moderate',
           searchIntentClusters: [
-            { intent: 'Transactional (Brand)', keywords: ['paul and mike chocolate online', 'buy paul and mike'], difficulty: 'Low' },
-            { intent: 'Informational (Craft)', keywords: ['farm to bar chocolate india', 'cacao fermentation kerala'], difficulty: 'Medium' },
-            { intent: 'Commercial (Gifting)', keywords: ['artisan chocolate gift box india', 'premium chocolate gift hampers'], difficulty: 'High' },
+            {
+              intent: 'Transactional (Brand)',
+              keywords: ['paul and mike chocolate online', 'buy paul and mike'],
+              difficulty: 'Low',
+            },
+            {
+              intent: 'Informational (Craft)',
+              keywords: ['farm to bar chocolate india', 'cacao fermentation kerala'],
+              difficulty: 'Medium',
+            },
+            {
+              intent: 'Commercial (Gifting)',
+              keywords: ['artisan chocolate gift box india', 'premium chocolate gift hampers'],
+              difficulty: 'High',
+            },
           ],
           contentGaps: [
             'Zero content around corporate gifting tax deduction and procurement.',
@@ -277,8 +330,16 @@ export class MarketingAndVoiceEngine {
           domain: 'manamchocolate.com',
           estimatedVisibilityTier: 'Moderate',
           searchIntentClusters: [
-            { intent: 'Navigational', keywords: ['manam chocolate hyderabad', 'manam cafe banjara hills'], difficulty: 'Low' },
-            { intent: 'Luxury Experiential', keywords: ['luxury chocolate maker india', 'single estate west godavari cacao'], difficulty: 'Medium' },
+            {
+              intent: 'Navigational',
+              keywords: ['manam chocolate hyderabad', 'manam cafe banjara hills'],
+              difficulty: 'Low',
+            },
+            {
+              intent: 'Luxury Experiential',
+              keywords: ['luxury chocolate maker india', 'single estate west godavari cacao'],
+              difficulty: 'Medium',
+            },
           ],
           contentGaps: [
             'Lacks nationwide city delivery educational guides.',
@@ -294,11 +355,24 @@ export class MarketingAndVoiceEngine {
 
     // Default SEO footprint
     return competitors.slice(0, 2).map((comp) => ({
-      domain: comp.website ? comp.website.replace('https://', '').replace('http://', '').split('/')[0] : 'competitor-domain.com',
+      domain: comp.website
+        ? comp.website.replace('https://', '').replace('http://', '').split('/')[0]
+        : 'competitor-domain.com',
       estimatedVisibilityTier: 'Moderate',
       searchIntentClusters: [
-        { intent: 'Brand Search', keywords: [`${comp.name.toLowerCase()} pricing`, `${comp.name.toLowerCase()} login`], difficulty: 'Low' },
-        { intent: 'Category Discovery', keywords: [`best ${context.category.toLowerCase()}`, `${context.industry.toLowerCase()} solutions`], difficulty: 'High' },
+        {
+          intent: 'Brand Search',
+          keywords: [`${comp.name.toLowerCase()} pricing`, `${comp.name.toLowerCase()} login`],
+          difficulty: 'Low',
+        },
+        {
+          intent: 'Category Discovery',
+          keywords: [
+            `best ${context.category.toLowerCase()}`,
+            `${context.industry.toLowerCase()} solutions`,
+          ],
+          difficulty: 'High',
+        },
       ],
       contentGaps: [
         'Comparison guides with transparent competitor breakdown.',

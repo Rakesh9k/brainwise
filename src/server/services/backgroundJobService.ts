@@ -61,9 +61,14 @@ export class BackgroundJobService {
           });
           throw err;
         }
-        console.warn(`[CLOUD_TASKS_DISPATCH_FALLBACK] Falling back to local execution for ${jobId}:`, err);
+        console.warn(
+          `[CLOUD_TASKS_DISPATCH_FALLBACK] Falling back to local execution for ${jobId}:`,
+          err
+        );
         queueMicrotask(() => {
-          this.processJobWithLease(job).catch((e) => console.error(`[BACKGROUND_JOB_ERROR] Job ${job.jobId}:`, e));
+          this.processJobWithLease(job).catch((e) =>
+            console.error(`[BACKGROUND_JOB_ERROR] Job ${job.jobId}:`, e)
+          );
         });
       }
     } else {
@@ -92,8 +97,7 @@ export class BackgroundJobService {
     const queue = process.env.CLOUD_TASKS_QUEUE || 'brainwise-ai-jobs';
     const workerSecret = process.env.INTERNAL_WORKER_SECRET?.trim();
     const useCloudTasksApi =
-      Boolean(process.env.CLOUD_TASKS_QUEUE_PATH) ||
-      Boolean(process.env.K_SERVICE && projectId);
+      Boolean(process.env.CLOUD_TASKS_QUEUE_PATH) || Boolean(process.env.K_SERVICE && projectId);
 
     const payloadBody = JSON.stringify({ workspaceId: job.workspaceId, jobId: job.jobId });
 
@@ -192,7 +196,9 @@ export class BackgroundJobService {
           }
           const createdMs = new Date(job.createdAt).getTime();
           const isStaleProcessing =
-            job.status === 'processing' && Number.isFinite(createdMs) && nowMs - createdMs > staleThresholdMs;
+            job.status === 'processing' &&
+            Number.isFinite(createdMs) &&
+            nowMs - createdMs > staleThresholdMs;
           if (job.status === 'queued' || isStaleProcessing) {
             const res = await this.processJobWithLease(job).catch((err) => {
               console.error(`[JOB_RECOVERY_ERROR] Job ${job.jobId}:`, err);
@@ -228,7 +234,8 @@ export class BackgroundJobService {
     const updated = await db.runTransaction(async (tx) => {
       const snap = await tx.get(jobRef);
       const current = snap.data();
-      if (!snap.exists || !current) throw new Error(`Job '${jobId}' not found in workspace '${workspaceId}'`);
+      if (!snap.exists || !current)
+        throw new Error(`Job '${jobId}' not found in workspace '${workspaceId}'`);
       if (current.status === 'completed') {
         throw new Error(`Cannot cancel job '${jobId}' because it has already completed.`);
       }
@@ -248,9 +255,9 @@ export class BackgroundJobService {
     leaseDurationMs = 120_000
   ): Promise<{ executed: boolean; status: string; reason?: string }> {
     const { workspaceId, jobId } = job;
-    const jobRef = db.doc<AiJobEntity & { leaseOwner?: string; leaseExpiresAt?: number; attemptCount?: number }>(
-      `workspaces/${workspaceId}/aiJobs/${jobId}`
-    );
+    const jobRef = db.doc<
+      AiJobEntity & { leaseOwner?: string; leaseExpiresAt?: number; attemptCount?: number }
+    >(`workspaces/${workspaceId}/aiJobs/${jobId}`);
     const leaseOwner = `worker_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
     const nowMs = Date.now();
 
@@ -318,9 +325,13 @@ export class BackgroundJobService {
         );
         return false;
       }
-      const leaseExpiresAt = Number((current as AiJobEntity & { leaseExpiresAt?: number }).leaseExpiresAt || 0);
+      const leaseExpiresAt = Number(
+        (current as AiJobEntity & { leaseExpiresAt?: number }).leaseExpiresAt || 0
+      );
       if (leaseExpiresAt > 0 && leaseExpiresAt <= Date.now()) {
-        console.warn(`[LEASE_FENCE_REJECTED] Expired worker '${leaseOwner}' blocked from overwriting job '${jobId}'.`);
+        console.warn(
+          `[LEASE_FENCE_REJECTED] Expired worker '${leaseOwner}' blocked from overwriting job '${jobId}'.`
+        );
         return false;
       }
       tx.set(jobRef, { ...current, ...patch });
@@ -380,7 +391,7 @@ export class BackgroundJobService {
           status: 'queued',
           errorMessage: err instanceof Error ? err.message : 'Unknown background processing error',
           completedAt: undefined,
-          ...( { leaseOwner: undefined, leaseExpiresAt: undefined } as any ),
+          ...({ leaseOwner: undefined, leaseExpiresAt: undefined } as any),
         });
         throw err instanceof Error ? err : new Error('Unknown background processing error');
       }
@@ -388,7 +399,7 @@ export class BackgroundJobService {
         status: 'failed',
         errorMessage: 'Max retry attempts (3) exceeded (dead-lettered)',
         completedAt: new Date().toISOString(),
-        ...( { leaseOwner: undefined, leaseExpiresAt: undefined } as any ),
+        ...({ leaseOwner: undefined, leaseExpiresAt: undefined } as any),
       });
     }
   }

@@ -27,7 +27,10 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       for (const a of active) {
         await brandAssetRepository.deletePermanently(ws, a.assetId);
       }
-      const archived = await brandAssetRepository.listByWorkspace(ws, { section: 'Archived', limit: 500 });
+      const archived = await brandAssetRepository.listByWorkspace(ws, {
+        section: 'Archived',
+        limit: 500,
+      });
       for (const a of archived) {
         await brandAssetRepository.deletePermanently(ws, a.assetId);
       }
@@ -46,7 +49,8 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         tagline: 'Pure Himalayan Wellness',
         stage: 'Growing Business',
         overviewSummary: 'Certified ethical organic botanical and wellness consumer brand.',
-        targetAudience: 'Health conscious urban families and discerning holistic wellness shoppers.',
+        targetAudience:
+          'Health conscious urban families and discerning holistic wellness shoppers.',
         valueProposition: '100% Raw Single-Origin Certified Organic Botanical Formulas.',
         primaryGoals: ['Build iconic wellness brand', 'Establish standardized packaging'],
       });
@@ -143,7 +147,12 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         name: 'Brand Launch Essentials',
         description: 'Core logos, photography, packaging, and launch creatives',
         collectionType: 'user_created',
-        assetIds: [logoAsset.assetId, photoAsset.assetId, packagingAsset.assetId, socialCreative.assetId],
+        assetIds: [
+          logoAsset.assetId,
+          photoAsset.assetId,
+          packagingAsset.assetId,
+          socialCreative.assetId,
+        ],
         createdBy: OPERATOR_USER,
       });
       assert.equal(collection.assetIds.length, 4);
@@ -205,11 +214,16 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       assert.equal(updatedAsset.approvalStatus, 'pending');
 
       // 4. Create Version 2 with updated artwork
-      const versionDoc = await brandAssetRepository.createVersion(PRIMARY_WORKSPACE, assetV1.assetId, {
-        svgContent: `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="100%" height="100%" fill="#FAFAF9"/><text x="400" y="400" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="32" fill="#FF7417">Darjeeling Autumn Flush Premium Gold</text></svg>`,
-        changeSummary: 'Added premium gold designation and refreshed typography color to brand accent.',
-        changedBy: OPERATOR_USER,
-      });
+      const versionDoc = await brandAssetRepository.createVersion(
+        PRIMARY_WORKSPACE,
+        assetV1.assetId,
+        {
+          svgContent: `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="100%" height="100%" fill="#FAFAF9"/><text x="400" y="400" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="32" fill="#FF7417">Darjeeling Autumn Flush Premium Gold</text></svg>`,
+          changeSummary:
+            'Added premium gold designation and refreshed typography color to brand accent.',
+          changedBy: OPERATOR_USER,
+        }
+      );
       assert.equal(versionDoc.versionNumber, 2);
 
       // 5. Approve the asset
@@ -232,7 +246,11 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       assert.equal(campaignBinding.boundAssetCount, 1);
 
       // 7. Archive the asset
-      const archivedAsset = await brandAssetRepository.moveToArchive(PRIMARY_WORKSPACE, assetV1.assetId, OPERATOR_USER);
+      const archivedAsset = await brandAssetRepository.moveToArchive(
+        PRIMARY_WORKSPACE,
+        assetV1.assetId,
+        OPERATOR_USER
+      );
       assert.equal(archivedAsset.section, 'Archived');
       assert.equal(archivedAsset.status, 'archived');
 
@@ -241,12 +259,19 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       assert.ok(!activeList.some((a) => a.assetId === assetV1.assetId));
 
       // 8. Restore the asset
-      const restoredAsset = await brandAssetRepository.restoreFromArchive(PRIMARY_WORKSPACE, assetV1.assetId, OPERATOR_USER);
+      const restoredAsset = await brandAssetRepository.restoreFromArchive(
+        PRIMARY_WORKSPACE,
+        assetV1.assetId,
+        OPERATOR_USER
+      );
       assert.equal(restoredAsset.section, 'Active');
       assert.equal(restoredAsset.status, 'active');
 
       // 9. Verify historical version integrity
-      const versions = await brandAssetRepository.getVersionHistory(PRIMARY_WORKSPACE, assetV1.assetId);
+      const versions = await brandAssetRepository.getVersionHistory(
+        PRIMARY_WORKSPACE,
+        assetV1.assetId
+      );
       assert.ok(versions.length >= 2);
       assert.equal(versions[0].versionNumber, 2);
       assert.equal(versions[1].versionNumber, 1);
@@ -300,11 +325,16 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       assert.ok(report.remediatedSvg.includes(approvedAccent));
 
       // 6. Create corrected version using remediated SVG
-      const correctedVersion = await brandAssetRepository.createVersion(PRIMARY_WORKSPACE, uncompliantAsset.assetId, {
-        svgContent: report.remediatedSvg,
-        changeSummary: 'Applied Brand Guardian auto-remediation: replaced #00FF00 with official brand accent.',
-        changedBy: OPERATOR_USER,
-      });
+      const correctedVersion = await brandAssetRepository.createVersion(
+        PRIMARY_WORKSPACE,
+        uncompliantAsset.assetId,
+        {
+          svgContent: report.remediatedSvg,
+          changeSummary:
+            'Applied Brand Guardian auto-remediation: replaced #00FF00 with official brand accent.',
+          changedBy: OPERATOR_USER,
+        }
+      );
       assert.equal(correctedVersion.versionNumber, 2);
 
       // 7. Approve corrected asset
@@ -359,7 +389,10 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       assert.ok(contentReport.businessBrainComparison.missingDeclarations.length > 0);
 
       // 4. Run print readiness pre-flight check to identify issues
-      const readiness1 = await printPackagingService.evaluatePrintReadiness(PRIMARY_WORKSPACE, packaging.assetId);
+      const readiness1 = await printPackagingService.evaluatePrintReadiness(
+        PRIMARY_WORKSPACE,
+        packaging.assetId
+      );
       assert.equal(readiness1.isPrintReady, false);
       const bleedCheck = readiness1.checks.find((c) => c.checkId === 'check_bleed');
       assert.ok(bleedCheck && !bleedCheck.passed);
@@ -461,7 +494,10 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       });
 
       // 5. Query ranked top-performing creatives
-      const topAssets = await assetEcosystemGatewayService.getTopPerformingAssets(PRIMARY_WORKSPACE, 5);
+      const topAssets = await assetEcosystemGatewayService.getTopPerformingAssets(
+        PRIMARY_WORKSPACE,
+        5
+      );
       assert.ok(topAssets.length >= 2);
       assert.ok(topAssets[0].ctr > 0);
     });
@@ -548,7 +584,7 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
       });
       assert.ok(
         videoRes.message.content.includes('Architectural Directive') ||
-        videoRes.message.content.includes('strictly excludes')
+          videoRes.message.content.includes('strictly excludes')
       );
     });
   });
@@ -570,20 +606,41 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
     it('Enforces RBAC access matrix across guest, viewer, member, admin, owner', () => {
       // Guest
       assert.equal(assetProductionHardeningService.checkPermission('guest', 'read').allowed, true);
-      assert.equal(assetProductionHardeningService.checkPermission('guest', 'write').allowed, false);
+      assert.equal(
+        assetProductionHardeningService.checkPermission('guest', 'write').allowed,
+        false
+      );
 
       // Viewer
       assert.equal(assetProductionHardeningService.checkPermission('viewer', 'read').allowed, true);
-      assert.equal(assetProductionHardeningService.checkPermission('viewer', 'write').allowed, false);
-      assert.equal(assetProductionHardeningService.checkPermission('viewer', 'delete').allowed, false);
+      assert.equal(
+        assetProductionHardeningService.checkPermission('viewer', 'write').allowed,
+        false
+      );
+      assert.equal(
+        assetProductionHardeningService.checkPermission('viewer', 'delete').allowed,
+        false
+      );
 
       // Member
-      assert.equal(assetProductionHardeningService.checkPermission('member', 'write').allowed, true);
-      assert.equal(assetProductionHardeningService.checkPermission('member', 'delete').allowed, false);
+      assert.equal(
+        assetProductionHardeningService.checkPermission('member', 'write').allowed,
+        true
+      );
+      assert.equal(
+        assetProductionHardeningService.checkPermission('member', 'delete').allowed,
+        false
+      );
 
       // Admin & Owner
-      assert.equal(assetProductionHardeningService.checkPermission('admin', 'delete').allowed, true);
-      assert.equal(assetProductionHardeningService.checkPermission('owner', 'delete').allowed, true);
+      assert.equal(
+        assetProductionHardeningService.checkPermission('admin', 'delete').allowed,
+        true
+      );
+      assert.equal(
+        assetProductionHardeningService.checkPermission('owner', 'delete').allowed,
+        true
+      );
     });
 
     it('Intercepts and neutralizes malicious SVG script tags, inline event handlers, and XXE entities', () => {
@@ -611,18 +668,29 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
     it('Validates magic byte signatures and strictly intercepts video formats', () => {
       // Valid PNG bytes: 89 50 4E 47
       const pngBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-      const pngValidation = assetProductionHardeningService.validateMagicBytes(pngBuffer, 'image/png');
+      const pngValidation = assetProductionHardeningService.validateMagicBytes(
+        pngBuffer,
+        'image/png'
+      );
       assert.equal(pngValidation.isValid, true);
       assert.equal(pngValidation.isForbiddenVideo, false);
 
       // Forbidden MP4 video bytes containing 'ftyp'
-      const mp4Buffer = Buffer.from([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32]);
-      const mp4Validation = assetProductionHardeningService.validateMagicBytes(mp4Buffer, 'video/mp4');
+      const mp4Buffer = Buffer.from([
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32,
+      ]);
+      const mp4Validation = assetProductionHardeningService.validateMagicBytes(
+        mp4Buffer,
+        'video/mp4'
+      );
       assert.equal(mp4Validation.isValid, false);
       assert.equal(mp4Validation.isForbiddenVideo, true);
 
       // Spoofed video: file has PNG MIME type declared but contains MP4 magic bytes
-      const spoofValidation = assetProductionHardeningService.validateMagicBytes(mp4Buffer, 'image/png');
+      const spoofValidation = assetProductionHardeningService.validateMagicBytes(
+        mp4Buffer,
+        'image/png'
+      );
       assert.equal(spoofValidation.isValid, false);
       assert.equal(spoofValidation.isForbiddenVideo, true);
     });
@@ -643,10 +711,10 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
         section: (i % 4 === 0
           ? 'Identity'
           : i % 4 === 1
-          ? 'Print & Packaging'
-          : i % 4 === 2
-          ? 'Social Media'
-          : 'Active') as any,
+            ? 'Print & Packaging'
+            : i % 4 === 2
+              ? 'Social Media'
+              : 'Active') as any,
         category: 'Collateral' as any,
         approvalStatus: 'approved' as any,
         createdBy: OPERATOR_USER,
@@ -654,7 +722,10 @@ describe('PHASE 12 — AssetLibrary End-to-End Validation & Production Acceptanc
 
       await brandAssetRepository.batchCreate(PRIMARY_WORKSPACE, assetsToIngest);
       const ingestDurationMs = performance.now() - t0;
-      assert.ok(ingestDurationMs < 500, `Batch ingestion took ${ingestDurationMs}ms (target <500ms)`);
+      assert.ok(
+        ingestDurationMs < 500,
+        `Batch ingestion took ${ingestDurationMs}ms (target <500ms)`
+      );
 
       // 2. Measure listing latency
       const t1 = performance.now();

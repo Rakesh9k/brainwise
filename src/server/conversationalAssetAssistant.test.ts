@@ -41,9 +41,18 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
       revenueModel: 'Omnichannel retail',
       primaryGoals: ['Expand luxury retail footprint'],
       provenance: {
-        businessName: { source: 'USER_CONFIRMED', confidence: 1, verifiedAt: new Date().toISOString() },
+        businessName: {
+          source: 'USER_CONFIRMED',
+          confidence: 1,
+          verifiedAt: new Date().toISOString(),
+        },
       },
-      strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: [], lastUpdated: new Date().toISOString() },
+      strategicMemory: {
+        usedAngles: [],
+        fatiguedThemes: [],
+        explicitExclusions: [],
+        lastUpdated: new Date().toISOString(),
+      },
       approvalStatus: 'APPROVED',
       lastUpdated: new Date().toISOString(),
       version: 1,
@@ -80,7 +89,8 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
       assetType: 'svg',
       mimeType: 'image/svg+xml',
       headlineText: 'Solstice Botanicals',
-      svgContent: '<svg width="800" height="200"><rect fill="#FFFFFF"/><text fill="#FF7417">SOLSTICE</text></svg>',
+      svgContent:
+        '<svg width="800" height="200"><rect fill="#FFFFFF"/><text fill="#FF7417">SOLSTICE</text></svg>',
       tags: ['logo', 'primary', 'approved'],
       approvalStatus: 'approved',
       status: 'active',
@@ -99,7 +109,8 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
       mimeType: 'image/svg+xml',
       headlineText: 'Single-Estate Dark Chocolate Box',
       subtext: 'Net Wt: 200g · MRP: ₹699',
-      svgContent: '<svg width="800" height="1600"><rect fill="#FFFFFF"/><text fill="#252525">MRP: 699</text></svg>',
+      svgContent:
+        '<svg width="800" height="1600"><rect fill="#FFFFFF"/><text fill="#252525">MRP: 699</text></svg>',
       tags: ['packaging', 'carton', 'dieline', 'SKU-CHO-85'],
       productIds: [productId],
       dimensions: { width: 800, height: 1600, unit: 'px' },
@@ -120,7 +131,8 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
       assetType: 'svg',
       mimeType: 'image/svg+xml',
       headlineText: 'Celebrate Diwali with Solstice Botanicals',
-      svgContent: '<svg width="1080" height="1080"><rect fill="#0C0A09"/><text fill="#FF7417">Diwali Sale</text></svg>',
+      svgContent:
+        '<svg width="1080" height="1080"><rect fill="#0C0A09"/><text fill="#FF7417">Diwali Sale</text></svg>',
       tags: ['diwali', 'social', 'instagram', 'carousel'],
       dimensions: { width: 1080, height: 1080, unit: 'px' },
       resolution: { dpi: 72, colorSpace: 'RGB' },
@@ -377,7 +389,9 @@ describe('BRAINWISE CONVERSATIONAL ASSET INTELLIGENCE ASSISTANT — PHASE 8 ACCE
 
     assert.ok(res.message.content.includes('strictly excludes all AI video generation'));
     assert.ok(res.message.content.includes('Master Architectural Directives'));
-    assert.ok(res.message.explainability.facts.some((f) => f.includes('excludes all video processing')));
+    assert.ok(
+      res.message.explainability.facts.some((f) => f.includes('excludes all video processing'))
+    );
     assert.equal(res.referencedAssets.length, 0);
   });
 });

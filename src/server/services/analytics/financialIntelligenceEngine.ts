@@ -152,7 +152,10 @@ export class FinancialIntelligenceEngine {
   }): SaaSMRRBreakdown {
     const { startingMRR, newMRR, expansionMRR, contractionMRR, churnedMRR } = params;
 
-    const netNewMRR = MetricCalculator.round(newMRR + expansionMRR - contractionMRR - churnedMRR, 2);
+    const netNewMRR = MetricCalculator.round(
+      newMRR + expansionMRR - contractionMRR - churnedMRR,
+      2
+    );
     const endingMRR = MetricCalculator.round(startingMRR + netNewMRR, 2);
     const arr = MetricCalculator.round(endingMRR * 12, 2);
 
@@ -275,7 +278,11 @@ export class FinancialIntelligenceEngine {
     } = params;
 
     const cancellationRate = MetricCalculator.safeRatio(cancellations, totalBookings, 100);
-    const utilizationRate = MetricCalculator.safeRatio(fulfilledHours, availableOperatingHours, 100);
+    const utilizationRate = MetricCalculator.safeRatio(
+      fulfilledHours,
+      availableOperatingHours,
+      100
+    );
     const atv = MetricCalculator.safeRatio(totalRevenue, completedAppointments);
     const rpc = MetricCalculator.safeRatio(totalRevenue, uniqueCustomersCount);
 
@@ -283,8 +290,10 @@ export class FinancialIntelligenceEngine {
       totalBookings,
       completedAppointments,
       cancellations,
-      cancellationRatePercent: cancellationRate !== null ? MetricCalculator.round(cancellationRate, 1) : null,
-      utilizationRatePercent: utilizationRate !== null ? MetricCalculator.round(utilizationRate, 1) : null,
+      cancellationRatePercent:
+        cancellationRate !== null ? MetricCalculator.round(cancellationRate, 1) : null,
+      utilizationRatePercent:
+        utilizationRate !== null ? MetricCalculator.round(utilizationRate, 1) : null,
       totalServiceRevenue: MetricCalculator.round(totalRevenue, 2),
       averageTransactionValue: atv !== null ? MetricCalculator.round(atv, 2) : null,
       revenuePerCustomer: rpc !== null ? MetricCalculator.round(rpc, 2) : null,

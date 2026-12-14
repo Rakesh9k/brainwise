@@ -48,8 +48,8 @@ async function startServer(): Promise<void> {
   const app = createApp();
   const PORT = serverConfig.port;
 
-  // In development, mount Vite middleware for instant HMR
-  if (process.env.NODE_ENV !== 'production') {
+  // In local development, mount Vite middleware for instant HMR (never in production or staging containers)
+  if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'staging') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -96,8 +96,20 @@ async function startServer(): Promise<void> {
       })
     );
 
-    // SPA fallback route: Prevent missing static assets (.js, .css, .ico, etc.) from returning index.html
+    // SPA fallback route: Prevent missing static assets (.js, .css, .ico, etc.) or /api/* routes from returning index.html
     app.get('*', (req: Request, res: Response) => {
+      if (req.path === '/api' || req.path.startsWith('/api/')) {
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'API_ENDPOINT_NOT_FOUND',
+            message: `API route not found: ${req.method} ${req.path}`,
+            category: 'NOT_FOUND_ERROR',
+            retryable: false,
+          },
+        });
+        return;
+      }
       if (/\.[a-zA-Z0-9]+$/.test(req.path)) {
         res.status(404).type('text/plain').send('Resource not found');
         return;

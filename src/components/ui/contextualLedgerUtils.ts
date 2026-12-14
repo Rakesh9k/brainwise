@@ -139,7 +139,9 @@ export function generateExecutiveBriefingPdfHtml(
   if (typeof payload === 'object' && payload !== null) {
     const p = payload as Record<string, unknown>;
     if (Array.isArray(p.series)) {
-      tableRows = (p.series as Array<{ label: string; value: number | string; detail?: string }>).map((pt) => ({
+      tableRows = (
+        p.series as Array<{ label: string; value: number | string; detail?: string }>
+      ).map((pt) => ({
         label: String(pt.label),
         value: typeof pt.value === 'number' ? `${pt.value}%` : String(pt.value),
         detail: pt.detail || '',

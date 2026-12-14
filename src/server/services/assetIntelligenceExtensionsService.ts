@@ -122,7 +122,12 @@ export const SEASONAL_CALENDAR_EVENTS: SeasonalEvent[] = [
     name: 'Makar Sankranti / Pongal / Lohri',
     region: 'India',
     calendarMonth: 1,
-    recommendedThemes: ['Harvest Abundance', 'Solar Transition', 'Traditional Sweets', 'New Beginnings'],
+    recommendedThemes: [
+      'Harvest Abundance',
+      'Solar Transition',
+      'Traditional Sweets',
+      'New Beginnings',
+    ],
     recommendedColors: ['#FF7417', '#E5A93C', '#2E7D32', '#FFF8E1'],
     relevantCategories: ['Food & Nutrition', 'Personal Care', 'Gifting', 'Apparel'],
   },
@@ -158,7 +163,12 @@ export const SEASONAL_CALENDAR_EVENTS: SeasonalEvent[] = [
     name: 'Diwali & Festive Season',
     region: 'India',
     calendarMonth: 10,
-    recommendedThemes: ['Prosperity & Light', 'Luxury Corporate Gifting', 'Festive Hampers', 'Auspicious New Year'],
+    recommendedThemes: [
+      'Prosperity & Light',
+      'Luxury Corporate Gifting',
+      'Festive Hampers',
+      'Auspicious New Year',
+    ],
     recommendedColors: ['#FF7417', '#D4AF37', '#800020', '#171717'],
     relevantCategories: ['All Categories', 'Gifting', 'Luxury', 'Food & Nutrition'],
   },
@@ -213,13 +223,26 @@ export class AssetIntelligenceExtensionsService {
     if (nameLower.includes('logo') || nameLower.includes('mark') || nameLower.includes('favicon')) {
       targetSection = 'Identity';
       targetCategory = 'Brand Identity';
-    } else if (nameLower.includes('box') || nameLower.includes('label') || nameLower.includes('packaging') || nameLower.includes('dieline')) {
+    } else if (
+      nameLower.includes('box') ||
+      nameLower.includes('label') ||
+      nameLower.includes('packaging') ||
+      nameLower.includes('dieline')
+    ) {
       targetSection = 'Print & Packaging';
       targetCategory = 'Packaging';
-    } else if (nameLower.includes('story') || nameLower.includes('instagram') || nameLower.includes('post') || nameLower.includes('ad')) {
+    } else if (
+      nameLower.includes('story') ||
+      nameLower.includes('instagram') ||
+      nameLower.includes('post') ||
+      nameLower.includes('ad')
+    ) {
       targetSection = 'Social Media';
       targetCategory = 'Collateral';
-    } else if (matchedProductIds.length > 0 && (nameLower.includes('photo') || nameLower.includes('studio'))) {
+    } else if (
+      matchedProductIds.length > 0 &&
+      (nameLower.includes('photo') || nameLower.includes('studio'))
+    ) {
       targetSection = 'Active';
       targetCategory = 'Product Photography';
     }
@@ -302,7 +325,8 @@ export class AssetIntelligenceExtensionsService {
       }
 
       // Scan prohibited claims
-      const copyText = `${a.headlineText || ''} ${a.subtext || ''} ${a.description || ''}`.toLowerCase();
+      const copyText =
+        `${a.headlineText || ''} ${a.subtext || ''} ${a.description || ''}`.toLowerCase();
       for (const restricted of identity.restrictedClaims || []) {
         if (copyText.includes(restricted.toLowerCase())) {
           alerts.push({
@@ -320,7 +344,10 @@ export class AssetIntelligenceExtensionsService {
 
     const driftedCount = new Set(alerts.map((al) => al.assetId)).size;
     const totalCount = assets.length || 1;
-    const complianceScore = Math.max(0, Math.round(((totalCount - driftedCount) / totalCount) * 100));
+    const complianceScore = Math.max(
+      0,
+      Math.round(((totalCount - driftedCount) / totalCount) * 100)
+    );
 
     return {
       workspaceId,
@@ -347,7 +374,9 @@ export class AssetIntelligenceExtensionsService {
     const now = new Date().toISOString();
 
     const linkedAssets = assets.filter(
-      (a) => a.productIds?.includes(productId) || (product && a.name.toLowerCase().includes(product.name.toLowerCase()))
+      (a) =>
+        a.productIds?.includes(productId) ||
+        (product && a.name.toLowerCase().includes(product.name.toLowerCase()))
     );
 
     const impactedAssets: ImpactedAssetItem[] = [];
@@ -358,9 +387,16 @@ export class AssetIntelligenceExtensionsService {
       affectedSectionsSet.add(a.section);
 
       // 1. Price Change Impact
-      if (updatedData.price !== undefined && product?.price !== undefined && updatedData.price !== product.price) {
+      if (
+        updatedData.price !== undefined &&
+        product?.price !== undefined &&
+        updatedData.price !== product.price
+      ) {
         const textContent = `${a.headlineText || ''} ${a.subtext || ''} ${a.svgContent || ''}`;
-        if (textContent.includes(String(product.price)) || textContent.includes(`₹${product.price}`)) {
+        if (
+          textContent.includes(String(product.price)) ||
+          textContent.includes(`₹${product.price}`)
+        ) {
           impactedAssets.push({
             assetId: a.assetId,
             assetName: a.name,
@@ -466,10 +502,16 @@ export class AssetIntelligenceExtensionsService {
     const opportunities: AssetCoverageOpportunity[] = [];
 
     for (const p of products) {
-      const linked = assets.filter((a) => a.productIds?.includes(p.productId) && a.section !== 'Archived');
-      const packagingCount = linked.filter((a) => a.section === 'Print & Packaging' || a.category === 'Packaging').length;
+      const linked = assets.filter(
+        (a) => a.productIds?.includes(p.productId) && a.section !== 'Archived'
+      );
+      const packagingCount = linked.filter(
+        (a) => a.section === 'Print & Packaging' || a.category === 'Packaging'
+      ).length;
       const photoCount = linked.filter((a) => a.category === 'Product Photography').length;
-      const socialCount = linked.filter((a) => a.section === 'Social Media' || a.tags?.includes('social-ad')).length;
+      const socialCount = linked.filter(
+        (a) => a.section === 'Social Media' || a.tags?.includes('social-ad')
+      ).length;
       const printCount = linked.filter((a) => a.category === 'Marketing Collateral').length;
 
       const missing: string[] = [];
@@ -536,7 +578,11 @@ export class AssetIntelligenceExtensionsService {
         eventName: evt.name,
         leadTimeDays: leadDays,
         suggestedCampaignAngle: `Deploy ${evt.recommendedThemes[0]} narrative with ${evt.recommendedColors[0]} accents.`,
-        recommendedProducts: ['Wild Forest Raw Honey 500g', 'Himalayan Pink Salt Scrub', 'Artisanal Wellness Hamper'],
+        recommendedProducts: [
+          'Wild Forest Raw Honey 500g',
+          'Himalayan Pink Salt Scrub',
+          'Artisanal Wellness Hamper',
+        ],
         suggestedFormats: ['square_post', 'story_vertical', 'flyer_print'],
         status,
       });
@@ -589,7 +635,9 @@ export class AssetIntelligenceExtensionsService {
           format: 'Instagram Square Creative',
           dimensions: { width: 1080, height: 1080 },
           platform: targetChannel,
-          coreMessage: product ? `100% Raw Single-Origin ${product.name} · Verified Himalayan Provenance` : 'Master Brand Distinction',
+          coreMessage: product
+            ? `100% Raw Single-Origin ${product.name} · Verified Himalayan Provenance`
+            : 'Master Brand Distinction',
         },
         {
           format: 'Instagram Story Carousel Slide',
@@ -600,7 +648,9 @@ export class AssetIntelligenceExtensionsService {
       ],
       groundedFacts: [
         `Verified business: ${profile.businessName}`,
-        product ? `Verified MRP: ₹${product.price} (SKU: ${product.sku || 'N/A'})` : 'Authoritative Identity',
+        product
+          ? `Verified MRP: ₹${product.price} (SKU: ${product.sku || 'N/A'})`
+          : 'Authoritative Identity',
         `Primary accent: ${identity.tokens.colors.accent.hex}`,
       ],
       createdAt: now,
@@ -759,7 +809,12 @@ export class AssetIntelligenceExtensionsService {
       approvalStatus: 'approved',
       parentAssetId: parent.assetId,
       tags: Array.from(
-        new Set([...parent.tags, 'localized', `lang:${targetLanguage}`, `script:${fontSpec.scriptFamily}`])
+        new Set([
+          ...parent.tags,
+          'localized',
+          `lang:${targetLanguage}`,
+          `script:${fontSpec.scriptFamily}`,
+        ])
       ),
       productIds: parent.productIds,
       campaignIds: parent.campaignIds,
@@ -812,7 +867,11 @@ export class AssetIntelligenceExtensionsService {
       if (a.section === 'Archived') continue;
 
       // Check if stale unapproved draft
-      if (a.approvalStatus === 'draft' && a.usageCount === 0 && (!a.collectionIds || a.collectionIds.length === 0)) {
+      if (
+        a.approvalStatus === 'draft' &&
+        a.usageCount === 0 &&
+        (!a.collectionIds || a.collectionIds.length === 0)
+      ) {
         wastedAssets.push({
           assetId: a.assetId,
           assetName: a.name,
@@ -826,7 +885,10 @@ export class AssetIntelligenceExtensionsService {
       }
     }
 
-    const totalReclaimableBytes = wastedAssets.reduce((sum, w) => sum + w.reclaimableStorageBytes, 0);
+    const totalReclaimableBytes = wastedAssets.reduce(
+      (sum, w) => sum + w.reclaimableStorageBytes,
+      0
+    );
 
     return {
       workspaceId,
@@ -854,9 +916,15 @@ export class AssetIntelligenceExtensionsService {
     }
   ): Promise<CreativeExperimentLink> {
     const uplift = Number(
-      (((experiment.variantBCtr - experiment.variantACtr) / (experiment.variantACtr || 1)) * 100).toFixed(1)
+      (
+        ((experiment.variantBCtr - experiment.variantACtr) / (experiment.variantACtr || 1)) *
+        100
+      ).toFixed(1)
     );
-    const winningVariantId = experiment.variantBCtr >= experiment.variantACtr ? experiment.variantBId : experiment.variantAId;
+    const winningVariantId =
+      experiment.variantBCtr >= experiment.variantACtr
+        ? experiment.variantBId
+        : experiment.variantAId;
 
     const record: CreativeExperimentLink = {
       experimentId: `exp_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,

@@ -71,7 +71,10 @@ describe('PHASE 7 — MASTER GROWTH DIRECTOR & EXECUTION MANAGEMENT SUITE', () =
   // ---------------------------------------------------------------------------
   it('3. Dual-persists tasks into growthTasks and standard taskRepository for UI compatibility', async () => {
     const standardTasks = await taskRepository.listByWorkspace(workspaceA);
-    assert.ok(standardTasks.length >= 4, 'Standard task repository must contain dual-persisted tasks');
+    assert.ok(
+      standardTasks.length >= 4,
+      'Standard task repository must contain dual-persisted tasks'
+    );
 
     const firstTask = standardTasks[0]!;
     assert.equal(firstTask.workspaceId, workspaceA);
@@ -96,7 +99,8 @@ describe('PHASE 7 — MASTER GROWTH DIRECTOR & EXECUTION MANAGEMENT SUITE', () =
       status: 'COMPLETED',
       outcomeMet: true,
       actualMetrics: { 'Checkout Conversion Rate': 4.8 },
-      notes: 'Mounted evidence badges on pricing cards. Step-2 conversion increased from 3.2% to 4.8%.',
+      notes:
+        'Mounted evidence badges on pricing cards. Step-2 conversion increased from 3.2% to 4.8%.',
     });
 
     assert.equal(result.task.status, 'COMPLETED');
@@ -131,7 +135,8 @@ describe('PHASE 7 — MASTER GROWTH DIRECTOR & EXECUTION MANAGEMENT SUITE', () =
       status: 'ABANDONED',
       outcomeMet: false,
       actualMetrics: { 'Organic Referral Visits': 60 },
-      notes: 'Organic reach on carousel stalled; need paid amplification or influencer co-marketing.',
+      notes:
+        'Organic reach on carousel stalled; need paid amplification or influencer co-marketing.',
     });
 
     assert.equal(result.task.status, 'ABANDONED');
@@ -155,8 +160,8 @@ describe('PHASE 7 — MASTER GROWTH DIRECTOR & EXECUTION MANAGEMENT SUITE', () =
       for (const channel of opp.recommendedChannels) {
         assert.ok(
           channel.formatType === 'SVG_COLLATERAL' ||
-          channel.formatType === 'OUTREACH_COPY' ||
-          channel.formatType === 'CONTENT_PACK',
+            channel.formatType === 'OUTREACH_COPY' ||
+            channel.formatType === 'CONTENT_PACK',
           'Format type must be strictly non-video'
         );
         assert.ok(!channel.channelName.toLowerCase().includes('video'));
@@ -186,17 +191,14 @@ describe('PHASE 7 — MASTER GROWTH DIRECTOR & EXECUTION MANAGEMENT SUITE', () =
     }
 
     // Attempting to record outcome on workspace A task using workspace B must fail
-    await assert.rejects(
-      async () => {
-        await growthDirectorService.recordTaskOutcome({
-          taskId: tasksA[0]!.taskId,
-          workspaceId: workspaceB, // Cross-tenant tampering attempt
-          status: 'COMPLETED',
-          outcomeMet: true,
-          notes: 'Malicious update attempt',
-        });
-      },
-      /not found/i
-    );
+    await assert.rejects(async () => {
+      await growthDirectorService.recordTaskOutcome({
+        taskId: tasksA[0]!.taskId,
+        workspaceId: workspaceB, // Cross-tenant tampering attempt
+        status: 'COMPLETED',
+        outcomeMet: true,
+        notes: 'Malicious update attempt',
+      });
+    }, /not found/i);
   });
 });

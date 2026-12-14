@@ -7,9 +7,11 @@
 // BRAINWISE GROWTH DIRECTOR & EXECUTION INTELLIGENCE SYSTEM — CORE TYPES
 // ============================================================================
 
-export type TimeHorizon = 'IMMEDIATE_7_DAYS' | 'SHORT_TERM_30_DAYS' | 'MEDIUM_TERM_60_DAYS' | 'LONG_TERM_90_DAYS';
+export type TimeHorizon =
+  'IMMEDIATE_7_DAYS' | 'SHORT_TERM_30_DAYS' | 'MEDIUM_TERM_60_DAYS' | 'LONG_TERM_90_DAYS';
 
-export type GrowthDepartment = 'Marketing' | 'Sales' | 'Product' | 'Operations' | 'Finance' | 'Growth';
+export type GrowthDepartment =
+  'Marketing' | 'Sales' | 'Product' | 'Operations' | 'Finance' | 'Growth';
 
 export type TaskLifecycleStatus =
   | 'PROPOSED'
@@ -34,14 +36,11 @@ export type TaskProvenance =
   | 'USER_CREATED'
   | 'EXISTING_EXPERIMENT';
 
-export type FactProvenance = 'USER_CONFIRMED' | 'AI_INFERRED' | 'EXTERNALLY_VERIFIED' | 'UNVERIFIED';
+export type FactProvenance =
+  'USER_CONFIRMED' | 'AI_INFERRED' | 'EXTERNALLY_VERIFIED' | 'UNVERIFIED';
 
 export type EvidenceQuality =
-  | 'DIRECTLY_MEASURED'
-  | 'INDEPENDENTLY_VERIFIED'
-  | 'USER_REPORTED'
-  | 'INFERRED'
-  | 'UNVERIFIED';
+  'DIRECTLY_MEASURED' | 'INDEPENDENTLY_VERIFIED' | 'USER_REPORTED' | 'INFERRED' | 'UNVERIFIED';
 
 export type OutcomeClassification = 'POSITIVE' | 'NEGATIVE' | 'INCONCLUSIVE' | 'NEUTRAL';
 
@@ -128,10 +127,7 @@ export type DiagnosisDimension =
 export type DiagnosisSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
 export type BottleneckClassification =
-  | 'CONFIRMED_BOTTLENECK'
-  | 'PROBABLE_BOTTLENECK'
-  | 'POTENTIAL_BOTTLENECK'
-  | 'INSUFFICIENT_EVIDENCE';
+  'CONFIRMED_BOTTLENECK' | 'PROBABLE_BOTTLENECK' | 'POTENTIAL_BOTTLENECK' | 'INSUFFICIENT_EVIDENCE';
 
 export interface GrowthBottleneckDiagnosis {
   diagnosisId: string;
@@ -195,14 +191,14 @@ export interface GrowthOpportunityDetail {
 // 4. Prioritization & ICE Score Models
 // ----------------------------------------------------------------------------
 export interface IceScoreDetail {
-  impact: number;      // 1 - 10
-  confidence: number;  // 1 - 10
-  ease: number;        // 1 - 10
+  impact: number; // 1 - 10
+  confidence: number; // 1 - 10
+  ease: number; // 1 - 10
   rawComposite: number; // impact * confidence * ease (1 - 1000)
-  urgencyModifier: number;        // 0.8 - 1.2
-  goalAlignmentModifier: number;  // 0.8 - 1.2
-  feasibilityModifier: number;    // 0.8 - 1.2
-  finalWeightedScore: number;     // rawComposite * modifiers
+  urgencyModifier: number; // 0.8 - 1.2
+  goalAlignmentModifier: number; // 0.8 - 1.2
+  feasibilityModifier: number; // 0.8 - 1.2
+  finalWeightedScore: number; // rawComposite * modifiers
   scoringExplanation: string;
   confidenceClassification: 'HIGH' | 'MEDIUM' | 'LOW';
   evaluatedAt: string;
@@ -585,7 +581,8 @@ export interface GrowthStrategyEntity {
   supportingEvidence: string[];
   targetCustomerSegment: string;
   primaryGrowthChannel: string;
-  executionApproach: 'ORGANIC_LED' | 'OUTBOUND_LED' | 'PAID_ACQUISITION' | 'PARTNERSHIP_LED' | 'PRODUCT_LED';
+  executionApproach:
+    'ORGANIC_LED' | 'OUTBOUND_LED' | 'PAID_ACQUISITION' | 'PARTNERSHIP_LED' | 'PRODUCT_LED';
   requiredBudgetMonthly: number;
   expectedTimeframeWeeks: number;
   successMetrics: Array<{
@@ -606,13 +603,7 @@ export interface GrowthStrategyEntity {
 }
 
 export type ExecutionJobStatus =
-  | 'QUEUED'
-  | 'AWAITING_APPROVAL'
-  | 'RUNNING'
-  | 'COMPLETED'
-  | 'FAILED'
-  | 'CANCELLED'
-  | 'TIMED_OUT';
+  'QUEUED' | 'AWAITING_APPROVAL' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'TIMED_OUT';
 
 export interface GrowthExecutionJob {
   jobId: string;

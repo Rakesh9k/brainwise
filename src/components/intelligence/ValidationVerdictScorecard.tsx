@@ -85,8 +85,7 @@ export const ValidationVerdictScorecard: React.FC<ValidationVerdictScorecardProp
 
   const score = scorecard.viabilityScore;
   const scoreColor = score >= 75 ? '#1E6543' : score >= 60 ? '#FF7417' : '#BC3E3E';
-  const verdictTone =
-    score >= 75 ? 'emerald' : score >= 60 ? 'amber' : 'red';
+  const verdictTone = score >= 75 ? 'emerald' : score >= 60 ? 'amber' : 'red';
 
   const pillars: VerdictPillar[] = [
     {
@@ -203,7 +202,8 @@ export const ValidationVerdictScorecard: React.FC<ValidationVerdictScorecardProp
             Validation Summary &amp; Decision
           </h2>
           <p className={`${typeClass.bodySm} text-[#686864] max-w-2xl`}>
-            Click any orbital node around your viability score to inspect demand, wedge, risks, and willingness to pay.
+            Click any orbital node around your viability score to inspect demand, wedge, risks, and
+            willingness to pay.
           </p>
         </div>
 
@@ -233,7 +233,11 @@ export const ValidationVerdictScorecard: React.FC<ValidationVerdictScorecardProp
         {/* LEFT: Animated Radial Gauge + Orbital Nodes */}
         <div className="lg:col-span-6 rounded-[18px] border border-[#ECECE8] bg-[#FAFAF9] p-4 sm:p-6 relative">
           <div className="relative w-full max-w-[400px] mx-auto h-[260px]">
-            <svg viewBox="0 0 380 260" className="w-full h-full overflow-visible" aria-hidden="true">
+            <svg
+              viewBox="0 0 380 260"
+              className="w-full h-full overflow-visible"
+              aria-hidden="true"
+            >
               {/* Outer orbital guide arc */}
               <path
                 d="M 190 16 A 114 114 0 0 1 190 244"
@@ -337,7 +341,9 @@ export const ValidationVerdictScorecard: React.FC<ValidationVerdictScorecardProp
                       color: isSelected ? '#FFFFFF' : '#171717',
                     }}
                     className={`w-9 h-9 rounded-full border-2 flex items-center justify-center text-xs font-mono-num font-bold shadow-sm transition-all ${
-                      isSelected ? 'ring-4 ring-[#FF7417]/15 scale-105' : 'group-hover:border-[#171717]'
+                      isSelected
+                        ? 'ring-4 ring-[#FF7417]/15 scale-105'
+                        : 'group-hover:border-[#171717]'
                     }`}
                   >
                     {pillar.num}
@@ -477,7 +483,9 @@ export const ValidationVerdictScorecard: React.FC<ValidationVerdictScorecardProp
             <Sparkles className="w-3.5 h-3.5" />
             <span>The Bottom Line</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#E6E6E2] leading-relaxed">{scorecard.bottomLine}</p>
+          <p className="text-xs sm:text-sm text-[#E6E6E2] leading-relaxed">
+            {scorecard.bottomLine}
+          </p>
         </div>
         {onPromoteKillSwitches && (
           <button

@@ -6,13 +6,7 @@
 import { db } from '../db/firestore';
 
 export type BillingOrderStatus =
-  | 'CREATED'
-  | 'PENDING'
-  | 'PAID'
-  | 'FAILED'
-  | 'EXPIRED'
-  | 'REFUNDED'
-  | 'CANCELLED';
+  'CREATED' | 'PENDING' | 'PAID' | 'FAILED' | 'EXPIRED' | 'REFUNDED' | 'CANCELLED';
 
 export interface BillingOrderEntity {
   [key: string]: unknown;
@@ -70,10 +64,7 @@ export class OrderRepository {
     return entity;
   }
 
-  public async findById(
-    workspaceId: string,
-    orderId: string
-  ): Promise<BillingOrderEntity | null> {
+  public async findById(workspaceId: string, orderId: string): Promise<BillingOrderEntity | null> {
     const snap = await db
       .doc<BillingOrderEntity>(`workspaces/${workspaceId}/orders/${orderId}`)
       .get();
@@ -105,12 +96,21 @@ export class OrderRepository {
     }
 
     // State machine guardrails
-    if (existing.status === 'PAID' && updates.status && updates.status !== 'PAID' && updates.status !== 'REFUNDED') {
-      throw new Error(`Invalid state transition: Cannot change status of PAID order '${orderId}' to '${updates.status}'`);
+    if (
+      existing.status === 'PAID' &&
+      updates.status &&
+      updates.status !== 'PAID' &&
+      updates.status !== 'REFUNDED'
+    ) {
+      throw new Error(
+        `Invalid state transition: Cannot change status of PAID order '${orderId}' to '${updates.status}'`
+      );
     }
 
     if (existing.status === 'REFUNDED' && updates.status && updates.status !== 'REFUNDED') {
-      throw new Error(`Invalid state transition: Cannot change status of REFUNDED order '${orderId}' to '${updates.status}'`);
+      throw new Error(
+        `Invalid state transition: Cannot change status of REFUNDED order '${orderId}' to '${updates.status}'`
+      );
     }
 
     const updated: BillingOrderEntity = {
@@ -119,9 +119,7 @@ export class OrderRepository {
       updatedAt: new Date().toISOString(),
     };
 
-    await db
-      .doc<BillingOrderEntity>(`workspaces/${workspaceId}/orders/${orderId}`)
-      .set(updated);
+    await db.doc<BillingOrderEntity>(`workspaces/${workspaceId}/orders/${orderId}`).set(updated);
 
     return updated;
   }
@@ -132,9 +130,7 @@ export class OrderRepository {
       .orderBy('createdAt', 'desc')
       .get();
 
-    return snap.docs
-      .map((d) => d.data())
-      .filter((d): d is BillingOrderEntity => Boolean(d));
+    return snap.docs.map((d) => d.data()).filter((d): d is BillingOrderEntity => Boolean(d));
   }
 }
 

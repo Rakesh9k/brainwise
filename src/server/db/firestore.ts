@@ -391,7 +391,9 @@ class InMemoryCollectionRef<T = Record<string, unknown>> implements DbCollection
     for (const filter of this.filters) {
       docs = docs.filter((doc) => {
         const val = filter.field.includes('.')
-          ? filter.field.split('.').reduce((acc: any, part: string) => (acc ? acc[part] : undefined), doc.data)
+          ? filter.field
+              .split('.')
+              .reduce((acc: any, part: string) => (acc ? acc[part] : undefined), doc.data)
           : doc.data[filter.field];
         if (filter.op === '==') return val === filter.value;
         if (filter.op === '!=') return val !== filter.value;
@@ -760,10 +762,10 @@ export function createDatabaseService(overrideEnv?: {
   nodeEnv?: 'development' | 'production' | 'test';
   forceInMemoryForTest?: boolean;
 }): IDatabaseService {
-  const isProduction =
-    (overrideEnv?.nodeEnv || serverConfig.nodeEnv) === 'production';
+  const isProduction = (overrideEnv?.nodeEnv || serverConfig.nodeEnv) === 'production';
   const isTest =
-    (overrideEnv?.nodeEnv || serverConfig.nodeEnv) === 'test' || Boolean(overrideEnv?.forceInMemoryForTest);
+    (overrideEnv?.nodeEnv || serverConfig.nodeEnv) === 'test' ||
+    Boolean(overrideEnv?.forceInMemoryForTest);
 
   const hasGcpCreds = Boolean(
     process.env.GOOGLE_APPLICATION_CREDENTIALS ||
@@ -804,10 +806,10 @@ export function createDatabaseService(overrideEnv?: {
 
   console.warn(
     '================================================================================\n' +
-    '[BRAINWISE DEV NOTICE] Running with isolated local In-Memory Database adapter.\n' +
-    'Data will NOT persist across server restarts.\n' +
-    'Set USE_FIRESTORE_DEV=true and configure GCP credentials for local persistent testing.\n' +
-    '================================================================================'
+      '[BRAINWISE DEV NOTICE] Running with isolated local In-Memory Database adapter.\n' +
+      'Data will NOT persist across server restarts.\n' +
+      'Set USE_FIRESTORE_DEV=true and configure GCP credentials for local persistent testing.\n' +
+      '================================================================================'
   );
   dbLogger.info('[DEV] Local in-memory database initialized for development session', {
     operation: 'DATABASE_INITIALIZATION',

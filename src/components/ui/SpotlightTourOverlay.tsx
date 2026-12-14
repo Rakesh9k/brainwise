@@ -53,10 +53,7 @@ export const SpotlightTourOverlay: React.FC<SpotlightTourOverlayProps> = ({
         const r = el.getBoundingClientRect();
         const style = window.getComputedStyle(el);
         return (
-          r.width > 0 &&
-          r.height > 0 &&
-          style.display !== 'none' &&
-          style.visibility !== 'hidden'
+          r.width > 0 && r.height > 0 && style.display !== 'none' && style.visibility !== 'hidden'
         );
       }) || null
     );
@@ -173,10 +170,7 @@ export const SpotlightTourOverlay: React.FC<SpotlightTourOverlayProps> = ({
 
     if (currentStep.placement === 'right' && spaceRight >= cardWidth + 24) {
       cardLeft = targetRect.left + targetRect.width + 16;
-      cardTop = Math.min(
-        Math.max(16, targetRect.top),
-        viewport.height - estimatedCardHeight - 16
-      );
+      cardTop = Math.min(Math.max(16, targetRect.top), viewport.height - estimatedCardHeight - 16);
     } else if (
       (currentStep.placement !== 'top' && spaceBelow >= estimatedCardHeight + 24) ||
       spaceBelow >= spaceAbove
@@ -240,11 +234,7 @@ export const SpotlightTourOverlay: React.FC<SpotlightTourOverlayProps> = ({
         </svg>
 
         {/* Click blocker outside cutout (clicking dimmed backdrop does not accidentally trigger page buttons) */}
-        <div
-          className="fixed inset-0"
-          onClick={() => onClose(false)}
-          aria-hidden="true"
-        />
+        <div className="fixed inset-0" onClick={() => onClose(false)} aria-hidden="true" />
 
         {/* Animated highlight frame around target */}
         {targetRect && (

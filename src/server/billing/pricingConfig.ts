@@ -62,7 +62,8 @@ export const COMMERCIAL_PLANS: Record<string, CommercialPlanDefinition> = {
   starter: {
     planId: 'starter',
     name: 'Launchpad',
-    tagline: 'For solo founders and early validation — undercuts ChatGPT Plus with structured context',
+    tagline:
+      'For solo founders and early validation — undercuts ChatGPT Plus with structured context',
     description:
       'Business Brain, Competitor Radar, and Brand Studio basics to launch without an agency.',
     isPopular: false,

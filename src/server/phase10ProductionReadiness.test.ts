@@ -94,7 +94,10 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
       memory = recordStrategicAngle(memory, 'High Speed Growth', 'SpeedFocus', 'GrowthDirector');
     }
 
-    assert.ok(memory.fatiguedThemes.includes('SpeedFocus'), 'Theme must be marked fatigued after threshold');
+    assert.ok(
+      memory.fatiguedThemes.includes('SpeedFocus'),
+      'Theme must be marked fatigued after threshold'
+    );
     assert.equal(memory.usedAngles[0]!.frequency, FATIGUE_THRESHOLD);
   });
 
@@ -128,16 +131,13 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
     });
 
     // 3. Settle must throw because reservation is already refunded
-    await assert.rejects(
-      async () => {
-        await creditService.settleCredits({
-          workspaceId: workspaceA,
-          reservation,
-          featureId,
-        });
-      },
-      /not in HOLD state|already.*refunded|RELEASED/i
-    );
+    await assert.rejects(async () => {
+      await creditService.settleCredits({
+        workspaceId: workspaceA,
+        reservation,
+        featureId,
+      });
+    }, /not in HOLD state|already.*refunded|RELEASED/i);
   });
 
   // ---------------------------------------------------------------------------
@@ -167,7 +167,9 @@ describe('PHASE 10-12 — MASTER PRODUCTION READINESS & CERTIFICATION SUITE', ()
       assert.ok(markup.startsWith('<svg'));
     }
 
-    const roadmap = await growthDirectorService.generateOperationalRoadmap({ workspaceId: workspaceA });
+    const roadmap = await growthDirectorService.generateOperationalRoadmap({
+      workspaceId: workspaceA,
+    });
     for (const opp of roadmap.opportunities) {
       for (const ch of opp.recommendedChannels) {
         assert.ok(ch.formatType !== ('VIDEO' as any));

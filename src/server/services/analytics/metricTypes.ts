@@ -16,21 +16,10 @@ export type BusinessModelType =
   | 'GENERAL';
 
 export type MetricCategory =
-  | 'FINANCIAL'
-  | 'GROWTH'
-  | 'MARKETING'
-  | 'CUSTOMER'
-  | 'OPERATIONAL'
-  | 'BUSINESS_MODEL_SPECIFIC';
+  'FINANCIAL' | 'GROWTH' | 'MARKETING' | 'CUSTOMER' | 'OPERATIONAL' | 'BUSINESS_MODEL_SPECIFIC';
 
 export type MetricUnit =
-  | 'CURRENCY'
-  | 'PERCENTAGE'
-  | 'COUNT'
-  | 'RATIO'
-  | 'DAYS'
-  | 'MONTHS'
-  | 'SCORE_100';
+  'CURRENCY' | 'PERCENTAGE' | 'COUNT' | 'RATIO' | 'DAYS' | 'MONTHS' | 'SCORE_100';
 
 export type MetricState =
   | 'VERIFIED'
@@ -44,10 +33,7 @@ export type MetricState =
   | 'INVALID';
 
 export type MissingDataBehavior =
-  | 'PRESERVE_NULL'
-  | 'FLAG_INCOMPLETE'
-  | 'INTERPOLATE'
-  | 'REQUIRE_EXPLICIT_ESTIMATE';
+  'PRESERVE_NULL' | 'FLAG_INCOMPLETE' | 'INTERPOLATE' | 'REQUIRE_EXPLICIT_ESTIMATE';
 
 export interface MetricDefinition {
   metricId: string;
@@ -60,8 +46,10 @@ export interface MetricDefinition {
   formula: string;
   numerator?: string;
   denominator?: string;
-  aggregationMethodology: 'SUM' | 'AVERAGE' | 'WEIGHTED_AVERAGE' | 'LATEST' | 'MIN' | 'MAX' | 'RATIO';
-  timeWindowRequirements: 'REALTIME' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'COHORT_LIFETIME';
+  aggregationMethodology:
+    'SUM' | 'AVERAGE' | 'WEIGHTED_AVERAGE' | 'LATEST' | 'MIN' | 'MAX' | 'RATIO';
+  timeWindowRequirements:
+    'REALTIME' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'COHORT_LIFETIME';
   sourceRequirements: string[];
   inclusionCriteria: string[];
   exclusionCriteria: string[];

@@ -4,70 +4,84 @@
  */
 
 import { db } from '../db/firestore';
+import { creditEngine } from '../billing/creditEngine';
+import type { MultiPoolCreditAccount, EnhancedCreditLedgerEntry } from '../billing/types';
 import type {
   CreditWalletEntity,
   CreditReservationEntity,
   CreditTransactionEntity,
 } from '../types/api';
 
+function mapAccountToWallet(account: MultiPoolCreditAccount): CreditWalletEntity {
+  const renewal = new Date();
+  renewal.setDate(renewal.getDate() + 30);
+  const quota = (account.pools?.subscription || 0) + (account.pools?.welcome || 0);
+  return {
+    workspaceId: account.workspaceId,
+    balance: account.availableBalance + account.reservedCredits,
+    reserved: account.reservedCredits,
+    monthlyQuota: quota > 0 ? quota : account.lifetimeGranted,
+    quotaRenewalDate: renewal.toISOString(),
+    lifetimeGranted: account.lifetimeGranted,
+    lifetimeConsumed: account.lifetimeConsumed,
+    updatedAt: account.lastUpdated,
+  };
+}
+
+function mapLedgerToTransaction(entry: EnhancedCreditLedgerEntry): CreditTransactionEntity {
+  const typeMap: Record<string, CreditTransactionEntity['type']> = {
+    WELCOME_GRANT: 'GRANT',
+    SUBSCRIPTION_GRANT: 'GRANT',
+    PACK_PURCHASE: 'GRANT',
+    PROMO_GRANT: 'GRANT',
+    ADJUSTMENT_GRANT: 'ADMIN_ADJUST',
+    CREDIT_SETTLEMENT: 'SETTLEMENT',
+    CREDIT_RELEASE: 'REFUND',
+    EXPIRATION: 'SETTLEMENT',
+    REFUND_DEDUCTION: 'REFUND',
+  };
+  return {
+    txId: entry.txId,
+    workspaceId: entry.workspaceId,
+    userId: entry.userId,
+    type: typeMap[entry.type] || 'ADMIN_ADJUST',
+    amount: entry.amount,
+    balanceBefore: entry.balanceBefore,
+    balanceAfter: entry.balanceAfter,
+    featureId: entry.featureId || 'SYSTEM',
+    notes: entry.notes || '',
+    createdAt: entry.createdAt,
+  };
+}
+
+/**
+ * Unified Credit Wallet Repository Adapter
+ * Delegates all operations to `creditEngine` (`workspaces/{workspaceId}/creditAccount/root`)
+ * so billing, subscriptions, credit packs, refunds, and AI deductions share a single source of truth.
+ */
 export class CreditWalletRepository {
   public async getWallet(workspaceId: string): Promise<CreditWalletEntity | null> {
     const snap = await db
-      .doc<CreditWalletEntity>(`workspaces/${workspaceId}/creditWallet/rootWallet`)
+      .doc<MultiPoolCreditAccount>(`workspaces/${workspaceId}/creditAccount/root`)
       .get();
-    return snap.exists && snap.data() ? snap.data()! : null;
+    if (snap.exists && snap.data()) {
+      return mapAccountToWallet(snap.data()!);
+    }
+    return null;
   }
 
   public async initializeWallet(
     workspaceId: string,
-    initialQuota = 800
+    initialQuota = 150
   ): Promise<CreditWalletEntity> {
-    const now = db.serverTimestamp();
     const existing = await this.getWallet(workspaceId);
     if (existing) return existing;
-
-    const renewal = new Date();
-    renewal.setDate(renewal.getDate() + 30);
-
-    const entity: CreditWalletEntity = {
-      workspaceId,
-      balance: initialQuota,
-      reserved: 0,
-      monthlyQuota: initialQuota,
-      quotaRenewalDate: renewal.toISOString(),
-      lifetimeGranted: initialQuota,
-      lifetimeConsumed: 0,
-      updatedAt: now,
-    };
-
-    await db
-      .doc<CreditWalletEntity>(`workspaces/${workspaceId}/creditWallet/rootWallet`)
-      .set(entity);
-
-    // Initial grant ledger entry
-    const txId = `tx_grant_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const tx: CreditTransactionEntity = {
-      txId,
-      workspaceId,
-      type: 'GRANT',
-      amount: initialQuota,
-      balanceBefore: 0,
-      balanceAfter: initialQuota,
-      featureId: 'FEAT-ONB-INIT',
-      notes: 'Initial monthly plan allowance grant',
-      createdAt: now,
-    };
-    await db
-      .doc<CreditTransactionEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet/transactions/${txId}`
-      )
-      .set(tx);
-
-    return entity;
+    const account = await creditEngine.initializeAccount(workspaceId, initialQuota);
+    return mapAccountToWallet(account);
   }
 
   /**
-   * Phase 1: Hold Credits (Atomic Reservation Lock)
+   * Phase 1: Hold Credits (Atomic Reservation Lock via unified creditEngine)
    */
   public async holdCredits(params: {
     workspaceId: string;
@@ -76,61 +90,29 @@ export class CreditWalletRepository {
     amount: number;
     idempotencyKey: string;
   }): Promise<CreditReservationEntity> {
-    const { workspaceId, userId, featureId, amount, idempotencyKey } = params;
-
-    return await db.runTransaction(async (transaction) => {
-      const walletRef = db.doc<CreditWalletEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet`
-      );
-      const walletSnap = await transaction.get(walletRef);
-
-      if (!walletSnap.exists || !walletSnap.data()) {
-        throw new Error(`Credit wallet not found for workspace: ${workspaceId}`);
-      }
-
-      const wallet = walletSnap.data()!;
-      const availableBalance = wallet.balance - wallet.reserved;
-
-      if (availableBalance < amount) {
-        throw new Error(
-          `INSUFFICIENT_CREDITS: Required ${amount} credits, available balance is ${availableBalance} credits.`
-        );
-      }
-
-      const reservationId = `res_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-      const now = db.serverTimestamp();
-      const expiresAt = new Date(Date.now() + 120 * 1000).toISOString(); // 120s timeout lock
-
-      const reservation: CreditReservationEntity = {
-        reservationId,
-        workspaceId,
-        userId,
-        featureId,
-        amount,
-        idempotencyKey,
-        status: 'HOLD',
-        expiresAt,
-        createdAt: now,
-      };
-
-      // Atomic lock reservation
-      const resRef = db.doc<CreditReservationEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet/reservations/${reservationId}`
-      );
-      transaction.set(resRef, reservation);
-
-      // Update wallet reserved pool
-      transaction.update(walletRef, {
-        reserved: wallet.reserved + amount,
-        updatedAt: now,
-      });
-
-      return reservation;
+    const res = await creditEngine.holdCredits({
+      workspaceId: params.workspaceId,
+      userId: params.userId,
+      featureId: params.featureId,
+      amount: params.amount,
+      idempotencyKey: params.idempotencyKey,
     });
+    return {
+      reservationId: res.reservationId,
+      workspaceId: res.workspaceId,
+      userId: res.userId || params.userId,
+      featureId: res.featureId,
+      amount: res.amount,
+      idempotencyKey: res.idempotencyKey || params.idempotencyKey,
+      status:
+        res.status === 'PENDING' ? 'HOLD' : res.status === 'COMMITTED' ? 'COMMITTED' : 'RELEASED',
+      expiresAt: new Date(Date.now() + 120 * 1000).toISOString(),
+      createdAt: res.createdAt,
+    };
   }
 
   /**
-   * Phase 2A: Commit Credits (Permanent Settlement)
+   * Phase 2A: Commit Credits (Permanent Settlement via unified creditEngine)
    */
   public async commitCredits(params: {
     workspaceId: string;
@@ -138,167 +120,52 @@ export class CreditWalletRepository {
     featureId: string;
     notes?: string;
   }): Promise<{ transaction: CreditTransactionEntity; remainingBalance: number }> {
-    const { workspaceId, reservationId, featureId, notes } = params;
-
-    return await db.runTransaction(async (transaction) => {
-      const walletRef = db.doc<CreditWalletEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet`
-      );
-      const resRef = db.doc<CreditReservationEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet/reservations/${reservationId}`
-      );
-
-      const [walletSnap, resSnap] = await Promise.all([
-        transaction.get(walletRef),
-        transaction.get(resRef),
-      ]);
-
-      if (!walletSnap.exists || !walletSnap.data()) {
-        throw new Error(`Wallet not found for workspace: ${workspaceId}`);
-      }
-      if (!resSnap.exists || !resSnap.data()) {
-        throw new Error(`Reservation not found: ${reservationId}`);
-      }
-
-      const wallet = walletSnap.data()!;
-      const reservation = resSnap.data()!;
-
-      if (reservation.status !== 'HOLD') {
-        throw new Error(
-          `Reservation ${reservationId} is not in HOLD state (current: ${reservation.status})`
-        );
-      }
-
-      const debitAmount = reservation.amount;
-      const balanceBefore = wallet.balance;
-      const balanceAfter = wallet.balance - debitAmount;
-      const newReserved = Math.max(0, wallet.reserved - debitAmount);
-      const now = db.serverTimestamp();
-
-      // Update reservation state
-      transaction.update(resRef, { status: 'COMMITTED' });
-
-      // Update wallet balance and reserved lock
-      transaction.update(walletRef, {
-        balance: balanceAfter,
-        reserved: newReserved,
-        lifetimeConsumed: (wallet.lifetimeConsumed || 0) + debitAmount,
-        updatedAt: now,
-      });
-
-      // Append immutable ledger transaction
-      const txId = `tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const ledgerEntry: CreditTransactionEntity = {
-        txId,
-        workspaceId,
-        userId: reservation.userId,
-        type: 'SETTLEMENT',
-        amount: -debitAmount,
-        balanceBefore,
-        balanceAfter,
-        featureId,
-        idempotencyKey: reservation.idempotencyKey,
-        notes: notes || `Settled ${debitAmount} credits for ${featureId}`,
-        createdAt: now,
-      };
-
-      const txRef = db.doc<CreditTransactionEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet/transactions/${txId}`
-      );
-      transaction.set(txRef, ledgerEntry);
-
-      return {
-        transaction: ledgerEntry,
-        remainingBalance: balanceAfter,
-      };
+    const result = await creditEngine.commitCredits({
+      workspaceId: params.workspaceId,
+      reservationId: params.reservationId,
+      featureId: params.featureId,
+      notes: params.notes,
     });
+    return {
+      transaction: mapLedgerToTransaction(result.transaction),
+      remainingBalance: result.remainingBalance,
+    };
   }
 
   /**
-   * Phase 2B: Refund / Release Credits (Rollback on Error or Truth Check Failure)
+   * Phase 2B: Refund / Release Credits (Rollback Lock via unified creditEngine)
    */
   public async refundCredits(params: {
     workspaceId: string;
     reservationId: string;
     reason: string;
   }): Promise<{ releasedAmount: number; availableBalance: number }> {
-    const { workspaceId, reservationId, reason } = params;
+    const resSnap = await db
+      .doc<{ amount?: number; status?: string }>(
+        `workspaces/${params.workspaceId}/creditAccount/root/reservations/${params.reservationId}`
+      )
+      .get();
+    const resData = resSnap.data();
+    const wasPending = resSnap.exists && resData?.status === 'PENDING';
+    const releaseAmount = wasPending ? Number(resData?.amount || 0) : 0;
 
-    return await db.runTransaction(async (transaction) => {
-      const walletRef = db.doc<CreditWalletEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet`
-      );
-      const resRef = db.doc<CreditReservationEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet/reservations/${reservationId}`
-      );
-
-      const [walletSnap, resSnap] = await Promise.all([
-        transaction.get(walletRef),
-        transaction.get(resRef),
-      ]);
-
-      if (!walletSnap.exists || !walletSnap.data()) {
-        throw new Error(`Wallet not found for workspace: ${workspaceId}`);
-      }
-      if (!resSnap.exists || !resSnap.data()) {
-        // Already released or invalid, fail gracefully
-        return { releasedAmount: 0, availableBalance: walletSnap.data()?.balance || 0 };
-      }
-
-      const wallet = walletSnap.data()!;
-      const reservation = resSnap.data()!;
-
-      if (reservation.status !== 'HOLD') {
-        return { releasedAmount: 0, availableBalance: wallet.balance };
-      }
-
-      const releaseAmount = reservation.amount;
-      const newReserved = Math.max(0, wallet.reserved - releaseAmount);
-      const now = db.serverTimestamp();
-
-      transaction.update(resRef, { status: 'RELEASED' });
-      transaction.update(walletRef, {
-        reserved: newReserved,
-        updatedAt: now,
-      });
-
-      // Ledger entry for audit
-      const txId = `tx_refund_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const refundEntry: CreditTransactionEntity = {
-        txId,
-        workspaceId,
-        userId: reservation.userId,
-        type: 'REFUND',
-        amount: 0, // No balance change, just released lock
-        balanceBefore: wallet.balance,
-        balanceAfter: wallet.balance,
-        featureId: reservation.featureId,
-        idempotencyKey: reservation.idempotencyKey,
-        notes: `Released ${releaseAmount} credits lock: ${reason}`,
-        createdAt: now,
-      };
-
-      const txRef = db.doc<CreditTransactionEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet/transactions/${txId}`
-      );
-      transaction.set(txRef, refundEntry);
-
-      return {
-        releasedAmount: releaseAmount,
-        availableBalance: wallet.balance - newReserved,
-      };
+    const result = await creditEngine.releaseCredits({
+      workspaceId: params.workspaceId,
+      reservationId: params.reservationId,
+      reason: params.reason,
     });
+    return {
+      releasedAmount: releaseAmount,
+      availableBalance: result.availableBalance,
+    };
   }
 
-  public async listTransactions(workspaceId: string): Promise<CreditTransactionEntity[]> {
-    const snap = await db
-      .collection<CreditTransactionEntity>(
-        `workspaces/${workspaceId}/creditWallet/rootWallet/transactions`
-      )
-      .orderBy('createdAt', 'desc')
-      .limit(50)
-      .get();
-    return snap.docs.map((d) => d.data()).filter((d): d is CreditTransactionEntity => Boolean(d));
+  public async listTransactions(
+    workspaceId: string,
+    limit = 50
+  ): Promise<CreditTransactionEntity[]> {
+    const entries = await creditEngine.getLedger(workspaceId, limit);
+    return entries.map(mapLedgerToTransaction);
   }
 }
 

@@ -4,16 +4,15 @@
  */
 
 import zlib from 'node:zlib';
-import type {
-  PrintBleedSpec,
-  CmykColorProfile,
-  PrepressExportOptions,
-} from '../types/brandStudio';
+import type { PrintBleedSpec, CmykColorProfile, PrepressExportOptions } from '../types/brandStudio';
 
 /**
  * Standard Total Area Coverage (TAC) maximum ink limits
  */
-export const COLOR_PROFILE_TAC_LIMITS: Record<CmykColorProfile, { name: string; maxTacPercent: number; standard: string }> = {
+export const COLOR_PROFILE_TAC_LIMITS: Record<
+  CmykColorProfile,
+  { name: string; maxTacPercent: number; standard: string }
+> = {
   FOGRA39: {
     name: 'ISO Coated v2 (ECI) / Fogra39',
     maxTacPercent: 300,
@@ -44,8 +43,10 @@ export class PrintPrepressEngine {
     substrateType: PrintBleedSpec['substrateType'] = 'FOLDING_CARTON',
     trimDimensions?: { widthMm: number; heightMm: number }
   ): PrintBleedSpec {
-    const widthMm = trimDimensions?.widthMm || (substrateType === 'COMMERCIAL_STATIONERY' ? 210 : 80);
-    const heightMm = trimDimensions?.heightMm || (substrateType === 'COMMERCIAL_STATIONERY' ? 297 : 160);
+    const widthMm =
+      trimDimensions?.widthMm || (substrateType === 'COMMERCIAL_STATIONERY' ? 210 : 80);
+    const heightMm =
+      trimDimensions?.heightMm || (substrateType === 'COMMERCIAL_STATIONERY' ? 297 : 160);
 
     switch (substrateType) {
       case 'CORRUGATED_HEAVY_BOARD':
@@ -254,7 +255,10 @@ export class PrintPrepressEngine {
 
   <!-- Core Content Artwork Group -->
   <g id="artwork_content" transform="translate(${artX}, ${artY})">
-    ${innerSvg.replace(/<\?xml[\s\S]*?\?>/g, '').replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '')}
+    ${innerSvg
+      .replace(/<\?xml[\s\S]*?\?>/g, '')
+      .replace(/<svg[^>]*>/, '')
+      .replace(/<\/svg>/, '')}
   </g>
 </svg>`;
   }
@@ -299,12 +303,7 @@ export class PrintPrepressEngine {
     ifd.writeUInt16LE(numEntries, pos);
     pos += 2;
 
-    const writeTag = (
-      tag: number,
-      type: number,
-      count: number,
-      valueOrOffset: number
-    ) => {
+    const writeTag = (tag: number, type: number, count: number, valueOrOffset: number) => {
       ifd.writeUInt16LE(tag, pos);
       ifd.writeUInt16LE(type, pos + 2);
       ifd.writeUInt32LE(count, pos + 4);
@@ -313,18 +312,18 @@ export class PrintPrepressEngine {
     };
 
     // Standard Prepress TIFF Tags
-    writeTag(256, 4, 1, widthPx);                     // Tag 256: ImageWidth
-    writeTag(257, 4, 1, heightPx);                    // Tag 257: ImageLength
-    writeTag(258, 3, 4, ifdOffset + ifdSize);         // Tag 258: BitsPerSample (Points to 8,8,8,8)
-    writeTag(259, 3, 1, 8);                           // Tag 259: Compression (8 = Deflate / Adobe ZIP)
-    writeTag(262, 3, 1, 5);                           // Tag 262: PhotometricInterpretation (5 = CMYK / Separated)
-    writeTag(273, 4, 1, dataOffset);                  // Tag 273: StripOffsets
-    writeTag(277, 3, 1, 4);                           // Tag 277: SamplesPerPixel (4 = CMYK)
-    writeTag(278, 4, 1, heightPx);                    // Tag 278: RowsPerStrip
-    writeTag(279, 4, 1, compressedData.length);       // Tag 279: StripByteCounts
-    writeTag(282, 5, 1, ifdOffset + ifdSize + 8);     // Tag 282: XResolution (300/1 DPI)
-    writeTag(283, 5, 1, ifdOffset + ifdSize + 16);    // Tag 283: YResolution (300/1 DPI)
-    writeTag(296, 3, 1, 2);                           // Tag 296: ResolutionUnit (2 = Inches)
+    writeTag(256, 4, 1, widthPx); // Tag 256: ImageWidth
+    writeTag(257, 4, 1, heightPx); // Tag 257: ImageLength
+    writeTag(258, 3, 4, ifdOffset + ifdSize); // Tag 258: BitsPerSample (Points to 8,8,8,8)
+    writeTag(259, 3, 1, 8); // Tag 259: Compression (8 = Deflate / Adobe ZIP)
+    writeTag(262, 3, 1, 5); // Tag 262: PhotometricInterpretation (5 = CMYK / Separated)
+    writeTag(273, 4, 1, dataOffset); // Tag 273: StripOffsets
+    writeTag(277, 3, 1, 4); // Tag 277: SamplesPerPixel (4 = CMYK)
+    writeTag(278, 4, 1, heightPx); // Tag 278: RowsPerStrip
+    writeTag(279, 4, 1, compressedData.length); // Tag 279: StripByteCounts
+    writeTag(282, 5, 1, ifdOffset + ifdSize + 8); // Tag 282: XResolution (300/1 DPI)
+    writeTag(283, 5, 1, ifdOffset + ifdSize + 16); // Tag 283: YResolution (300/1 DPI)
+    writeTag(296, 3, 1, 2); // Tag 296: ResolutionUnit (2 = Inches)
 
     ifd.writeUInt32LE(0, pos); // Next IFD offset (0 = none)
 
@@ -418,9 +417,7 @@ export class PrintPrepressEngine {
 
     // IEND Chunk
     const iend = Buffer.from([
-      0x00, 0x00, 0x00, 0x00,
-      0x49, 0x45, 0x4e, 0x44,
-      0xae, 0x42, 0x60, 0x82,
+      0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
     ]);
 
     return Buffer.concat([sig, ihdr, idat, iend]);

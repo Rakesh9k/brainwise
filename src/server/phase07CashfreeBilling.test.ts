@@ -60,7 +60,7 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
   const provider = new CashfreeProvider({
     appId,
     secretKey,
-    apiVersion: '2023-08-01',
+    apiVersion: '2026-01-01',
     environment: 'sandbox',
   });
 
@@ -73,7 +73,38 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
 
       // Mock fetcher to simulate Cashfree Sandbox PG 200 OK response
       provider.setCustomFetcher(async (url: any, init: any) => {
-        capturedRequest = { url: String(url), method: init.method, headers: init.headers, body: JSON.parse(init.body) };
+        capturedRequest = {
+          url: String(url),
+          method: init.method,
+          headers: init.headers,
+          body: init.body ? JSON.parse(init.body) : undefined,
+        };
+        if (capturedRequest.method === 'GET' && String(url).includes('/payments')) {
+          return new Response(
+            JSON.stringify([
+              {
+                cf_payment_id: 'cf_pay_verified_test',
+                payment_status: 'SUCCESS',
+                payment_amount: 3538.82,
+                payment_currency: 'INR',
+              },
+            ]),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (capturedRequest.method === 'GET') {
+          const orderId = String(url).split('/').filter(Boolean).pop();
+          return new Response(
+            JSON.stringify({
+              cf_order_id: 'cf_ord_verified_test',
+              order_id: orderId,
+              order_currency: 'INR',
+              order_amount: 3538.82,
+              order_status: 'PAID',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
         return new Response(
           JSON.stringify({
             cf_order_id: 'cf_ord_sandbox_882910',
@@ -97,7 +128,8 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
         customerEmail: 'founder@solstice.coffee',
         customerPhone: '9876543210',
         customerName: 'Aarav Patel',
-        returnUrl: 'https://app.brainwise.com/settings?tab=subscription-billing&order_id={order_id}',
+        returnUrl:
+          'https://app.brainwise.com/settings?tab=subscription-billing&order_id={order_id}',
         metadata: {
           workspaceId: ws1,
           planId: 'professional',
@@ -115,7 +147,7 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
       assert.ok(capturedRequest.url.endsWith('/orders'));
       assert.equal(capturedRequest.headers['x-client-id'], appId);
       assert.equal(capturedRequest.headers['x-client-secret'], secretKey);
-      assert.equal(capturedRequest.headers['x-api-version'], '2023-08-01');
+      assert.equal(capturedRequest.headers['x-api-version'], '2026-01-01');
       assert.equal(capturedRequest.body.order_amount, 3538.82);
       assert.equal(capturedRequest.body.customer_details.customer_email, 'founder@solstice.coffee');
       assert.equal(capturedRequest.body.customer_details.customer_phone, '9876543210');
@@ -238,7 +270,10 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
       assert.equal(provider.verifyWebhookSignature(rawPayload, validSig, timestamp), true);
 
       // 2. Tampered signature fails
-      assert.equal(provider.verifyWebhookSignature(rawPayload, 'fake_invalid_signature==', timestamp), false);
+      assert.equal(
+        provider.verifyWebhookSignature(rawPayload, 'fake_invalid_signature==', timestamp),
+        false
+      );
 
       // 3. Tampered payload fails
       const tamperedPayload = rawPayload.replace('3538.82', '1.00');
@@ -304,6 +339,32 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
       const rawBody = JSON.stringify(webhookPayload);
       const timestamp = String(Math.floor(Date.now() / 1000));
       const activeProvider = billingManager.getProvider() as CashfreeProvider;
+      activeProvider.setCustomFetcher(async (url: any, init: any) => {
+        const requestUrl = String(url);
+        if (init?.method === 'GET' && requestUrl.endsWith('/payments')) {
+          return new Response(
+            JSON.stringify([
+              {
+                cf_payment_id: cfPaymentId,
+                payment_status: 'SUCCESS',
+                payment_amount: 3538.82,
+                payment_currency: 'INR',
+              },
+            ]),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            cf_order_id: `cf_${orderId}`,
+            order_id: orderId,
+            order_currency: 'INR',
+            order_amount: 3538.82,
+            order_status: 'PAID',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      });
       const signature = activeProvider.generateWebhookSignature(rawBody, timestamp);
 
       // First webhook delivery
@@ -343,220 +404,238 @@ test('PHASE 07 — CASHFREE REAL PAYMENT & BILLING IMPLEMENTATION SUITE', async 
 
       assert.equal(res2.status, 200);
       const json2 = await res2.json();
-      assert.ok(json2.message.includes('already processed') || json2.message.includes('already fulfilled'));
+      assert.ok(
+        json2.message.includes('already processed') || json2.message.includes('already fulfilled')
+      );
 
       // Verify balance did NOT increment a second time
       const accountAfter2 = await creditEngine.getAccount(ws1);
       assert.equal(accountAfter2.availableBalance, balanceBefore + 1500);
+      activeProvider.setCustomFetcher(undefined);
     });
 
     // =========================================================================
     // 6. PAYMENT FAILURE & REJECTION (ZERO CREDITS ALLOCATED)
     // =========================================================================
-    await t.test('6. Payment failure webhook updates order status to FAILED with zero credit allocation', async () => {
-      const orderId = `order_sub_failed_${Date.now()}`;
-      await orderRepository.create({
-        orderId,
-        workspaceId: ws1,
-        userId: user1,
-        type: 'subscription',
-        itemReferenceId: 'scale',
-        billingCycle: 'monthly',
-        amount: 8258.82,
-        baseAmount: 6999,
-        taxAmount: 1259.82,
-        currency: 'INR',
-        status: 'CREATED',
-        paymentSessionId: 'sess_failed',
-        checkoutUrl: 'https://payments.cashfree.com/forms/sess_failed',
-        customerEmail: 'failed@card.com',
-        customerName: 'Declined Founder',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
+    await t.test(
+      '6. Payment failure webhook updates order status to FAILED with zero credit allocation',
+      async () => {
+        const orderId = `order_sub_failed_${Date.now()}`;
+        await orderRepository.create({
+          orderId,
+          workspaceId: ws1,
+          userId: user1,
+          type: 'subscription',
+          itemReferenceId: 'scale',
+          billingCycle: 'monthly',
+          amount: 8258.82,
+          baseAmount: 6999,
+          taxAmount: 1259.82,
+          currency: 'INR',
+          status: 'CREATED',
+          paymentSessionId: 'sess_failed',
+          checkoutUrl: 'https://payments.cashfree.com/forms/sess_failed',
+          customerEmail: 'failed@card.com',
+          customerName: 'Declined Founder',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
 
-      const accountBefore = await creditEngine.getAccount(ws1);
+        const accountBefore = await creditEngine.getAccount(ws1);
 
-      const failPayload = {
-        data: {
-          order: {
-            order_id: orderId,
-            order_amount: 8258.82,
-            order_currency: 'INR',
-            order_tags: { workspaceId: ws1, planId: 'scale' },
+        const failPayload = {
+          data: {
+            order: {
+              order_id: orderId,
+              order_amount: 8258.82,
+              order_currency: 'INR',
+              order_tags: { workspaceId: ws1, planId: 'scale' },
+            },
+            payment: {
+              cf_payment_id: `cf_fail_${Date.now()}`,
+              payment_status: 'FAILED',
+              payment_message: 'Insufficient balance in customer bank account',
+            },
           },
-          payment: {
-            cf_payment_id: `cf_fail_${Date.now()}`,
-            payment_status: 'FAILED',
-            payment_message: 'Insufficient balance in customer bank account',
+          type: 'PAYMENT_FAILED_WEBHOOK',
+        };
+
+        const rawBody = JSON.stringify(failPayload);
+        const timestamp = String(Math.floor(Date.now() / 1000));
+        const activeProvider = billingManager.getProvider() as CashfreeProvider;
+        const signature = activeProvider.generateWebhookSignature(rawBody, timestamp);
+
+        const res = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-webhook-signature': signature,
+            'x-webhook-timestamp': timestamp,
           },
-        },
-        type: 'PAYMENT_FAILED_WEBHOOK',
-      };
+          body: rawBody,
+        });
 
-      const rawBody = JSON.stringify(failPayload);
-      const timestamp = String(Math.floor(Date.now() / 1000));
-      const activeProvider = billingManager.getProvider() as CashfreeProvider;
-      const signature = activeProvider.generateWebhookSignature(rawBody, timestamp);
+        assert.equal(res.status, 200);
 
-      const res = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-webhook-signature': signature,
-          'x-webhook-timestamp': timestamp,
-        },
-        body: rawBody,
-      });
+        // Verify order status is marked FAILED with failureReason
+        const failedOrder = await orderRepository.findById(ws1, orderId);
+        assert.ok(failedOrder);
+        assert.equal(failedOrder.status, 'FAILED');
+        assert.ok(failedOrder.failureReason?.includes('Insufficient balance'));
 
-      assert.equal(res.status, 200);
-
-      // Verify order status is marked FAILED with failureReason
-      const failedOrder = await orderRepository.findById(ws1, orderId);
-      assert.ok(failedOrder);
-      assert.equal(failedOrder.status, 'FAILED');
-      assert.ok(failedOrder.failureReason?.includes('Insufficient balance'));
-
-      // Verify account credits are untouched
-      const accountAfter = await creditEngine.getAccount(ws1);
-      assert.equal(accountAfter.availableBalance, accountBefore.availableBalance);
-    });
+        // Verify account credits are untouched
+        const accountAfter = await creditEngine.getAccount(ws1);
+        assert.equal(accountAfter.availableBalance, accountBefore.availableBalance);
+      }
+    );
 
     // =========================================================================
     // 7. CLIENT REDIRECT NEVER TRUSTED WITHOUT SERVER RECONCILIATION
     // =========================================================================
-    await t.test('7. Client verify endpoint queries Cashfree PG and rejects unconfirmed orders', async () => {
-      const orderId = `order_sub_unconfirmed_${Date.now()}`;
-      const paymentId = `pay_unconfirmed_${Date.now()}`;
+    await t.test(
+      '7. Client verify endpoint queries Cashfree PG and rejects unconfirmed orders',
+      async () => {
+        const orderId = `order_sub_unconfirmed_${Date.now()}`;
+        const paymentId = `pay_unconfirmed_${Date.now()}`;
 
-      // Create persistent payment in 'created' state
-      const paymentRecord: PaymentRecord = {
-        paymentId,
-        orderId,
-        workspaceId: ws1,
-        amount: 3538.82,
-        currency: 'INR',
-        baseAmount: 2999,
-        taxAmount: 539.82,
-        taxRate: 0.18,
-        status: 'created',
-        type: 'subscription',
-        itemReferenceId: 'professional',
-        providerName: 'cashfree',
-        customerEmail: 'founder@solstice.coffee',
-        createdAt: new Date().toISOString(),
-      };
+        // Create persistent payment in 'created' state
+        const paymentRecord: PaymentRecord = {
+          paymentId,
+          orderId,
+          workspaceId: ws1,
+          amount: 3538.82,
+          currency: 'INR',
+          baseAmount: 2999,
+          taxAmount: 539.82,
+          taxRate: 0.18,
+          status: 'created',
+          type: 'subscription',
+          itemReferenceId: 'professional',
+          providerName: 'cashfree',
+          customerEmail: 'founder@solstice.coffee',
+          createdAt: new Date().toISOString(),
+        };
 
-      await db.doc(`workspaces/${ws1}/payments/${paymentId}`).set(paymentRecord);
-      await orderRepository.create({
-        orderId,
-        workspaceId: ws1,
-        type: 'subscription',
-        itemReferenceId: 'professional',
-        amount: 3538.82,
-        baseAmount: 2999,
-        taxAmount: 539.82,
-        currency: 'INR',
-        status: 'CREATED',
-        paymentSessionId: 'sess_unconfirmed',
-        checkoutUrl: 'https://payments.cashfree.com/forms/sess_unconfirmed',
-        customerEmail: 'founder@solstice.coffee',
-        customerName: 'Aarav Patel',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
+        await db.doc(`workspaces/${ws1}/payments/${paymentId}`).set(paymentRecord);
+        await orderRepository.create({
+          orderId,
+          workspaceId: ws1,
+          type: 'subscription',
+          itemReferenceId: 'professional',
+          amount: 3538.82,
+          baseAmount: 2999,
+          taxAmount: 539.82,
+          currency: 'INR',
+          status: 'CREATED',
+          paymentSessionId: 'sess_unconfirmed',
+          checkoutUrl: 'https://payments.cashfree.com/forms/sess_unconfirmed',
+          customerEmail: 'founder@solstice.coffee',
+          customerName: 'Aarav Patel',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
 
-      // Browser redirects back and calls verify while gateway reports order still ACTIVE (unpaid)
-      const unconfirmedProvider = new CashfreeProvider();
-      unconfirmedProvider.setCustomFetcher(async (url: any) => {
-        if (String(url).includes('/orders/')) {
-          return new Response(
-            JSON.stringify({
-              order_id: orderId,
-              order_status: 'ACTIVE', // still awaiting customer payment
-              order_amount: 3538.82,
-            }),
-            { status: 200 }
-          );
-        }
-        return new Response('[]', { status: 200 });
-      });
+        // Browser redirects back and calls verify while gateway reports order still ACTIVE (unpaid)
+        const unconfirmedProvider = new CashfreeProvider();
+        unconfirmedProvider.setCustomFetcher(async (url: any) => {
+          if (String(url).includes('/orders/')) {
+            return new Response(
+              JSON.stringify({
+                order_id: orderId,
+                order_status: 'ACTIVE', // still awaiting customer payment
+                order_amount: 3538.82,
+              }),
+              { status: 200 }
+            );
+          }
+          return new Response('[]', { status: 200 });
+        });
 
-      // Temporarily inject unconfirmed provider
-      const billingManager = (await import('./billing/billingManager')).billingManager;
-      billingManager.registerProvider(unconfirmedProvider);
+        // Temporarily inject unconfirmed provider
+        const billingManager = (await import('./billing/billingManager')).billingManager;
+        billingManager.registerProvider(unconfirmedProvider);
 
-      const verifyRes = await fetch(`${baseUrl}/api/v1/workspaces/${ws1}/billing/verify`, {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer test-token-founder',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ orderId }),
-      });
+        const verifyRes = await fetch(`${baseUrl}/api/v1/workspaces/${ws1}/billing/verify`, {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer test-token-founder',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ orderId }),
+        });
 
-      assert.equal(verifyRes.status, 200);
-      const verifyJson = await verifyRes.json();
-      assert.equal(verifyJson.status, 'pending');
-      assert.equal(verifyJson.data.paymentStatus, 'pending');
+        assert.equal(verifyRes.status, 200);
+        const verifyJson = await verifyRes.json();
+        assert.equal(verifyJson.status, 'pending');
+        assert.equal(verifyJson.data.paymentStatus, 'pending');
 
-      // Verify order status in database is PENDING (not activated)
-      const orderSnap = await orderRepository.findById(ws1, orderId);
-      assert.equal(orderSnap?.status, 'PENDING');
-    });
+        // Verify order status in database is PENDING (not activated)
+        const orderSnap = await orderRepository.findById(ws1, orderId);
+        assert.equal(orderSnap?.status, 'PENDING');
+      }
+    );
 
     // =========================================================================
     // 8. MULTI-TENANT WORKSPACE ISOLATION
     // =========================================================================
-    await t.test('8. Multi-tenant workspace isolation across orders and billing history', async () => {
-      const ws1Order = `ord_iso_ws1_${Date.now()}`;
-      const ws2Order = `ord_iso_ws2_${Date.now()}`;
+    await t.test(
+      '8. Multi-tenant workspace isolation across orders and billing history',
+      async () => {
+        const ws1Order = `ord_iso_ws1_${Date.now()}`;
+        const ws2Order = `ord_iso_ws2_${Date.now()}`;
 
-      await orderRepository.create({
-        orderId: ws1Order,
-        workspaceId: ws1,
-        type: 'subscription',
-        itemReferenceId: 'professional',
-        amount: 3538.82,
-        baseAmount: 2999,
-        taxAmount: 539.82,
-        currency: 'INR',
-        status: 'PAID',
-        paymentSessionId: 'sess_ws1',
-        checkoutUrl: 'url1',
-        customerEmail: 'ws1@test.com',
-        customerName: 'WS1 User',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
+        await orderRepository.create({
+          orderId: ws1Order,
+          workspaceId: ws1,
+          type: 'subscription',
+          itemReferenceId: 'professional',
+          amount: 3538.82,
+          baseAmount: 2999,
+          taxAmount: 539.82,
+          currency: 'INR',
+          status: 'PAID',
+          paymentSessionId: 'sess_ws1',
+          checkoutUrl: 'url1',
+          customerEmail: 'ws1@test.com',
+          customerName: 'WS1 User',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
 
-      await orderRepository.create({
-        orderId: ws2Order,
-        workspaceId: ws2,
-        type: 'subscription',
-        itemReferenceId: 'scale',
-        amount: 8258.82,
-        baseAmount: 6999,
-        taxAmount: 1259.82,
-        currency: 'INR',
-        status: 'PAID',
-        paymentSessionId: 'sess_ws2',
-        checkoutUrl: 'url2',
-        customerEmail: 'ws2@test.com',
-        customerName: 'WS2 User',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
+        await orderRepository.create({
+          orderId: ws2Order,
+          workspaceId: ws2,
+          type: 'subscription',
+          itemReferenceId: 'scale',
+          amount: 8258.82,
+          baseAmount: 6999,
+          taxAmount: 1259.82,
+          currency: 'INR',
+          status: 'PAID',
+          paymentSessionId: 'sess_ws2',
+          checkoutUrl: 'url2',
+          customerEmail: 'ws2@test.com',
+          customerName: 'WS2 User',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
 
-      const ws1Orders = await orderRepository.listByWorkspace(ws1);
-      const ws2Orders = await orderRepository.listByWorkspace(ws2);
+        const ws1Orders = await orderRepository.listByWorkspace(ws1);
+        const ws2Orders = await orderRepository.listByWorkspace(ws2);
 
-      assert.ok(ws1Orders.some((o) => o.orderId === ws1Order));
-      assert.ok(!ws1Orders.some((o) => o.orderId === ws2Order), 'Tenant 1 must not see Tenant 2 orders');
+        assert.ok(ws1Orders.some((o) => o.orderId === ws1Order));
+        assert.ok(
+          !ws1Orders.some((o) => o.orderId === ws2Order),
+          'Tenant 1 must not see Tenant 2 orders'
+        );
 
-      assert.ok(ws2Orders.some((o) => o.orderId === ws2Order));
-      assert.ok(!ws2Orders.some((o) => o.orderId === ws1Order), 'Tenant 2 must not see Tenant 1 orders');
-    });
+        assert.ok(ws2Orders.some((o) => o.orderId === ws2Order));
+        assert.ok(
+          !ws2Orders.some((o) => o.orderId === ws1Order),
+          'Tenant 2 must not see Tenant 1 orders'
+        );
+      }
+    );
   } finally {
     server.close();
   }

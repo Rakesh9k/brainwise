@@ -16,19 +16,58 @@ const PLACEHOLDER_SECRET_REGEX = /^(MY_|YOUR_|NOT_CONFIGURED|PLACEHOLDER|CHANGEM
 
 export function validateSecurityConfig(): void {
   if (serverConfig.isProduction && !serverConfig.isTest) {
-    const secret = process.env.SESSION_SIGNING_SECRET?.trim() || process.env.JWT_SECRET?.trim() || '';
+    const secret =
+      process.env.SESSION_SIGNING_SECRET?.trim() || process.env.JWT_SECRET?.trim() || '';
     if (!secret || secret.length < 32 || PLACEHOLDER_SECRET_REGEX.test(secret)) {
       throw new Error(
         '[FATAL SECURITY CONFIGURATION ERROR] SESSION_SIGNING_SECRET must be set in production with at least 32 characters.'
+      );
+    }
+
+    const workerSecret = process.env.INTERNAL_WORKER_SECRET?.trim() || '';
+    if (!workerSecret || workerSecret.length < 16 || PLACEHOLDER_SECRET_REGEX.test(workerSecret)) {
+      throw new Error(
+        '[FATAL SECURITY CONFIGURATION ERROR] INTERNAL_WORKER_SECRET must be set in production with at least 16 characters.'
+      );
+    }
+
+    const cloudTasksUrl = process.env.CLOUD_TASKS_HANDLER_URL?.trim() || '';
+    if (!cloudTasksUrl || !cloudTasksUrl.startsWith('https://')) {
+      throw new Error(
+        '[FATAL CONFIGURATION ERROR] CLOUD_TASKS_HANDLER_URL must be an https:// URL in production.'
+      );
+    }
+
+    const cfAppId = process.env.CASHFREE_APP_ID?.trim() || '';
+    const cfSecret = process.env.CASHFREE_SECRET_KEY?.trim() || '';
+    if (
+      !cfAppId ||
+      !cfSecret ||
+      PLACEHOLDER_SECRET_REGEX.test(cfAppId) ||
+      PLACEHOLDER_SECRET_REGEX.test(cfSecret) ||
+      cfAppId === 'sandbox_app_brainwise' ||
+      cfSecret === 'sandbox_secret_brainwise'
+    ) {
+      throw new Error(
+        '[FATAL BILLING CONFIGURATION ERROR] CASHFREE_APP_ID and CASHFREE_SECRET_KEY must be configured with non-placeholder credentials in production.'
+      );
+    }
+
+    if (!serverConfig.tavilyApiKey) {
+      console.warn(
+        '[STARTUP_CONFIG_WARN] TAVILY_API_KEY is not set; live web research will rely on Gemini Google Search Grounding.'
+      );
+    }
+    if (!process.env.RESEND_API_KEY?.trim()) {
+      console.warn(
+        '[STARTUP_CONFIG_WARN] RESEND_API_KEY is not set; transactional auth emails will not be delivered.'
       );
     }
   }
 }
 
 function getSessionSigningSecret(): string {
-  const configured =
-    process.env.SESSION_SIGNING_SECRET?.trim() ||
-    process.env.JWT_SECRET?.trim();
+  const configured = process.env.SESSION_SIGNING_SECRET?.trim() || process.env.JWT_SECRET?.trim();
   if (configured && configured.length >= 16 && !PLACEHOLDER_SECRET_REGEX.test(configured)) {
     return crypto.createHash('sha256').update(`brainwise-session:${configured}`).digest('hex');
   }
@@ -41,33 +80,43 @@ function getSessionSigningSecret(): string {
 }
 
 export function signBwSessionToken(uid: string, ttlMs = 7 * 24 * 60 * 60 * 1000): string {
-  const expMs = Date.now() + ttlMs;
-  const payload = `${uid}.${expMs}`;
+  const iatMs = Date.now();
+  const expMs = iatMs + ttlMs;
+  const payload = `${uid}.${expMs}.${iatMs}`;
   const sig = crypto.createHmac('sha256', getSessionSigningSecret()).update(payload).digest('hex');
   return `bw-token-${payload}.${sig}`;
 }
 
-export function verifyBwSessionToken(token: string): string | null {
+export function verifyBwSessionTokenWithMeta(token: string): { uid: string; iatMs: number } | null {
   if (!token.startsWith('bw-token-')) return null;
   const body = token.slice('bw-token-'.length);
   const parts = body.split('.');
-  if (parts.length !== 3) return null;
-  const [uid, expStr, sig] = parts;
+  if (parts.length !== 3 && parts.length !== 4) return null;
+  const uid = parts[0];
+  const expStr = parts[1];
+  const iatStr = parts.length === 4 ? parts[2] : undefined;
+  const sig = parts[parts.length - 1];
   if (!uid || !expStr || !sig) return null;
   const expMs = Number(expStr);
   if (!Number.isFinite(expMs) || Date.now() > expMs) return null;
+  const iatMs = iatStr ? Number(iatStr) : 0;
+  const payload = iatStr ? `${uid}.${expStr}.${iatStr}` : `${uid}.${expStr}`;
   const expected = crypto
     .createHmac('sha256', getSessionSigningSecret())
-    .update(`${uid}.${expStr}`)
+    .update(payload)
     .digest('hex');
   try {
     const a = Buffer.from(sig, 'hex');
     const b = Buffer.from(expected, 'hex');
     if (a.length === 0 || a.length !== b.length) return null;
-    return crypto.timingSafeEqual(a, b) ? uid : null;
+    return crypto.timingSafeEqual(a, b) ? { uid, iatMs } : null;
   } catch {
     return null;
   }
+}
+
+export function verifyBwSessionToken(token: string): string | null {
+  return verifyBwSessionTokenWithMeta(token)?.uid ?? null;
 }
 
 /* eslint-disable @typescript-eslint/no-namespace */
@@ -137,30 +186,54 @@ export async function authenticateToken(
 
   // 1. Cryptographically Signed First-Party Session Token Verification (all environments)
   if (token.startsWith('bw-token-')) {
-    const verifiedUid = verifyBwSessionToken(token);
-    if (verifiedUid) {
-      let existingUser = null;
-      try {
-        existingUser = await userRepository.findById(verifiedUid);
-      } catch {
-        // ignore
-      }
-      req.user = {
-        uid: verifiedUid,
-        userId: verifiedUid,
-        email: existingUser ? existingUser.email : `${verifiedUid}@brain-wise.com`,
-        displayName: existingUser
-          ? existingUser.displayName
-          : verifiedUid.charAt(0).toUpperCase() + verifiedUid.slice(1),
-        isSuperAdmin: Boolean(existingUser?.isSuperAdmin),
-      };
-      next();
+    const verifiedMeta = verifyBwSessionTokenWithMeta(token);
+    if (!verifiedMeta) {
+      res.status(401).json({
+        success: false,
+        error: {
+          code: 'INVALID_OR_EXPIRED_TOKEN',
+          message: 'Session token is invalid or has expired. Please sign in again.',
+          category: 'AUTHENTICATION_ERROR',
+          retryable: false,
+        },
+      });
       return;
     }
+    const verifiedUid = verifiedMeta.uid;
+    let existingUser = null;
+    try {
+      existingUser = await userRepository.findById(verifiedUid);
+    } catch {
+      // ignore
+    }
+    if (existingUser?.tokensValidAfterMs && verifiedMeta.iatMs < existingUser.tokensValidAfterMs) {
+      res.status(401).json({
+        success: false,
+        error: {
+          code: 'TOKEN_REVOKED',
+          message: 'Session has been invalidated. Please sign in again.',
+          category: 'AUTHENTICATION_ERROR',
+          retryable: false,
+        },
+      });
+      return;
+    }
+    req.user = {
+      uid: verifiedUid,
+      userId: verifiedUid,
+      email: existingUser ? existingUser.email : `${verifiedUid}@brain-wise.com`,
+      displayName: existingUser
+        ? existingUser.displayName
+        : verifiedUid.charAt(0).toUpperCase() + verifiedUid.slice(1),
+      isSuperAdmin: Boolean(existingUser?.isSuperAdmin),
+    };
+    next();
+    return;
   }
 
   // 2. Development and Test Session Token Verification (STRICTLY blocked in production)
-  const allowSyntheticTokens = !serverConfig.isProduction && (serverConfig.isDevelopment || serverConfig.isTest);
+  const allowSyntheticTokens =
+    !serverConfig.isProduction && (serverConfig.isDevelopment || serverConfig.isTest);
   if (
     allowSyntheticTokens &&
     (token.startsWith('test-token-') ||
@@ -183,7 +256,7 @@ export async function authenticateToken(
       email: existingUser ? existingUser.email : `${uid || 'demo'}@brain-wise.com`,
       displayName: existingUser
         ? existingUser.displayName
-        : (uid.charAt(0).toUpperCase() + uid.slice(1)) || 'Demo Founder',
+        : uid.charAt(0).toUpperCase() + uid.slice(1) || 'Demo Founder',
       isSuperAdmin: Boolean(existingUser?.isSuperAdmin),
     };
     next();

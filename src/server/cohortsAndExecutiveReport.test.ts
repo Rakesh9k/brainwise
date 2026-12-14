@@ -84,7 +84,8 @@ describe('PHASE 9 & 10 — CUSTOMER COHORTS & EXECUTIVE REPORTING ENGINE', () =>
     });
 
     // Contains fabricated $99,500 and 98%
-    const fraudulentNarrative = 'BrainWise generated $99,500 in revenue with 98% customer satisfaction.';
+    const fraudulentNarrative =
+      'BrainWise generated $99,500 in revenue with 98% customer satisfaction.';
     const validation = reportValidator.validateReportNarrative({
       narrativeText: fraudulentNarrative,
       verifiedMetrics: [revNet],

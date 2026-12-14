@@ -1,5 +1,3 @@
-
-
 export type TourKey =
   | 'landing'
   | 'dashboard'
@@ -68,7 +66,8 @@ export const TOUR_GUIDES: Record<TourKey, { label: string; steps: TourStep[] }> 
         title: 'Start With Idea Validation',
         instruction:
           'Click "Click Here to Validate Your Idea" here whenever you haven’t approved a winning startup concept yet.',
-        whyItMatters: 'BrainWise focuses on one validated idea at a time to keep your Business Brain sharp.',
+        whyItMatters:
+          'BrainWise focuses on one validated idea at a time to keep your Business Brain sharp.',
         placement: 'bottom',
       },
       {
@@ -127,7 +126,8 @@ export const TOUR_GUIDES: Record<TourKey, { label: string; steps: TourStep[] }> 
         title: 'Live Grounding & Proof Controls',
         instruction:
           'Check live validation status pills here or press Cmd/Ctrl+I ("Proof Drawer") to inspect exact sources and credit escrow.',
-        whyItMatters: 'Truth Checks automatically refund credits if an unverified claim is detected.',
+        whyItMatters:
+          'Truth Checks automatically refund credits if an unverified claim is detected.',
         placement: 'bottom',
       },
     ],
@@ -316,7 +316,8 @@ export function getTourForRoute(route: string): TourKey | null {
 }
 
 export function getSeenTours(storage?: Pick<Storage, 'getItem'> | null): TourKey[] {
-  const store = storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
+  const store =
+    storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
   if (!store) return [];
   try {
     const raw = store.getItem(SEEN_TOURS_STORAGE_KEY);
@@ -330,10 +331,7 @@ export function getSeenTours(storage?: Pick<Storage, 'getItem'> | null): TourKey
   }
 }
 
-export function hasSeenTour(
-  tourKey: TourKey,
-  storage?: Pick<Storage, 'getItem'> | null
-): boolean {
+export function hasSeenTour(tourKey: TourKey, storage?: Pick<Storage, 'getItem'> | null): boolean {
   return getSeenTours(storage).includes(tourKey);
 }
 
@@ -341,7 +339,8 @@ export function markTourSeen(
   tourKey: TourKey,
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null
 ): TourKey[] {
-  const store = storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
+  const store =
+    storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
   const current = getSeenTours(store);
   const next = current.includes(tourKey) ? current : [...current, tourKey];
   if (store) {
@@ -354,10 +353,9 @@ export function markTourSeen(
   return next;
 }
 
-export function resetSeenTours(
-  storage?: Pick<Storage, 'removeItem'> | null
-): void {
-  const store = storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
+export function resetSeenTours(storage?: Pick<Storage, 'removeItem'> | null): void {
+  const store =
+    storage !== undefined ? storage : typeof localStorage !== 'undefined' ? localStorage : null;
   if (store) {
     try {
       store.removeItem(SEEN_TOURS_STORAGE_KEY);

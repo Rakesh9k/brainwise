@@ -247,7 +247,8 @@ export const BusinessBrainPage: React.FC = () => {
               discrepancyId: 'disc_positioning_usp',
               fieldKey: 'brandPositioning',
               domain: 'positioning',
-              currentBrainValue: 'Subscription-first craft coffee roastery for remote knowledge workers',
+              currentBrainValue:
+                'Subscription-first craft coffee roastery for remote knowledge workers',
               severity: 'HIGH',
               recommendedSource: 'Founder_Strategy_Deck.pdf',
               recommendedValue:
@@ -258,7 +259,8 @@ export const BusinessBrainPage: React.FC = () => {
               sources: [
                 {
                   sourceDocument: 'Founder_Strategy_Deck.pdf',
-                  value: 'Direct farm-to-cup single-origin craft roast subscription with 48h dispatch',
+                  value:
+                    'Direct farm-to-cup single-origin craft roast subscription with 48h dispatch',
                   confidence: 0.91,
                   extractedAt: '2026-11-18T09:15:00Z',
                 },
@@ -340,9 +342,9 @@ export const BusinessBrainPage: React.FC = () => {
   const [formBudget, setFormBudget] = useState<BusinessBrainData['monthlyMarketingBudget']>(
     state.brain.monthlyMarketingBudget || '₹0–₹5k'
   );
-  const [formRevenueStage, setFormRevenueStage] = useState<BusinessBrainData['currentRevenueStage']>(
-    state.brain.currentRevenueStage || 'Pre-revenue'
-  );
+  const [formRevenueStage, setFormRevenueStage] = useState<
+    BusinessBrainData['currentRevenueStage']
+  >(state.brain.currentRevenueStage || 'Pre-revenue');
   const [formSize, setFormSize] = useState<BusinessBrainData['businessSize']>(
     state.brain.businessSize || 'Solo Founder'
   );
@@ -1314,7 +1316,8 @@ export const BusinessBrainPage: React.FC = () => {
               {
                 label: 'Cross-Doc Discrepancies',
                 value: discrepanciesCount,
-                subtext: discrepanciesCount === 0 ? 'Zero conflicts' : `${discrepanciesCount} conflicts`,
+                subtext:
+                  discrepanciesCount === 0 ? 'Zero conflicts' : `${discrepanciesCount} conflicts`,
                 status: discrepanciesCount === 0 ? 'optimal' : 'warning',
               },
             ],
@@ -1735,8 +1738,16 @@ export const BusinessBrainPage: React.FC = () => {
         onChange={(id) => setActiveTab(id as BrainTab)}
         tabs={[
           { id: 'overview', label: 'Overview & Identity' },
-          { id: 'products', label: 'Products & Services', count: state.brain?.products?.length ?? 0 },
-          { id: 'audience', label: 'Customer Intelligence', count: state.brain?.personas?.length ?? 0 },
+          {
+            id: 'products',
+            label: 'Products & Services',
+            count: state.brain?.products?.length ?? 0,
+          },
+          {
+            id: 'audience',
+            label: 'Customer Intelligence',
+            count: state.brain?.personas?.length ?? 0,
+          },
           { id: 'brand', label: 'Brand Intelligence' },
           { id: 'strategy', label: 'Strategy & Constraints' },
           {
@@ -1945,7 +1956,7 @@ export const BusinessBrainPage: React.FC = () => {
                     </button>
                   }
                 />
-                {(!state.brain?.primaryGoals || state.brain.primaryGoals.length === 0) ? (
+                {!state.brain?.primaryGoals || state.brain.primaryGoals.length === 0 ? (
                   <div className="p-4 rounded-[10px] bg-[#F5F5F4] border border-dashed border-[#D0D0C8] text-xs text-[#686864]">
                     No strategic goals added yet. Add your primary revenue, acquisition, or launch
                     target.
@@ -1969,8 +1980,9 @@ export const BusinessBrainPage: React.FC = () => {
                   </div>
                   <p className="text-xs text-[#686864] mt-1 leading-relaxed">
                     Departments synchronize across {state.brain?.products?.length ?? 0} products,{' '}
-                    {state.brain?.personas?.length ?? 0} personas, {state.brain?.documents?.length ?? 0} verified
-                    documents, and {verificationQueue?.length ?? 0} pending verification item(s).
+                    {state.brain?.personas?.length ?? 0} personas,{' '}
+                    {state.brain?.documents?.length ?? 0} verified documents, and{' '}
+                    {verificationQueue?.length ?? 0} pending verification item(s).
                   </p>
                 </div>
               </div>
@@ -1987,13 +1999,15 @@ export const BusinessBrainPage: React.FC = () => {
                         AI Accuracy Calibration: Keep the Business Brain Updated
                       </h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                      completeness.percentage >= 80
-                        ? 'bg-[#EAF5EF] text-[#24724E]'
-                        : completeness.percentage >= 60
-                          ? 'bg-[#FFF4E5] text-[#C44D00]'
-                          : 'bg-[#FBEAE9] text-[#B83232]'
-                    }`}>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                        completeness.percentage >= 80
+                          ? 'bg-[#EAF5EF] text-[#24724E]'
+                          : completeness.percentage >= 60
+                            ? 'bg-[#FFF4E5] text-[#C44D00]'
+                            : 'bg-[#FBEAE9] text-[#B83232]'
+                      }`}
+                    >
                       {completeness.percentage >= 80
                         ? 'High AI Accuracy'
                         : completeness.percentage >= 60
@@ -2002,7 +2016,11 @@ export const BusinessBrainPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-[#5C5C58] leading-relaxed">
-                    <strong>Core Principle:</strong> The AI's accuracy is directly proportional to the completeness of your Business Brain profile and product catalog. When catalog items or customer personas are missing, downstream marketing copy and financial plans default to cautious approximations. Complete the items below for 100% verified ground truth:
+                    <strong>Core Principle:</strong> The AI's accuracy is directly proportional to
+                    the completeness of your Business Brain profile and product catalog. When
+                    catalog items or customer personas are missing, downstream marketing copy and
+                    financial plans default to cautious approximations. Complete the items below for
+                    100% verified ground truth:
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                     {completeness.missingItems.map((item, idx) => {
@@ -2066,7 +2084,7 @@ export const BusinessBrainPage: React.FC = () => {
               }
             />
 
-            {(!state.brain?.products || state.brain.products.length === 0) ? (
+            {!state.brain?.products || state.brain.products.length === 0 ? (
               <GuidedActionEmptyCard
                 stepLabel="Product Catalog"
                 title="No offerings documented yet"
@@ -2170,7 +2188,7 @@ export const BusinessBrainPage: React.FC = () => {
               }
             />
 
-            {(!state.brain?.personas || state.brain.personas.length === 0) ? (
+            {!state.brain?.personas || state.brain.personas.length === 0 ? (
               <GuidedActionEmptyCard
                 stepLabel="Audience Intelligence"
                 title="No customer personas mapped yet"
@@ -2666,7 +2684,7 @@ export const BusinessBrainPage: React.FC = () => {
                 }
               />
 
-              {(!state.brain?.documents || state.brain.documents.length === 0) ? (
+              {!state.brain?.documents || state.brain.documents.length === 0 ? (
                 <GuidedActionEmptyCard
                   stepLabel="Document Repository"
                   title="No documents uploaded yet"
@@ -2762,7 +2780,13 @@ export const BusinessBrainPage: React.FC = () => {
                       Review Staged Facts for Maximum Campaign Accuracy
                     </h3>
                     <p className="text-xs text-[#5C5C58] mt-0.5 max-w-2xl leading-relaxed">
-                      Always review and confirm extracted facts in the verification queue before launching downstream campaigns. Unverified items remain staged as <code className="text-[#A85E16] font-mono font-semibold">AI_INFERRED</code>. Confirming them upgrades them to <code className="text-[#24724E] font-mono font-semibold">USER_CONFIRMED</code>, ensuring downstream copy generation and pricing models use authentic ground truth.
+                      Always review and confirm extracted facts in the verification queue before
+                      launching downstream campaigns. Unverified items remain staged as{' '}
+                      <code className="text-[#A85E16] font-mono font-semibold">AI_INFERRED</code>.
+                      Confirming them upgrades them to{' '}
+                      <code className="text-[#24724E] font-mono font-semibold">USER_CONFIRMED</code>
+                      , ensuring downstream copy generation and pricing models use authentic ground
+                      truth.
                     </p>
                   </div>
                 </div>
@@ -3029,7 +3053,7 @@ export const BusinessBrainPage: React.FC = () => {
                   </Button>
                 }
               />
-              {(!state.brain?.decisions || state.brain.decisions.length === 0) ? (
+              {!state.brain?.decisions || state.brain.decisions.length === 0 ? (
                 <GuidedActionEmptyCard
                   stepLabel="Strategic Log"
                   title="No strategic decisions recorded yet"

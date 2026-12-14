@@ -167,6 +167,36 @@ describe('PHASE 1 SECURITY REMEDIATION — BILLING, EVIDENCE & WEBHOOKS', () => 
 
   it('3. Cashfree webhook enforces replay timestamp window, valid 2-segment path, amount validation & concurrent idempotency', async () => {
     const provider = billingManager.getProvider() as CashfreeProvider;
+    provider.setCustomFetcher(async (url: any, init: any) => {
+      const requestUrl = String(url);
+      if (init?.method === 'GET' && requestUrl.endsWith('/payments')) {
+        return new Response(
+          JSON.stringify([
+            {
+              cf_payment_id: 'cf_pay_sec_verified',
+              payment_status: 'SUCCESS',
+              payment_amount: 3538.82,
+              payment_currency: 'INR',
+            },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (init?.method === 'GET') {
+        const orderId = requestUrl.split('/').filter(Boolean).pop();
+        return new Response(
+          JSON.stringify({
+            cf_order_id: 'cf_ord_sec_verified',
+            order_id: orderId,
+            order_currency: 'INR',
+            order_amount: 3538.82,
+            order_status: 'PAID',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
     const orderId = `order_sub_sec_${Date.now()}`;
     const cfPaymentId = `cf_pay_sec_${Date.now()}`;
 

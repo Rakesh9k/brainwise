@@ -6,13 +6,13 @@
 import type { IceScoreDetail } from './growthTypes';
 
 export interface ScoreIceParams {
-  impact: number;      // 1 - 10
-  confidence: number;  // 1 - 10
-  ease: number;        // 1 - 10
+  impact: number; // 1 - 10
+  confidence: number; // 1 - 10
+  ease: number; // 1 - 10
   urgencyLevel?: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
   goalAlignmentScore?: number; // 0 - 10
   isResourceFeasible?: boolean;
-  strategicWeight?: number;    // 0 - 10
+  strategicWeight?: number; // 0 - 10
   explanation?: string;
 }
 
@@ -120,7 +120,10 @@ export class GrowthPrioritizationEngine {
       if (endMs > startMs) {
         const totalDuration = endMs - startMs;
         const elapsed = nowMs - startMs;
-        const timeElapsedPercent = Math.max(0, Math.min(100, Math.round((elapsed / totalDuration) * 100)));
+        const timeElapsedPercent = Math.max(
+          0,
+          Math.min(100, Math.round((elapsed / totalDuration) * 100))
+        );
 
         if (timeElapsedPercent > 80 && progressPercent < 50) {
           goalHealth = 'CRITICAL';

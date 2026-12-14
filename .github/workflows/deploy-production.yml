@@ -16,7 +16,10 @@ jobs:
     timeout-minutes: 30
     environment:
       name: production
-      url: https://app.brainwise.ai
+      url: https://brain-wise.com
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout Source Code
@@ -31,13 +34,32 @@ jobs:
       - name: Install Project Dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: Verify Production Frontend Firebase Configuration
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+        run: |
+          if [ -z "$VITE_FIREBASE_API_KEY" ] || [ -z "$VITE_FIREBASE_APP_ID" ]; then
+            echo "::error::Missing VITE_FIREBASE_API_KEY or VITE_FIREBASE_APP_ID in GitHub production environment secrets. Production frontend would otherwise fall back to staging Firebase Auth."
+            exit 1
+          fi
+
       - name: Execute Mandatory Validation Gate
+        env:
+          VITE_APP_URL: https://brain-wise.com
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || 'the-brainwise-app.firebaseapp.com' }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || 'the-brainwise-app' }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || 'the-brainwise-app.appspot.com' }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || '242928977092' }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
         run: npm run validate
 
       - name: Authenticate to Google Cloud Platform Production
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY_PRODUCTION }}
+          workload_identity_provider: projects/242928977092/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-actions-deployer@the-brainwise-app.iam.gserviceaccount.com
 
       - name: Setup Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
@@ -56,6 +78,14 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          build-args: |
+            VITE_APP_URL=https://brain-wise.com
+            VITE_FIREBASE_API_KEY=${{ secrets.VITE_FIREBASE_API_KEY }}
+            VITE_FIREBASE_AUTH_DOMAIN=${{ vars.VITE_FIREBASE_AUTH_DOMAIN || 'the-brainwise-app.firebaseapp.com' }}
+            VITE_FIREBASE_PROJECT_ID=${{ vars.VITE_FIREBASE_PROJECT_ID || 'the-brainwise-app' }}
+            VITE_FIREBASE_STORAGE_BUCKET=${{ vars.VITE_FIREBASE_STORAGE_BUCKET || 'the-brainwise-app.appspot.com' }}
+            VITE_FIREBASE_MESSAGING_SENDER_ID=${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || '242928977092' }}
+            VITE_FIREBASE_APP_ID=${{ secrets.VITE_FIREBASE_APP_ID }}
           tags: |
             asia-south1-docker.pkg.dev/the-brainwise-app/brainwise/brainwise-backend:${{ github.sha }}
             asia-south1-docker.pkg.dev/the-brainwise-app/brainwise/brainwise-backend:prod-latest
@@ -70,12 +100,12 @@ jobs:
             --allow-unauthenticated \
             --port=8080 \
             --min-instances=1 \
-            --max-instances=50 \
+            --max-instances=10 \
             --concurrency=80 \
-            --cpu=2 \
-            --memory=1Gi \
-            --set-env-vars="NODE_ENV=production,PROJECT_ID=the-brainwise-app,GCP_REGION=asia-south1" \
-            --set-secrets="GEMINI_API_KEY=GEMINI_API_KEY:latest,CASHFREE_APP_ID=CASHFREE_APP_ID:latest,CASHFREE_SECRET_KEY=CASHFREE_SECRET_KEY:latest,CASHFREE_WEBHOOK_SECRET=CASHFREE_WEBHOOK_SECRET:latest" \
+            --cpu=1 \
+            --memory=512Mi \
+            --set-env-vars="NODE_ENV=production,PROJECT_ID=the-brainwise-app,FIREBASE_PROJECT_ID=the-brainwise-app,GOOGLE_CLOUD_PROJECT=the-brainwise-app,GCP_REGION=asia-south1,CASHFREE_ENV=production,GEMINI_MODEL=${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }},CLOUD_TASKS_LOCATION=asia-south1,CLOUD_TASKS_QUEUE=brainwise-ai-jobs,CLOUD_TASKS_HANDLER_URL=https://the-brainwise-app.web.app/api/v1/internal/tasks/execute,CLOUD_RUN_CRAWLER_URL=${{ vars.CLOUD_RUN_CRAWLER_URL || 'https://brainwise-competitor-crawler-242928977092.asia-south1.run.app' }},VITE_APP_URL=https://brain-wise.com" \
+            --set-secrets="GEMINI_API_KEY=GEMINI_API_KEY:latest,CASHFREE_APP_ID=CASHFREE_APP_ID:latest,CASHFREE_SECRET_KEY=CASHFREE_SECRET_KEY:latest,CASHFREE_WEBHOOK_SECRET=CASHFREE_WEBHOOK_SECRET:latest,SESSION_SIGNING_SECRET=SESSION_SIGNING_SECRET:latest,CREDENTIAL_MASTER_KEY=CREDENTIAL_MASTER_KEY:latest,INTERNAL_WORKER_SECRET=INTERNAL_WORKER_SECRET:latest,TAVILY_API_KEY=TAVILY_API_KEY:latest,RESEND_API_KEY=RESEND_API_KEY:latest" \
             --project=the-brainwise-app \
             --tag=prod-candidate \
             --no-traffic
@@ -97,7 +127,7 @@ jobs:
       - name: Deploy Firebase Hosting, Security Rules & Production Indexes
         run: |
           npx firebase-tools deploy \
-            --only hosting:app,firestore:rules,firestore:indexes,storage \
+            --only hosting,firestore:rules,firestore:indexes,storage \
             --project the-brainwise-app \
             --non-interactive
 

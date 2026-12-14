@@ -35,7 +35,10 @@ export class EvidenceEngineService {
   /**
    * Extracts structured numerical values, currencies, dates, and geographic scope from raw evidence text.
    */
-  public extractStructuredClaims(text: string, geographicRelevance = 'GLOBAL'): {
+  public extractStructuredClaims(
+    text: string,
+    geographicRelevance = 'GLOBAL'
+  ): {
     numericValues: number[];
     currencies: string[];
     dates: string[];
@@ -60,7 +63,8 @@ export class EvidenceEngineService {
       if (Number.isFinite(val)) numericValues.push(val);
     }
 
-    const dateMatches = clean.match(/\b(?:20\d{2}(?:-\d{2}-\d{2})?|Q[1-4]\s*20\d{2}|FY\d{2,4})\b/gi) || [];
+    const dateMatches =
+      clean.match(/\b(?:20\d{2}(?:-\d{2}-\d{2})?|Q[1-4]\s*20\d{2}|FY\d{2,4})\b/gi) || [];
     for (const d of dateMatches) dates.add(d.toUpperCase());
 
     return {
@@ -83,10 +87,7 @@ export class EvidenceEngineService {
       EvidenceEngineService.SOURCE_AUTHORITY_SCORES[finding.sourceType] ?? 55;
     const corroborationScore = Math.min(100, 40 + corroboratingSourcesCount * 20);
     const refDate = finding.publicationDate || finding.retrievalDate;
-    const ageDays = Math.max(
-      0,
-      (Date.now() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24)
-    );
+    const ageDays = Math.max(0, (Date.now() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24));
     const freshnessScore = Math.max(20, Math.round(100 - (ageDays / 365) * 60));
     const geographicRelevanceScore =
       finding.geographicRelevance && finding.geographicRelevance !== 'GLOBAL' ? 90 : 75;
@@ -131,7 +132,10 @@ export class EvidenceEngineService {
    * 3. ESTIMATED: Explicitly computed model or formula with stated assumptions
    * 4. UNVERIFIED: Insufficient or unconfirmed single-source claim
    */
-  public classifyFinding(finding: Omit<EvidenceFinding, 'classification'>, corroboratingSourcesCount = 1): EvidenceClassification {
+  public classifyFinding(
+    finding: Omit<EvidenceFinding, 'classification'>,
+    corroboratingSourcesCount = 1
+  ): EvidenceClassification {
     const isPrimary =
       finding.sourceType === 'OFFICIAL_WEBSITE' ||
       finding.sourceType === 'GOVERNMENT_PUBLICATION' ||
@@ -151,7 +155,11 @@ export class EvidenceEngineService {
       return 'CORROBORATED';
     }
 
-    if (isCalculated || finding.extractedEvidence.toLowerCase().includes('estimated') || finding.extractedEvidence.toLowerCase().includes('assumed')) {
+    if (
+      isCalculated ||
+      finding.extractedEvidence.toLowerCase().includes('estimated') ||
+      finding.extractedEvidence.toLowerCase().includes('assumed')
+    ) {
       return 'ESTIMATED';
     }
 
@@ -222,7 +230,9 @@ export class EvidenceEngineService {
       .digest('hex')
       .slice(0, 24);
     const ttlDays =
-      relatedDepartment === 'COMPETITIVE' || relatedDepartment === 'WATCH' || relatedDepartment === 'FINANCIAL'
+      relatedDepartment === 'COMPETITIVE' ||
+      relatedDepartment === 'WATCH' ||
+      relatedDepartment === 'FINANCIAL'
         ? 90
         : 180;
     const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000).toISOString();
@@ -254,14 +264,19 @@ export class EvidenceEngineService {
     await docRef.set(completeFinding);
 
     // Also mirror to core Evidence Lake repository for global deduplication
-    const fingerprint = evidenceLakeRepository.generateFingerprint(workspaceId, relatedDepartment, sourceUrl || topic);
+    const fingerprint = evidenceLakeRepository.generateFingerprint(
+      workspaceId,
+      relatedDepartment,
+      sourceUrl || topic
+    );
     await evidenceLakeRepository.saveEvidence({
       evidenceId: findingId,
       workspaceId,
       capability: 'MARKET_DISCOVERY',
       sourceType: 'EXTERNAL_WEB',
       title: sourceTitle,
-      domainOrPlatform: new URL(sourceUrl.startsWith('http') ? sourceUrl : `https://${sourceUrl}`).hostname,
+      domainOrPlatform: new URL(sourceUrl.startsWith('http') ? sourceUrl : `https://${sourceUrl}`)
+        .hostname,
       sourceUrl,
       rawExcerpt: quoteOrSummary,
       extractedMetrics,
@@ -278,12 +293,15 @@ export class EvidenceEngineService {
   /**
    * Retrieves findings for a workspace, supporting filtering by department, classification, and topic.
    */
-  public async getFindings(workspaceId: string, filters?: {
-    department?: EvidenceDepartment;
-    classification?: EvidenceClassification;
-    topic?: string;
-    limit?: number;
-  }): Promise<EvidenceFinding[]> {
+  public async getFindings(
+    workspaceId: string,
+    filters?: {
+      department?: EvidenceDepartment;
+      classification?: EvidenceClassification;
+      topic?: string;
+      limit?: number;
+    }
+  ): Promise<EvidenceFinding[]> {
     const coll = db.collection<EvidenceFinding>(`workspaces/${workspaceId}/evidence_findings`);
     let query = coll as any;
 
@@ -312,7 +330,11 @@ export class EvidenceEngineService {
   /**
    * Detects and explains contradictions among findings for a given topic/claim
    */
-  public reconcileTopicContradictions(topic: string, claim: string, findings: EvidenceFinding[]): ContradictionReport {
+  public reconcileTopicContradictions(
+    topic: string,
+    claim: string,
+    findings: EvidenceFinding[]
+  ): ContradictionReport {
     return contradictionDetectionEngine.analyzeDiscrepancies({
       topic,
       metricOrClaim: claim,
@@ -358,7 +380,9 @@ export class EvidenceEngineService {
       createdAt: new Date().toISOString(),
     };
 
-    const docRef = db.doc<EvidenceGraphEdge>(`workspaces/${workspaceId}/evidence_graph_edges/${edgeId}`);
+    const docRef = db.doc<EvidenceGraphEdge>(
+      `workspaces/${workspaceId}/evidence_graph_edges/${edgeId}`
+    );
     await docRef.set(edge);
 
     // Consolidate into canonical Knowledge Graph so unified retrieval traverses evidence edges
@@ -416,7 +440,10 @@ export class EvidenceEngineService {
   /**
    * Retrieves all evidence graph edges for a workspace
    */
-  public async getEvidenceGraphEdges(workspaceId: string, nodeId?: string): Promise<EvidenceGraphEdge[]> {
+  public async getEvidenceGraphEdges(
+    workspaceId: string,
+    nodeId?: string
+  ): Promise<EvidenceGraphEdge[]> {
     const coll = db.collection<EvidenceGraphEdge>(`workspaces/${workspaceId}/evidence_graph_edges`);
     const snap = await coll.get();
     const edges = snap.docs.map((d: any) => d.data() as EvidenceGraphEdge);

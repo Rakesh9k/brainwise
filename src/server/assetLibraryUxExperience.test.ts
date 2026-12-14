@@ -17,7 +17,10 @@ describe('PHASE 10 — AssetLibrary Complete UX/UI & Experience Optimization', (
     for (const a of active) {
       await brandAssetRepository.deletePermanently(TEST_WORKSPACE, a.assetId);
     }
-    const archived = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { section: 'Archived', limit: 200 });
+    const archived = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, {
+      section: 'Archived',
+      limit: 200,
+    });
     for (const a of archived) {
       await brandAssetRepository.deletePermanently(TEST_WORKSPACE, a.assetId);
     }
@@ -66,7 +69,10 @@ describe('PHASE 10 — AssetLibrary Complete UX/UI & Experience Optimization', (
     });
 
     const allAssets = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { limit: 100 });
-    const archivedAssets = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { section: 'Archived', limit: 100 });
+    const archivedAssets = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, {
+      section: 'Archived',
+      limit: 100,
+    });
 
     const activeCount = allAssets.length;
     const approvedCount = allAssets.filter((a) => a.approvalStatus === 'approved').length;
@@ -122,19 +128,27 @@ describe('PHASE 10 — AssetLibrary Complete UX/UI & Experience Optimization', (
     });
 
     // Verify section queries return only matching assets
-    const idList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { section: 'Identity' });
+    const idList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, {
+      section: 'Identity',
+    });
     assert.equal(idList.length, 1);
     assert.equal(idList[0].assetId, identityAsset.assetId);
 
-    const pkgList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { section: 'Print & Packaging' });
+    const pkgList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, {
+      section: 'Print & Packaging',
+    });
     assert.equal(pkgList.length, 1);
     assert.equal(pkgList[0].assetId, packagingAsset.assetId);
 
-    const socList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { section: 'Social Media' });
+    const socList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, {
+      section: 'Social Media',
+    });
     assert.equal(socList.length, 1);
     assert.equal(socList[0].assetId, socialAsset.assetId);
 
-    const arcList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, { section: 'Archived' });
+    const arcList = await brandAssetRepository.listByWorkspace(TEST_WORKSPACE, {
+      section: 'Archived',
+    });
     assert.equal(arcList.length, 1);
     assert.equal(arcList[0].assetId, archivedAsset.assetId);
   });

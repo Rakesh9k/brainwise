@@ -3,11 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  BusinessModelType,
-  MetricCategory,
-  MetricDefinition,
-} from './metricTypes';
+import type { BusinessModelType, MetricCategory, MetricDefinition } from './metricTypes';
 
 export class MetricRegistry {
   private static instance: MetricRegistry;
@@ -39,8 +35,7 @@ export class MetricRegistry {
   public getForBusinessModel(model: BusinessModelType): MetricDefinition[] {
     return this.getAll().filter(
       (m) =>
-        m.applicableBusinessModels.includes('GENERAL') ||
-        m.applicableBusinessModels.includes(model)
+        m.applicableBusinessModels.includes('GENERAL') || m.applicableBusinessModels.includes(model)
     );
   }
 
@@ -58,15 +53,30 @@ export class MetricRegistry {
     this.register({
       metricId: 'REV_GROSS',
       canonicalName: 'Gross Revenue',
-      description: 'Total unadjusted monetary transaction volume booked before discounts, taxes, or refunds.',
+      description:
+        'Total unadjusted monetary transaction volume booked before discounts, taxes, or refunds.',
       category: 'FINANCIAL',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'PROFESSIONAL_SERVICES', 'AGENCY', 'RETAIL', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'PROFESSIONAL_SERVICES',
+        'AGENCY',
+        'RETAIL',
+        'STARTUP',
+      ],
       unit: 'CURRENCY',
       formula: 'Sum(Transaction Gross Amounts)',
       aggregationMethodology: 'SUM',
       timeWindowRequirements: 'MONTHLY',
       sourceRequirements: ['PAYMENT_GATEWAY', 'STRIPE', 'SHOPIFY', 'BANK_FEED', 'INVOICE_LEDGER'],
-      inclusionCriteria: ['Completed or settled transactions', 'Pending non-failed captures within period'],
+      inclusionCriteria: [
+        'Completed or settled transactions',
+        'Pending non-failed captures within period',
+      ],
       exclusionCriteria: ['Voided authorizations', 'Failed payments', 'Test sandbox charges'],
       missingDataBehavior: 'FLAG_INCOMPLETE',
       validationRules: { minPossible: 0, currencyMandatory: true },
@@ -79,7 +89,18 @@ export class MetricRegistry {
       canonicalName: 'Net Revenue',
       description: 'Gross revenue minus discounts, promotional credits, refunds, and chargebacks.',
       category: 'FINANCIAL',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'PROFESSIONAL_SERVICES', 'AGENCY', 'RETAIL', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'PROFESSIONAL_SERVICES',
+        'AGENCY',
+        'RETAIL',
+        'STARTUP',
+      ],
       unit: 'CURRENCY',
       formula: 'Gross Revenue - (Refunds + Discounts + Chargebacks)',
       aggregationMethodology: 'SUM',
@@ -98,13 +119,29 @@ export class MetricRegistry {
       canonicalName: 'Gross Profit',
       description: 'Net revenue minus Cost of Goods Sold (COGS) and direct delivery expenses.',
       category: 'FINANCIAL',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'PROFESSIONAL_SERVICES', 'AGENCY', 'RETAIL', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'PROFESSIONAL_SERVICES',
+        'AGENCY',
+        'RETAIL',
+        'STARTUP',
+      ],
       unit: 'CURRENCY',
       formula: 'Net Revenue - COGS',
       aggregationMethodology: 'SUM',
       timeWindowRequirements: 'MONTHLY',
       sourceRequirements: ['INVOICE_LEDGER', 'ACCOUNTING_FEED', 'ERP'],
-      inclusionCriteria: ['Direct labor', 'Hosting/infra costs', 'Raw materials', 'Merchant processing fees'],
+      inclusionCriteria: [
+        'Direct labor',
+        'Hosting/infra costs',
+        'Raw materials',
+        'Merchant processing fees',
+      ],
       exclusionCriteria: ['Sales and marketing payroll', 'General overhead'],
       missingDataBehavior: 'FLAG_INCOMPLETE',
       validationRules: { currencyMandatory: true },
@@ -117,7 +154,15 @@ export class MetricRegistry {
       canonicalName: 'Contribution Margin',
       description: 'Percentage of revenue remaining after covering all variable costs.',
       category: 'FINANCIAL',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'RETAIL', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'RETAIL',
+        'STARTUP',
+      ],
       unit: 'PERCENTAGE',
       formula: '((Net Revenue - Variable Costs) / Net Revenue) * 100',
       numerator: 'Net Revenue - Variable Costs',
@@ -155,9 +200,19 @@ export class MetricRegistry {
     this.register({
       metricId: 'CASH_FLOW',
       canonicalName: 'Net Operating Cash Flow',
-      description: 'Actual physical cash received minus actual physical cash disbursed during the period.',
+      description:
+        'Actual physical cash received minus actual physical cash disbursed during the period.',
       category: 'FINANCIAL',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'STARTUP', 'AGENCY'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'STARTUP',
+        'AGENCY',
+      ],
       unit: 'CURRENCY',
       formula: 'Cash Inflows - Cash Outflows',
       aggregationMethodology: 'SUM',
@@ -193,7 +248,8 @@ export class MetricRegistry {
     this.register({
       metricId: 'RUNWAY',
       canonicalName: 'Cash Runway (Months)',
-      description: 'Number of operating months remaining before cash balance reaches zero at current burn rate.',
+      description:
+        'Number of operating months remaining before cash balance reaches zero at current burn rate.',
       category: 'FINANCIAL',
       applicableBusinessModels: ['STARTUP', 'SAAS'],
       unit: 'MONTHS',
@@ -216,7 +272,18 @@ export class MetricRegistry {
       canonicalName: 'Net Profit Margin',
       description: 'Net income after all expenses, taxes, and debt divided by net revenue.',
       category: 'FINANCIAL',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'PROFESSIONAL_SERVICES', 'AGENCY', 'RETAIL', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'PROFESSIONAL_SERVICES',
+        'AGENCY',
+        'RETAIL',
+        'STARTUP',
+      ],
       unit: 'PERCENTAGE',
       formula: '(Net Income / Net Revenue) * 100',
       numerator: 'Net Income',
@@ -240,7 +307,15 @@ export class MetricRegistry {
       canonicalName: 'Revenue Growth Rate (MoM)',
       description: 'Month-over-month percentage change in Net Revenue.',
       category: 'GROWTH',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'STARTUP',
+      ],
       unit: 'PERCENTAGE',
       formula: '((Net Revenue Current - Net Revenue Prior) / Net Revenue Prior) * 100',
       numerator: 'Net Revenue Current - Net Revenue Prior',
@@ -261,9 +336,18 @@ export class MetricRegistry {
       canonicalName: 'Customer Growth Rate (MoM)',
       description: 'Month-over-month percentage change in active paying customer count.',
       category: 'GROWTH',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'STARTUP',
+      ],
       unit: 'PERCENTAGE',
-      formula: '((Active Customers Current - Active Customers Prior) / Active Customers Prior) * 100',
+      formula:
+        '((Active Customers Current - Active Customers Prior) / Active Customers Prior) * 100',
       numerator: 'Active Customers Current - Active Customers Prior',
       denominator: 'Active Customers Prior',
       aggregationMethodology: 'RATIO',
@@ -325,7 +409,15 @@ export class MetricRegistry {
       canonicalName: 'Total Qualified Reach',
       description: 'Number of unique individuals who viewed marketing collateral or campaigns.',
       category: 'MARKETING',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'RETAIL'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'RETAIL',
+      ],
       unit: 'COUNT',
       formula: 'Sum(De-duplicated Unique Audience Impressions across Verified Channels)',
       aggregationMethodology: 'SUM',
@@ -342,9 +434,18 @@ export class MetricRegistry {
     this.register({
       metricId: 'MKT_CTR',
       canonicalName: 'Click-Through Rate (CTR)',
-      description: 'Percentage of impressions that resulted in a verified click to storefront or landing page.',
+      description:
+        'Percentage of impressions that resulted in a verified click to storefront or landing page.',
       category: 'MARKETING',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'STARTUP',
+      ],
       unit: 'PERCENTAGE',
       formula: '(Total Clicks / Total Impressions) * 100',
       numerator: 'Total Clicks',
@@ -363,9 +464,18 @@ export class MetricRegistry {
     this.register({
       metricId: 'MKT_CVR',
       canonicalName: 'Conversion Rate (CVR)',
-      description: 'Percentage of landing page visitors or leads that completed a target conversion event.',
+      description:
+        'Percentage of landing page visitors or leads that completed a target conversion event.',
       category: 'MARKETING',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'STARTUP'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'STARTUP',
+      ],
       unit: 'PERCENTAGE',
       formula: '(Total Conversions / Total Unique Visitors) * 100',
       numerator: 'Total Conversions',
@@ -384,9 +494,19 @@ export class MetricRegistry {
     this.register({
       metricId: 'MKT_CAC',
       canonicalName: 'Customer Acquisition Cost (CAC)',
-      description: 'Total fully loaded acquisition expenditure divided by new acquired paying customers.',
+      description:
+        'Total fully loaded acquisition expenditure divided by new acquired paying customers.',
       category: 'MARKETING',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'STARTUP', 'AGENCY'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'STARTUP',
+        'AGENCY',
+      ],
       unit: 'CURRENCY',
       formula: 'Total Marketing and Sales Spend / Total New Acquired Customers',
       numerator: 'Total Marketing and Sales Spend',
@@ -397,7 +517,11 @@ export class MetricRegistry {
       inclusionCriteria: ['Paid media ad spend', 'Agency fees', 'Direct acquisition discounts'],
       exclusionCriteria: ['Brand maintenance PR spend unrelated to lead gen'],
       missingDataBehavior: 'PRESERVE_NULL',
-      validationRules: { minPossible: 0, requiresPositiveDenominator: true, currencyMandatory: true },
+      validationRules: {
+        minPossible: 0,
+        requiresPositiveDenominator: true,
+        currencyMandatory: true,
+      },
       formulaVersion: '1.0.0',
       freshnessMaxHours: 24,
     });
@@ -429,7 +553,8 @@ export class MetricRegistry {
     this.register({
       metricId: 'CUST_RETENTION_RATE',
       canonicalName: 'Cohort Retention Rate',
-      description: 'Percentage of customers from a cohort who remain active paying subscribers or repeat buyers.',
+      description:
+        'Percentage of customers from a cohort who remain active paying subscribers or repeat buyers.',
       category: 'CUSTOMER',
       applicableBusinessModels: ['SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON'],
       unit: 'PERCENTAGE',
@@ -460,7 +585,10 @@ export class MetricRegistry {
       aggregationMethodology: 'RATIO',
       timeWindowRequirements: 'MONTHLY',
       sourceRequirements: ['SUBSCRIPTION_ENGINE', 'CUSTOMER_DATABASE'],
-      inclusionCriteria: ['Explicit cancellations', 'Involuntary churn after payment retry exhaustion'],
+      inclusionCriteria: [
+        'Explicit cancellations',
+        'Involuntary churn after payment retry exhaustion',
+      ],
       exclusionCriteria: ['Temporary billing pauses within policy window'],
       missingDataBehavior: 'PRESERVE_NULL',
       validationRules: { minPossible: 0, maxPossible: 100, requiresPositiveDenominator: true },
@@ -471,9 +599,18 @@ export class MetricRegistry {
     this.register({
       metricId: 'CUST_LTV',
       canonicalName: 'Customer Lifetime Value (LTV)',
-      description: 'Estimated net profit attributed to the entire future relationship with a customer.',
+      description:
+        'Estimated net profit attributed to the entire future relationship with a customer.',
       category: 'CUSTOMER',
-      applicableBusinessModels: ['GENERAL', 'SAAS', 'ECOMMERCE', 'D2C_FMCG', 'RESTAURANT', 'SALON', 'AGENCY'],
+      applicableBusinessModels: [
+        'GENERAL',
+        'SAAS',
+        'ECOMMERCE',
+        'D2C_FMCG',
+        'RESTAURANT',
+        'SALON',
+        'AGENCY',
+      ],
       unit: 'CURRENCY',
       formula: '(Average Revenue Per User * Gross Margin %) / Customer Churn Rate',
       aggregationMethodology: 'LATEST',
@@ -503,7 +640,11 @@ export class MetricRegistry {
       inclusionCriteria: ['Active paying users in period'],
       exclusionCriteria: ['Complimentary admin accounts'],
       missingDataBehavior: 'PRESERVE_NULL',
-      validationRules: { minPossible: 0, requiresPositiveDenominator: true, currencyMandatory: true },
+      validationRules: {
+        minPossible: 0,
+        requiresPositiveDenominator: true,
+        currencyMandatory: true,
+      },
       formulaVersion: '1.0.0',
       freshnessMaxHours: 24,
     });
@@ -577,11 +718,13 @@ export class MetricRegistry {
     this.register({
       metricId: 'SAAS_NRR',
       canonicalName: 'Net Revenue Retention (NRR)',
-      description: 'Percentage of recurring revenue retained from existing customers including expansion and churn.',
+      description:
+        'Percentage of recurring revenue retained from existing customers including expansion and churn.',
       category: 'BUSINESS_MODEL_SPECIFIC',
       applicableBusinessModels: ['SAAS'],
       unit: 'PERCENTAGE',
-      formula: '((Starting MRR + Expansion MRR - Contraction MRR - Churned MRR) / Starting MRR) * 100',
+      formula:
+        '((Starting MRR + Expansion MRR - Contraction MRR - Churned MRR) / Starting MRR) * 100',
       numerator: 'Starting MRR + Expansion MRR - Contraction MRR - Churned MRR',
       denominator: 'Starting MRR',
       aggregationMethodology: 'RATIO',
@@ -598,7 +741,8 @@ export class MetricRegistry {
     this.register({
       metricId: 'SAAS_LTV_CAC_RATIO',
       canonicalName: 'SaaS LTV to CAC Ratio',
-      description: 'Relationship between customer lifetime value and acquisition cost (Benchmark: 3.0+).',
+      description:
+        'Relationship between customer lifetime value and acquisition cost (Benchmark: 3.0+).',
       category: 'BUSINESS_MODEL_SPECIFIC',
       applicableBusinessModels: ['SAAS'],
       unit: 'RATIO',
@@ -633,7 +777,11 @@ export class MetricRegistry {
       inclusionCriteria: ['Fulfilled orders'],
       exclusionCriteria: ['Orders cancelled prior to shipping'],
       missingDataBehavior: 'PRESERVE_NULL',
-      validationRules: { minPossible: 0, requiresPositiveDenominator: true, currencyMandatory: true },
+      validationRules: {
+        minPossible: 0,
+        requiresPositiveDenominator: true,
+        currencyMandatory: true,
+      },
       formulaVersion: '1.0.0',
       freshnessMaxHours: 12,
     });
@@ -663,7 +811,8 @@ export class MetricRegistry {
     this.register({
       metricId: 'SRV_UTILIZATION_RATE',
       canonicalName: 'Capacity & Chair Utilization Rate',
-      description: 'Percentage of available booking appointment slots or table hours actively occupied.',
+      description:
+        'Percentage of available booking appointment slots or table hours actively occupied.',
       category: 'BUSINESS_MODEL_SPECIFIC',
       applicableBusinessModels: ['RESTAURANT', 'SALON', 'PROFESSIONAL_SERVICES'],
       unit: 'PERCENTAGE',
@@ -684,7 +833,8 @@ export class MetricRegistry {
     this.register({
       metricId: 'SRV_CANCELLATION_RATE',
       canonicalName: 'Appointment Cancellation & No-Show Rate',
-      description: 'Percentage of scheduled appointments that were cancelled or abandoned without fulfillment.',
+      description:
+        'Percentage of scheduled appointments that were cancelled or abandoned without fulfillment.',
       category: 'BUSINESS_MODEL_SPECIFIC',
       applicableBusinessModels: ['RESTAURANT', 'SALON', 'PROFESSIONAL_SERVICES'],
       unit: 'PERCENTAGE',

@@ -134,7 +134,8 @@ export interface StrategicRecommendation {
   dependencies?: string[];
   kpis?: Array<{ metric: string; target: string; baseline: string }>;
   measurementPeriod?: string;
-  status?: 'pending' | 'proposed' | 'accepted' | 'approved' | 'rejected' | 'in_progress' | 'deferred';
+  status?:
+    'pending' | 'proposed' | 'accepted' | 'approved' | 'rejected' | 'in_progress' | 'deferred';
   approvedBy?: string;
   approvedAt?: string;
   rationale?: string;
@@ -163,6 +164,7 @@ export interface UserEntity {
   emailVerificationTokenExpiresAt?: string;
   passwordResetToken?: string;
   passwordResetTokenExpiresAt?: string;
+  tokensValidAfterMs?: number;
 }
 
 export interface OnboardingSessionEntity {
@@ -381,14 +383,7 @@ export interface BusinessResourcesAndConstraints {
 }
 
 export type DepartmentTaskPriority =
-  | 'LOW'
-  | 'MEDIUM'
-  | 'HIGH'
-  | 'CRITICAL'
-  | 'low'
-  | 'medium'
-  | 'high'
-  | 'critical';
+  'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'low' | 'medium' | 'high' | 'critical';
 
 export type DepartmentTaskStatus =
   | 'pending'
@@ -489,7 +484,15 @@ export interface ExtractionJobEntity {
   extractedData?: any;
   missingInfoQuestions?: MissingInfoQuestion[];
   duplicateDetections?: any[];
-  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'pending' | 'processing' | 'completed' | 'failed';
+  status:
+    | 'PENDING'
+    | 'PROCESSING'
+    | 'COMPLETED'
+    | 'FAILED'
+    | 'pending'
+    | 'processing'
+    | 'completed'
+    | 'failed';
   itemsExtractedCount?: number;
   error?: string;
   startedAt?: string;
@@ -540,7 +543,8 @@ export interface MultiDocDiscrepancyItem {
     extractedAt: string;
     confidence: number;
   }>;
-  status?: 'UNRESOLVED' | 'RESOLVED' | 'RESOLVED_KEPT_BRAIN' | 'RESOLVED_ACCEPTED_DOC' | 'RESOLVED_CUSTOM';
+  status?:
+    'UNRESOLVED' | 'RESOLVED' | 'RESOLVED_KEPT_BRAIN' | 'RESOLVED_ACCEPTED_DOC' | 'RESOLVED_CUSTOM';
   resolutionStatus?: 'UNRESOLVED' | 'RESOLVED_BY_USER' | 'PREFER_RECENT';
   resolvedValue?: unknown;
   resolvedAt?: string;
@@ -607,7 +611,13 @@ export interface ResearchReportEntity {
   title: string;
   subtitle: string;
   reportType: 'TAM_SAM_SOM' | 'COMPETITIVE_TEARDOWN' | 'MARKET_SCAN' | 'PLAYBOOK';
-  depth: 'Quick Scan' | 'Full Dossier' | 'Deep Dive' | 'Rapid Pulse' | 'Standard Validation' | 'Deep Market Dossier';
+  depth:
+    | 'Quick Scan'
+    | 'Full Dossier'
+    | 'Deep Dive'
+    | 'Rapid Pulse'
+    | 'Standard Validation'
+    | 'Deep Market Dossier';
   executiveSummary: string;
   tamValue?: string;
   samValue?: string;
@@ -844,7 +854,15 @@ export interface ProductEntity {
   description: string;
   price: number;
   currency?: string;
-  variants?: Array<{ variantId?: string; name: string; sku?: string; size?: string; flavor?: string; color?: string; price?: number }>;
+  variants?: Array<{
+    variantId?: string;
+    name: string;
+    sku?: string;
+    size?: string;
+    flavor?: string;
+    color?: string;
+    price?: number;
+  }>;
   features?: string[];
   benefits?: string[];
   targetCustomer?: string;
@@ -1089,13 +1107,7 @@ export type GraphNodeType =
   | string;
 
 export type FactLifecycleStatus =
-  | 'PROPOSED'
-  | 'CONFIRMED'
-  | 'VERIFIED'
-  | 'ESTIMATED'
-  | 'DISPUTED'
-  | 'EXPIRED'
-  | 'REJECTED';
+  'PROPOSED' | 'CONFIRMED' | 'VERIFIED' | 'ESTIMATED' | 'DISPUTED' | 'EXPIRED' | 'REJECTED';
 
 export interface CanonicalFactEntity {
   factId: string;
@@ -1245,11 +1257,7 @@ export interface DecisionRecordEntity {
 }
 
 export type FactProvenanceTier =
-  | 'VERIFIED_FACT'
-  | 'CALCULATED_VALUE'
-  | 'HISTORICAL_INFO'
-  | 'AI_INFERRED'
-  | 'UNKNOWN';
+  'VERIFIED_FACT' | 'CALCULATED_VALUE' | 'HISTORICAL_INFO' | 'AI_INFERRED' | 'UNKNOWN';
 
 export type AskBusinessIntent =
   | 'FACT_RETRIEVAL'
@@ -1507,7 +1515,13 @@ export interface BusinessHealthDimension {
 
 export interface BusinessGap {
   gapId: string;
-  category: 'operational_constraint' | 'missing_data' | 'misaligned_goal' | 'revenue' | 'capability' | string;
+  category:
+    | 'operational_constraint'
+    | 'missing_data'
+    | 'misaligned_goal'
+    | 'revenue'
+    | 'capability'
+    | string;
   description: string;
   impactSeverity: 'critical' | 'high' | 'medium' | 'low';
   connectedGoalId?: string;
@@ -1645,7 +1659,16 @@ export interface WorkflowTaskNode {
   assignedAgent: AgentType | string;
   riskLevel: ToolRiskLevel | string;
   dependencies: string[];
-  status: 'PENDING' | 'RUNNING' | 'IN_PROGRESS' | 'WAITING_FOR_APPROVAL' | 'COMPLETED' | 'FAILED' | 'REJECTED' | 'CANCELLED' | 'READY';
+  status:
+    | 'PENDING'
+    | 'RUNNING'
+    | 'IN_PROGRESS'
+    | 'WAITING_FOR_APPROVAL'
+    | 'COMPLETED'
+    | 'FAILED'
+    | 'REJECTED'
+    | 'CANCELLED'
+    | 'READY';
   requiresApproval: boolean;
   approvalRequestId?: string;
   costEstimate: number;
@@ -1724,13 +1747,7 @@ export interface ApprovalRequestEntity {
 }
 
 export type BusinessMetricType =
-  | 'REVENUE'
-  | 'ACQUISITION'
-  | 'ENGAGEMENT'
-  | 'RETENTION'
-  | 'EFFICIENCY'
-  | 'BRAND'
-  | string;
+  'REVENUE' | 'ACQUISITION' | 'ENGAGEMENT' | 'RETENTION' | 'EFFICIENCY' | 'BRAND' | string;
 
 export type MetricAttributionModel =
   | 'FIRST_TOUCH'

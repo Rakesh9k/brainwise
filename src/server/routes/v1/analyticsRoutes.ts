@@ -136,7 +136,9 @@ router.get('/overview', async (req: Request, res: Response): Promise<void> => {
       },
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'ANALYTICS_OVERVIEW_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'ANALYTICS_OVERVIEW_FAILED', message: err.message } });
   }
 });
 
@@ -149,7 +151,10 @@ router.get('/metrics/:metricId', async (req: Request, res: Response): Promise<vo
     const { metricId } = req.params;
     const def = metricRegistry.get(metricId);
     if (!def) {
-      res.status(404).json({ success: false, error: { code: 'METRIC_NOT_FOUND', message: `Metric ${metricId} not in registry` } });
+      res.status(404).json({
+        success: false,
+        error: { code: 'METRIC_NOT_FOUND', message: `Metric ${metricId} not in registry` },
+      });
       return;
     }
 
@@ -158,11 +163,15 @@ router.get('/metrics/:metricId', async (req: Request, res: Response): Promise<vo
       endDate: new Date().toISOString(),
     };
 
-    const importedRecords = await dataIngestionService.getWorkspaceRecords(req.workspace!.workspaceId);
+    const importedRecords = await dataIngestionService.getWorkspaceRecords(
+      req.workspace!.workspaceId
+    );
     let calculated: any;
 
     if (metricId === 'REV_NET') {
-      const fin = importedRecords.filter((r) => r.category === 'revenue' || r.category === 'payment');
+      const fin = importedRecords.filter(
+        (r) => r.category === 'revenue' || r.category === 'payment'
+      );
       if (fin.length > 0) {
         calculated = metricCalculator.calculateMetric({
           metricId,
@@ -186,7 +195,9 @@ router.get('/metrics/:metricId', async (req: Request, res: Response): Promise<vo
         });
       }
     } else if (metricId === 'MKT_CVR') {
-      const traffic = importedRecords.filter((r) => r.category === 'traffic' || r.category === 'analytics');
+      const traffic = importedRecords.filter(
+        (r) => r.category === 'traffic' || r.category === 'analytics'
+      );
       if (traffic.length > 0) {
         let conversions = 0;
         let sessions = 0;
@@ -226,7 +237,9 @@ router.get('/metrics/:metricId', async (req: Request, res: Response): Promise<vo
       },
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'METRIC_DRILLDOWN_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'METRIC_DRILLDOWN_FAILED', message: err.message } });
   }
 });
 
@@ -240,7 +253,9 @@ router.get('/data-health', async (req: Request, res: Response): Promise<void> =>
     const overview = await dataHealthService.getWorkspaceDataHealthOverview(workspaceId);
     res.json({ success: true, data: overview });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'DATA_HEALTH_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'DATA_HEALTH_FAILED', message: err.message } });
   }
 });
 
@@ -287,7 +302,9 @@ router.get('/attribution', async (req: Request, res: Response): Promise<void> =>
 
     res.json({ success: true, data: result });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'ATTRIBUTION_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'ATTRIBUTION_FAILED', message: err.message } });
   }
 });
 
@@ -305,7 +322,9 @@ router.get('/cohorts', async (req: Request, res: Response): Promise<void> => {
 
     const importedRecords = await dataIngestionService.getWorkspaceRecords(workspaceId);
     const transactions = importedRecords
-      .filter((r) => r.category === 'payment' || r.category === 'orders' || r.category === 'revenue')
+      .filter(
+        (r) => r.category === 'payment' || r.category === 'orders' || r.category === 'revenue'
+      )
       .map((r, idx) => ({
         customerId: (r.dimensions?.customerId as string) || `cust_${idx}`,
         orderId: r.sourceReference || `ord_${idx}`,
@@ -321,7 +340,9 @@ router.get('/cohorts', async (req: Request, res: Response): Promise<void> => {
 
     res.json({ success: true, data: cohorts });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'COHORTS_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'COHORTS_FAILED', message: err.message } });
   }
 });
 
@@ -358,7 +379,9 @@ router.get('/forecast', async (req: Request, res: Response): Promise<void> => {
 
     res.json({ success: true, data: forecast });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'FORECAST_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'FORECAST_FAILED', message: err.message } });
   }
 });
 
@@ -394,8 +417,18 @@ router.get('/root-cause', async (req: Request, res: Response): Promise<void> => 
       }
     }
 
-    const baseline = { label: 'Prior 30 Days', revenue: baseRev, ordersOrCustomers: baseOrders, refunds: 0 };
-    const current = { label: 'Last 30 Days', revenue: currRev, ordersOrCustomers: currOrders, refunds: 0 };
+    const baseline = {
+      label: 'Prior 30 Days',
+      revenue: baseRev,
+      ordersOrCustomers: baseOrders,
+      refunds: 0,
+    };
+    const current = {
+      label: 'Last 30 Days',
+      revenue: currRev,
+      ordersOrCustomers: currOrders,
+      refunds: 0,
+    };
 
     const rca = rootCauseAnalysisEngine.decomposeRevenueDelta({
       workspaceId,
@@ -405,7 +438,9 @@ router.get('/root-cause', async (req: Request, res: Response): Promise<void> => 
 
     res.json({ success: true, data: rca });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'ROOT_CAUSE_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'ROOT_CAUSE_FAILED', message: err.message } });
   }
 });
 
@@ -417,7 +452,10 @@ router.post('/ask-assistant', async (req: Request, res: Response): Promise<void>
   try {
     const { question } = req.body;
     if (!question) {
-      res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'Question parameter is required.' } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'BAD_REQUEST', message: 'Question parameter is required.' },
+      });
       return;
     }
 
@@ -435,7 +473,10 @@ router.post('/ask-assistant', async (req: Request, res: Response): Promise<void>
 
     const rev = metricCalculator.calculateMetric({
       metricId: 'REV_NET',
-      directValue: fin.length > 0 ? fin.reduce((acc, r) => acc + ((r.metrics?.revenue as number) || 0), 0) : null,
+      directValue:
+        fin.length > 0
+          ? fin.reduce((acc, r) => acc + ((r.metrics?.revenue as number) || 0), 0)
+          : null,
       currency: 'USD',
       reportingPeriod: period,
       assumptions: fin.length === 0 ? ['No live revenue data available'] : [],
@@ -458,7 +499,9 @@ router.post('/ask-assistant', async (req: Request, res: Response): Promise<void>
 
     res.json({ success: true, data: answer });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'ASSISTANT_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'ASSISTANT_FAILED', message: err.message } });
   }
 });
 
@@ -472,7 +515,9 @@ router.get('/decisions', async (req: Request, res: Response): Promise<void> => {
     const decisions = await decisionIntelligenceEngine.listDecisions(workspaceId);
     res.json({ success: true, data: decisions });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'DECISIONS_FETCH_FAILED', message: err.message } });
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'DECISIONS_FETCH_FAILED', message: err.message } });
   }
 });
 
@@ -513,7 +558,9 @@ router.post(
 
       res.status(201).json({ success: true, data: decision });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'DECISION_CREATE_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'DECISION_CREATE_FAILED', message: err.message } });
     }
   }
 );
@@ -540,7 +587,9 @@ router.post(
 
       res.json({ success: true, data: evaluated });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'DECISION_EVAL_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'DECISION_EVAL_FAILED', message: err.message } });
     }
   }
 );

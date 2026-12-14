@@ -26,6 +26,7 @@ export class CreditPackService {
     orderId: string;
     paymentId: string;
     totalAmount: number;
+    environment?: string;
   }> {
     const {
       workspaceId,
@@ -118,6 +119,7 @@ export class CreditPackService {
       orderId,
       paymentId,
       totalAmount,
+      environment: (provider as { environment?: string }).environment || 'sandbox',
     };
   }
 
@@ -169,12 +171,25 @@ export class CreditPackService {
     const provider = billingManager.getProvider(payment.providerName);
     const verification = await provider.verifyPayment(orderId);
 
-    if (!verification.isPaid) {
+    if (!verification.isPaid || verification.paymentStatus !== 'successful') {
       payment.status = 'failed';
       await db
         .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${payment.paymentId}`)
         .set(payment);
       throw new Error(`Payment verification failed for order ${orderId}`);
+    }
+
+    if (
+      !Number.isFinite(verification.amountPaid) ||
+      Math.round(verification.amountPaid * 100) !== Math.round(payment.amount * 100)
+    ) {
+      throw new Error('PAYMENT_AMOUNT_MISMATCH: verified amount does not match persisted payment');
+    }
+
+    if (verification.currency.toUpperCase() !== payment.currency.toUpperCase()) {
+      throw new Error(
+        'PAYMENT_CURRENCY_MISMATCH: verified currency does not match persisted payment'
+      );
     }
 
     const pack = getCreditPack(payment.itemReferenceId);

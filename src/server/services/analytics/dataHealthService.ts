@@ -123,13 +123,17 @@ export class DataHealthService {
       recordsProcessed: current.recordsProcessed + recordsProcessed,
       recordsRejected: current.recordsRejected + recordsRejected,
       recordsDuplicated: current.recordsDuplicated + recordsDuplicated,
-      missingFieldsDetected: Array.from(new Set([...current.missingFieldsDetected, ...missingFields])),
+      missingFieldsDetected: Array.from(
+        new Set([...current.missingFieldsDetected, ...missingFields])
+      ),
       historicalCoverageStart: coverageWindow?.start || current.historicalCoverageStart,
       historicalCoverageEnd: coverageWindow?.end || current.historicalCoverageEnd,
       unresolvedErrors: unresolved.slice(-10), // keep latest 10
     };
 
-    await db.doc<ConnectorHealthEntity>(`workspaces/${workspaceId}/connectorHealth/${provider}`).set(updated);
+    await db
+      .doc<ConnectorHealthEntity>(`workspaces/${workspaceId}/connectorHealth/${provider}`)
+      .set(updated);
     return updated;
   }
 

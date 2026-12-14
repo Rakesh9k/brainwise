@@ -91,9 +91,7 @@ export class EntitlementError extends Error {
   }
 }
 
-function featureToCounterField(
-  featureKey: QuotaFeatureKey
-): keyof EntitlementQuotaState['counts'] {
+function featureToCounterField(featureKey: QuotaFeatureKey): keyof EntitlementQuotaState['counts'] {
   if (featureKey === 'competitorsMax') return 'competitors';
   if (featureKey === 'integrationsMax') return 'integrations';
   return 'activeAutomations';
@@ -302,7 +300,11 @@ export class EntitlementEngine {
     idempotencyKey?: string;
     ttlMs?: number;
     getInitialCounts?: () => Promise<Partial<EntitlementQuotaState['counts']>>;
-  }): Promise<{ reservationId: string; alreadyReservedOrConsumed: boolean; limit: number | 'unlimited' | 'all' }> {
+  }): Promise<{
+    reservationId: string;
+    alreadyReservedOrConsumed: boolean;
+    limit: number | 'unlimited' | 'all';
+  }> {
     const {
       workspaceId,
       featureKey,
@@ -325,9 +327,7 @@ export class EntitlementEngine {
     const quotaRef = db.doc<EntitlementQuotaState>(
       `workspaces/${workspaceId}/entitlementQuota/state`
     );
-    const subRef = db.doc<SubscriptionRecord>(
-      `workspaces/${workspaceId}/subscription/current`
-    );
+    const subRef = db.doc<SubscriptionRecord>(`workspaces/${workspaceId}/subscription/current`);
 
     try {
       const outcome = await db.runTransaction(async (tx) => {
@@ -431,7 +431,12 @@ export class EntitlementEngine {
                 limit: limitVal,
                 currentUsage,
                 upgradeRequired: true,
-                recommendedPlan: planId === 'starter' ? 'professional' : planId === 'free' ? 'starter' : 'business',
+                recommendedPlan:
+                  planId === 'starter'
+                    ? 'professional'
+                    : planId === 'free'
+                      ? 'starter'
+                      : 'business',
               }
             );
           }
@@ -518,7 +523,13 @@ export class EntitlementEngine {
       if ((dedupeKey && consumedKeys[dedupeKey]) || (idempKey && consumedKeys[idempKey])) {
         if (reservations[reservationId]) {
           delete reservations[reservationId];
-          tx.set(quotaRef, { ...state, counts, reservations, consumedKeys, updatedAt: new Date().toISOString() });
+          tx.set(quotaRef, {
+            ...state,
+            counts,
+            reservations,
+            consumedKeys,
+            updatedAt: new Date().toISOString(),
+          });
         }
         return false;
       }
@@ -783,7 +794,8 @@ export class EntitlementEngine {
       initialCounts?: Partial<EntitlementQuotaState['counts']>;
     }
   ): { eventType: EntitlementEventType; limit?: number | 'all'; currentUsage: number } {
-    const { workspaceId, featureKey, delta, resourceKey, subSnap, quotaSnap, initialCounts } = params;
+    const { workspaceId, featureKey, delta, resourceKey, subSnap, quotaSnap, initialCounts } =
+      params;
     const quotaRef = db.doc<EntitlementQuotaState>(
       `workspaces/${workspaceId}/entitlementQuota/state`
     );

@@ -10,11 +10,7 @@ function isAutomatedTestRuntime(): boolean {
   if (process.env.NODE_ENV === 'production') {
     return false;
   }
-  return (
-    process.env.NODE_ENV === 'test' ||
-    process.env.TEST_MODE === 'true' ||
-    serverConfig.isTest
-  );
+  return process.env.NODE_ENV === 'test' || process.env.TEST_MODE === 'true' || serverConfig.isTest;
 }
 
 /**
@@ -32,16 +28,8 @@ export async function exchangeOAuthCode(params: {
   extra?: Record<string, unknown>;
   method?: 'POST' | 'GET';
 }): Promise<OAuthTokenResult> {
-  const {
-    providerId,
-    tokenUrl,
-    code,
-    redirectUri,
-    clientId,
-    clientSecret,
-    defaultScopes,
-    extra,
-  } = params;
+  const { providerId, tokenUrl, code, redirectUri, clientId, clientSecret, defaultScopes, extra } =
+    params;
 
   if (!code || !code.trim()) {
     throw new Error(`OAUTH_INVALID_CODE: Authorization code is required for ${providerId}.`);
@@ -161,9 +149,7 @@ export async function refreshOAuthToken(params: {
 
   const data = (await resp.json()) as Record<string, any>;
   if (!data?.access_token) {
-    throw new Error(
-      `OAUTH_REFRESH_FAILED: ${providerId} refresh response omitted access_token.`
-    );
+    throw new Error(`OAUTH_REFRESH_FAILED: ${providerId} refresh response omitted access_token.`);
   }
 
   return {

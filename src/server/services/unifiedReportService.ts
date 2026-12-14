@@ -201,7 +201,8 @@ export class UnifiedReportService {
     const marketDossier = await marketIntelligenceService.getMarketIntelligenceDossier({
       workspaceId,
       industry: profile?.industry || 'B2B Software',
-      geography: profile?.country || (typeof profile?.location === 'string' ? profile.location : 'India'),
+      geography:
+        profile?.country || (typeof profile?.location === 'string' ? profile.location : 'India'),
     });
 
     // 3. Dept 3: Competitive Intelligence
@@ -211,7 +212,10 @@ export class UnifiedReportService {
       depth: 85,
       label: businessName,
     };
-    const positioning = competitiveIntelligenceService.calculatePositioningMatrix(userCoords, competitors);
+    const positioning = competitiveIntelligenceService.calculatePositioningMatrix(
+      userCoords,
+      competitors
+    );
 
     // 4. Dept 4: Financial Intelligence
     const financialMetrics = financialIntelligenceService.calculateMetrics({
@@ -313,7 +317,8 @@ export class UnifiedReportService {
     const evidenceCitations = [
       {
         citationId: 'cit_govt_upi_01',
-        claimText: 'UPI recorded 14.44 billion monthly transactions, driving zero-MDR consumer adoption.',
+        claimText:
+          'UPI recorded 14.44 billion monthly transactions, driving zero-MDR consumer adoption.',
         sourceType: 'GOVERNMENT_GAZETTE',
         sourceUrl: 'https://www.npci.org.in/what-we-do/upi/product-statistics',
         verifiedAt: now,
@@ -329,7 +334,8 @@ export class UnifiedReportService {
       },
       {
         citationId: 'cit_dpdpa_residency_03',
-        claimText: 'Indian Digital Personal Data Protection Act 2023 mandates regional audit trail.',
+        claimText:
+          'Indian Digital Personal Data Protection Act 2023 mandates regional audit trail.',
         sourceType: 'GOVERNMENT_GAZETTE',
         sourceUrl: 'https://www.meity.gov.in',
         verifiedAt: now,
@@ -373,8 +379,11 @@ export class UnifiedReportService {
         targetCustomerSegments: [marketDossier.targetCustomerSegment],
         indiaMarketSpecifics: {
           tierBreakdown: `${marketDossier.geographicOpportunities.tier1Opportunity} | ${marketDossier.geographicOpportunities.tier2Tier3Opportunity}`,
-          upiAdoptionTrend: marketDossier.geographicOpportunities.infrastructureTailwinds[0] || 'UPI Autopay',
-          msmeTaxNotes: marketDossier.geographicOpportunities.regulatoryConsiderations[0] || 'Section 44AD Presumptive Taxation',
+          upiAdoptionTrend:
+            marketDossier.geographicOpportunities.infrastructureTailwinds[0] || 'UPI Autopay',
+          msmeTaxNotes:
+            marketDossier.geographicOpportunities.regulatoryConsiderations[0] ||
+            'Section 44AD Presumptive Taxation',
         },
       },
 
@@ -382,7 +391,8 @@ export class UnifiedReportService {
       section3_CompetitiveWhitespace: {
         trackedCompetitorCount: competitors.length,
         nearestRival: positioning.nearestCompetitor,
-        whitespaceOpportunity: positioning.whitespaceOpportunities[0] || 'High-Speed / Low-Friction Quadrant',
+        whitespaceOpportunity:
+          positioning.whitespaceOpportunities[0] || 'High-Speed / Low-Friction Quadrant',
         positioningCoordinates: positioning.competitors.map((p) => ({
           name: p.companyName,
           xPriceValue: p.xPrice,
@@ -423,7 +433,8 @@ export class UnifiedReportService {
           ratio: brandProposal.visualIdentity.typographyLadder.ratio,
           headingFont: brandProposal.visualIdentity.typographyLadder.headingFont,
           bodyFont: brandProposal.visualIdentity.typographyLadder.bodyFont,
-          scaleDisplay: brandProposal.visualIdentity.typographyLadder.scaleTokens.display || '48.8px',
+          scaleDisplay:
+            brandProposal.visualIdentity.typographyLadder.scaleTokens.display || '48.8px',
           scaleH1: brandProposal.visualIdentity.typographyLadder.scaleTokens.h1 || '39.1px',
         },
         colorPalette: {
@@ -431,7 +442,9 @@ export class UnifiedReportService {
           accent: brandProposal.visualIdentity.colorPalette.accent,
           background: brandProposal.visualIdentity.colorPalette.background,
         },
-        collateralFormats: brandProposal.collateralOptions.map((c) => `${c.title} (SVG Vector Collateral)`),
+        collateralFormats: brandProposal.collateralOptions.map(
+          (c) => `${c.title} (SVG Vector Collateral)`
+        ),
       },
 
       // Section 6
@@ -486,7 +499,10 @@ export class UnifiedReportService {
   /**
    * Retrieves a stored unified dossier
    */
-  public async getDossier(workspaceId: string, dossierId: string): Promise<UnifiedExecutiveDossier | null> {
+  public async getDossier(
+    workspaceId: string,
+    dossierId: string
+  ): Promise<UnifiedExecutiveDossier | null> {
     const snap = await db.doc(`workspaces/${workspaceId}/executiveDossiers/${dossierId}`).get();
     return snap.exists && snap.data() ? (snap.data() as unknown as UnifiedExecutiveDossier) : null;
   }
@@ -573,16 +589,66 @@ export class UnifiedReportService {
       ['SECTION', 'METRIC', 'VALUE', 'CALCULATION_OR_SOURCE'],
       ['OVERVIEW', 'Verdict', dossier.verdict, 'Idea Intelligence Evaluation'],
       ['OVERVIEW', 'Opportunity Score', `${dossier.overallScore}/100`, 'Linear Composite Formula'],
-      ['MARKET', 'TAM (INR)', String(dossier.section2_MarketDynamics.tamInr), 'Top-Down MSME Model'],
-      ['MARKET', 'SAM (INR)', String(dossier.section2_MarketDynamics.samInr), 'Digital Tier 1/2 Model'],
-      ['MARKET', 'SOM (INR)', String(dossier.section2_MarketDynamics.somInr), '1.5% Reachable Share'],
-      ['FINANCE', 'LTV (INR)', String(dossier.section4_FinancialFeasibility.ltv), 'Gross Profit x Lifetime'],
-      ['FINANCE', 'CAC (INR)', String(dossier.section4_FinancialFeasibility.cac), 'Blended Acquisition Cost'],
-      ['FINANCE', 'LTV:CAC Ratio', `${dossier.section4_FinancialFeasibility.ltvCacRatio}x`, 'LTV / CAC'],
-      ['FINANCE', 'Break-Even Accounts', String(dossier.section4_FinancialFeasibility.breakEvenCustomers), 'OpEx / Unit Margin'],
-      ['BRAND', 'USP', `"${dossier.section5_BrandBlueprint.usp.replace(/"/g, '""')}"`, 'Brand Studio'],
-      ['GROWTH', 'Top Opportunity', `"${dossier.section6_GrowthRoadmap.topOpportunities[0] || ''}"`, 'ICE Prioritization'],
-      ['WATCH', 'Health Score', `${dossier.section7_BusinessWatch.healthScore}/100`, 'Continuous Surveillance'],
+      [
+        'MARKET',
+        'TAM (INR)',
+        String(dossier.section2_MarketDynamics.tamInr),
+        'Top-Down MSME Model',
+      ],
+      [
+        'MARKET',
+        'SAM (INR)',
+        String(dossier.section2_MarketDynamics.samInr),
+        'Digital Tier 1/2 Model',
+      ],
+      [
+        'MARKET',
+        'SOM (INR)',
+        String(dossier.section2_MarketDynamics.somInr),
+        '1.5% Reachable Share',
+      ],
+      [
+        'FINANCE',
+        'LTV (INR)',
+        String(dossier.section4_FinancialFeasibility.ltv),
+        'Gross Profit x Lifetime',
+      ],
+      [
+        'FINANCE',
+        'CAC (INR)',
+        String(dossier.section4_FinancialFeasibility.cac),
+        'Blended Acquisition Cost',
+      ],
+      [
+        'FINANCE',
+        'LTV:CAC Ratio',
+        `${dossier.section4_FinancialFeasibility.ltvCacRatio}x`,
+        'LTV / CAC',
+      ],
+      [
+        'FINANCE',
+        'Break-Even Accounts',
+        String(dossier.section4_FinancialFeasibility.breakEvenCustomers),
+        'OpEx / Unit Margin',
+      ],
+      [
+        'BRAND',
+        'USP',
+        `"${dossier.section5_BrandBlueprint.usp.replace(/"/g, '""')}"`,
+        'Brand Studio',
+      ],
+      [
+        'GROWTH',
+        'Top Opportunity',
+        `"${dossier.section6_GrowthRoadmap.topOpportunities[0] || ''}"`,
+        'ICE Prioritization',
+      ],
+      [
+        'WATCH',
+        'Health Score',
+        `${dossier.section7_BusinessWatch.healthScore}/100`,
+        'Continuous Surveillance',
+      ],
     ];
 
     return rows.map((r) => r.join(',')).join('\n');

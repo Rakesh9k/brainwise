@@ -64,9 +64,7 @@ import type {
   AssetRecommendationItem,
   SemanticAssetSearchResultItem,
 } from '../../server/types/assetIntelligence';
-import type {
-  AssistantMessage,
-} from '../../server/types/conversationalAssetAssistant';
+import type { AssistantMessage } from '../../server/types/conversationalAssetAssistant';
 import {
   Button,
   EmptyState,
@@ -124,8 +122,11 @@ export const AssetLibraryPage: React.FC = () => {
   const [pageSize, setPageSize] = useState(12);
 
   // Identity hub sub-navigation state
-  const [identityTab, setIdentityTab] = useState<'logos' | 'tokens' | 'guidelines' | 'guardian' | 'versions'>('logos');
-  const [authoritativeIdentity, setAuthoritativeIdentity] = useState<AuthoritativeBrandIdentityEntity | null>(null);
+  const [identityTab, setIdentityTab] = useState<
+    'logos' | 'tokens' | 'guidelines' | 'guardian' | 'versions'
+  >('logos');
+  const [authoritativeIdentity, setAuthoritativeIdentity] =
+    useState<AuthoritativeBrandIdentityEntity | null>(null);
   const [_identityVersions, setIdentityVersions] = useState<AuthoritativeBrandIdentityEntity[]>([]);
   const [_complianceReport, setComplianceReport] = useState<BrandComplianceReport | null>(null);
   const [driftReport, setDriftReport] = useState<BrandDriftReport | null>(null);
@@ -135,10 +136,15 @@ export const AssetLibraryPage: React.FC = () => {
   const [_selectedLogoVariant, setSelectedLogoVariant] = useState<LogoVariantSpec | null>(null);
 
   // Print & Packaging Intelligence state
-  const [packagingTab, setPackagingTab] = useState<'overview' | 'workflow' | 'preflight' | 'ocr' | 'dielines'>('overview');
+  const [packagingTab, setPackagingTab] = useState<
+    'overview' | 'workflow' | 'preflight' | 'ocr' | 'dielines'
+  >('overview');
   const [_packagingAssetsList, setPackagingAssetsList] = useState<PackagingAssetEntity[]>([]);
-  const [activePreflightReport, setActivePreflightReport] = useState<PrintReadinessReport | null>(null);
-  const [activeContentReport, setActiveContentReport] = useState<PackagingContentIntelligenceReport | null>(null);
+  const [activePreflightReport, setActivePreflightReport] = useState<PrintReadinessReport | null>(
+    null
+  );
+  const [activeContentReport, setActiveContentReport] =
+    useState<PackagingContentIntelligenceReport | null>(null);
   const [isEvaluatingReadiness, setIsEvaluatingReadiness] = useState(false);
   const [_isExtractingOcr, setIsExtractingOcr] = useState(false);
   const [dielineModalOpen, setDielineModalOpen] = useState(false);
@@ -162,11 +168,23 @@ export const AssetLibraryPage: React.FC = () => {
   const [previewAsset, setPreviewAsset] = useState<BrandAsset | null>(null);
   const [previewSlideIdx, setPreviewSlideIdx] = useState(0);
   const [_renameValue, setRenameValue] = useState('');
-  const [activeDetailTab, setActiveDetailTab] = useState<'preview' | 'preflight' | 'ocr' | 'metadata' | 'versions' | 'organization' | 'compliance' | 'intelligence' | 'performance'>('preview');
+  const [activeDetailTab, setActiveDetailTab] = useState<
+    | 'preview'
+    | 'preflight'
+    | 'ocr'
+    | 'metadata'
+    | 'versions'
+    | 'organization'
+    | 'compliance'
+    | 'intelligence'
+    | 'performance'
+  >('preview');
   const [assetPerformance, setAssetPerformance] = useState<any | null>(null);
   const [isLoadingPerformance, setIsLoadingPerformance] = useState(false);
   const [derivativeModalOpen, setDerivativeModalOpen] = useState(false);
-  const [derivativeTargetFormat, setDerivativeTargetFormat] = useState<'square_post' | 'story_vertical' | 'landscape_banner' | 'flyer_print' | 'poster_print'>('story_vertical');
+  const [derivativeTargetFormat, setDerivativeTargetFormat] = useState<
+    'square_post' | 'story_vertical' | 'landscape_banner' | 'flyer_print' | 'poster_print'
+  >('story_vertical');
   const [isCreatingDerivative, setIsCreatingDerivative] = useState(false);
 
   // AI Intelligence & Semantic Search State (Phase 7)
@@ -179,7 +197,9 @@ export const AssetLibraryPage: React.FC = () => {
   // AI Recommendation Modal State
   const [recommendModalOpen, setRecommendModalOpen] = useState(false);
   const [recommendBrief, setRecommendBrief] = useState('');
-  const [recommendChannel, setRecommendChannel] = useState<'Instagram' | 'Print' | 'Packaging' | 'Web'>('Instagram');
+  const [recommendChannel, setRecommendChannel] = useState<
+    'Instagram' | 'Print' | 'Packaging' | 'Web'
+  >('Instagram');
   const [recommendationList, setRecommendationList] = useState<AssetRecommendationItem[]>([]);
   const [generatedRecommendDesigns, setGeneratedRecommendDesigns] = useState<
     GeneratedCollateralVariation[]
@@ -200,7 +220,9 @@ export const AssetLibraryPage: React.FC = () => {
         facts: ['Connected to Business Brain and Unified Asset Registry.'],
         extractedContent: [],
         assumptions: [],
-        suggestions: ['Try asking: "Find all approved logos", "Show packaging for our products", or "Detect brand drift".'],
+        suggestions: [
+          'Try asking: "Find all approved logos", "Show packaging for our products", or "Detect brand drift".',
+        ],
       },
       groundedIn: {},
       suggestedQuickReplies: [
@@ -217,8 +239,12 @@ export const AssetLibraryPage: React.FC = () => {
 
   // Upload management state
   const [stagedFiles, setStagedFiles] = useState<File[]>([]);
-  const [uploadSection, _setUploadSection] = useState<'Active' | 'Identity' | 'Print & Packaging' | 'Social Media'>('Active');
-  const [uploadCategory, _setUploadCategory] = useState<'Logo' | 'Collateral' | 'Packaging' | 'Social' | 'Photography' | 'Document'>('Collateral');
+  const [uploadSection, _setUploadSection] = useState<
+    'Active' | 'Identity' | 'Print & Packaging' | 'Social Media'
+  >('Active');
+  const [uploadCategory, _setUploadCategory] = useState<
+    'Logo' | 'Collateral' | 'Packaging' | 'Social' | 'Photography' | 'Document'
+  >('Collateral');
   const [isUploading, setIsUploading] = useState(false);
   const [_uploadProgress, setUploadProgress] = useState(0);
   const [dragOver, setDragOver] = useState(false);
@@ -281,10 +307,18 @@ export const AssetLibraryPage: React.FC = () => {
     const total = state.assets.length;
     const active = state.assets.filter((a) => a.status !== 'Archived').length;
     const approved = state.assets.filter((a) => a.status === 'Approved').length;
-    const pending = state.assets.filter((a) => a.status === 'Draft' || (a.status as string) === 'pending').length;
-    const identityCount = state.assets.filter((a) => a.folder === 'Identity' && a.status !== 'Archived').length;
-    const packagingCount = state.assets.filter((a) => a.folder === 'Print & Packaging' && a.status !== 'Archived').length;
-    const socialCount = state.assets.filter((a) => a.folder === 'Social Media' && a.status !== 'Archived').length;
+    const pending = state.assets.filter(
+      (a) => a.status === 'Draft' || (a.status as string) === 'pending'
+    ).length;
+    const identityCount = state.assets.filter(
+      (a) => a.folder === 'Identity' && a.status !== 'Archived'
+    ).length;
+    const packagingCount = state.assets.filter(
+      (a) => a.folder === 'Print & Packaging' && a.status !== 'Archived'
+    ).length;
+    const socialCount = state.assets.filter(
+      (a) => a.folder === 'Social Media' && a.status !== 'Archived'
+    ).length;
     const archivedCount = state.assets.filter((a) => a.status === 'Archived').length;
     const approvalRate = total > 0 ? Math.round((approved / total) * 100) : 100;
     return {
@@ -316,7 +350,8 @@ export const AssetLibraryPage: React.FC = () => {
         if (a.status === 'Archived') return false;
         if (folderFilter !== 'all' && a.folder !== folderFilter) return false;
         if (statusFilter !== 'all' && a.status !== statusFilter) return false;
-        if (categoryFilter !== 'all' && a.category.toLowerCase() !== categoryFilter.toLowerCase()) return false;
+        if (categoryFilter !== 'all' && a.category.toLowerCase() !== categoryFilter.toLowerCase())
+          return false;
         return (
           !q ||
           a.title.toLowerCase().includes(q) ||
@@ -378,7 +413,9 @@ export const AssetLibraryPage: React.FC = () => {
         continue;
       }
       if (file.size > 15 * 1024 * 1024) {
-        showToast(`Excluded "${file.name}": Exceeds maximum 15MB file size limit.`, { tone: 'error' });
+        showToast(`Excluded "${file.name}": Exceeds maximum 15MB file size limit.`, {
+          tone: 'error',
+        });
         continue;
       }
       valid.push(file);
@@ -583,7 +620,9 @@ export const AssetLibraryPage: React.FC = () => {
 
   const handleDownloadDesignTokens = () => {
     if (!authoritativeIdentity) return;
-    const blob = new Blob([authoritativeIdentity.tokens.rawTokensJson], { type: 'application/json' });
+    const blob = new Blob([authoritativeIdentity.tokens.rawTokensJson], {
+      type: 'application/json',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -796,11 +835,15 @@ export const AssetLibraryPage: React.FC = () => {
         ),
       ]);
 
-      const recs = recsRes.status === 'fulfilled' && Array.isArray(recsRes.value) ? recsRes.value : [];
+      const recs =
+        recsRes.status === 'fulfilled' && Array.isArray(recsRes.value) ? recsRes.value : [];
       setRecommendationList(recs);
 
       let designs: GeneratedCollateralVariation[] = [];
-      if (aiDesignRes.status === 'fulfilled' && Array.isArray((aiDesignRes.value as any)?.variations)) {
+      if (
+        aiDesignRes.status === 'fulfilled' &&
+        Array.isArray((aiDesignRes.value as any)?.variations)
+      ) {
         designs = (aiDesignRes.value as any).variations.slice(0, 3);
       }
       if (designs.length === 0) {
@@ -808,7 +851,8 @@ export const AssetLibraryPage: React.FC = () => {
           category: targetCategory,
           prompt: recommendBrief,
           brandName,
-          tagline: state.brand?.tagline || state.brain?.valueProposition || `${brandName} Signature`,
+          tagline:
+            state.brand?.tagline || state.brain?.valueProposition || `${brandName} Signature`,
           positioning:
             state.brand?.positioningStatement ||
             state.brain?.brandPositioning ||
@@ -858,13 +902,18 @@ export const AssetLibraryPage: React.FC = () => {
           : 'No saved logo assets found yet. Head to **Brand Studio → AI Logo Studio** to generate and save your Master Mark.';
       } else if (/packag|box|label|pouch|carton|sleeve/i.test(lower)) {
         matched = allAssets.filter(
-          (a) => /packag|collateral|flyer|poster/i.test(a.category) || /packag|box|sleeve|label|bar|card/i.test(a.title)
+          (a) =>
+            /packag|collateral|flyer|poster/i.test(a.category) ||
+            /packag|box|sleeve|label|bar|card/i.test(a.title)
         );
         summaryHeader = matched.length
           ? `Found ${matched.length} packaging & print collateral asset(s):`
           : `No dedicated packaging designs are saved yet for **${state.brain.businessName || 'your brand'}**. You can generate packaging collateral in **Brand Studio → AI Brand Assets**.`;
       } else if (/social|insta|carousel|post|campaign/i.test(lower)) {
-        matched = allAssets.filter((a) => /social|carousel|post|campaign/i.test(a.category) || /social|carousel/i.test(a.title));
+        matched = allAssets.filter(
+          (a) =>
+            /social|carousel|post|campaign/i.test(a.category) || /social|carousel/i.test(a.title)
+        );
         summaryHeader = matched.length
           ? `Found ${matched.length} social & campaign asset(s):`
           : 'No social carousels saved yet. Open **Brand Studio → AI Assets & Social Studio** to create a 3–7 slide carousel.';
@@ -884,20 +933,30 @@ export const AssetLibraryPage: React.FC = () => {
             `• **Total Assets:** ${allAssets.length} (${approvedCount} Approved, ${draftCount} Draft)\n` +
             `• **Brand Voice:** ${state.brand.guidelines?.brandVoice || 'Not locked yet'}\n` +
             `• **Visual Direction:** ${state.brand.visualDirection || 'Default'}\n` +
-            (draftCount > 0 ? `\nRecommendation: Review and approve your ${draftCount} draft asset(s) to lock brand consistency.` : '\nAll saved assets are aligned and approved.'),
+            (draftCount > 0
+              ? `\nRecommendation: Review and approve your ${draftCount} draft asset(s) to lock brand consistency.`
+              : '\nAll saved assets are aligned and approved.'),
           explainability: {
-            facts: [`Audited ${allAssets.length} registry asset(s) against Brand Studio guidelines.`],
+            facts: [
+              `Audited ${allAssets.length} registry asset(s) against Brand Studio guidelines.`,
+            ],
             extractedContent: [],
             assumptions: [],
             suggestions: ['Show approved logos', 'Show packaging designs', 'Show social carousels'],
           },
           groundedIn: { businessName: state.brain.businessName },
-          suggestedQuickReplies: ['Find all approved logos', 'Show social carousels', 'Check for duplicates'],
+          suggestedQuickReplies: [
+            'Find all approved logos',
+            'Show social carousels',
+            'Check for duplicates',
+          ],
           timestamp: new Date().toISOString(),
         };
       } else if (/duplicat/i.test(lower)) {
         const seen = new Map<string, number>();
-        allAssets.forEach((a) => seen.set(a.title.toLowerCase(), (seen.get(a.title.toLowerCase()) || 0) + 1));
+        allAssets.forEach((a) =>
+          seen.set(a.title.toLowerCase(), (seen.get(a.title.toLowerCase()) || 0) + 1)
+        );
         const dupes = Array.from(seen.entries()).filter(([, cnt]) => cnt > 1);
         return {
           messageId: `msg_local_${Date.now()}`,
@@ -927,13 +986,19 @@ export const AssetLibraryPage: React.FC = () => {
         role: 'assistant',
         content: listLines ? `${summaryHeader}\n\n${listLines}` : summaryHeader,
         explainability: {
-          facts: [`Searched ${allAssets.length} asset(s) in ${state.brain.businessName || 'workspace'} registry.`],
+          facts: [
+            `Searched ${allAssets.length} asset(s) in ${state.brain.businessName || 'workspace'} registry.`,
+          ],
           extractedContent: [],
           assumptions: [],
           suggestions: ['Find all approved logos', 'Detect brand drift', 'Check for duplicates'],
         },
         groundedIn: { businessName: state.brain.businessName },
-        suggestedQuickReplies: ['Find all approved logos', 'Detect brand drift', 'Check for duplicates'],
+        suggestedQuickReplies: [
+          'Find all approved logos',
+          'Detect brand drift',
+          'Check for duplicates',
+        ],
         timestamp: new Date().toISOString(),
       };
     };
@@ -1076,11 +1141,7 @@ export const AssetLibraryPage: React.FC = () => {
         subtitle="Manage authoritative brand identity, packaging dielines, multi-slide carousels, vector assets, and production collateral."
         actions={
           <div data-tour="asset-library-actions" className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setAssistantModalOpen(true)}
-            >
+            <Button variant="secondary" size="sm" onClick={() => setAssistantModalOpen(true)}>
               <Bot className="w-4 h-4 text-[#FF7417]" />
               AI Assistant
             </Button>
@@ -1212,15 +1273,23 @@ export const AssetLibraryPage: React.FC = () => {
       {/* 1. EXECUTIVE ASSET OVERVIEW BAR */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="p-3.5 rounded-[14px] bg-white border border-[#ECECE8] shadow-xs flex flex-col justify-between">
-          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">Total Assets</div>
+          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">
+            Total Assets
+          </div>
           <div className="text-xl font-bold font-mono-num text-[#171717] mt-1">{metrics.total}</div>
           <div className="text-[10px] text-[#686864] mt-0.5">Across 5 primary sections</div>
         </div>
 
         <div className="p-3.5 rounded-[14px] bg-white border border-[#ECECE8] shadow-xs flex flex-col justify-between">
-          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">Approved Active</div>
-          <div className="text-xl font-bold font-mono-num text-[#1E7E34] mt-1">{metrics.approved}</div>
-          <div className="text-[10px] text-[#686864] mt-0.5">{metrics.approvalRate}% compliance rate</div>
+          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">
+            Approved Active
+          </div>
+          <div className="text-xl font-bold font-mono-num text-[#1E7E34] mt-1">
+            {metrics.approved}
+          </div>
+          <div className="text-[10px] text-[#686864] mt-0.5">
+            {metrics.approvalRate}% compliance rate
+          </div>
         </div>
 
         <button
@@ -1236,26 +1305,44 @@ export const AssetLibraryPage: React.FC = () => {
               : 'bg-white border-[#ECECE8] hover:border-[#FF7417]'
           }`}
         >
-          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">Pending Review</div>
-          <div className="text-xl font-bold font-mono-num text-[#FF7417] mt-1">{metrics.pending}</div>
-          <div className="text-[10px] text-[#686864] mt-0.5">{statusFilter === 'Draft' ? 'Click to show all' : 'Click to filter pending'}</div>
+          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">
+            Pending Review
+          </div>
+          <div className="text-xl font-bold font-mono-num text-[#FF7417] mt-1">
+            {metrics.pending}
+          </div>
+          <div className="text-[10px] text-[#686864] mt-0.5">
+            {statusFilter === 'Draft' ? 'Click to show all' : 'Click to filter pending'}
+          </div>
         </button>
 
         <div className="p-3.5 rounded-[14px] bg-white border border-[#ECECE8] shadow-xs flex flex-col justify-between">
-          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">Identity &amp; Logos</div>
-          <div className="text-xl font-bold font-mono-num text-[#171717] mt-1">{metrics.identityCount}</div>
+          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">
+            Identity &amp; Logos
+          </div>
+          <div className="text-xl font-bold font-mono-num text-[#171717] mt-1">
+            {metrics.identityCount}
+          </div>
           <div className="text-[10px] text-[#686864] mt-0.5">Authoritative variants</div>
         </div>
 
         <div className="p-3.5 rounded-[14px] bg-white border border-[#ECECE8] shadow-xs flex flex-col justify-between">
-          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">Print &amp; Packaging</div>
-          <div className="text-xl font-bold font-mono-num text-[#171717] mt-1">{metrics.packagingCount}</div>
+          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">
+            Print &amp; Packaging
+          </div>
+          <div className="text-xl font-bold font-mono-num text-[#171717] mt-1">
+            {metrics.packagingCount}
+          </div>
           <div className="text-[10px] text-[#686864] mt-0.5">300 DPI CMYK specifications</div>
         </div>
 
         <div className="p-3.5 rounded-[14px] bg-white border border-[#ECECE8] shadow-xs flex flex-col justify-between">
-          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">Social Creatives</div>
-          <div className="text-xl font-bold font-mono-num text-[#171717] mt-1">{metrics.socialCount}</div>
+          <div className="text-[11px] font-mono uppercase text-[#888884] tracking-wider">
+            Social Creatives
+          </div>
+          <div className="text-xl font-bold font-mono-num text-[#171717] mt-1">
+            {metrics.socialCount}
+          </div>
           <div className="text-[10px] text-[#686864] mt-0.5">Carousels &amp; static posts</div>
         </div>
       </div>
@@ -1328,7 +1415,9 @@ export const AssetLibraryPage: React.FC = () => {
                 aria-label="Grid view"
                 onClick={() => setViewMode('grid')}
                 className={`p-1.5 rounded-[6px] transition-colors cursor-pointer ${
-                  viewMode === 'grid' ? 'bg-[#FF7417] text-white shadow-xs' : 'text-[#686864] hover:text-[#252525]'
+                  viewMode === 'grid'
+                    ? 'bg-[#FF7417] text-white shadow-xs'
+                    : 'text-[#686864] hover:text-[#252525]'
                 }`}
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -1338,7 +1427,9 @@ export const AssetLibraryPage: React.FC = () => {
                 aria-label="List view"
                 onClick={() => setViewMode('list')}
                 className={`p-1.5 rounded-[6px] transition-colors cursor-pointer ${
-                  viewMode === 'list' ? 'bg-[#FF7417] text-white shadow-xs' : 'text-[#686864] hover:text-[#252525]'
+                  viewMode === 'list'
+                    ? 'bg-[#FF7417] text-white shadow-xs'
+                    : 'text-[#686864] hover:text-[#252525]'
                 }`}
               >
                 <List className="w-4 h-4" />
@@ -1374,7 +1465,11 @@ export const AssetLibraryPage: React.FC = () => {
                   handleSemanticSearchSubmit(val);
                 }
               }}
-              placeholder={isAiSearchMode ? 'Ask AI: "Find product photos with white background"...' : 'Search assets, prompts, categories...'}
+              placeholder={
+                isAiSearchMode
+                  ? 'Ask AI: "Find product photos with white background"...'
+                  : 'Search assets, prompts, categories...'
+              }
               className="w-full sm:w-80"
             />
             <Button
@@ -1450,14 +1545,16 @@ export const AssetLibraryPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="font-heading font-bold text-base text-[#171717]">
-                    {authoritativeIdentity?.brandName || state.brand.brandName} · Authoritative Brand System
+                    {authoritativeIdentity?.brandName || state.brand.brandName} · Authoritative
+                    Brand System
                   </h2>
                   <span className="px-2 py-0.5 rounded-full bg-[#EBF7ED] text-[#1E7E34] text-[11px] font-semibold">
                     {authoritativeIdentity?.versionLabel || 'Draft · Not Locked'}
                   </span>
                 </div>
                 <p className="text-xs text-[#686864]">
-                  Single source of truth connected to Business Brain and BrandStudio with deterministic Brand Guardian verification.
+                  Single source of truth connected to Business Brain and BrandStudio with
+                  deterministic Brand Guardian verification.
                 </p>
               </div>
             </div>
@@ -1470,7 +1567,9 @@ export const AssetLibraryPage: React.FC = () => {
                 onClick={handleSyncWithBusinessBrain}
                 className="text-xs"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-[#FF7417] ${isSyncingBrain ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-[#FF7417] ${isSyncingBrain ? 'animate-spin' : ''}`}
+                />
                 Sync with Business Brain
               </Button>
               <Button
@@ -1548,7 +1647,10 @@ export const AssetLibraryPage: React.FC = () => {
           {identityTab === 'logos' && (
             <div className="space-y-4 pt-2">
               <div className="flex items-center justify-between text-xs text-[#686864]">
-                <span>All 10 authoritative logo variations with locked vector coordinates and clear space rules</span>
+                <span>
+                  All 10 authoritative logo variations with locked vector coordinates and clear
+                  space rules
+                </span>
                 <span className="font-mono-num">10 / 10 Approved Variants</span>
               </div>
 
@@ -1576,7 +1678,9 @@ export const AssetLibraryPage: React.FC = () => {
                         >
                           <div
                             className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:object-contain flex items-center justify-center"
-                            dangerouslySetInnerHTML={{ __html: sanitizeAiSvgMarkup(variant.svgMarkup) }}
+                            dangerouslySetInnerHTML={{
+                              __html: sanitizeAiSvgMarkup(variant.svgMarkup),
+                            }}
                           />
                         </div>
 
@@ -1637,7 +1741,9 @@ export const AssetLibraryPage: React.FC = () => {
                         <div className="space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-xs text-[#171717]">{c.name}</span>
-                            <span className="text-[10px] font-mono-num text-[#888884]">{c.roleRatioPct}%</span>
+                            <span className="text-[10px] font-mono-num text-[#888884]">
+                              {c.roleRatioPct}%
+                            </span>
                           </div>
                           <div className="font-mono text-xs text-[#252525]">{c.hex}</div>
                           <div className="text-[10px] text-[#686864] font-mono-num">{c.cmyk}</div>
@@ -1656,10 +1762,13 @@ export const AssetLibraryPage: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#FF7417]" />
-                    <span className="font-heading font-bold text-sm">Brand Guardian AI &amp; Drift Scanner</span>
+                    <span className="font-heading font-bold text-sm">
+                      Brand Guardian AI &amp; Drift Scanner
+                    </span>
                   </div>
                   <p className="text-xs text-[#A0A09C] mt-1">
-                    Audit collateral across social, packaging, and advertising against the authoritative brand identity.
+                    Audit collateral across social, packaging, and advertising against the
+                    authoritative brand identity.
                   </p>
                 </div>
                 <Button
@@ -1678,11 +1787,17 @@ export const AssetLibraryPage: React.FC = () => {
                 <div className="p-4 rounded-[14px] border border-[#ECECE8] bg-white space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-[#171717] block">Workspace Brand Drift Analysis</span>
-                      <span className="text-[#686864]">Scanned {driftReport.totalAssetsScanned} assets across all sections</span>
+                      <span className="font-bold text-[#171717] block">
+                        Workspace Brand Drift Analysis
+                      </span>
+                      <span className="text-[#686864]">
+                        Scanned {driftReport.totalAssetsScanned} assets across all sections
+                      </span>
                     </div>
                     <div className="text-right">
-                      <span className={`text-lg font-bold font-mono-num ${driftReport.driftPercentage > 20 ? 'text-[#C44D00]' : 'text-[#1E7E34]'}`}>
+                      <span
+                        className={`text-lg font-bold font-mono-num ${driftReport.driftPercentage > 20 ? 'text-[#C44D00]' : 'text-[#1E7E34]'}`}
+                      >
                         {driftReport.driftPercentage}% Drift
                       </span>
                     </div>
@@ -1714,7 +1829,8 @@ export const AssetLibraryPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-[#686864]">
-                  Production dielines, pre-flight readiness verification, packaging OCR/label declarations, and vendor workflow tracking.
+                  Production dielines, pre-flight readiness verification, packaging OCR/label
+                  declarations, and vendor workflow tracking.
                 </p>
               </div>
             </div>
@@ -1808,7 +1924,9 @@ export const AssetLibraryPage: React.FC = () => {
                 <span className="text-[11px] text-[#686864]">Buffers guillotine &amp; folds</span>
               </div>
               <div className="p-3 rounded-[10px] bg-[#FAFAF9] border border-[#ECECE8]">
-                <span className="text-[#888884] block font-mono text-[10px]">INK DENSITY (TAC)</span>
+                <span className="text-[#888884] block font-mono text-[10px]">
+                  INK DENSITY (TAC)
+                </span>
                 <span className="font-bold text-[#171717] block mt-0.5">&le; 300% Maximum</span>
                 <span className="text-[11px] text-[#686864]">Prevents offset ink set-off</span>
               </div>
@@ -1823,9 +1941,23 @@ export const AssetLibraryPage: React.FC = () => {
                 <span>Audit trail logged per stage</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {['Draft', 'Review', 'Approved', 'Print Ready', 'Sent to Vendor', 'In Production', 'Completed', 'Archived'].map((stage, idx) => (
-                  <div key={idx} className="p-3 rounded-[8px] border border-[#ECECE8] bg-[#FAFAF9] text-center">
-                    <span className="text-[10px] font-mono-num text-[#888884] block">STAGE 0{idx + 1}</span>
+                {[
+                  'Draft',
+                  'Review',
+                  'Approved',
+                  'Print Ready',
+                  'Sent to Vendor',
+                  'In Production',
+                  'Completed',
+                  'Archived',
+                ].map((stage, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-[8px] border border-[#ECECE8] bg-[#FAFAF9] text-center"
+                  >
+                    <span className="text-[10px] font-mono-num text-[#888884] block">
+                      STAGE 0{idx + 1}
+                    </span>
                     <span className="font-bold text-[#171717] mt-0.5 block">{stage}</span>
                   </div>
                 ))}
@@ -1837,9 +1969,13 @@ export const AssetLibraryPage: React.FC = () => {
           {packagingTab === 'preflight' && (
             <div className="space-y-3 pt-2 text-xs">
               <div className="p-4 rounded-[12px] bg-[#FAFAF9] border border-[#ECECE8] space-y-2">
-                <span className="font-bold text-[#171717] block">Deterministic Pre-Flight Verification</span>
+                <span className="font-bold text-[#171717] block">
+                  Deterministic Pre-Flight Verification
+                </span>
                 <p className="text-[#686864]">
-                  Select any packaging asset or print collateral below to execute automated pre-press checks (Bleed, Resolution, Color Space, Safe Margins, TAC limit, and Vector Dielines).
+                  Select any packaging asset or print collateral below to execute automated
+                  pre-press checks (Bleed, Resolution, Color Space, Safe Margins, TAC limit, and
+                  Vector Dielines).
                 </p>
               </div>
             </div>
@@ -1849,12 +1985,17 @@ export const AssetLibraryPage: React.FC = () => {
           {packagingTab === 'ocr' && (
             <div className="space-y-3 pt-2 text-xs">
               <div className="p-4 rounded-[12px] bg-[#FAFAF9] border border-[#ECECE8] space-y-2">
-                <span className="font-bold text-[#171717] block">Packaging OCR &amp; Business Brain Reconciliation</span>
+                <span className="font-bold text-[#171717] block">
+                  Packaging OCR &amp; Business Brain Reconciliation
+                </span>
                 <p className="text-[#686864]">
-                  Automatically reads printed MRP, net weight, ingredients, batch, and regulatory declarations from vector/raster packaging. Flags mismatches against verified product data in Business Brain.
+                  Automatically reads printed MRP, net weight, ingredients, batch, and regulatory
+                  declarations from vector/raster packaging. Flags mismatches against verified
+                  product data in Business Brain.
                 </p>
                 <div className="p-2.5 rounded-[6px] bg-[#FFF0E6] text-[#C44D00] text-[11px] font-medium">
-                  Advisory Note: For food, pharmaceutical, and cosmetic labeling, human legal compliance review is required prior to mass production.
+                  Advisory Note: For food, pharmaceutical, and cosmetic labeling, human legal
+                  compliance review is required prior to mass production.
                 </div>
               </div>
             </div>
@@ -1879,7 +2020,8 @@ export const AssetLibraryPage: React.FC = () => {
               {selectedAssetIds.size === filtered.length ? 'Deselect All' : 'Select All'}
             </button>
             <span className="text-xs text-[#A0A09C]">
-              <strong className="text-white font-mono-num">{selectedAssetIds.size}</strong> asset{selectedAssetIds.size > 1 ? 's' : ''} selected
+              <strong className="text-white font-mono-num">{selectedAssetIds.size}</strong> asset
+              {selectedAssetIds.size > 1 ? 's' : ''} selected
             </span>
           </div>
 
@@ -2016,7 +2158,9 @@ export const AssetLibraryPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleToggleSelectAsset(asset)}
-                          aria-label={isSelected ? `Deselect ${asset.title}` : `Select ${asset.title}`}
+                          aria-label={
+                            isSelected ? `Deselect ${asset.title}` : `Select ${asset.title}`
+                          }
                           className="cursor-pointer"
                         >
                           {isSelected ? (
@@ -2112,9 +2256,15 @@ export const AssetLibraryPage: React.FC = () => {
       {filtered.length > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-white rounded-[14px] border border-[#ECECE8] text-xs">
           <div className="text-[#686864]">
-            Showing <strong className="text-[#171717] font-mono-num">{Math.min((currentPage - 1) * pageSize + 1, filtered.length)}</strong> to{' '}
-            <strong className="text-[#171717] font-mono-num">{Math.min(currentPage * pageSize, filtered.length)}</strong> of{' '}
-            <strong className="text-[#171717] font-mono-num">{filtered.length}</strong> assets
+            Showing{' '}
+            <strong className="text-[#171717] font-mono-num">
+              {Math.min((currentPage - 1) * pageSize + 1, filtered.length)}
+            </strong>{' '}
+            to{' '}
+            <strong className="text-[#171717] font-mono-num">
+              {Math.min(currentPage * pageSize, filtered.length)}
+            </strong>{' '}
+            of <strong className="text-[#171717] font-mono-num">{filtered.length}</strong> assets
           </div>
 
           <div className="flex items-center gap-2">
@@ -2299,7 +2449,9 @@ export const AssetLibraryPage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-mono-num">
-                    <span className={previewAsset.darkVariant ? 'text-[#FF8A36]' : 'text-[#C44D00]'}>
+                    <span
+                      className={previewAsset.darkVariant ? 'text-[#FF8A36]' : 'text-[#C44D00]'}
+                    >
                       {previewSlide ? previewSlide.kicker : previewAsset.category.toUpperCase()}
                     </span>
                     {previewAsset.slides && previewAsset.slides.length > 1 && (
@@ -2313,7 +2465,9 @@ export const AssetLibraryPage: React.FC = () => {
                     <div
                       className="w-full h-40 mt-4 [&>svg]:w-full [&>svg]:h-full [&>svg]:object-contain flex items-center justify-center"
                       dangerouslySetInnerHTML={{
-                        __html: sanitizeAiSvgMarkup(previewSlide?.svgMotif || previewAsset.svgMarkup),
+                        __html: sanitizeAiSvgMarkup(
+                          previewSlide?.svgMotif || previewAsset.svgMarkup
+                        ),
                       }}
                     />
                   )}
@@ -2336,7 +2490,9 @@ export const AssetLibraryPage: React.FC = () => {
                     <div className="p-3.5 rounded-[12px] bg-[#FAFAF9] border border-[#ECECE8] flex items-center justify-between">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#171717] text-sm">Pre-Press Print Readiness</span>
+                          <span className="font-bold text-[#171717] text-sm">
+                            Pre-Press Print Readiness
+                          </span>
                           <span
                             className={`px-2 py-0.5 rounded-full font-bold text-xs ${
                               activePreflightReport.isPrintReady
@@ -2344,11 +2500,15 @@ export const AssetLibraryPage: React.FC = () => {
                                 : 'bg-[#F8D7DA] text-[#721C24]'
                             }`}
                           >
-                            {activePreflightReport.overallScore}/100 · {activePreflightReport.isPrintReady ? 'PRINT READY' : 'PRE-FLIGHT REJECTED'}
+                            {activePreflightReport.overallScore}/100 ·{' '}
+                            {activePreflightReport.isPrintReady
+                              ? 'PRINT READY'
+                              : 'PRE-FLIGHT REJECTED'}
                           </span>
                         </div>
                         <span className="text-[11px] text-[#686864] block mt-0.5">
-                          Bleed: 3mm · Safe Zone: 5mm · 300 DPI · TAC: {activePreflightReport.totalAreaCoveragePct}%
+                          Bleed: 3mm · Safe Zone: 5mm · 300 DPI · TAC:{' '}
+                          {activePreflightReport.totalAreaCoveragePct}%
                         </span>
                       </div>
                       <Button
@@ -2357,23 +2517,34 @@ export const AssetLibraryPage: React.FC = () => {
                         disabled={isEvaluatingReadiness}
                         onClick={() => handleRunPrintReadiness(previewAsset)}
                       >
-                        <RefreshCw className={`w-3 h-3 ${isEvaluatingReadiness ? 'animate-spin' : ''}`} />
+                        <RefreshCw
+                          className={`w-3 h-3 ${isEvaluatingReadiness ? 'animate-spin' : ''}`}
+                        />
                         Re-check
                       </Button>
                     </div>
 
                     <div className="space-y-2">
                       {activePreflightReport.checks.map((chk, idx) => (
-                        <div key={idx} className="p-3 rounded-[8px] border border-[#ECECE8] bg-white flex flex-col gap-1">
+                        <div
+                          key={idx}
+                          className="p-3 rounded-[8px] border border-[#ECECE8] bg-white flex flex-col gap-1"
+                        >
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-[#171717]">{chk.name}</span>
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${chk.passed ? 'bg-[#EBF7ED] text-[#1E7E34]' : 'bg-[#F8D7DA] text-[#721C24]'}`}>
-                              {chk.passed ? 'PASSED (100)' : `${chk.severity.toUpperCase()} (${chk.score})`}
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${chk.passed ? 'bg-[#EBF7ED] text-[#1E7E34]' : 'bg-[#F8D7DA] text-[#721C24]'}`}
+                            >
+                              {chk.passed
+                                ? 'PASSED (100)'
+                                : `${chk.severity.toUpperCase()} (${chk.score})`}
                             </span>
                           </div>
                           <p className="text-[#5C5C58] text-[11px]">{chk.evidence}</p>
                           {!chk.passed && (
-                            <p className="text-[#C44D00] text-[11px] font-medium">Correction: {chk.suggestedCorrection}</p>
+                            <p className="text-[#C44D00] text-[11px] font-medium">
+                              Correction: {chk.suggestedCorrection}
+                            </p>
                           )}
                         </div>
                       ))}
@@ -2383,7 +2554,11 @@ export const AssetLibraryPage: React.FC = () => {
                   <div className="p-6 text-center text-[#686864] space-y-2">
                     <Printer className="w-8 h-8 text-[#FF7417] mx-auto" />
                     <p>Execute automated pre-flight analysis.</p>
-                    <Button variant="primary" size="sm" onClick={() => handleRunPrintReadiness(previewAsset)}>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleRunPrintReadiness(previewAsset)}
+                    >
                       Run Pre-Flight Analysis
                     </Button>
                   </div>
@@ -2398,28 +2573,58 @@ export const AssetLibraryPage: React.FC = () => {
                   <>
                     <div className="p-3.5 rounded-[12px] bg-[#FAFAF9] border border-[#ECECE8] flex items-center justify-between">
                       <div>
-                        <span className="font-bold text-[#171717] text-sm block">Label Content Intelligence</span>
-                        <span className="text-[#686864]">Reconciled with verified Business Brain product records</span>
+                        <span className="font-bold text-[#171717] text-sm block">
+                          Label Content Intelligence
+                        </span>
+                        <span className="text-[#686864]">
+                          Reconciled with verified Business Brain product records
+                        </span>
                       </div>
                       <StatusBadge
-                        status={activeContentReport.businessBrainComparison.isCompliant ? 'Approved' : 'Draft'}
-                        tone={activeContentReport.businessBrainComparison.isCompliant ? 'success' : 'warning'}
+                        status={
+                          activeContentReport.businessBrainComparison.isCompliant
+                            ? 'Approved'
+                            : 'Draft'
+                        }
+                        tone={
+                          activeContentReport.businessBrainComparison.isCompliant
+                            ? 'success'
+                            : 'warning'
+                        }
                       />
                     </div>
 
                     <div className="p-3 rounded-[8px] border border-[#ECECE8] bg-white space-y-2">
-                      <span className="font-semibold text-[#171717] block">Detected Packaging Declarations</span>
+                      <span className="font-semibold text-[#171717] block">
+                        Detected Packaging Declarations
+                      </span>
                       <div className="grid grid-cols-2 gap-2 text-[11px]">
-                        <div><strong className="text-[#686864]">MRP:</strong> {activeContentReport.extractedContent.mrp ? `₹${activeContentReport.extractedContent.mrp}` : 'Not detected'}</div>
-                        <div><strong className="text-[#686864]">Net Wt:</strong> {activeContentReport.extractedContent.netQuantity || 'Not detected'}</div>
-                        <div><strong className="text-[#686864]">Batch:</strong> {activeContentReport.extractedContent.batchInfo || 'Not detected'}</div>
-                        <div><strong className="text-[#686864]">Barcode:</strong> {activeContentReport.extractedContent.barcodeText || 'Not detected'}</div>
+                        <div>
+                          <strong className="text-[#686864]">MRP:</strong>{' '}
+                          {activeContentReport.extractedContent.mrp
+                            ? `₹${activeContentReport.extractedContent.mrp}`
+                            : 'Not detected'}
+                        </div>
+                        <div>
+                          <strong className="text-[#686864]">Net Wt:</strong>{' '}
+                          {activeContentReport.extractedContent.netQuantity || 'Not detected'}
+                        </div>
+                        <div>
+                          <strong className="text-[#686864]">Batch:</strong>{' '}
+                          {activeContentReport.extractedContent.batchInfo || 'Not detected'}
+                        </div>
+                        <div>
+                          <strong className="text-[#686864]">Barcode:</strong>{' '}
+                          {activeContentReport.extractedContent.barcodeText || 'Not detected'}
+                        </div>
                       </div>
                     </div>
 
                     {activeContentReport.businessBrainComparison.discrepancies.length > 0 && (
                       <div className="p-3 rounded-[8px] border border-[#F5C6CB] bg-[#FDF7F8] space-y-1.5">
-                        <span className="font-bold text-[#721C24] block">Price / Product Conflicts Detected</span>
+                        <span className="font-bold text-[#721C24] block">
+                          Price / Product Conflicts Detected
+                        </span>
                         {activeContentReport.businessBrainComparison.discrepancies.map((d, idx) => (
                           <p key={idx} className="text-[#721C24] text-[11px]">
                             • {d.description}
@@ -2432,7 +2637,11 @@ export const AssetLibraryPage: React.FC = () => {
                   <div className="p-6 text-center text-[#686864] space-y-2">
                     <ScanLine className="w-8 h-8 text-[#FF7417] mx-auto" />
                     <p>Analyze packaging typography for price, net weight, and ingredients.</p>
-                    <Button variant="primary" size="sm" onClick={() => handleRunPackagingOcr(previewAsset)}>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleRunPackagingOcr(previewAsset)}
+                    >
                       Extract Label Intelligence
                     </Button>
                   </div>
@@ -2462,7 +2671,9 @@ export const AssetLibraryPage: React.FC = () => {
                 <div className="flex items-center justify-between p-3 rounded-[8px] bg-[#FAF9F5] border border-[#E6E6E2]">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#FF7417]" />
-                    <span className="font-semibold text-[#252525]">Unified Multimodal Intelligence</span>
+                    <span className="font-semibold text-[#252525]">
+                      Unified Multimodal Intelligence
+                    </span>
                   </div>
                   <Button
                     variant="primary"
@@ -2470,7 +2681,9 @@ export const AssetLibraryPage: React.FC = () => {
                     disabled={isAnalyzingIntelligence}
                     onClick={() => handleAnalyzeIntelligence(previewAsset.id)}
                   >
-                    <RefreshCw className={`w-3 h-3 ${isAnalyzingIntelligence ? 'animate-spin' : ''}`} />
+                    <RefreshCw
+                      className={`w-3 h-3 ${isAnalyzingIntelligence ? 'animate-spin' : ''}`}
+                    />
                     {isAnalyzingIntelligence ? 'Analyzing...' : 'Re-Run Intelligence'}
                   </Button>
                 </div>
@@ -2510,7 +2723,8 @@ export const AssetLibraryPage: React.FC = () => {
                       <div className="font-semibold text-[#252525] flex items-center justify-between">
                         <span>Multimodal Extraction</span>
                         <span className="text-[11px] font-mono text-[#686864]">
-                          {assetIntelligence.multimodal.visualStyle} · {assetIntelligence.multimodal.layoutComposition}
+                          {assetIntelligence.multimodal.visualStyle} ·{' '}
+                          {assetIntelligence.multimodal.layoutComposition}
                         </span>
                       </div>
                       {assetIntelligence.multimodal.extractedText && (
@@ -2521,8 +2735,14 @@ export const AssetLibraryPage: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         <span className="text-[10px] text-[#686864] mr-1">Colors:</span>
                         {assetIntelligence.multimodal.dominantColors.map((col, idx) => (
-                          <div key={idx} className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#ECECE8] text-[10px]">
-                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: col.hex }} />
+                          <div
+                            key={idx}
+                            className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#ECECE8] text-[10px]"
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-full"
+                              style={{ backgroundColor: col.hex }}
+                            />
                             <span className="font-mono">{col.hex}</span>
                           </div>
                         ))}
@@ -2531,7 +2751,9 @@ export const AssetLibraryPage: React.FC = () => {
 
                     {/* Perceptual Fingerprint */}
                     <div className="p-3 rounded-[8px] border border-[#ECECE8] bg-white space-y-1.5">
-                      <span className="font-semibold text-[#252525] block">Perceptual Fingerprint (dHash)</span>
+                      <span className="font-semibold text-[#252525] block">
+                        Perceptual Fingerprint (dHash)
+                      </span>
                       <div className="font-mono text-[11px] text-[#686864] bg-[#F7F7F5] p-2 rounded border border-[#ECECE8]">
                         Hash: {assetIntelligence.fingerprint.dHashHex}
                       </div>
@@ -2539,7 +2761,8 @@ export const AssetLibraryPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="text-center py-6 text-[#686864]">
-                    Click "Re-Run Intelligence" to evaluate visual features, text OCR, perceptual hashing, and brand alignment.
+                    Click "Re-Run Intelligence" to evaluate visual features, text OCR, perceptual
+                    hashing, and brand alignment.
                   </div>
                 )}
               </div>
@@ -2552,35 +2775,56 @@ export const AssetLibraryPage: React.FC = () => {
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       <div className="p-2.5 rounded-[8px] bg-[#FAFAF9] border border-[#ECECE8]">
-                        <span className="text-[10px] text-[#888884] block font-mono">IMPRESSIONS</span>
-                        <span className="text-base font-bold font-mono-num text-[#171717]">{assetPerformance.totalImpressions?.toLocaleString() || 0}</span>
+                        <span className="text-[10px] text-[#888884] block font-mono">
+                          IMPRESSIONS
+                        </span>
+                        <span className="text-base font-bold font-mono-num text-[#171717]">
+                          {assetPerformance.totalImpressions?.toLocaleString() || 0}
+                        </span>
                       </div>
                       <div className="p-2.5 rounded-[8px] bg-[#FAFAF9] border border-[#ECECE8]">
                         <span className="text-[10px] text-[#888884] block font-mono">CLICKS</span>
-                        <span className="text-base font-bold font-mono-num text-[#171717]">{assetPerformance.totalClicks?.toLocaleString() || 0}</span>
+                        <span className="text-base font-bold font-mono-num text-[#171717]">
+                          {assetPerformance.totalClicks?.toLocaleString() || 0}
+                        </span>
                       </div>
                       <div className="p-2.5 rounded-[8px] bg-[#FAFAF9] border border-[#ECECE8]">
-                        <span className="text-[10px] text-[#888884] block font-mono">CLICK-THROUGH (CTR)</span>
-                        <span className="text-base font-bold font-mono-num text-[#FF7417]">{assetPerformance.ctr || 0}%</span>
+                        <span className="text-[10px] text-[#888884] block font-mono">
+                          CLICK-THROUGH (CTR)
+                        </span>
+                        <span className="text-base font-bold font-mono-num text-[#FF7417]">
+                          {assetPerformance.ctr || 0}%
+                        </span>
                       </div>
                       <div className="p-2.5 rounded-[8px] bg-[#FAFAF9] border border-[#ECECE8]">
-                        <span className="text-[10px] text-[#888884] block font-mono">CONVERSIONS</span>
-                        <span className="text-base font-bold font-mono-num text-[#1E7E34]">{assetPerformance.totalConversions || 0}</span>
+                        <span className="text-[10px] text-[#888884] block font-mono">
+                          CONVERSIONS
+                        </span>
+                        <span className="text-base font-bold font-mono-num text-[#1E7E34]">
+                          {assetPerformance.totalConversions || 0}
+                        </span>
                       </div>
                     </div>
 
                     <div className="p-3 rounded-[8px] bg-white border border-[#ECECE8] space-y-1.5">
-                      <span className="font-semibold text-[#171717] block">Active Campaigns Utilizing this Asset</span>
+                      <span className="font-semibold text-[#171717] block">
+                        Active Campaigns Utilizing this Asset
+                      </span>
                       {assetPerformance.activeCampaigns?.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
                           {assetPerformance.activeCampaigns.map((c: string, idx: number) => (
-                            <span key={idx} className="px-2 py-0.5 rounded bg-[#FAFAF9] border border-[#ECECE8] text-[11px] font-mono text-[#5C5C58]">
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded bg-[#FAFAF9] border border-[#ECECE8] text-[11px] font-mono text-[#5C5C58]"
+                            >
                               {c}
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <p className="text-[#888884]">No active campaigns registered yet for this collateral.</p>
+                        <p className="text-[#888884]">
+                          No active campaigns registered yet for this collateral.
+                        </p>
                       )}
                     </div>
                   </div>
@@ -2627,11 +2871,7 @@ export const AssetLibraryPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setDerivativeModalOpen(true)}
-                >
+                <Button variant="secondary" size="sm" onClick={() => setDerivativeModalOpen(true)}>
                   <Share2 className="w-3.5 h-3.5 text-[#FF7417]" />
                   Adapt Format
                 </Button>
@@ -2735,9 +2975,12 @@ export const AssetLibraryPage: React.FC = () => {
           </div>
 
           <div className="p-3 bg-[#FAFAF9] rounded-[8px] border border-[#ECECE8] space-y-1">
-            <span className="font-semibold text-[#171717] block">Standard Production Specifications</span>
+            <span className="font-semibold text-[#171717] block">
+              Standard Production Specifications
+            </span>
             <p className="text-[#686864]">
-              Layers: Cut lines (#FF0000 1.5pt solid), Crease lines (#00FF00 1.5pt dashed), Bleed perimeter (#FF00FF 1.0pt).
+              Layers: Cut lines (#FF0000 1.5pt solid), Crease lines (#00FF00 1.5pt dashed), Bleed
+              perimeter (#FF00FF 1.0pt).
             </p>
           </div>
 
@@ -2925,7 +3168,9 @@ export const AssetLibraryPage: React.FC = () => {
       >
         <div className="space-y-4 text-xs">
           <div>
-            <label className="block text-[#252525] font-semibold mb-1">Campaign Brief or Goal</label>
+            <label className="block text-[#252525] font-semibold mb-1">
+              Campaign Brief or Goal
+            </label>
             <textarea
               rows={3}
               value={recommendBrief}
@@ -2961,7 +3206,9 @@ export const AssetLibraryPage: React.FC = () => {
               onClick={handleRecommendSubmit}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              {isFetchingRecommendations ? 'Generating Designs…' : 'Generate Designs & Recommendations'}
+              {isFetchingRecommendations
+                ? 'Generating Designs…'
+                : 'Generate Designs & Recommendations'}
             </Button>
           </div>
 
@@ -2998,7 +3245,8 @@ export const AssetLibraryPage: React.FC = () => {
                       id: design.id,
                       title: design.title,
                       category: channelCat,
-                      folder: recommendChannel === 'Instagram' ? 'Social Media' : 'Print & Packaging',
+                      folder:
+                        recommendChannel === 'Instagram' ? 'Social Media' : 'Print & Packaging',
                       format: 'Scalable Vector (.svg)',
                       status: 'Draft',
                       headlineText: design.headlineText || design.title,
@@ -3041,7 +3289,10 @@ export const AssetLibraryPage: React.FC = () => {
                               addBrandAsset({
                                 title: design.title,
                                 category: channelCat,
-                                folder: recommendChannel === 'Instagram' ? 'Social Media' : 'Print & Packaging',
+                                folder:
+                                  recommendChannel === 'Instagram'
+                                    ? 'Social Media'
+                                    : 'Print & Packaging',
                                 format: 'Scalable Vector (.svg)',
                                 status: 'Draft',
                                 headlineText: design.headlineText,
@@ -3072,7 +3323,10 @@ export const AssetLibraryPage: React.FC = () => {
               <div className="font-semibold text-[#252525]">Matched Existing Library Assets</div>
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {recommendationList.map((rec, idx) => (
-                  <div key={idx} className="p-2.5 rounded-[8px] border border-[#ECECE8] bg-[#FAF9F5] flex items-center justify-between">
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-[8px] border border-[#ECECE8] bg-[#FAF9F5] flex items-center justify-between"
+                  >
                     <div>
                       <div className="font-semibold text-[#252525]">{rec.asset.name}</div>
                       <div className="text-[11px] text-[#686864]">{rec.rationale}</div>
@@ -3104,7 +3358,10 @@ export const AssetLibraryPage: React.FC = () => {
             {assistantMessages.map((msg, i) => {
               const isUser = msg.role === 'user';
               return (
-                <div key={msg.messageId || i} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
+                <div
+                  key={msg.messageId || i}
+                  className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
+                >
                   <div className="flex items-start gap-2 max-w-[88%]">
                     {!isUser && (
                       <div className="w-6 h-6 rounded-full bg-[#FF7417] text-white flex items-center justify-center shrink-0 mt-0.5">
@@ -3158,7 +3415,10 @@ export const AssetLibraryPage: React.FC = () => {
                           <p className="text-[11px]">{msg.pendingConfirmation.summary}</p>
                           <div className="space-y-1 max-h-24 overflow-y-auto font-mono text-[10px]">
                             {msg.pendingConfirmation.affectedAssets.map((a) => (
-                              <div key={a.assetId} className="flex items-center justify-between bg-white/80 px-2 py-0.5 rounded">
+                              <div
+                                key={a.assetId}
+                                className="flex items-center justify-between bg-white/80 px-2 py-0.5 rounded"
+                              >
                                 <span>{a.name}</span>
                                 <span className="text-[#686864]">{a.section}</span>
                               </div>
@@ -3168,7 +3428,11 @@ export const AssetLibraryPage: React.FC = () => {
                             <Button
                               variant="primary"
                               size="sm"
-                              onClick={() => handleConfirmAssistantAction(msg.pendingConfirmation!.confirmationToken)}
+                              onClick={() =>
+                                handleConfirmAssistantAction(
+                                  msg.pendingConfirmation!.confirmationToken
+                                )
+                              }
                             >
                               <Check className="w-3.5 h-3.5" />
                               Confirm Action
@@ -3188,20 +3452,23 @@ export const AssetLibraryPage: React.FC = () => {
                   </div>
 
                   {/* Quick Replies */}
-                  {!isUser && msg.suggestedQuickReplies && msg.suggestedQuickReplies.length > 0 && i === assistantMessages.length - 1 && (
-                    <div className="flex flex-wrap items-center gap-1.5 mt-2 ml-8">
-                      {msg.suggestedQuickReplies.map((qr, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => handleSendAssistantMessage(qr)}
-                          className="px-2.5 py-1 rounded-full bg-[#FAF9F5] border border-[#E6E6E2] text-[11px] text-[#555] hover:border-[#FF7417] hover:text-[#FF7417] transition-colors cursor-pointer"
-                        >
-                          {qr}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  {!isUser &&
+                    msg.suggestedQuickReplies &&
+                    msg.suggestedQuickReplies.length > 0 &&
+                    i === assistantMessages.length - 1 && (
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2 ml-8">
+                        {msg.suggestedQuickReplies.map((qr, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => handleSendAssistantMessage(qr)}
+                            className="px-2.5 py-1 rounded-full bg-[#FAF9F5] border border-[#E6E6E2] text-[11px] text-[#555] hover:border-[#FF7417] hover:text-[#FF7417] transition-colors cursor-pointer"
+                          >
+                            {qr}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                 </div>
               );
             })}
@@ -3260,7 +3527,9 @@ export const AssetLibraryPage: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-[#686864] font-medium mb-1">Target Derivative Format</label>
+            <label className="block text-[#686864] font-medium mb-1">
+              Target Derivative Format
+            </label>
             <select
               value={derivativeTargetFormat}
               onChange={(e) => setDerivativeTargetFormat(e.target.value as any)}

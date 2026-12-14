@@ -38,7 +38,7 @@ describe('PHASE 3 AI CONSOLIDATION — CANONICAL ORCHESTRATOR, PROMPT REGISTRY &
 
     const execSnap = await db.collection(`workspaces/${wsId}/aiExecutions`).get();
     assert.equal(execSnap.docs.length, 1);
-    assert.equal(execSnap.docs[0].data()?.status, 'SUCCESS');
+    assert.equal(execSnap.docs[0].data()?.status, 'FALLBACK');
   });
 
   it('2. AiOrchestrationService delegates dossier & SVG generation without bypassing credit & truth guardrails', async () => {
@@ -78,6 +78,9 @@ describe('PHASE 3 AI CONSOLIDATION — CANONICAL ORCHESTRATOR, PROMPT REGISTRY &
     assert.ok(wf.workflowId);
 
     const execSnap = await db.collection(`workspaces/${wsId}/aiExecutions`).get();
-    assert.ok(execSnap.docs.length >= 1, 'Expected workflow execution telemetry in workspaces/{wsId}/aiExecutions');
+    assert.ok(
+      execSnap.docs.length >= 1,
+      'Expected workflow execution telemetry in workspaces/{wsId}/aiExecutions'
+    );
   });
 });

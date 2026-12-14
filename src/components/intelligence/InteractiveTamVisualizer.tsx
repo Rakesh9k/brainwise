@@ -26,9 +26,11 @@ export const InteractiveTamVisualizer: React.FC<InteractiveTamVisualizerProps> =
   const baseSomMid = dynamicBands?.somMidpointMillion || 1.8;
 
   // Dynamically compute projected SOM revenue and target customers based on slider
-  const dynamicSomMillion = Math.max(0.2, (baseSomMid * (marketSharePercent / 1.5))).toFixed(2);
+  const dynamicSomMillion = Math.max(0.2, baseSomMid * (marketSharePercent / 1.5)).toFixed(2);
   const estimatedTicketAnnual = 350; // average annual spend
-  const targetCustomerCount = Math.round((parseFloat(dynamicSomMillion) * 1_000_000) / estimatedTicketAnnual).toLocaleString();
+  const targetCustomerCount = Math.round(
+    (parseFloat(dynamicSomMillion) * 1_000_000) / estimatedTicketAnnual
+  ).toLocaleString();
 
   return (
     <div className="rounded-[16px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 sm:p-7 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-6">
@@ -45,7 +47,8 @@ export const InteractiveTamVisualizer: React.FC<InteractiveTamVisualizerProps> =
             TAM, SAM &amp; SOM Market Opportunity
           </h3>
           <p className="text-xs text-[#686864]">
-            Concentric opportunity rings with editable market-share assumptions. Click any ring to inspect.
+            Concentric opportunity rings with editable market-share assumptions. Click any ring to
+            inspect.
           </p>
         </div>
 
@@ -111,7 +114,10 @@ export const InteractiveTamVisualizer: React.FC<InteractiveTamVisualizerProps> =
             <motion.div
               animate={{
                 scale: selectedRing === 'som' ? 1.08 : 1,
-                boxShadow: selectedRing === 'som' ? '0 10px 25px -5px rgba(255, 116, 23, 0.35)' : '0 4px 12px rgba(0,0,0,0.06)',
+                boxShadow:
+                  selectedRing === 'som'
+                    ? '0 10px 25px -5px rgba(255, 116, 23, 0.35)'
+                    : '0 4px 12px rgba(0,0,0,0.06)',
               }}
               transition={{ duration: 0.3 }}
               onClick={(e) => {
@@ -132,7 +138,8 @@ export const InteractiveTamVisualizer: React.FC<InteractiveTamVisualizerProps> =
 
           <div className="flex items-center gap-4 text-xs text-[#8A8A85] mt-3">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full border border-dashed border-[#8A8A85]" /> Total Market
+              <span className="w-2.5 h-2.5 rounded-full border border-dashed border-[#8A8A85]" />{' '}
+              Total Market
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#E6E6E2]" /> Addressable Niche
@@ -160,9 +167,15 @@ export const InteractiveTamVisualizer: React.FC<InteractiveTamVisualizerProps> =
               </span>
             </div>
             <p className="text-xs text-[#40403E] leading-relaxed">
-              {selectedRing === 'tam' && (report.tamSamSom.tamBasis || 'The global/macro expenditure on this product category without geographic or segmentation filters.')}
-              {selectedRing === 'sam' && (report.tamSamSom.samBasis || 'The realistic addressable subset of customers in your active target geography and demographic segment.')}
-              {selectedRing === 'som' && (report.tamSamSom.somBasis || 'The focused 2–3 year realistic market slice your initial business operations and distribution can capture.')}
+              {selectedRing === 'tam' &&
+                (report.tamSamSom.tamBasis ||
+                  'The global/macro expenditure on this product category without geographic or segmentation filters.')}
+              {selectedRing === 'sam' &&
+                (report.tamSamSom.samBasis ||
+                  'The realistic addressable subset of customers in your active target geography and demographic segment.')}
+              {selectedRing === 'som' &&
+                (report.tamSamSom.somBasis ||
+                  'The focused 2–3 year realistic market slice your initial business operations and distribution can capture.')}
             </p>
           </div>
 
@@ -171,9 +184,7 @@ export const InteractiveTamVisualizer: React.FC<InteractiveTamVisualizerProps> =
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Sliders className="w-3.5 h-3.5 text-[#FF7417]" />
-                <span className="text-xs font-bold text-[#171717]">
-                  Market Share Simulator
-                </span>
+                <span className="text-xs font-bold text-[#171717]">Market Share Simulator</span>
               </div>
               <span className="font-mono-num text-xs font-bold px-2 py-0.5 rounded-md bg-[#FF7417] text-white">
                 {marketSharePercent.toFixed(1)}% of SAM
@@ -196,15 +207,23 @@ export const InteractiveTamVisualizer: React.FC<InteractiveTamVisualizerProps> =
               <div className="flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-[#FF7417] shrink-0" />
                 <div>
-                  <div className="text-[10px] text-[#686864] uppercase font-semibold">Annual Revenue</div>
-                  <div className="font-mono-num font-bold text-[#171717]">${dynamicSomMillion} Million</div>
+                  <div className="text-[10px] text-[#686864] uppercase font-semibold">
+                    Annual Revenue
+                  </div>
+                  <div className="font-mono-num font-bold text-[#171717]">
+                    ${dynamicSomMillion} Million
+                  </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-[#FF7417] shrink-0" />
                 <div>
-                  <div className="text-[10px] text-[#686864] uppercase font-semibold">Active Customers</div>
-                  <div className="font-mono-num font-bold text-[#171717]">~{targetCustomerCount} subscribers</div>
+                  <div className="text-[10px] text-[#686864] uppercase font-semibold">
+                    Active Customers
+                  </div>
+                  <div className="font-mono-num font-bold text-[#171717]">
+                    ~{targetCustomerCount} subscribers
+                  </div>
                 </div>
               </div>
             </div>

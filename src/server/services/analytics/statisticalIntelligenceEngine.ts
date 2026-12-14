@@ -6,11 +6,7 @@
 import { MetricCalculator } from './metricCalculator';
 
 export type ExperimentEvaluationVerdict =
-  | 'POSITIVE_EVIDENCE'
-  | 'NEGATIVE_EVIDENCE'
-  | 'INCONCLUSIVE'
-  | 'INSUFFICIENT_SAMPLE'
-  | 'INVALID';
+  'POSITIVE_EVIDENCE' | 'NEGATIVE_EVIDENCE' | 'INCONCLUSIVE' | 'INSUFFICIENT_SAMPLE' | 'INVALID';
 
 export interface ExperimentCohortInput {
   name: string;
@@ -52,7 +48,7 @@ export class StatisticalIntelligenceEngine {
       term = (term * z * z) / i;
       i += 2;
     }
-    return 0.5 + sum * Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI);
+    return 0.5 + (sum * Math.exp((-z * z) / 2)) / Math.sqrt(2 * Math.PI);
   }
 
   /**
@@ -89,14 +85,7 @@ export class StatisticalIntelligenceEngine {
     alpha?: number;
     power?: number;
   }): StatisticalTestResult {
-    const {
-      hypothesis,
-      control,
-      variant,
-      mdeRelative = 0.2,
-      alpha = 0.05,
-      power = 0.8,
-    } = params;
+    const { hypothesis, control, variant, mdeRelative = 0.2, alpha = 0.05, power = 0.8 } = params;
 
     const assumptions = [
       'Independent identically distributed Bernoulli conversion trials',
@@ -139,7 +128,12 @@ export class StatisticalIntelligenceEngine {
     const absDiff = pVariant - pControl;
     const relDiff = pControl > 0 ? (absDiff / pControl) * 100 : 0;
 
-    const requiredN = this.calculateRequiredSampleSize(Math.max(0.01, pControl), mdeRelative, alpha, power);
+    const requiredN = this.calculateRequiredSampleSize(
+      Math.max(0.01, pControl),
+      mdeRelative,
+      alpha,
+      power
+    );
     const minSample = Math.min(control.visitors, variant.visitors);
     const sampleSizeAdequate = minSample >= requiredN;
 
@@ -150,12 +144,16 @@ export class StatisticalIntelligenceEngine {
     }
 
     // Pooled proportion for two-proportion z-test
-    const pooledP = (control.conversions + variant.conversions) / (control.visitors + variant.visitors);
-    const sePooled = Math.sqrt(pooledP * (1 - pooledP) * (1 / control.visitors + 1 / variant.visitors));
+    const pooledP =
+      (control.conversions + variant.conversions) / (control.visitors + variant.visitors);
+    const sePooled = Math.sqrt(
+      pooledP * (1 - pooledP) * (1 / control.visitors + 1 / variant.visitors)
+    );
 
     // Standard error for confidence interval (unpooled)
     const seUnpooled = Math.sqrt(
-      (pControl * (1 - pControl)) / control.visitors + (pVariant * (1 - pVariant)) / variant.visitors
+      (pControl * (1 - pControl)) / control.visitors +
+        (pVariant * (1 - pVariant)) / variant.visitors
     );
 
     let zScore: number | null = null;
@@ -188,7 +186,10 @@ export class StatisticalIntelligenceEngine {
     const diffMean = meanV - meanC;
     const diffSe = Math.sqrt(varC + varV);
     const bayesianZ = diffSe > 0 ? diffMean / diffSe : 0;
-    const bayesianProb = MetricCalculator.round(StatisticalIntelligenceEngine.normalCdf(bayesianZ) * 100, 1);
+    const bayesianProb = MetricCalculator.round(
+      StatisticalIntelligenceEngine.normalCdf(bayesianZ) * 100,
+      1
+    );
 
     // Verdict determination
     let verdict: ExperimentEvaluationVerdict = 'INCONCLUSIVE';

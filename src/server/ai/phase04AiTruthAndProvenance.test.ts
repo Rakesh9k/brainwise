@@ -81,10 +81,15 @@ test('PHASE 04 - 3. Competitor Discovery Engine: Returns empty list for unknown 
 
   // Must return empty list instead of fabricating fake domains
   assert.equal(discovered.length, 0);
-  const hasFakeDomain = discovered.some((c) =>
-    c.website.includes('example-incumbent.com') || c.website.includes('example-challenger.com')
+  const hasFakeDomain = discovered.some(
+    (c) =>
+      c.website.includes('example-incumbent.com') || c.website.includes('example-challenger.com')
   );
-  assert.equal(hasFakeDomain, false, 'Must never produce example-incumbent.com or example-challenger.com');
+  assert.equal(
+    hasFakeDomain,
+    false,
+    'Must never produce example-incumbent.com or example-challenger.com'
+  );
 });
 
 test('PHASE 04 - 4. Truth Check: Flags unsubstantiated marketing superlatives and absolute guarantees', () => {
@@ -163,15 +168,30 @@ test('PHASE 04 - 8. Transparent Confidence Scoring: Never outputs 1.0 and omits 
   // Case B: High quality corroborated evidence -> calculated multi-factor score capped at 0.95
   const highQualityConfidence = calculateTransparentConfidence({
     sources: [
-      { domain: 'rbi.org.in', sourceType: 'GOVERNMENT', verificationStatus: 'SUPPORTED', publishedDate: '2025-01-01', relevance: 0.98 },
-      { domain: 'fssai.gov.in', sourceType: 'GOVERNMENT', verificationStatus: 'SUPPORTED', publishedDate: '2025-02-01', relevance: 0.95 },
+      {
+        domain: 'rbi.org.in',
+        sourceType: 'GOVERNMENT',
+        verificationStatus: 'SUPPORTED',
+        publishedDate: '2025-01-01',
+        relevance: 0.98,
+      },
+      {
+        domain: 'fssai.gov.in',
+        sourceType: 'GOVERNMENT',
+        verificationStatus: 'SUPPORTED',
+        publishedDate: '2025-02-01',
+        relevance: 0.95,
+      },
     ],
     classification: 'VERIFIED',
     targetGeography: 'India',
   });
 
   assert.ok(highQualityConfidence.confidenceScore !== null);
-  assert.ok(highQualityConfidence.confidenceScore! <= 0.95, 'Score must be clamped to max 0.95, never 1.0');
+  assert.ok(
+    highQualityConfidence.confidenceScore! <= 0.95,
+    'Score must be clamped to max 0.95, never 1.0'
+  );
   assert.ok(highQualityConfidence.confidenceScore! >= 0.85);
   assert.equal(highQualityConfidence.level, 'HIGH');
   assert.ok(highQualityConfidence.explanation.includes('Multi-factor transparent confidence'));

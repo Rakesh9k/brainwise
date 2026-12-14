@@ -44,7 +44,10 @@ describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () =
 
     assert.ok(result.cycleId.startsWith('cyc_'));
     assert.equal(result.workspaceId, workspaceA);
-    assert.ok(result.alertsGenerated.length >= 2, 'Must generate at least regulatory and goal lag alerts');
+    assert.ok(
+      result.alertsGenerated.length >= 2,
+      'Must generate at least regulatory and goal lag alerts'
+    );
     assert.ok(result.surveillanceMetrics.goalsAudited >= 1);
     assert.ok(result.surveillanceMetrics.anomaliesDetected >= 2);
   });
@@ -64,7 +67,10 @@ describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () =
       // 1. What Changed
       assert.ok(alert.whatChanged.length > 10, 'Factor 1: whatChanged must be descriptive');
       // 2. When Changed
-      assert.ok(!isNaN(Date.parse(alert.whenChanged)), 'Factor 2: whenChanged must be valid ISO date');
+      assert.ok(
+        !isNaN(Date.parse(alert.whenChanged)),
+        'Factor 2: whenChanged must be valid ISO date'
+      );
       // 3. Evidence
       assert.ok(alert.evidence.sourceType, 'Factor 3: evidence sourceType required');
       assert.ok(alert.evidence.confidence >= 0.0 && alert.evidence.confidence <= 1.0);
@@ -72,10 +78,16 @@ describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () =
       // 4. Why It Matters
       assert.ok(alert.whyItMatters.length > 15, 'Factor 4: whyItMatters must explain significance');
       // 5. Potential Impact
-      assert.ok(alert.potentialImpact.financialOrOperationalRisk.length > 10, 'Factor 5: impact required');
+      assert.ok(
+        alert.potentialImpact.financialOrOperationalRisk.length > 10,
+        'Factor 5: impact required'
+      );
       // 6. Recommended Response
       assert.ok(alert.recommendedResponse.actionTitle.length > 5, 'Factor 6: actionTitle required');
-      assert.ok(alert.recommendedResponse.suggestedTaskTitle.length > 15, 'Factor 6: suggested task required');
+      assert.ok(
+        alert.recommendedResponse.suggestedTaskTitle.length > 15,
+        'Factor 6: suggested task required'
+      );
       assert.ok(alert.recommendedResponse.urgencyDays > 0, 'Factor 6: urgencyDays required');
     }
   });
@@ -107,11 +119,15 @@ describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () =
       workspaceId: workspaceA,
       alertId: targetAlert.alertId,
       status: 'RESOLVED',
-      resolutionNotes: 'Audited asia-south1 Mumbai region and verified DPDPA consent ledger active.',
+      resolutionNotes:
+        'Audited asia-south1 Mumbai region and verified DPDPA consent ledger active.',
     });
 
     assert.equal(acknowledged.status, 'RESOLVED');
-    assert.equal(acknowledged.resolutionNotes, 'Audited asia-south1 Mumbai region and verified DPDPA consent ledger active.');
+    assert.equal(
+      acknowledged.resolutionNotes,
+      'Audited asia-south1 Mumbai region and verified DPDPA consent ledger active.'
+    );
     assert.ok(acknowledged.acknowledgedAt);
 
     // Verify resolved alert no longer appears in default active list
@@ -158,15 +174,12 @@ describe('PHASE 8 — MASTER BUSINESS WATCH & CONTINUOUS MONITORING SUITE', () =
     }
 
     // Cross-tenant acknowledgment attempt must fail
-    await assert.rejects(
-      async () => {
-        await businessWatchService.acknowledgeAlert({
-          workspaceId: workspaceB,
-          alertId: alertsA[0]!.alertId, // Malicious cross-tenant attempt
-          status: 'RESOLVED',
-        });
-      },
-      /not found/i
-    );
+    await assert.rejects(async () => {
+      await businessWatchService.acknowledgeAlert({
+        workspaceId: workspaceB,
+        alertId: alertsA[0]!.alertId, // Malicious cross-tenant attempt
+        status: 'RESOLVED',
+      });
+    }, /not found/i);
   });
 });

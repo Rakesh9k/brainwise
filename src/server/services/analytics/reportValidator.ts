@@ -63,7 +63,12 @@ export class ReportValidator {
       if (suffix === 'm') parsedNum *= 1000000;
 
       // Ignore trivial small integers like (1, 2, 3, 7, 30) commonly used for days or list counts
-      if (parsedNum <= 31 && !fullText.includes('%') && !fullText.includes('$') && !fullText.includes('₹')) {
+      if (
+        parsedNum <= 31 &&
+        !fullText.includes('%') &&
+        !fullText.includes('$') &&
+        !fullText.includes('₹')
+      ) {
         continue;
       }
 

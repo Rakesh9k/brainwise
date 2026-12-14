@@ -40,7 +40,9 @@ export class AiPerformanceAssistant {
           groundedFacts: ['No verified transaction records present in active reporting period.'],
           supportingMetricIds: ['REV_NET'],
           evidenceTier: 'INSUFFICIENT_EVIDENCE',
-          countermeasures: ['Configure Stripe, Shopify, or manual CSV import in Data Health Center.'],
+          countermeasures: [
+            'Configure Stripe, Shopify, or manual CSV import in Data Health Center.',
+          ],
           limitations: ['Transaction ledger lacks historical coverage.'],
         };
       }
@@ -69,17 +71,27 @@ export class AiPerformanceAssistant {
         return {
           question,
           answerSummary: `Customer Acquisition Cost (CAC) is currently ${cac.formattedValue}. Channels with high organic attribution demonstrate superior unit economics compared to paid campaigns.`,
-          groundedFacts: [`Blended CAC: ${cac.formattedValue}`, `Formula: ${cac.explanation.formula}`],
+          groundedFacts: [
+            `Blended CAC: ${cac.formattedValue}`,
+            `Formula: ${cac.explanation.formula}`,
+          ],
           supportingMetricIds: ['MKT_CAC'],
           evidenceTier: 'FACT_VERIFIED',
-          countermeasures: ['Shift 15% of underperforming ad budget to high-retention content marketing.'],
+          countermeasures: [
+            'Shift 15% of underperforming ad budget to high-retention content marketing.',
+          ],
           limitations: cac.explanation.knownLimitations,
         };
       }
     }
 
     // Case 3: Target, roadmap or sprint progress
-    if (qLower.includes('target') || qLower.includes('prioritize') || qLower.includes('sprint') || qLower.includes('goal')) {
+    if (
+      qLower.includes('target') ||
+      qLower.includes('prioritize') ||
+      qLower.includes('sprint') ||
+      qLower.includes('goal')
+    ) {
       const taskVal = taskComp?.calculatedValue ?? 0;
       return {
         question,
@@ -87,7 +99,9 @@ export class AiPerformanceAssistant {
         groundedFacts: [`Sprint Task Completion Rate: ${taskVal}%`],
         supportingMetricIds: ['OPS_TASK_COMPLETION'],
         evidenceTier: 'FACT_VERIFIED',
-        countermeasures: ['Focus engineering and marketing on top 3 backlog tasks in Growth Planner.'],
+        countermeasures: [
+          'Focus engineering and marketing on top 3 backlog tasks in Growth Planner.',
+        ],
         limitations: taskComp?.explanation.knownLimitations || [],
       };
     }
@@ -96,11 +110,15 @@ export class AiPerformanceAssistant {
     return {
       question,
       answerSummary: `Based on canonical workspace telemetry for ${businessName}, ${verifiedMetrics.length} metrics are tracked. No unsupported inferences are made.`,
-      groundedFacts: verifiedMetrics.map((m) => `${m.canonicalName}: ${m.formattedValue} (${m.verificationStatus})`),
+      groundedFacts: verifiedMetrics.map(
+        (m) => `${m.canonicalName}: ${m.formattedValue} (${m.verificationStatus})`
+      ),
       supportingMetricIds: verifiedMetrics.map((m) => m.metricId),
       evidenceTier: 'FACT_VERIFIED',
       countermeasures: ['Consult detailed metric drill-down cards for component breakdown.'],
-      limitations: ['Query did not match specific KPI decomposition rules; returned canonical overview.'],
+      limitations: [
+        'Query did not match specific KPI decomposition rules; returned canonical overview.',
+      ],
     };
   }
 }

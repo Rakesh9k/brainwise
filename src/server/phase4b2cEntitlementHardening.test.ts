@@ -86,33 +86,43 @@ test('4B.2C: Atomic entitlement reservations, bypass routes, OAuth continuity, l
       }),
     ]);
     const statuses = concurrentResults.map((r) => r.status).sort();
-    assert.deepEqual(statuses, [201, 403, 403], 'Only one concurrent request may claim the final slot');
+    assert.deepEqual(
+      statuses,
+      [201, 403, 403],
+      'Only one concurrent request may claim the final slot'
+    );
 
     // 3. Internal service-level competitor creation exceeding limit is rejected
     await assert.rejects(
       () =>
         entitlementEngine.withQuotaSlot(
-          { workspaceId: wsA.workspaceId, featureKey: 'competitorsMax', resourceKey: 'comp_internal_3' },
-          async () => competitorRepository.create({
-            competitorId: 'comp_internal_3',
+          {
             workspaceId: wsA.workspaceId,
-            name: 'Internal Bypass Rival',
-            website: '',
-            industry: 'SaaS',
-            location: 'IN',
-            positioning: '',
-            marketShare: '1%',
-            strengths: [],
-            weaknesses: [],
-            pricingRange: '',
-            monitoringFrequency: 'Weekly',
-            isMonitored: true,
-            lastResearched: new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          })
+            featureKey: 'competitorsMax',
+            resourceKey: 'comp_internal_3',
+          },
+          async () =>
+            competitorRepository.create({
+              competitorId: 'comp_internal_3',
+              workspaceId: wsA.workspaceId,
+              name: 'Internal Bypass Rival',
+              website: '',
+              industry: 'SaaS',
+              location: 'IN',
+              positioning: '',
+              marketShare: '1%',
+              strengths: [],
+              weaknesses: [],
+              pricingRange: '',
+              monitoringFrequency: 'Weekly',
+              isMonitored: true,
+              lastResearched: new Date().toISOString(),
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            })
         ),
-      (err: unknown) => err instanceof EntitlementError && err.details.featureKey === 'competitorsMax'
+      (err: unknown) =>
+        err instanceof EntitlementError && err.details.featureKey === 'competitorsMax'
     );
 
     // 4. Cross-workspace isolation: non-member rejected (403) and WS B of same owner unaffected (201)
@@ -134,7 +144,11 @@ test('4B.2C: Atomic entitlement reservations, bypass routes, OAuth continuity, l
     await assert.rejects(
       () =>
         entitlementEngine.withQuotaSlot(
-          { workspaceId: wsB.workspaceId, featureKey: 'competitorsMax', resourceKey: 'comp_fail_test' },
+          {
+            workspaceId: wsB.workspaceId,
+            featureKey: 'competitorsMax',
+            resourceKey: 'comp_fail_test',
+          },
           async () => {
             throw new Error('Simulated DB write error');
           }
@@ -166,42 +180,58 @@ test('4B.2C: Atomic entitlement reservations, bypass routes, OAuth continuity, l
 
     // 7. Integration bypass route (/connect-managed) & OAuth callback continuity
     // Free Starter has integrationsMax = 1
-    const int1 = await fetch(`${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/connect-managed`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ providerId: 'cashfree-payments', apiKey: 'cf_test_key' }),
-    });
+    const int1 = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/connect-managed`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ providerId: 'cashfree-payments', apiKey: 'cf_test_key' }),
+      }
+    );
     assert.equal(int1.status, 200);
 
     // Second provider via /connect-managed is blocked with 403
-    const int2Bypass = await fetch(`${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/connect-managed`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ providerId: 'email-service', apiKey: 're_test_key' }),
-    });
+    const int2Bypass = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/connect-managed`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ providerId: 'email-service', apiKey: 're_test_key' }),
+      }
+    );
     assert.equal(int2Bypass.status, 403);
     const int2Body = (await int2Bypass.json()) as any;
     assert.equal(int2Body.error?.code, 'ENTITLEMENT_RESTRICTED');
 
     // Re-connecting the same providerId (cashfree-payments) is idempotent (200) and does not consume slot #2
-    const int1Update = await fetch(`${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/connect-managed`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ providerId: 'cashfree-payments', apiKey: 'cf_test_key_v2' }),
-    });
+    const int1Update = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/connect-managed`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ providerId: 'cashfree-payments', apiKey: 'cf_test_key_v2' }),
+      }
+    );
     assert.equal(int1Update.status, 200);
 
     // OAuth callback cannot exceed integration quota even with a valid state token
-    const oauthState = oauthService.generateState(wsA.workspaceId, 'google-analytics-4', 'http://localhost/cb');
-    const oauthBlocked = await fetch(`${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/oauth/callback`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        providerId: 'google-analytics-4',
-        code: 'auth_code_123',
-        state: oauthState.state,
-      }),
-    });
+    const oauthState = oauthService.generateState(
+      wsA.workspaceId,
+      'google-analytics-4',
+      'http://localhost/cb'
+    );
+    const oauthBlocked = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsA.workspaceId}/integrations/oauth/callback`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          providerId: 'google-analytics-4',
+          code: 'auth_code_123',
+          state: oauthState.state,
+        }),
+      }
+    );
     assert.equal(oauthBlocked.status, 403);
 
     // 8. Paused automation is excluded from activeAutomationsMax; pausing frees slot
@@ -227,26 +257,40 @@ test('4B.2C: Atomic entitlement reservations, bypass routes, OAuth continuity, l
     });
     assert.equal(pausedAuto.status, 'paused');
 
-    const active1 = await automationEngine.createFromTemplate(wsA.workspaceId, 'tmpl_daily_business_intel');
-    const active2 = await automationEngine.createFromTemplate(wsA.workspaceId, 'tmpl_daily_business_intel');
+    const active1 = await automationEngine.createFromTemplate(
+      wsA.workspaceId,
+      'tmpl_daily_business_intel'
+    );
+    const active2 = await automationEngine.createFromTemplate(
+      wsA.workspaceId,
+      'tmpl_daily_business_intel'
+    );
     assert.equal(active1.status, 'active');
     assert.equal(active2.status, 'active');
 
     // 3rd active automation blocked (paused one did NOT consume quota, so 2/2 active used)
     await assert.rejects(
       () => automationEngine.createFromTemplate(wsA.workspaceId, 'tmpl_daily_business_intel'),
-      (err: unknown) => err instanceof EntitlementError && err.details.featureKey === 'activeAutomationsMax'
+      (err: unknown) =>
+        err instanceof EntitlementError && err.details.featureKey === 'activeAutomationsMax'
     );
 
     // Pausing active1 frees 1 slot -> resuming pausedAuto succeeds
-    await automationEngine.updateAutomation(wsA.workspaceId, active1.automationId, { status: 'paused' });
-    const resumed = await automationEngine.updateAutomation(wsA.workspaceId, pausedAuto.automationId, { status: 'active' });
+    await automationEngine.updateAutomation(wsA.workspaceId, active1.automationId, {
+      status: 'paused',
+    });
+    const resumed = await automationEngine.updateAutomation(
+      wsA.workspaceId,
+      pausedAuto.automationId,
+      { status: 'active' }
+    );
     assert.equal(resumed.status, 'active');
 
     // 9. Service-level scheduledReports enforcement
     await assert.rejects(
       () => businessWatchService.generateWeeklyDigest(wsB.workspaceId),
-      (err: unknown) => err instanceof EntitlementError && err.details.featureKey === 'scheduledReports'
+      (err: unknown) =>
+        err instanceof EntitlementError && err.details.featureKey === 'scheduledReports'
     );
 
     // 10. Subscription lookup failure fails closed

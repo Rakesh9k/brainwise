@@ -192,8 +192,12 @@ const FAQS = [
 
 export const LandingPage: React.FC = () => {
   const { navigate, openExampleWorkspace } = useBrainWise();
-  const { paidPlans, loading: catalogLoading, error: catalogError, reload: reloadCatalog } =
-    useBillingCatalog();
+  const {
+    paidPlans,
+    loading: catalogLoading,
+    error: catalogError,
+    reload: reloadCatalog,
+  } = useBillingCatalog();
   const reduced = useReducedMotion();
   const [activeStep, setActiveStep] = useState<ShowcaseStepId>('01');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
@@ -353,7 +357,11 @@ export const LandingPage: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between pb-4 border-b border-[#E6E6E2]">
                   <div className="flex items-center gap-2 font-heading font-bold text-base">
-                    <img src="/brainwise-logo.png" alt="BrainWise" className="h-6 w-auto object-contain" />
+                    <img
+                      src="/brainwise-logo.png"
+                      alt="BrainWise"
+                      className="h-6 w-auto object-contain"
+                    />
                   </div>
                   <button
                     type="button"
@@ -535,7 +543,10 @@ export const LandingPage: React.FC = () => {
               Not sure where to start? Validate your idea first.
             </h2>
             <p className="text-sm sm:text-base text-[#5C5C58] max-w-2xl mx-auto">
-              Register once to get <strong className="text-[#171717]">150 free onboarding credits</strong> and turn a single sentence into a 15-section dossier, competitor edge, brand identity, and 30-day execution roadmap.
+              Register once to get{' '}
+              <strong className="text-[#171717]">150 free onboarding credits</strong> and turn a
+              single sentence into a 15-section dossier, competitor edge, brand identity, and 30-day
+              execution roadmap.
             </p>
           </div>
 
@@ -546,28 +557,32 @@ export const LandingPage: React.FC = () => {
                 title: 'Validate Idea',
                 sub: 'Market size & demand',
                 badge: '15-Section Dossier + Verdict',
-                preview: 'Outputs Go/Stop Verdict, live TAM/SAM/SOM slider, SWOT, Porter’s 5 Forces & Kill Switches.',
+                preview:
+                  'Outputs Go/Stop Verdict, live TAM/SAM/SOM slider, SWOT, Porter’s 5 Forces & Kill Switches.',
               },
               {
                 num: '02',
                 title: 'Map Rivals',
                 sub: 'Pricing, reviews & gaps',
                 badge: 'Positioning Map & Citations',
-                preview: 'Surfaces real competitor pricing ladders, complaint clusters, Strategic Gaps & source-cited Strategy Blueprint.',
+                preview:
+                  'Surfaces real competitor pricing ladders, complaint clusters, Strategic Gaps & source-cited Strategy Blueprint.',
               },
               {
                 num: '03',
                 title: 'Shape Brand',
                 sub: 'Logos, voice & assets',
                 badge: 'Brand Kit + Social Carousels',
-                preview: 'Generates AI wordmarks/logos, color & typography tokens, brand voice rules, and launch carousels.',
+                preview:
+                  'Generates AI wordmarks/logos, color & typography tokens, brand voice rules, and launch carousels.',
               },
               {
                 num: '04',
                 title: 'Launch 30d',
                 sub: 'Daily tasks & experiments',
                 badge: 'Growth Roadmap & Tests',
-                preview: 'Converts gaps into prioritized daily sprint tasks, 30/60/90 milestones, and hypothesis experiments.',
+                preview:
+                  'Converts gaps into prioritized daily sprint tasks, 30/60/90 milestones, and hypothesis experiments.',
               },
             ];
             const current = journeyStages[journeyStep] || journeyStages[0];
@@ -642,9 +657,7 @@ export const LandingPage: React.FC = () => {
                         <div className="text-xs text-[#686864] mt-0.5">{step.sub}</div>
                         <div
                           className={`mt-3 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                            active
-                              ? 'bg-[#FFF0E5] text-[#C44D00]'
-                              : 'bg-[#F5F5F4] text-[#686864]'
+                            active ? 'bg-[#FFF0E5] text-[#C44D00]' : 'bg-[#F5F5F4] text-[#686864]'
                           }`}
                         >
                           {step.badge}
@@ -1161,7 +1174,9 @@ export const LandingPage: React.FC = () => {
                 Start free with 150 one-time onboarding credits
               </h3>
               <p className="text-xs sm:text-sm text-[#5C5C58]">
-                Every new account gets 150 one-time registration credits to test your Business Brain, Idea Dossier, and Competitor Radar. No expiring trial timer—upgrade whenever you need monthly credits.
+                Every new account gets 150 one-time registration credits to test your Business
+                Brain, Idea Dossier, and Competitor Radar. No expiring trial timer—upgrade whenever
+                you need monthly credits.
               </p>
             </div>
             <button
@@ -1200,12 +1215,11 @@ export const LandingPage: React.FC = () => {
             <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
               {paidPlans.map((plan) => {
                 const inr = plan.pricing?.INR;
-                const price = billingCycle === 'annual' ? (inr?.annualMonthly ?? 0) : (inr?.monthly ?? 0);
+                const price =
+                  billingCycle === 'annual' ? (inr?.annualMonthly ?? 0) : (inr?.monthly ?? 0);
                 const featured = Boolean(plan.isPopular || plan.planId === 'professional');
                 const ctaLabel =
-                  plan.planId === 'business'
-                    ? 'Choose Scale'
-                    : `Choose ${plan.name}`;
+                  plan.planId === 'business' ? 'Choose Scale' : `Choose ${plan.name}`;
                 return (
                   <motion.div
                     key={plan.planId}
@@ -1393,6 +1407,46 @@ export const LandingPage: React.FC = () => {
             >
               Interactive Demo
             </button>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('terms');
+              }}
+              className="hover:text-[#242424]"
+            >
+              Terms
+            </a>
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('privacy');
+              }}
+              className="hover:text-[#242424]"
+            >
+              Privacy
+            </a>
+            <a
+              href="/refund-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('refund-policy');
+              }}
+              className="hover:text-[#242424]"
+            >
+              Refund Policy
+            </a>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('contact');
+              }}
+              className="hover:text-[#242424]"
+            >
+              Contact
+            </a>
             <span>© 2026 BrainWise</span>
           </div>
         </div>

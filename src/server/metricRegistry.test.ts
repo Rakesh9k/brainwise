@@ -74,8 +74,20 @@ describe('PHASE 1 — UNIVERSAL METRIC REGISTRY & TRUTH ENGINE', () => {
     const records = [
       { recordId: 'tx_1', source: 'STRIPE', timestamp: '2026-11-05T10:00:00Z', amount: 1000 },
       { recordId: 'tx_2', source: 'STRIPE', timestamp: '2026-11-10T12:00:00Z', amount: 500 },
-      { recordId: 'tx_3', source: 'STRIPE', timestamp: '2026-11-15T14:00:00Z', amount: 200, isRefund: true },
-      { recordId: 'tx_4', source: 'STRIPE', timestamp: '2026-11-18T16:00:00Z', amount: 300, isDuplicate: true },
+      {
+        recordId: 'tx_3',
+        source: 'STRIPE',
+        timestamp: '2026-11-15T14:00:00Z',
+        amount: 200,
+        isRefund: true,
+      },
+      {
+        recordId: 'tx_4',
+        source: 'STRIPE',
+        timestamp: '2026-11-18T16:00:00Z',
+        amount: 300,
+        isDuplicate: true,
+      },
       { recordId: 'tx_5', source: 'STRIPE', timestamp: '2026-10-20T10:00:00Z', amount: 400 }, // Out of window
     ];
 

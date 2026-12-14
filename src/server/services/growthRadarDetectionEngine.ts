@@ -508,7 +508,8 @@ export class GrowthRadarDetectionEngine {
 
     // 4.1 Capacity Constraints
     const res = profile.resourcesAndConstraints;
-    const opCapacity = res?.operatingCapacity !== undefined ? String(res.operatingCapacity).toLowerCase() : '';
+    const opCapacity =
+      res?.operatingCapacity !== undefined ? String(res.operatingCapacity).toLowerCase() : '';
     if (
       opCapacity &&
       (opCapacity.includes('max') ||

@@ -1,17 +1,7 @@
 import React from 'react';
-import {
-  ArrowRight,
-  Brain,
-  Palette,
-  Sparkles,
-  Compass,
-} from 'lucide-react';
+import { ArrowRight, Brain, Palette, Sparkles, Compass } from 'lucide-react';
 import type { ResearchReport } from '../../types/brainwise';
-import {
-  deriveSwotAnalysis,
-  derivePorterForces,
-  derivePestleAnalysis,
-} from '../../utils/logic';
+import { deriveSwotAnalysis, derivePorterForces, derivePestleAnalysis } from '../../utils/logic';
 import { ValidationVerdictScorecard } from './ValidationVerdictScorecard';
 import { GoStopSignalsSection } from './GoStopSignalsSection';
 import { InteractiveTamVisualizer } from './InteractiveTamVisualizer';
@@ -105,7 +95,8 @@ export const IdeaValidationFrameworkHub: React.FC<IdeaValidationFrameworkHubProp
             Ready to turn this validation into your company?
           </h3>
           <p className="text-xs text-[#A0A09C] leading-relaxed">
-            Lock this ground truth into your Business Brain. We will seed your Brand Studio with matching colors and generate your Day 1–30 growth roadmap.
+            Lock this ground truth into your Business Brain. We will seed your Brand Studio with
+            matching colors and generate your Day 1–30 growth roadmap.
           </p>
         </div>
 

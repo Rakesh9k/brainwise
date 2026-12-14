@@ -41,7 +41,9 @@ export class GrowthRecommendationEngine {
     const items: GroundedRecommendationItem[] = [];
     const now = new Date();
     const validUntil = new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10);
-    const existingTitles = new Set(existingRecommendations.map((r) => r.whatToDo.toLowerCase().trim()));
+    const existingTitles = new Set(
+      existingRecommendations.map((r) => r.whatToDo.toLowerCase().trim())
+    );
 
     const industry = context.industry || 'General Commerce';
     const location = context.location || 'Target Region';
@@ -81,12 +83,16 @@ export class GrowthRecommendationEngine {
           whyToDoIt: `${primaryDiag.problem} Tailored for ${context.businessName} (${industry}, ${location}).`,
           supportingResearch: `${primaryDiag.classification}: ${primaryDiag.supportingEvidence[0] || 'Based on current Business Brain stage & goals.'}`,
           expectedBenefit: primaryDiag.recommendedCorrectiveAction,
-          difficulty: context.founderCapacityHoursWeekly > 0 && context.founderCapacityHoursWeekly < 10 ? 'Low' : 'Medium',
+          difficulty:
+            context.founderCapacityHoursWeekly > 0 && context.founderCapacityHoursWeekly < 10
+              ? 'Low'
+              : 'Medium',
           estimatedCost: budgetNote,
           priority: 'high',
           validUntil,
           category: primaryDiag.dimension === 'CONVERSION' ? 'CONVERSION' : 'ACQUISITION',
-          confidenceLabel: primaryDiag.classification === 'INSUFFICIENT_EVIDENCE' ? 'UNCERTAIN' : 'HYPOTHESIS',
+          confidenceLabel:
+            primaryDiag.classification === 'INSUFFICIENT_EVIDENCE' ? 'UNCERTAIN' : 'HYPOTHESIS',
         });
       }
     }
@@ -127,7 +133,9 @@ export class GrowthRecommendationEngine {
           priority: 'high',
           validUntil,
           category: 'GROWTH_LEVERAGE',
-          confidenceLabel: context.competitorWeaknesses[0]?.includes('Unverified') ? 'UNCERTAIN' : 'HYPOTHESIS',
+          confidenceLabel: context.competitorWeaknesses[0]?.includes('Unverified')
+            ? 'UNCERTAIN'
+            : 'HYPOTHESIS',
         });
       }
     }
@@ -146,7 +154,8 @@ export class GrowthRecommendationEngine {
             ? `With ${budgetNote}, repeat orders and word-of-mouth referrals outperform paid acquisition.`
             : `Increases LTV for ${context.businessModel} (${industry}) and builds compounding demand.`,
           supportingResearch: `Aligned to ${context.businessModel} in ${location} (${context.stage} stage).`,
-          expectedBenefit: 'Improves repeat purchase / referral velocity (requires 14-day measurement baseline).',
+          expectedBenefit:
+            'Improves repeat purchase / referral velocity (requires 14-day measurement baseline).',
           difficulty: 'Low',
           estimatedCost: isLowBudget ? '₹0 (Organic / Existing Packaging & WhatsApp)' : budgetNote,
           priority: 'medium',
@@ -183,8 +192,10 @@ export class GrowthRecommendationEngine {
         riskType: 'CHANNEL_CONCENTRATION',
         severity: 'HIGH',
         evidence: `Workspace relies entirely on a single active customer acquisition channel (${context.channels[0] || 'Direct Outbound'}).`,
-        potentialConsequence: 'Sudden channel fatigue, policy changes, or algorithmic disruption will cause immediate pipeline collapse.',
-        recommendedAction: 'Queue and test a second orthogonal acquisition channel within the next 30-day roadmap phase.',
+        potentialConsequence:
+          'Sudden channel fatigue, policy changes, or algorithmic disruption will cause immediate pipeline collapse.',
+        recommendedAction:
+          'Queue and test a second orthogonal acquisition channel within the next 30-day roadmap phase.',
         detectedAt: now,
       });
     }
@@ -198,8 +209,10 @@ export class GrowthRecommendationEngine {
         riskType: 'CAPACITY_OVERLOAD',
         severity: 'CRITICAL',
         evidence: `Current sprint workload exceeds available founder capacity (${utilization}% utilization).`,
-        potentialConsequence: 'Burnout, missed deadlines, and compromised execution quality across critical customer deliverables.',
-        recommendedAction: 'Apply What-Not-To-Do intelligence to postpone non-essential tasks and enforce top-3 focus task cap.',
+        potentialConsequence:
+          'Burnout, missed deadlines, and compromised execution quality across critical customer deliverables.',
+        recommendedAction:
+          'Apply What-Not-To-Do intelligence to postpone non-essential tasks and enforce top-3 focus task cap.',
         detectedAt: now,
       });
     }
@@ -225,7 +238,8 @@ export class GrowthRecommendationEngine {
       workspaceId: params.context.workspaceId,
       actionType: 'STOP',
       activityTitle: 'AI Video Generation, Video Editing, or Reel Production',
-      reasoning: 'BrainWise strictly forbids AI video production. Vector SVGs, static carousels, and deterministic copy deliver 5x higher B2B ROI without rendering delays or video credit burns.',
+      reasoning:
+        'BrainWise strictly forbids AI video production. Vector SVGs, static carousels, and deterministic copy deliver 5x higher B2B ROI without rendering delays or video credit burns.',
       resourceFreedUp: '₹15,000+ monthly video tooling costs and 12+ hours of video editing time.',
       alternativePriority: 'High-authority 5-slide SVG carousels and direct ICP outbound copy.',
       createdAt: now,
@@ -254,7 +268,8 @@ export class GrowthRecommendationEngine {
         activityTitle: `Repeating Saturated / Fatigued Themes: ${params.fatiguedThemes.slice(0, 2).join(', ')}`,
         reasoning: `These messaging angles have repeatedly underperformed or reached diminishing returns in strategic memory.`,
         resourceFreedUp: '6+ hours of wasted campaign creation time.',
-        alternativePriority: 'Formulate fresh, contrarian value angles emphasizing transparent mathematical proof.',
+        alternativePriority:
+          'Formulate fresh, contrarian value angles emphasizing transparent mathematical proof.',
         createdAt: now,
       });
     }

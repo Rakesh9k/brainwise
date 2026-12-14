@@ -89,6 +89,7 @@ export interface AiClaim {
 
 export interface ConfidenceMetadata {
   level: 'HIGH' | 'MEDIUM' | 'LOW';
+  qualitativeLabel?: 'VERIFIED' | 'LIKELY' | 'UNCERTAIN';
   score?: number | null;
   explanation: string;
 }
@@ -149,6 +150,8 @@ export interface StructuredAiOutput {
     tokensOut?: number;
     providerCostUsd?: number;
     creditsDeducted: number;
+    fallbackUsed?: boolean;
+    executionOutcome?: 'LIVE_MODEL' | 'DETERMINISTIC_FALLBACK';
     createdAt: string;
   };
 }

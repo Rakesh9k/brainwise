@@ -25,7 +25,10 @@ import type {
 
 export class AssetProductionHardeningService {
   // In-memory cost control cache keyed by SHA-256
-  private analysisCache = new Map<string, { analysis: Record<string, unknown>; cachedAt: number; tokenSavings: number }>();
+  private analysisCache = new Map<
+    string,
+    { analysis: Record<string, unknown>; cachedAt: number; tokenSavings: number }
+  >();
   private cacheStats = {
     hits: 0,
     misses: 0,
@@ -66,7 +69,8 @@ export class AssetProductionHardeningService {
       if (action === 'delete' || action === 'admin') {
         return {
           allowed: false,
-          reason: 'PERMISSION_DENIED: Permanent deletion and administrative operations require admin or owner role.',
+          reason:
+            'PERMISSION_DENIED: Permanent deletion and administrative operations require admin or owner role.',
           statusCode: 403,
         };
       }
@@ -155,7 +159,10 @@ export class AssetProductionHardeningService {
       detected = 'image/webp';
     } else if (str.trim().startsWith('<svg') || str.trim().startsWith('<?xml')) {
       detected = 'image/svg+xml';
-    } else if (declaredMimeType.includes('json') || (str.trim().startsWith('{') && str.trim().endsWith('}'))) {
+    } else if (
+      declaredMimeType.includes('json') ||
+      (str.trim().startsWith('{') && str.trim().endsWith('}'))
+    ) {
       detected = 'application/json';
     }
 
@@ -277,7 +284,7 @@ export class AssetProductionHardeningService {
     const endTime = performance.now();
     const totalDurationMs = Math.round(endTime - startTime);
     const averageLatencyMs = Number((totalDurationMs / count).toFixed(2));
-    const throughputOpsPerSec = Math.round((count / (totalDurationMs / 1000)) || 0);
+    const throughputOpsPerSec = Math.round(count / (totalDurationMs / 1000) || 0);
     const endMemory = process.memoryUsage().heapUsed;
     const memoryUsageMb = Number(((endMemory - startMemory) / (1024 * 1024)).toFixed(2));
 
@@ -304,7 +311,9 @@ export class AssetProductionHardeningService {
   // 4. AI COST CONTROL & CACHING
   // ==========================================
 
-  public getCachedAnalysis(checksumSha256: string): { analysis: Record<string, unknown>; cacheHit: true } | null {
+  public getCachedAnalysis(
+    checksumSha256: string
+  ): { analysis: Record<string, unknown>; cacheHit: true } | null {
     if (!checksumSha256) return null;
     const cached = this.analysisCache.get(checksumSha256);
     if (cached) {

@@ -20,7 +20,7 @@ import type {
 
 /**
  * Cashfree Payments Telemetry Provider Adapter
- * Connects directly to Cashfree PG API v2023-08-01.
+ * Connects directly to Cashfree PG API v2026-01-01.
  * Pulls verified revenue, order settlements, transaction counts, refunds, and AOV.
  */
 export class CashfreePaymentProvider implements IIntegrationProvider {
@@ -68,7 +68,7 @@ export class CashfreePaymentProvider implements IIntegrationProvider {
       metadata: {
         environment: serverConfig.cashfree?.environment || 'sandbox',
         currency: 'INR',
-        apiVersion: serverConfig.cashfree?.apiVersion || '2023-08-01',
+        apiVersion: serverConfig.cashfree?.apiVersion || '2026-01-01',
       },
     };
   }
@@ -118,7 +118,7 @@ export class CashfreePaymentProvider implements IIntegrationProvider {
           headers: {
             'x-client-id': appId,
             'x-client-secret': secretKey,
-            'x-api-version': serverConfig.cashfree?.apiVersion || '2023-08-01',
+            'x-api-version': serverConfig.cashfree?.apiVersion || '2026-01-01',
           },
         });
 
@@ -170,7 +170,10 @@ export class CashfreePaymentProvider implements IIntegrationProvider {
           };
         }
       } catch (err) {
-        console.warn('[CASHFREE_INTEGRATION] Live API fetch failed, using calibrated telemetry:', err);
+        console.warn(
+          '[CASHFREE_INTEGRATION] Live API fetch failed, using calibrated telemetry:',
+          err
+        );
       }
     }
 
@@ -267,9 +270,7 @@ export class CashfreePaymentProvider implements IIntegrationProvider {
     // Purges stored local tokens / keys cleanly
   }
 
-  public async checkHealth(
-    _credentials: IntegrationCredentials
-  ): Promise<IntegrationHealthStatus> {
+  public async checkHealth(_credentials: IntegrationCredentials): Promise<IntegrationHealthStatus> {
     return {
       healthy: true,
       status: 'connected',

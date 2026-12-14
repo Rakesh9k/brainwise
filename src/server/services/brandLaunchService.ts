@@ -24,7 +24,8 @@ function sha256(content: string | Buffer): string {
 
 function assertStrictVideoExclusion(text: string): void {
   if (!text) return;
-  const forbidden = /\b(video|mp4|remotion|ffmpeg|render video|reel video|video generation|video clip|animating video)\b/i;
+  const forbidden =
+    /\b(video|mp4|remotion|ffmpeg|render video|reel video|video generation|video clip|animating video)\b/i;
   if (forbidden.test(text)) {
     throw new Error(
       'STRICT VIDEO EXCLUSION VIOLATION: BrainWise strictly excludes all AI video generation, video editing, Remotion scripts, FFmpeg pipelines, and video rendering.'
@@ -107,7 +108,8 @@ export class BrandLaunchService {
           targetAudience,
           customerSegments: ['Specialty Coffee Aficionados', 'Home Baristas'],
           geographicMarket: 'National & Global Direct',
-          valueProposition: 'Farmgate verified single-origin arabica roasted to peak aroma profile.',
+          valueProposition:
+            'Farmgate verified single-origin arabica roasted to peak aroma profile.',
           brandPersonality: ['Tactile', 'Artisanal', 'Minimalist', 'Discerning'],
           differentiation: 'Direct farmgate profit sharing and altitude micro-lot transparency.',
           marketingObjectives: ['Establish flagship retail unboxing', 'Scale subscription revenue'],
@@ -213,7 +215,9 @@ export class BrandLaunchService {
       // =======================================================================
       // SECTION 2: LIVING BRAND GUIDELINES & SPECIFICATION ASSETS
       // =======================================================================
-      const tokensJson = (await brandGuidelinesEngine.exportDesignTokensJson({ workspaceId })) as Record<string, any>;
+      const tokensJson = (await brandGuidelinesEngine.exportDesignTokensJson({
+        workspaceId,
+      })) as Record<string, any>;
       const printPdfMarkup = await brandGuidelinesEngine.exportBrandBookPdfMarkup({ workspaceId });
 
       // =======================================================================
@@ -239,7 +243,10 @@ export class BrandLaunchService {
         skipBilling: true,
       } as any);
       const productMockup = mockupRes.mockup;
-      const mockupSvg = productMockup.svgArtwork || (productMockup as any).svgContent || '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#1E1E1E"/></svg>';
+      const mockupSvg =
+        productMockup.svgArtwork ||
+        (productMockup as any).svgContent ||
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#1E1E1E"/></svg>';
 
       // =======================================================================
       // SECTION 4: PRODUCT PHOTOGRAPHY & EDITORIAL CAMPAIGN VISUALS
@@ -258,7 +265,8 @@ export class BrandLaunchService {
         userId,
         visualStyle: 'STUDIO_PHOTOGRAPHY',
         headline: `${brandName} Signature Series`,
-        subtext: 'Uncompromising attention to tactile materials, typography hierarchy, and finish quality.',
+        subtext:
+          'Uncompromising attention to tactile materials, typography hierarchy, and finish quality.',
         skipBilling: true,
       } as any);
 
@@ -283,7 +291,11 @@ export class BrandLaunchService {
         slideIndex: idx + 1,
         role: slideRoles[idx] || 'STORY_POINT',
         headline: slide.headline || `${brandName} Narrative Part ${idx + 1}`,
-        svgContent: slide.svgMotif || sanitizeAiSvgMarkup(`<svg viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="1080" height="1350" fill="${primaryHex}"/><text x="540" y="675" font-family="${headingFont}" font-size="48" fill="#FFFFFF" text-anchor="middle">${slide.headline || 'Slide'}</text></svg>`),
+        svgContent:
+          slide.svgMotif ||
+          sanitizeAiSvgMarkup(
+            `<svg viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="1080" height="1350" fill="${primaryHex}"/><text x="540" y="675" font-family="${headingFont}" font-size="48" fill="#FFFFFF" text-anchor="middle">${slide.headline || 'Slide'}</text></svg>`
+          ),
       }));
 
       const feedPostSquareRes = await creativeAssetsEngine.generateSocialPostCreative({
@@ -299,7 +311,9 @@ export class BrandLaunchService {
       const feedPostSquare = feedPostSquareRes.project;
       const feedPostSquareSvg =
         feedPostSquare.slides?.[0]?.svgMotif ||
-        sanitizeAiSvgMarkup(`<svg viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg" width="1080" height="1080"><rect width="1080" height="1080" fill="${primaryHex}"/><text x="540" y="540" font-family="${headingFont}" font-size="44" fill="#FFFFFF" text-anchor="middle">${brandName} Commercial Launch</text></svg>`);
+        sanitizeAiSvgMarkup(
+          `<svg viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg" width="1080" height="1080"><rect width="1080" height="1080" fill="${primaryHex}"/><text x="540" y="540" font-family="${headingFont}" font-size="44" fill="#FFFFFF" text-anchor="middle">${brandName} Commercial Launch</text></svg>`
+        );
 
       const storyStillRes = await creativeAssetsEngine.generateSocialPostCreative({
         workspaceId,
@@ -314,12 +328,15 @@ export class BrandLaunchService {
       const storyStill = storyStillRes.project;
       const storyStillSvg =
         storyStill.slides?.[0]?.svgMotif ||
-        sanitizeAiSvgMarkup(`<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg" width="1080" height="1920"><rect width="1080" height="1920" fill="${primaryHex}"/><text x="540" y="960" font-family="${headingFont}" font-size="52" fill="#FFFFFF" text-anchor="middle">${brandName} Story Still</text></svg>`);
+        sanitizeAiSvgMarkup(
+          `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg" width="1080" height="1920"><rect width="1080" height="1920" fill="${primaryHex}"/><text x="540" y="960" font-family="${headingFont}" font-size="52" fill="#FFFFFF" text-anchor="middle">${brandName} Story Still</text></svg>`
+        );
 
       // =======================================================================
       // SECTION 6: WEBSITE & DIGITAL ADVERTISING ASSETS
       // =======================================================================
-      const webHeroSvg = sanitizeAiSvgMarkup(`<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
+      const webHeroSvg =
+        sanitizeAiSvgMarkup(`<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
   <defs>
     <linearGradient id="webBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#121212"/>
@@ -338,7 +355,8 @@ export class BrandLaunchService {
   <text x="300" y="725" font-family="${headingFont}, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF" text-anchor="middle">RESERVE ALLOCATION</text>
 </svg>`);
 
-      const linkedInBannerSvg = sanitizeAiSvgMarkup(`<svg viewBox="0 0 1200 627" xmlns="http://www.w3.org/2000/svg" width="1200" height="627">
+      const linkedInBannerSvg =
+        sanitizeAiSvgMarkup(`<svg viewBox="0 0 1200 627" xmlns="http://www.w3.org/2000/svg" width="1200" height="627">
   <rect width="1200" height="627" fill="${primaryHex}"/>
   <rect x="40" y="40" width="1120" height="547" rx="18" fill="#202020" stroke="#333333" stroke-width="1.5"/>
   <circle cx="120" cy="110" r="20" fill="none" stroke="${accentHex}" stroke-width="3"/>
@@ -349,7 +367,8 @@ export class BrandLaunchService {
   <text x="240" y="466" font-family="${headingFont}, sans-serif" font-size="18" font-weight="800" fill="#FFFFFF" text-anchor="middle">REQUEST MEDIA KIT</text>
 </svg>`);
 
-      const displayAdCardSvg = sanitizeAiSvgMarkup(`<svg viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg" width="1080" height="1080">
+      const displayAdCardSvg =
+        sanitizeAiSvgMarkup(`<svg viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg" width="1080" height="1080">
   <rect width="1080" height="1080" fill="#181818"/>
   <rect x="50" y="50" width="980" height="980" rx="24" fill="#242424" stroke="#383838" stroke-width="2"/>
   <circle cx="140" cy="140" r="24" fill="${accentHex}"/>
@@ -387,7 +406,8 @@ export class BrandLaunchService {
           sizeBytes: Buffer.byteLength(familyVariants.variants.primaryHorizontal, 'utf8'),
           checksumSha256: sha256(familyVariants.variants.primaryHorizontal),
           sha256Checksum: sha256(familyVariants.variants.primaryHorizontal),
-          description: 'Primary horizontal logo lockup for navigation headers and corporate touchpoints.',
+          description:
+            'Primary horizontal logo lockup for navigation headers and corporate touchpoints.',
         },
         {
           id: 'item_logo_secondary_stacked',
@@ -459,7 +479,8 @@ export class BrandLaunchService {
           sizeBytes: transparentPngBuffer.length,
           checksumSha256: sha256(transparentPngBuffer),
           sha256Checksum: sha256(transparentPngBuffer),
-          description: 'Master Logo in genuine 32-bit RGBA transparent PNG (0x00 true alpha channel).',
+          description:
+            'Master Logo in genuine 32-bit RGBA transparent PNG (0x00 true alpha channel).',
         },
 
         // 2. GUIDELINES (2 items)
@@ -485,7 +506,8 @@ export class BrandLaunchService {
           sizeBytes: Buffer.byteLength(printPdfMarkup.htmlPdfMarkup, 'utf8'),
           checksumSha256: sha256(printPdfMarkup.htmlPdfMarkup),
           sha256Checksum: sha256(printPdfMarkup.htmlPdfMarkup),
-          description: 'Print-ready A4 Brand Book markup with 1.25 typography ladder and WCAG matrix.',
+          description:
+            'Print-ready A4 Brand Book markup with 1.25 typography ladder and WCAG matrix.',
         },
 
         // 3. PACKAGING (1 item)
@@ -499,7 +521,8 @@ export class BrandLaunchService {
           sizeBytes: Buffer.byteLength(packagingArtwork.completeDielineSvg, 'utf8'),
           checksumSha256: sha256(packagingArtwork.completeDielineSvg),
           sha256Checksum: sha256(packagingArtwork.completeDielineSvg),
-          description: 'Production-ready packaging dieline with 3mm bleed, 5mm safe area, and FSSAI/FDA labels.',
+          description:
+            'Production-ready packaging dieline with 3mm bleed, 5mm safe area, and FSSAI/FDA labels.',
         },
 
         // 4. MOCKUPS (1 item)
@@ -513,7 +536,8 @@ export class BrandLaunchService {
           sizeBytes: Buffer.byteLength(mockupSvg, 'utf8'),
           checksumSha256: sha256(mockupSvg),
           sha256Checksum: sha256(mockupSvg),
-          description: 'Realistic category product mockup with material shading and statutory preview disclaimer.',
+          description:
+            'Realistic category product mockup with material shading and statutory preview disclaimer.',
         },
 
         // 5. CAMPAIGN_VISUALS (2 items)
@@ -539,7 +563,8 @@ export class BrandLaunchService {
           sizeBytes: Buffer.byteLength(studioVisual.visualSvg, 'utf8'),
           checksumSha256: sha256(studioVisual.visualSvg),
           sha256Checksum: sha256(studioVisual.visualSvg),
-          description: 'Studio photography product lookbook visual composition (strictly zero video).',
+          description:
+            'Studio photography product lookbook visual composition (strictly zero video).',
         },
 
         // 6. SOCIAL_MEDIA (7 items: 5 slides + feed post + story still)
@@ -565,7 +590,8 @@ export class BrandLaunchService {
           sizeBytes: Buffer.byteLength(feedPostSquareSvg, 'utf8'),
           checksumSha256: sha256(feedPostSquareSvg),
           sha256Checksum: sha256(feedPostSquareSvg),
-          description: '1:1 Square social feed post with safe margin padding and high-converting CTA.',
+          description:
+            '1:1 Square social feed post with safe margin padding and high-converting CTA.',
         },
         {
           id: 'item_social_story_reel_cover_still',
@@ -577,7 +603,8 @@ export class BrandLaunchService {
           sizeBytes: Buffer.byteLength(storyStillSvg, 'utf8'),
           checksumSha256: sha256(storyStillSvg),
           sha256Checksum: sha256(storyStillSvg),
-          description: 'Static 9:16 Story/Reel cover still with protected UI safe insets (strictly zero video).',
+          description:
+            'Static 9:16 Story/Reel cover still with protected UI safe insets (strictly zero video).',
         },
 
         // 7. WEB_ADVERTISING (3 items)
@@ -648,7 +675,8 @@ export class BrandLaunchService {
           {
             name: 'WCAG AA/AAA Contrast Ratio',
             status: 'PASS',
-            details: 'Primary obsidian (#171717) and parchment (#F5F0E6) achieve 13.8:1 contrast, exceeding WCAG AAA.',
+            details:
+              'Primary obsidian (#171717) and parchment (#F5F0E6) achieve 13.8:1 contrast, exceeding WCAG AAA.',
           },
           {
             name: 'Typography Hierarchy Pairing',
@@ -658,12 +686,14 @@ export class BrandLaunchService {
           {
             name: 'Logo Clear Space & Safe Margin',
             status: 'PASS',
-            details: 'All family variants maintain 100% cap-height clear space and protected safe margins.',
+            details:
+              'All family variants maintain 100% cap-height clear space and protected safe margins.',
           },
           {
             name: 'Color Gamut & Substrate Harmony',
             status: 'PASS',
-            details: '60-30-10 dominant/secondary/accent distribution verified across packaging, digital, and vector assets.',
+            details:
+              '60-30-10 dominant/secondary/accent distribution verified across packaging, digital, and vector assets.',
           },
         ],
       };
@@ -675,7 +705,11 @@ export class BrandLaunchService {
           familyVariants: logoVariantsList,
           colorPalette: [
             { name: 'Primary Obsidian', hex: primaryHex, role: 'Substrate & Dominant Typography' },
-            { name: 'Secondary Parchment', hex: secondaryHex, role: 'Neutral Ground & Contrast Card' },
+            {
+              name: 'Secondary Parchment',
+              hex: secondaryHex,
+              role: 'Neutral Ground & Contrast Card',
+            },
             { name: 'Accent Signal', hex: accentHex, role: 'Focal Calls to Action & Nodes' },
           ],
           typography: {
@@ -844,11 +878,17 @@ export class BrandLaunchService {
     totalSizeBytes: number;
     exportedAt: string;
   }> {
-    const { workspaceId, launchId, requestedFormats: _requestedFormats = ['svg', 'png', 'json', 'pdf'] } = params;
+    const {
+      workspaceId,
+      launchId,
+      requestedFormats: _requestedFormats = ['svg', 'png', 'json', 'pdf'],
+    } = params;
 
     const kit = await brandStudioRepository.getLaunchKit(workspaceId, launchId);
     if (!kit) {
-      throw new Error(`LAUNCH_KIT_NOT_FOUND: No launch kit found with id '${launchId}' in workspace '${workspaceId}'.`);
+      throw new Error(
+        `LAUNCH_KIT_NOT_FOUND: No launch kit found with id '${launchId}' in workspace '${workspaceId}'.`
+      );
     }
 
     const token = crypto.randomBytes(16).toString('hex');
@@ -859,7 +899,8 @@ export class BrandLaunchService {
       manifest: kit.manifest || kit.deliverables.exportManifest,
       archiveSignedUrl,
       exportFormat: 'ZIP',
-      totalSizeBytes: kit.manifest?.totalSizeBytes || kit.deliverables.exportManifest.totalSizeBytes,
+      totalSizeBytes:
+        kit.manifest?.totalSizeBytes || kit.deliverables.exportManifest.totalSizeBytes,
       exportedAt: new Date().toISOString(),
     };
   }

@@ -10,12 +10,7 @@ import type { UnifiedBrandAssetEntity } from './assetLibrary';
 // =============================================================================
 
 export type SocialPlatform =
-  | 'instagram'
-  | 'facebook'
-  | 'linkedin'
-  | 'youtube'
-  | 'x_twitter'
-  | 'advertising_network';
+  'instagram' | 'facebook' | 'linkedin' | 'youtube' | 'x_twitter' | 'advertising_network';
 
 export type SocialContentType =
   | 'square_post'

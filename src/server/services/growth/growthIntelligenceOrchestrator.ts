@@ -9,7 +9,10 @@ import { growthOpportunityEngine } from './growthOpportunityEngine';
 import { growthCapacityEngine } from './growthCapacityEngine';
 import { growthRoadmapEngine } from './growthRoadmapEngine';
 import { growthStrategicMemoryEngine } from './growthStrategicMemoryEngine';
-import { growthRecommendationEngine, type GroundedRecommendationItem } from './growthRecommendationEngine';
+import {
+  growthRecommendationEngine,
+  type GroundedRecommendationItem,
+} from './growthRecommendationEngine';
 import { dataIngestionService } from '../../integrations/dataIngestionService';
 import { learningEngineService } from '../learningEngineService';
 import type {

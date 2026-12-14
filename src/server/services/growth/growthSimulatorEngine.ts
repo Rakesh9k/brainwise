@@ -56,11 +56,14 @@ export class GrowthSimulatorEngine {
     const baseContribution = baseGrossProfit - safeBudget;
     const baseNetCashFlow = baseContribution - monthlyFixedOpEx;
     const baseRoas = Math.round((baseRevenue / safeBudget) * 10) / 10;
-    const basePayback = Math.max(0.5, Math.round((safeCac / Math.max(1, safePrice * marginFrac)) * 10) / 10);
+    const basePayback = Math.max(
+      0.5,
+      Math.round((safeCac / Math.max(1, safePrice * marginFrac)) * 10) / 10
+    );
 
     // Dynamic Multipliers from configurable business variance
-    const bestMultiplier = 1 + (cacVariancePercent / 100);
-    const downMultiplier = Math.max(0.2, 1 - (cacVariancePercent / 100));
+    const bestMultiplier = 1 + cacVariancePercent / 100;
+    const downMultiplier = Math.max(0.2, 1 - cacVariancePercent / 100);
 
     // Best Case
     const bestCustomers = Math.floor(baseCustomers * bestMultiplier);
@@ -69,7 +72,10 @@ export class GrowthSimulatorEngine {
     const bestContribution = bestGrossProfit - safeBudget;
     const bestNetCashFlow = bestContribution - monthlyFixedOpEx;
     const bestRoas = Math.round((bestRevenue / safeBudget) * 10) / 10;
-    const bestPayback = Math.max(0.3, Math.round((safeCac * 0.75 / Math.max(1, safePrice * marginFrac)) * 10) / 10);
+    const bestPayback = Math.max(
+      0.3,
+      Math.round(((safeCac * 0.75) / Math.max(1, safePrice * marginFrac)) * 10) / 10
+    );
 
     // Downside Case
     const downCustomers = Math.max(1, Math.floor(baseCustomers * downMultiplier));
@@ -78,15 +84,17 @@ export class GrowthSimulatorEngine {
     const downContribution = downGrossProfit - safeBudget;
     const downNetCashFlow = downContribution - monthlyFixedOpEx;
     const downRoas = Math.round((downRevenue / safeBudget) * 10) / 10;
-    const downPayback = Math.max(1.0, Math.round((safeCac * 1.4 / Math.max(1, safePrice * marginFrac)) * 10) / 10);
+    const downPayback = Math.max(
+      1.0,
+      Math.round(((safeCac * 1.4) / Math.max(1, safePrice * marginFrac)) * 10) / 10
+    );
 
     // Comprehensive Financial Metrics
     const customerLtv = Math.round(safePrice * marginFrac * lifespanMonths);
     const maxAffordableCac = Math.round(customerLtv * 0.33);
     const ltvCacRatio = Math.round((customerLtv / safeCac) * 10) / 10;
-    const contributionMarginPercent = baseRevenue > 0
-      ? Math.round((baseContribution / baseRevenue) * 100)
-      : 0;
+    const contributionMarginPercent =
+      baseRevenue > 0 ? Math.round((baseContribution / baseRevenue) * 100) : 0;
 
     const now = new Date().toISOString();
     const scenarioId = `scen_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -143,11 +151,13 @@ export class GrowthSimulatorEngine {
         primaryDriver: 'Target CAC & Conversion Rate Elasticity',
         cacElasticity: -1.2,
         conversionElasticity: 0.95,
-        uncertaintyRating: expectedConversionRate < 2.0 ? 'HIGH' : expectedConversionRate > 5.0 ? 'LOW' : 'MEDIUM',
+        uncertaintyRating:
+          expectedConversionRate < 2.0 ? 'HIGH' : expectedConversionRate > 5.0 ? 'LOW' : 'MEDIUM',
         confidenceScore: 0.88,
       },
       sensitivityFactor: `Target CAC variation (${cacVariancePercent}%) is the primary driver of net contribution profitability.`,
-      confidenceDisclaimer: 'Modeled forecast based on explicit unit economics inputs. Not a guaranteed revenue outcome.',
+      confidenceDisclaimer:
+        'Modeled forecast based on explicit unit economics inputs. Not a guaranteed revenue outcome.',
       isConvertedToMission: false,
       createdAt: now,
     };
@@ -172,7 +182,7 @@ export class GrowthSimulatorEngine {
       throw new Error(`Scenario '${scenarioId}' not found.`);
     }
 
-    const scenario = (snap.data() as unknown) as WhatIfScenarioModel;
+    const scenario = snap.data() as unknown as WhatIfScenarioModel;
 
     const mission = await growthMissionEngine.createMission({
       workspaceId,
@@ -217,7 +227,7 @@ export class GrowthSimulatorEngine {
    */
   public async listScenarios(workspaceId: string): Promise<WhatIfScenarioModel[]> {
     const snap = await db.collection(`workspaces/${workspaceId}/growthScenarios`).get();
-    return snap.docs.map((d) => (d.data() as unknown) as WhatIfScenarioModel);
+    return snap.docs.map((d) => d.data() as unknown as WhatIfScenarioModel);
   }
 }
 

@@ -45,9 +45,7 @@ describe('PHASE 7 & 8 — PREDICTIVE ANALYTICS & ROOT CAUSE ANALYSIS', () => {
   });
 
   it('2. Refuses to manufacture synthetic forecasts when historical observations < 3', () => {
-    const shortSeries = [
-      { period: '2026-10', value: 1500 },
-    ];
+    const shortSeries = [{ period: '2026-10', value: 1500 }];
 
     const forecast = predictiveAnalyticsEngine.generateForecast({
       workspaceId: 'ws_test_forecast',

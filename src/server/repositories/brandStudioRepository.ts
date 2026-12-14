@@ -51,11 +51,17 @@ export class BrandStudioRepository {
     return project;
   }
 
-  public async getProject(workspaceId: string, projectId: string): Promise<BrandProjectEntity | null> {
+  public async getProject(
+    workspaceId: string,
+    projectId: string
+  ): Promise<BrandProjectEntity | null> {
     const snap = await db
       .doc<BrandProjectEntity>(`workspaces/${workspaceId}/brandProjects/${projectId}`)
       .get();
-    if (!snap.exists || !snap.data()) return null; const d = snap.data()!; (d as any).id = (d as any).mockupId || d.projectId || snap.id; return d;
+    if (!snap.exists || !snap.data()) return null;
+    const d = snap.data()!;
+    (d as any).id = (d as any).mockupId || d.projectId || snap.id;
+    return d;
   }
 
   public async listProjects(workspaceId: string): Promise<BrandProjectEntity[]> {
@@ -271,9 +277,7 @@ export class BrandStudioRepository {
   // ---------------------------------------------------------------------------
   // 10. Brand Generations (Telemetry & Audit)
   // ---------------------------------------------------------------------------
-  public async recordGeneration(
-    generation: BrandGenerationEntity
-  ): Promise<BrandGenerationEntity> {
+  public async recordGeneration(generation: BrandGenerationEntity): Promise<BrandGenerationEntity> {
     await db
       .collection<BrandGenerationEntity>(`workspaces/${generation.workspaceId}/brandGenerations`)
       .doc(generation.generationId)
@@ -403,9 +407,7 @@ export class BrandStudioRepository {
     return map;
   }
 
-  public async getLatestPositioningMap(
-    workspaceId: string
-  ): Promise<BrandPositioningMap | null> {
+  public async getLatestPositioningMap(workspaceId: string): Promise<BrandPositioningMap | null> {
     const snap = await db
       .collection<BrandPositioningMap>(`workspaces/${workspaceId}/brandPositioningMaps`)
       .orderBy('generatedAt', 'desc')
@@ -439,9 +441,7 @@ export class BrandStudioRepository {
   // ---------------------------------------------------------------------------
   // 17. Logo Concepts
   // ---------------------------------------------------------------------------
-  public async saveLogoConcept(
-    concept: LogoConceptPresentation
-  ): Promise<LogoConceptPresentation> {
+  public async saveLogoConcept(concept: LogoConceptPresentation): Promise<LogoConceptPresentation> {
     await db
       .collection<LogoConceptPresentation>(`workspaces/${concept.workspaceId}/logoConcepts`)
       .doc(concept.id)
@@ -500,7 +500,9 @@ export class BrandStudioRepository {
     report: LogoQualityValidationReport
   ): Promise<LogoQualityValidationReport> {
     await db
-      .collection<LogoQualityValidationReport>(`workspaces/${report.workspaceId}/logoQualityReports`)
+      .collection<LogoQualityValidationReport>(
+        `workspaces/${report.workspaceId}/logoQualityReports`
+      )
       .doc(report.reportId)
       .set(report);
     return report;
@@ -523,9 +525,7 @@ export class BrandStudioRepository {
   // ---------------------------------------------------------------------------
   // 20. Logo Presentation Decks
   // ---------------------------------------------------------------------------
-  public async saveLogoPresentation(
-    deck: LogoPresentationDeck
-  ): Promise<LogoPresentationDeck> {
+  public async saveLogoPresentation(deck: LogoPresentationDeck): Promise<LogoPresentationDeck> {
     await db
       .collection<LogoPresentationDeck>(`workspaces/${deck.workspaceId}/logoPresentations`)
       .doc(deck.deckId)
@@ -567,10 +567,7 @@ export class BrandStudioRepository {
     const tokens = await this.listLivingTokens(workspaceId);
     return (
       tokens.find(
-        (t) =>
-          t.tokenId === tokenId ||
-          t.semanticPath === tokenId ||
-          t.name === tokenId
+        (t) => t.tokenId === tokenId || t.semanticPath === tokenId || t.name === tokenId
       ) || null
     );
   }
@@ -600,11 +597,10 @@ export class BrandStudioRepository {
     return rule;
   }
 
-  public async listDesignRules(
-    workspaceId: string,
-    domain?: string
-  ): Promise<DesignRuleEntity[]> {
-    let query: DbQuery<DesignRuleEntity> = db.collection<DesignRuleEntity>(`workspaces/${workspaceId}/designRules`);
+  public async listDesignRules(workspaceId: string, domain?: string): Promise<DesignRuleEntity[]> {
+    let query: DbQuery<DesignRuleEntity> = db.collection<DesignRuleEntity>(
+      `workspaces/${workspaceId}/designRules`
+    );
     if (domain) {
       query = query.where('domain', '==', domain);
     }
@@ -694,12 +690,21 @@ export class BrandStudioRepository {
     workspaceId: string,
     productCategory?: string
   ): Promise<ProductMockupEntity[]> {
-    let query: DbQuery<ProductMockupEntity> = db.collection<ProductMockupEntity>(`workspaces/${workspaceId}/productMockups`);
+    let query: DbQuery<ProductMockupEntity> = db.collection<ProductMockupEntity>(
+      `workspaces/${workspaceId}/productMockups`
+    );
     if (productCategory) {
       query = query.where('productCategory', '==', productCategory);
     }
     const snap = await query.orderBy('createdAt', 'desc').get();
-    return snap.docs.map((d) => { const data = d.data(); if (!data) return null; (data as any).id = data.mockupId || d.id; return data; }).filter(Boolean) as ProductMockupEntity[];
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        if (!data) return null;
+        (data as any).id = data.mockupId || d.id;
+        return data;
+      })
+      .filter(Boolean) as ProductMockupEntity[];
   }
 
   // ---------------------------------------------------------------------------
@@ -722,27 +727,37 @@ export class BrandStudioRepository {
     const snap = await db
       .doc<PackagingArtworkEntity>(`workspaces/${workspaceId}/packagingArtworks/${packagingId}`)
       .get();
-    if (!snap.exists || !snap.data()) return null; const d = snap.data()!; (d as any).id = d.packagingId || snap.id; return d;
+    if (!snap.exists || !snap.data()) return null;
+    const d = snap.data()!;
+    (d as any).id = d.packagingId || snap.id;
+    return d;
   }
 
   public async listPackagingArtworks(
     workspaceId: string,
     productCategory?: string
   ): Promise<PackagingArtworkEntity[]> {
-    let query: DbQuery<PackagingArtworkEntity> = db.collection<PackagingArtworkEntity>(`workspaces/${workspaceId}/packagingArtworks`);
+    let query: DbQuery<PackagingArtworkEntity> = db.collection<PackagingArtworkEntity>(
+      `workspaces/${workspaceId}/packagingArtworks`
+    );
     if (productCategory) {
       query = query.where('productCategory', '==', productCategory);
     }
     const snap = await query.orderBy('createdAt', 'desc').get();
-    return snap.docs.map((d) => { const data = d.data(); if (!data) return null; (data as any).id = data.packagingId || d.id; return data; }).filter(Boolean) as PackagingArtworkEntity[];
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        if (!data) return null;
+        (data as any).id = data.packagingId || d.id;
+        return data;
+      })
+      .filter(Boolean) as PackagingArtworkEntity[];
   }
 
   // ---------------------------------------------------------------------------
   // 27. Editable Design Documents
   // ---------------------------------------------------------------------------
-  public async saveEditableDocument(
-    doc: EditableDesignDocument
-  ): Promise<EditableDesignDocument> {
+  public async saveEditableDocument(doc: EditableDesignDocument): Promise<EditableDesignDocument> {
     await db
       .collection<EditableDesignDocument>(`workspaces/${doc.workspaceId}/editableDesignDocuments`)
       .doc(doc.documentId)
@@ -755,7 +770,9 @@ export class BrandStudioRepository {
     documentId: string
   ): Promise<EditableDesignDocument | null> {
     const snap = await db
-      .doc<EditableDesignDocument>(`workspaces/${workspaceId}/editableDesignDocuments/${documentId}`)
+      .doc<EditableDesignDocument>(
+        `workspaces/${workspaceId}/editableDesignDocuments/${documentId}`
+      )
       .get();
     return snap.exists && snap.data() ? snap.data()! : null;
   }
@@ -771,9 +788,7 @@ export class BrandStudioRepository {
   // ---------------------------------------------------------------------------
   // 28. Social Creative Projects
   // ---------------------------------------------------------------------------
-  public async saveSocialProject(
-    project: SocialCreativeProject
-  ): Promise<SocialCreativeProject> {
+  public async saveSocialProject(project: SocialCreativeProject): Promise<SocialCreativeProject> {
     await db
       .collection<SocialCreativeProject>(`workspaces/${project.workspaceId}/socialCreativeProjects`)
       .doc(project.projectId)
@@ -795,7 +810,9 @@ export class BrandStudioRepository {
     workspaceId: string,
     platform?: string
   ): Promise<SocialCreativeProject[]> {
-    let query: DbQuery<SocialCreativeProject> = db.collection<SocialCreativeProject>(`workspaces/${workspaceId}/socialCreativeProjects`);
+    let query: DbQuery<SocialCreativeProject> = db.collection<SocialCreativeProject>(
+      `workspaces/${workspaceId}/socialCreativeProjects`
+    );
     if (platform) {
       query = query.where('platform', '==', platform);
     }
@@ -852,7 +869,9 @@ export class BrandStudioRepository {
     opportunityId: string
   ): Promise<CreativeOpportunityEntity | null> {
     const snap = await db
-      .doc<CreativeOpportunityEntity>(`workspaces/${workspaceId}/creativeOpportunities/${opportunityId}`)
+      .doc<CreativeOpportunityEntity>(
+        `workspaces/${workspaceId}/creativeOpportunities/${opportunityId}`
+      )
       .get();
     return snap.exists && snap.data() ? snap.data()! : null;
   }
@@ -861,7 +880,9 @@ export class BrandStudioRepository {
     workspaceId: string,
     status?: 'ACTIVE' | 'DISMISSED' | 'EXECUTED'
   ): Promise<CreativeOpportunityEntity[]> {
-    let query: DbQuery<CreativeOpportunityEntity> = db.collection<CreativeOpportunityEntity>(`workspaces/${workspaceId}/creativeOpportunities`);
+    let query: DbQuery<CreativeOpportunityEntity> = db.collection<CreativeOpportunityEntity>(
+      `workspaces/${workspaceId}/creativeOpportunities`
+    );
     if (status) {
       query = query.where('status', '==', status);
     }
@@ -911,12 +932,14 @@ export class BrandStudioRepository {
       .collection<BrandLaunchKitEntity>(`workspaces/${workspaceId}/brandLaunchKits`)
       .orderBy('createdAt', 'desc')
       .get();
-    return snap.docs.map((d) => {
-      const data = d.data();
-      if (!data) return null;
-      (data as any).id = data.launchId || d.id;
-      return data;
-    }).filter(Boolean) as BrandLaunchKitEntity[];
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        if (!data) return null;
+        (data as any).id = data.launchId || d.id;
+        return data;
+      })
+      .filter(Boolean) as BrandLaunchKitEntity[];
   }
 }
 

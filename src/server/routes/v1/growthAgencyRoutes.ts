@@ -357,45 +357,42 @@ router.get('/execution/jobs', async (req: Request, res: Response): Promise<void>
 /**
  * POST /api/v1/workspaces/:workspaceId/growth-agency/simulator/simulate
  */
-router.post(
-  '/simulator/simulate',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const workspaceId = req.workspace!.workspaceId;
-      const {
-        name = 'Custom Scenario',
-        description = 'What-if growth simulation',
-        hypothesis = 'Scaling primary marketing channel',
-        monthlyMarketingBudget = 10000,
-        targetPrice = 499,
-        expectedConversionRate = 3.5,
-        targetCac = 250,
-        primaryChannel = 'Outbound Contrast Wedge',
-        grossMarginPercent = 70,
-      } = req.body;
+router.post('/simulator/simulate', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const {
+      name = 'Custom Scenario',
+      description = 'What-if growth simulation',
+      hypothesis = 'Scaling primary marketing channel',
+      monthlyMarketingBudget = 10000,
+      targetPrice = 499,
+      expectedConversionRate = 3.5,
+      targetCac = 250,
+      primaryChannel = 'Outbound Contrast Wedge',
+      grossMarginPercent = 70,
+    } = req.body;
 
-      const scenario = await growthDirectorService.simulateScenario({
-        workspaceId,
-        name,
-        description,
-        hypothesis,
-        monthlyMarketingBudget: Number(monthlyMarketingBudget),
-        targetPrice: Number(targetPrice),
-        expectedConversionRate: Number(expectedConversionRate),
-        targetCac: Number(targetCac),
-        primaryChannel,
-        grossMarginPercent: Number(grossMarginPercent),
-      });
+    const scenario = await growthDirectorService.simulateScenario({
+      workspaceId,
+      name,
+      description,
+      hypothesis,
+      monthlyMarketingBudget: Number(monthlyMarketingBudget),
+      targetPrice: Number(targetPrice),
+      expectedConversionRate: Number(expectedConversionRate),
+      targetCac: Number(targetCac),
+      primaryChannel,
+      grossMarginPercent: Number(grossMarginPercent),
+    });
 
-      res.status(201).json({ success: true, data: scenario });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'SIMULATION_FAILED', message: err.message },
-      });
-    }
+    res.status(201).json({ success: true, data: scenario });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'SIMULATION_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/growth-agency/simulator/scenarios/:scenarioId/convert

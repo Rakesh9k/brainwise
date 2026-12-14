@@ -10,6 +10,7 @@ import {
   ApiError,
   AUTH_TOKEN_KEY,
   getStoredAuthToken,
+  isInvalidSessionError,
   setStoredAuthToken,
 } from './apiClient';
 import {
@@ -66,6 +67,12 @@ test('PHASE 03.1 - Unified auth token storage persists and clears canonical & le
   assert.equal(localStorage.getItem(AUTH_TOKEN_KEY), null);
   assert.equal(localStorage.getItem('brainwise_token'), null);
   assert.equal(getStoredAuthToken(), null);
+});
+
+test('PHASE 03.1b - Session restoration invalidates only unauthorized tokens', () => {
+  assert.equal(isInvalidSessionError(new ApiError('Unauthorized', 401)), true);
+  assert.equal(isInvalidSessionError(new ApiError('Service unavailable', 503)), false);
+  assert.equal(isInvalidSessionError(new Error('Network unavailable')), false);
 });
 
 test('PHASE 03.2 - BrainWiseApiClient automatically injects Bearer auth & X-Workspace-Id headers', async () => {
@@ -186,9 +193,7 @@ test('PHASE 03.4 - Dynamic research methods call correct workspace routes withou
     });
     assert.ok(convRes);
     assert.ok(
-      calls[1].url.includes(
-        '/api/v1/workspaces/ws_craft_coffee/research/rep_123/conversation'
-      )
+      calls[1].url.includes('/api/v1/workspaces/ws_craft_coffee/research/rep_123/conversation')
     );
     assert.equal(calls[1].url.includes('/workspaces/current/'), false);
     assert.equal(calls[1].headers['X-Workspace-Id'], 'ws_craft_coffee');
@@ -200,9 +205,7 @@ test('PHASE 03.4 - Dynamic research methods call correct workspace routes withou
     });
     assert.ok(finRes);
     assert.ok(
-      calls[2].url.includes(
-        '/api/v1/workspaces/ws_craft_coffee/research/rep_123/finalize'
-      )
+      calls[2].url.includes('/api/v1/workspaces/ws_craft_coffee/research/rep_123/finalize')
     );
     assert.equal(calls[2].url.includes('/workspaces/current/'), false);
     assert.equal(calls[2].headers['X-Workspace-Id'], 'ws_craft_coffee');

@@ -446,11 +446,14 @@ router.post(
             const detectedChange = String(item.detectedChange || item.summary || '').trim();
             if (!headline || !detectedChange) return;
 
-            const truth = executeTruthCheck(`${headline} ${detectedChange} ${item.suggestedAction || ''}`, {
-              businessName: bodyBrain.businessName || profile.businessName || 'Workspace',
-              products: [],
-              marketingRestrictions: ['example.com', 'example.gov', 'ai video', 'video reel'],
-            } as any);
+            const truth = executeTruthCheck(
+              `${headline} ${detectedChange} ${item.suggestedAction || ''}`,
+              {
+                businessName: bodyBrain.businessName || profile.businessName || 'Workspace',
+                products: [],
+                marketingRestrictions: ['example.com', 'example.gov', 'ai video', 'video reel'],
+              } as any
+            );
             if (!truth.isValid) return;
 
             const citationUrl = citation.url || '';
@@ -489,12 +492,18 @@ router.post(
       }
 
       if (serverConfig.isTest && findingsToCreate.length === 0) {
-        const topics = await marketWatchRepository.listTopics(req.workspace!.workspaceId).catch(() => []);
-        const seedTopics = topics.length > 0 ? topics : [{ industry, category: 'Trend', keywords: [industry] } as any];
+        const topics = await marketWatchRepository
+          .listTopics(req.workspace!.workspaceId)
+          .catch(() => []);
+        const seedTopics =
+          topics.length > 0
+            ? topics
+            : [{ industry, category: 'Trend', keywords: [industry] } as any];
         const firstTopic = seedTopics[0];
-        const kws: string[] = Array.isArray(firstTopic?.keywords) && firstTopic.keywords.length > 0
-          ? firstTopic.keywords
-          : [industry, effectiveLocation];
+        const kws: string[] =
+          Array.isArray(firstTopic?.keywords) && firstTopic.keywords.length > 0
+            ? firstTopic.keywords
+            : [industry, effectiveLocation];
         kws.slice(0, 2).forEach((kw, idx) => {
           const headline = `${kw} market shift detected in ${effectiveLocation}`;
           findingsToCreate.push({
@@ -509,7 +518,10 @@ router.post(
             summary: `Test-mode topic signal for keyword "${kw}".`,
             evidence: `Configured topic "${firstTopic?.industry || industry}" monitored for ${kw}.`,
             relevanceScore: 85,
-            dedupHash: crypto.createHash('md5').update(`${headline}:https://industryintelligence.example.com/trends/growth`).digest('hex'),
+            dedupHash: crypto
+              .createHash('md5')
+              .update(`${headline}:https://industryintelligence.example.com/trends/growth`)
+              .digest('hex'),
             category: 'Trend',
             suggestedAction: `Review ${kw} signal in Growth Planner.`,
             isRead: false,
@@ -598,26 +610,23 @@ router.post(
  * GET /api/v1/workspaces/:workspaceId/market-watch/alerts
  * Lists active 6-factor actionable surveillance alerts
  */
-router.get(
-  '/alerts',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const workspaceId = req.workspace!.workspaceId;
-      const category = req.query.category as any;
-      const severity = req.query.severity as any;
-      const alerts = await businessWatchService.getActiveAlerts(workspaceId, {
-        category,
-        severity,
-      });
-      res.json({ success: true, data: alerts });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'ALERTS_FETCH_FAILED', message: err.message },
-      });
-    }
+router.get('/alerts', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const category = req.query.category as any;
+    const severity = req.query.severity as any;
+    const alerts = await businessWatchService.getActiveAlerts(workspaceId, {
+      category,
+      severity,
+    });
+    res.json({ success: true, data: alerts });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'ALERTS_FETCH_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/market-watch/alerts/:alertId/acknowledge
@@ -681,7 +690,10 @@ router.get('/notifications', async (req: Request, res: Response): Promise<void> 
     const items = snap.docs
       .map((d) => d.data())
       .filter(Boolean)
-      .sort((a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      .sort(
+        (a: any, b: any) =>
+          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
     res.json({ success: true, data: items });
   } catch (err: any) {
     res.status(500).json({
@@ -731,10 +743,10 @@ router.post(
 router.get('/briefing', async (req: Request, res: Response): Promise<void> => {
   try {
     const workspaceId = req.workspace!.workspaceId;
-    const { proactiveIntelligenceService } = await import('../../services/proactiveIntelligenceService');
-    const { growthIntelligenceOrchestrator } = await import(
-      '../../services/growth/growthIntelligenceOrchestrator'
-    );
+    const { proactiveIntelligenceService } =
+      await import('../../services/proactiveIntelligenceService');
+    const { growthIntelligenceOrchestrator } =
+      await import('../../services/growth/growthIntelligenceOrchestrator');
 
     const [alerts, insights, growthOverview] = await Promise.all([
       businessWatchService.getActiveAlerts(workspaceId).catch(() => []),

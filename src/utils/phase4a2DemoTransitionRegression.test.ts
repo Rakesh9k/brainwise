@@ -31,7 +31,12 @@ function canCallAuthenticatedWorkspaceApi(
   authToken: string | null
 ): boolean {
   const wsId = state.activeWorkspaceId;
-  if (!wsId || wsId === 'demo_solstice_coffee' || wsId === 'solstice-demo' || wsId === 'default-workspace') {
+  if (
+    !wsId ||
+    wsId === 'demo_solstice_coffee' ||
+    wsId === 'solstice-demo' ||
+    wsId === 'default-workspace'
+  ) {
     return false;
   }
   if (state.isDemoWorkspace || state.isExampleWorkspace) {
@@ -83,7 +88,11 @@ test('4A1-01: Failed login preserves current demo state without corrupting flags
 
 test('4A1-01: Reopening Sample Showcase after logout restores clean demo state without inheriting prior user identity', () => {
   const loggedOut: BrainWiseState = {
-    ...createCleanWorkspaceState({ firstName: 'Real', lastName: 'User', email: 'real@company.com' }),
+    ...createCleanWorkspaceState({
+      firstName: 'Real',
+      lastName: 'User',
+      email: 'real@company.com',
+    }),
     isAuthenticated: false,
     isExampleWorkspace: false,
     isDemoWorkspace: false,
@@ -104,7 +113,10 @@ test('4A1-02 & 4A1-03: Demo workspace never invokes authenticated Business Brain
   assert.equal(canCallAuthenticatedWorkspaceApi(demo, 'firebase-jwt-token'), false);
 
   const authed: BrainWiseState = {
-    ...createCleanWorkspaceState({ firstName: 'Founder', lastName: 'One', email: 'founder@acme.io' }, 'Acme AI'),
+    ...createCleanWorkspaceState(
+      { firstName: 'Founder', lastName: 'One', email: 'founder@acme.io' },
+      'Acme AI'
+    ),
     isAuthenticated: true,
     isExampleWorkspace: false,
     isDemoWorkspace: false,
@@ -114,10 +126,16 @@ test('4A1-02 & 4A1-03: Demo workspace never invokes authenticated Business Brain
   assert.equal(canCallAuthenticatedWorkspaceApi(authed, null), false);
 
   const brainSource = readSrc('src/pages/app/BusinessBrainPage.tsx');
-  assert.match(brainSource, /!state\.isDemoWorkspace\s*&&\s*!state\.isExampleWorkspace\s*&&\s*apiClient\.getAuthTokenSync\(\)/);
+  assert.match(
+    brainSource,
+    /!state\.isDemoWorkspace\s*&&\s*!state\.isExampleWorkspace\s*&&\s*apiClient\.getAuthTokenSync\(\)/
+  );
 
   const ctxSource = readSrc('src/context/BrainWiseContext.tsx');
-  assert.match(ctxSource, /!state\.isDemoWorkspace\s*&&\s*!state\.isExampleWorkspace\s*&&\s*apiClient\.getAuthTokenSync\(\)/);
+  assert.match(
+    ctxSource,
+    /!state\.isDemoWorkspace\s*&&\s*!state\.isExampleWorkspace\s*&&\s*apiClient\.getAuthTokenSync\(\)/
+  );
 });
 
 test('Task 5: BillingDashboardView and IntegrationManagerView gate authenticated calls in demo mode', () => {
@@ -125,9 +143,18 @@ test('Task 5: BillingDashboardView and IntegrationManagerView gate authenticated
   const integrationSource = readSrc('src/components/integrations/IntegrationManagerView.tsx');
   const dashboardSource = readSrc('src/pages/app/DashboardPage.tsx');
 
-  assert.match(billingSource, /const isDemoMode = Boolean\(state\.isDemoWorkspace \|\| state\.isExampleWorkspace \|\| !apiClient\.getAuthTokenSync\(\)\);/);
+  assert.match(
+    billingSource,
+    /const isDemoMode = Boolean\(\s*state\.isDemoWorkspace\s*\|\|\s*state\.isExampleWorkspace\s*\|\|\s*!apiClient\.getAuthTokenSync\(\)\s*\);/
+  );
   assert.match(billingSource, /if \(isDemoMode\)/);
-  assert.match(integrationSource, /const isDemoMode = Boolean\(state\.isDemoWorkspace \|\| state\.isExampleWorkspace \|\| !apiClient\.getAuthTokenSync\(\)\);/);
+  assert.match(
+    integrationSource,
+    /const isDemoMode = Boolean\(\s*state\.isDemoWorkspace\s*\|\|\s*state\.isExampleWorkspace\s*\|\|\s*!apiClient\.getAuthTokenSync\(\)\s*\);/
+  );
   assert.match(integrationSource, /if \(isDemoMode\)/);
-  assert.match(dashboardSource, /if \(state\.isDemoWorkspace \|\| state\.isExampleWorkspace \|\| !apiClient\.getAuthTokenSync\(\)\)/);
+  assert.match(
+    dashboardSource,
+    /if \(state\.isDemoWorkspace \|\| state\.isExampleWorkspace \|\| !apiClient\.getAuthTokenSync\(\)\)/
+  );
 });

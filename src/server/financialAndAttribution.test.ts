@@ -114,9 +114,24 @@ describe('PHASE 3 & 4 — FINANCIAL INTELLIGENCE & MARKETING ATTRIBUTION', () =>
         revenueAmount: 1000,
         currency: 'USD',
         touchpoints: [
-          { touchpointId: 'tp_1', customerId: 'cust_alpha', channel: 'organic_search', timestamp: '2026-11-01T10:00:00Z' },
-          { touchpointId: 'tp_2', customerId: 'cust_alpha', channel: 'email_newsletter', timestamp: '2026-11-05T12:00:00Z' },
-          { touchpointId: 'tp_3', customerId: 'cust_alpha', channel: 'paid_meta', timestamp: '2026-11-15T11:00:00Z' },
+          {
+            touchpointId: 'tp_1',
+            customerId: 'cust_alpha',
+            channel: 'organic_search',
+            timestamp: '2026-11-01T10:00:00Z',
+          },
+          {
+            touchpointId: 'tp_2',
+            customerId: 'cust_alpha',
+            channel: 'email_newsletter',
+            timestamp: '2026-11-05T12:00:00Z',
+          },
+          {
+            touchpointId: 'tp_3',
+            customerId: 'cust_alpha',
+            channel: 'paid_meta',
+            timestamp: '2026-11-15T11:00:00Z',
+          },
         ],
       },
     ];

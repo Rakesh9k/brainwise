@@ -807,10 +807,7 @@ export class BusinessBrainService {
     // Domain 6: Resources & Constraints
     const mBudget = profile.resourcesAndConstraints?.marketingBudget;
     const hasBudget = typeof mBudget === 'number' ? mBudget > 0 : Boolean(mBudget?.monthly);
-    if (
-      hasBudget ||
-      profile.resourcesAndConstraints?.operatingCapacity
-    ) {
+    if (hasBudget || profile.resourcesAndConstraints?.operatingCapacity) {
       completedDomains.push('Resources & Constraints');
     } else {
       missingItems.push({
@@ -924,9 +921,13 @@ export class BusinessBrainService {
     }
 
     // 2. Conflict Check: USER_CONFIRMED facts CANNOT be overwritten by AI_INFERRED proposals
-    if (existingProv?.source === 'USER_CONFIRMED' && provenance === 'AI_INFERRED' && existingVal !== undefined) {
+    if (
+      existingProv?.source === 'USER_CONFIRMED' &&
+      provenance === 'AI_INFERRED' &&
+      existingVal !== undefined
+    ) {
       const conflictDetails = `Conflict detected: New AI-inferred proposal for "${key}" cannot silently override the user-confirmed fact ("${String(existingVal)}"). Proposed: "${String(newValue)}".`;
-      
+
       // Record verification item for founder approval rather than silent overwrite
       await extractionJobRepository.createVerificationItems(workspaceId, [
         {
@@ -1047,13 +1048,20 @@ export class BusinessBrainService {
 
     // Never auto-promote unbacked AI inferences to VERIFIED
     const safeStatus: FactLifecycleStatus =
-      provenance === 'AI_INFERRED' && (status === 'VERIFIED' || status === 'CONFIRMED') && evidenceIds.length === 0
+      provenance === 'AI_INFERRED' &&
+      (status === 'VERIFIED' || status === 'CONFIRMED') &&
+      evidenceIds.length === 0
         ? 'PROPOSED'
         : status;
 
     const now = new Date().toISOString();
-    const factKey = `${entityType}_${entityId || 'root'}_${attribute}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const factRef = db.doc<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFacts/${factKey}`);
+    const factKey = `${entityType}_${entityId || 'root'}_${attribute}`.replace(
+      /[^a-zA-Z0-9_-]/g,
+      '_'
+    );
+    const factRef = db.doc<CanonicalFactEntity>(
+      `workspaces/${workspaceId}/businessFacts/${factKey}`
+    );
     const existingSnap = await factRef.get();
     const existing = existingSnap.exists ? existingSnap.data() : undefined;
 
@@ -1102,7 +1110,9 @@ export class BusinessBrainService {
     evidenceIds?: string[];
   }): Promise<CanonicalFactEntity> {
     const { workspaceId, factId, newStatus, updatedBy = 'founder', evidenceIds } = params;
-    const factRef = db.doc<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFacts/${factId}`);
+    const factRef = db.doc<CanonicalFactEntity>(
+      `workspaces/${workspaceId}/businessFacts/${factId}`
+    );
     const snap = await factRef.get();
     if (!snap.exists || !snap.data()) {
       throw new Error(`FACT_NOT_FOUND: ${factId}`);
@@ -1123,7 +1133,9 @@ export class BusinessBrainService {
       ...existing,
       status: newStatus,
       version: (existing.version || 1) + 1,
-      evidenceIds: evidenceIds ? Array.from(new Set([...(existing.evidenceIds || []), ...evidenceIds])) : existing.evidenceIds,
+      evidenceIds: evidenceIds
+        ? Array.from(new Set([...(existing.evidenceIds || []), ...evidenceIds]))
+        : existing.evidenceIds,
       updatedBy,
       updatedAt: now,
     };
@@ -1141,8 +1153,12 @@ export class BusinessBrainService {
       entityType?: GraphNodeType;
     }
   ): Promise<{ current: CanonicalFactEntity[]; historical: CanonicalFactEntity[] }> {
-    const currentSnap = await db.collection<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFacts`).get();
-    let current = currentSnap.docs.map((d) => d.data()).filter((d): d is CanonicalFactEntity => Boolean(d));
+    const currentSnap = await db
+      .collection<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFacts`)
+      .get();
+    let current = currentSnap.docs
+      .map((d) => d.data())
+      .filter((d): d is CanonicalFactEntity => Boolean(d));
 
     if (options?.status) {
       current = current.filter((f) => f.status === options.status);
@@ -1156,7 +1172,9 @@ export class BusinessBrainService {
       const histSnap = await db
         .collection<CanonicalFactEntity>(`workspaces/${workspaceId}/businessFactHistory`)
         .get();
-      historical = histSnap.docs.map((d) => d.data()).filter((d): d is CanonicalFactEntity => Boolean(d));
+      historical = histSnap.docs
+        .map((d) => d.data())
+        .filter((d): d is CanonicalFactEntity => Boolean(d));
       if (options?.status) {
         historical = historical.filter((f) => f.status === options.status);
       }

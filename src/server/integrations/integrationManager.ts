@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 import { providerRegistry } from './providerRegistry';
 import { credentialManager } from './credentialManager';
-import { oauthService } from './oauthService';
+import { oauthService, type OAuthStateRecord } from './oauthService';
 import { dataIngestionService } from './dataIngestionService';
 import { integrationAuditService } from './integrationAuditService';
 import { entitlementEngine } from '../billing/entitlementEngine';
@@ -75,8 +75,7 @@ export class IntegrationManager {
       .map((d) => d.data())
       .filter(
         (item) =>
-          Boolean(item) &&
-          (item!.status === 'connected' || item!.status === 'awaiting_approval')
+          Boolean(item) && (item!.status === 'connected' || item!.status === 'awaiting_approval')
       ).length;
   }
 
@@ -110,7 +109,8 @@ export class IntegrationManager {
         workspaceId,
         providerId,
         redirectUri,
-        reservation.reservationId
+        reservation.reservationId,
+        actorId
       );
       const initResult = await provider.initializeConnection(workspaceId, { redirectUri, state });
 
@@ -156,11 +156,21 @@ export class IntegrationManager {
     redirectUri: string;
     actorId?: string;
     idempotencyKey?: string;
+    preValidatedState?: OAuthStateRecord;
   }): Promise<IntegrationConnectionEntity> {
-    const { workspaceId, providerId, code, state, redirectUri, actorId = 'system', idempotencyKey } = params;
+    const {
+      workspaceId,
+      providerId,
+      code,
+      state,
+      redirectUri,
+      actorId = 'system',
+      idempotencyKey,
+      preValidatedState,
+    } = params;
 
     // Verify state token (supports distributed multi-instance Cloud Run via Firestore)
-    const stateRecord = await oauthService.validateStateAsync(state);
+    const stateRecord = preValidatedState ?? (await oauthService.validateStateAsync(state));
     if (
       !stateRecord ||
       stateRecord.workspaceId !== workspaceId ||
@@ -210,7 +220,12 @@ export class IntegrationManager {
 
     try {
       // Exchange code for tokens
-      const tokenResult = await provider.handleOAuthCallback(trustedWorkspaceId, code, state, redirectUri);
+      const tokenResult = await provider.handleOAuthCallback(
+        trustedWorkspaceId,
+        code,
+        state,
+        redirectUri
+      );
       const credentials: IntegrationCredentials = {
         accessToken: tokenResult.accessToken,
         refreshToken: tokenResult.refreshToken,

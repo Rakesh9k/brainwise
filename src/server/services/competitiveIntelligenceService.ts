@@ -92,7 +92,8 @@ export interface CompetitorWatchAlert {
   workspaceId: string;
   competitorId: string;
   competitorName: string;
-  changeType: 'PRICE_CHANGE' | 'FEATURE_LAUNCH' | 'OFFER_SHIFT' | 'SENTIMENT_SHIFT' | 'NEW_COMPETITOR';
+  changeType:
+    'PRICE_CHANGE' | 'FEATURE_LAUNCH' | 'OFFER_SHIFT' | 'SENTIMENT_SHIFT' | 'NEW_COMPETITOR';
   whatChanged: string;
   whenChanged: string;
   evidenceReference: {
@@ -212,10 +213,7 @@ export class CompetitiveIntelligenceService {
           distributionChannels: context.distributionModel,
           positioning: comp.marketPositioning,
           uniqueValueProposition: positioning.usp,
-          differentiators: [
-            positioning.usp,
-            ...positioning.messagingThemes,
-          ],
+          differentiators: [positioning.usp, ...positioning.messagingThemes],
           pricingTiers,
           priceRange,
           pricingObservations: pricingTiers.map((t, idx) => ({
@@ -238,7 +236,11 @@ export class CompetitiveIntelligenceService {
             primaryCta: 'Order Now / Get Started',
             socialFootprint: marketing.socialFootprint,
             publicReviewAggregations: [
-              { source: 'Google Reviews / Direct Portals', rating: '4.3 / 5.0', reviewCount: '150+' },
+              {
+                source: 'Google Reviews / Direct Portals',
+                rating: '4.3 / 5.0',
+                reviewCount: '150+',
+              },
             ],
           },
           customerSentiment: {
@@ -442,9 +444,12 @@ export class CompetitiveIntelligenceService {
         workspaceId,
         companyName: p.companyName,
         website: p.website,
-        classification: (p.classification === 'DIRECT' || p.classification === 'INDIRECT' || p.classification === 'EMERGING')
-          ? p.classification
-          : 'DIRECT',
+        classification:
+          p.classification === 'DIRECT' ||
+          p.classification === 'INDIRECT' ||
+          p.classification === 'EMERGING'
+            ? p.classification
+            : 'DIRECT',
         businessDescription: p.positioning,
         locationAndMarketCoverage: p.geographyServed || 'India & Global',
         targetAudience: p.targetSegments[0] || 'Target category buyers',
@@ -490,10 +495,19 @@ export class CompetitiveIntelligenceService {
       locationAndMarketCoverage: c.location || 'India & Global',
       targetAudience: 'Core market segment',
       productsAndServices: [
-        { name: `${c.name} Flagship Offer`, description: 'Primary commercial offering', price: c.pricingRange || '₹799/mo' },
+        {
+          name: `${c.name} Flagship Offer`,
+          description: 'Primary commercial offering',
+          price: c.pricingRange || '₹799/mo',
+        },
       ],
       pricingTiers: [
-        { tierName: 'Standard', price: 799, billingPeriod: 'monthly', features: ['Core features', 'Standard support'] },
+        {
+          tierName: 'Standard',
+          price: 799,
+          billingPeriod: 'monthly',
+          features: ['Core features', 'Standard support'],
+        },
       ],
       positioning: c.positioning || 'Established Category Brand',
       strengths: c.strengths || ['Brand Recognition', 'Broad Offering'],
@@ -532,7 +546,9 @@ export class CompetitiveIntelligenceService {
 
       const euclideanDistance =
         Math.round(
-          Math.sqrt(Math.pow(userCoords.price - xPrice, 2) + Math.pow(userCoords.depth - yDepth, 2)) * 10
+          Math.sqrt(
+            Math.pow(userCoords.price - xPrice, 2) + Math.pow(userCoords.depth - yDepth, 2)
+          ) * 10
         ) / 10;
 
       return {
@@ -683,7 +699,8 @@ export class CompetitiveIntelligenceService {
           evidenceReference: {
             sourceUrl: comp.website,
             sourceDomain: comp.website
-              ? new URL(comp.website.startsWith('http') ? comp.website : `https://${comp.website}`).hostname
+              ? new URL(comp.website.startsWith('http') ? comp.website : `https://${comp.website}`)
+                  .hostname
               : 'competitor-web',
             extractedQuote: `${diff.changeType}: Changed from "${diff.previousValue}" to "${diff.newValue}".`,
           },
@@ -706,7 +723,9 @@ export class CompetitiveIntelligenceService {
         alertsGenerated.push(alert);
 
         // Store alert in Firestore
-        await db.doc<CompetitorWatchAlert>(`workspaces/${workspaceId}/competitor_alerts/${alertId}`).set(alert);
+        await db
+          .doc<CompetitorWatchAlert>(`workspaces/${workspaceId}/competitor_alerts/${alertId}`)
+          .set(alert);
       }
     }
 
@@ -780,7 +799,7 @@ export class CompetitiveIntelligenceService {
           reasonForInclusion: 'Active market peer',
           discoverySource: 'Knowledge Base',
           evidenceIds: [],
-          confidence: 0.90,
+          confidence: 0.9,
         })),
         profiles: competitors.map((c) => ({
           competitorId: c.competitorId,
@@ -843,7 +862,7 @@ export class CompetitiveIntelligenceService {
           isMonitored: c.isMonitored,
           monitoringFrequency: c.monitoringFrequency,
           lastResearched: c.lastCrawledAt,
-          researchConfidence: 0.90,
+          researchConfidence: 0.9,
           evidenceIds: [],
         })),
         benchmarks: [],

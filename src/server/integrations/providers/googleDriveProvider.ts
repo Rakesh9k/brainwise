@@ -154,13 +154,15 @@ export class GoogleDriveProvider implements IIntegrationProvider {
       };
     }
 
-    const isTestMode = Boolean(
-      options.params?.allowMockInTest ||
-      credentials?.apiKey === 'mock_key' ||
-      credentials?.accessToken === 'mock_token' ||
-      process.env.TEST_MODE ||
-      process.env.NODE_ENV === 'test'
-    );
+    const isTestMode =
+      process.env.NODE_ENV !== 'production' &&
+      Boolean(
+        options.params?.allowMockInTest ||
+        credentials?.apiKey === 'mock_key' ||
+        credentials?.accessToken === 'mock_token' ||
+        process.env.TEST_MODE ||
+        process.env.NODE_ENV === 'test'
+      );
     if (isTestMode) {
       const now = new Date().toISOString();
       return {

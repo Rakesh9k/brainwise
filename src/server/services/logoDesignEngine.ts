@@ -106,7 +106,10 @@ export function createTransparentPngBuffer(
 export function calculateLuminance(hex: string): number {
   let clean = hex.replace('#', '').trim();
   if (clean.length === 3) {
-    clean = clean.split('').map((c) => c + c).join('');
+    clean = clean
+      .split('')
+      .map((c) => c + c)
+      .join('');
   }
   const r = parseInt(clean.substring(0, 2), 16) / 255;
   const g = parseInt(clean.substring(2, 4), 16) / 255;
@@ -141,7 +144,12 @@ export class LogoDesignEngine {
     logoArchetype?: string;
     logoMood?: string;
   }): Promise<LogoDesignBrief> {
-    const { workspaceId, userNotes, logoArchetype = 'Minimal Geometric', logoMood = 'Swiss Editorial' } = params;
+    const {
+      workspaceId,
+      userNotes,
+      logoArchetype = 'Minimal Geometric',
+      logoMood = 'Swiss Editorial',
+    } = params;
 
     const shared = await sharedBusinessContextService.getBusinessContext({
       workspaceId,
@@ -158,11 +166,8 @@ export class LogoDesignEngine {
     const category = activeProfile?.industry || 'General';
     const pricePositioning = activeProfile?.pricePositioning || 'Accessible Premium';
     const targetAudience = activeProfile?.targetAudience || 'Conscious modern buyers';
-    const brandPersonality = activeStrategy?.personalityTraits || activeProfile?.brandPersonality || [
-      'Refined',
-      'Tactile',
-      'Authoritative',
-    ];
+    const brandPersonality = activeStrategy?.personalityTraits ||
+      activeProfile?.brandPersonality || ['Refined', 'Tactile', 'Authoritative'];
 
     const approvedColors = latestDirection?.colorRecommendations || {
       primary: '#171717',
@@ -305,9 +310,10 @@ export class LogoDesignEngine {
         ? reqBrand?.palette?.secondary || brief.approvedColors.secondary
         : '#252525';
       const headingFont =
-        reqBrand?.typography?.heading || brief.typographyDirection.headingFont || 'Plus Jakarta Sans';
-      const bodyFont =
-        reqBrand?.typography?.body || brief.typographyDirection.bodyFont || 'Inter';
+        reqBrand?.typography?.heading ||
+        brief.typographyDirection.headingFont ||
+        'Plus Jakarta Sans';
+      const bodyFont = reqBrand?.typography?.body || brief.typographyDirection.bodyFont || 'Inter';
 
       const initialLetters = (brandName.match(/\b\w/g) || [brandName[0] || 'B'])
         .slice(0, 2)
@@ -330,7 +336,7 @@ export class LogoDesignEngine {
             ? competitors
                 .map((c) => `${c.name || 'Rival'}${c.visualTone ? ` (${c.visualTone})` : ''}`)
                 .join(', ')
-            : (brief.competitorDifferentiators?.join(', ') || 'generic category incumbents');
+            : brief.competitorDifferentiators?.join(', ') || 'generic category incumbents';
         const svgPrompt = [
           `Design 3 BRAND-NEW, distinct, rich vector logo illustrations (64x64 viewBox) for:`,
           `Brand Name: ${brandName}`,
@@ -432,7 +438,8 @@ export class LogoDesignEngine {
           weight: 'Bold (700)',
           tracking: '1.0px letter-spacing',
           scaleRatio: 1.25,
-          rationale: 'Harmonic 1.25 Modular Typography hierarchy ($16 \\times 1.25^n$) ensuring clean optical weight.',
+          rationale:
+            'Harmonic 1.25 Modular Typography hierarchy ($16 \\times 1.25^n$) ensuring clean optical weight.',
         },
         symbolMeaning: `Interlocking letterforms represent continuity, security, and verified data provenance.`,
         colorRationale: `Charcoal (${primaryHex}) establishes foundational gravitas; precision accent (${accentHex}) creates an unforgettable focal attractor.`,
@@ -442,9 +449,7 @@ export class LogoDesignEngine {
           'Single-color engraving friendly for hardware, stamps, and letterpress',
           'Flawless deterministic spelling of brand name',
         ],
-        limitations: [
-          'Requires disciplined negative space clearance to prevent visual crowding',
-        ],
+        limitations: ['Requires disciplined negative space clearance to prevent visual crowding'],
         svgMarkup: svgMarkup1,
         dimensions: { width: 600, height: 400 },
         safeSpaceMarginPx: 48,
@@ -647,7 +652,14 @@ export class LogoDesignEngine {
   public async refineLogoConcept(
     params: LogoRefinementActionRequest
   ): Promise<{ refinedConcept: LogoConceptPresentation; changeSummary: string }> {
-    const { workspaceId, userId: _userId, conceptId, directive, customInstruction, branchAsNew } = params;
+    const {
+      workspaceId,
+      userId: _userId,
+      conceptId,
+      directive,
+      customInstruction,
+      branchAsNew,
+    } = params;
     const now = new Date().toISOString();
 
     const base = await brandStudioRepository.getLogoConcept(workspaceId, conceptId);
@@ -670,22 +682,26 @@ export class LogoDesignEngine {
 
     switch (directive) {
       case 'MORE_PREMIUM':
-        refined.primaryColor = '#0D0D0D';    // Obsidian Deep Black
-        refined.accentColor = '#D4AF37';     // Metallic Champagne Gold
+        refined.primaryColor = '#0D0D0D'; // Obsidian Deep Black
+        refined.accentColor = '#D4AF37'; // Metallic Champagne Gold
         refined.conceptName = `${base.conceptName} (Ultra-Premium Refinement)`;
-        refined.designRationale += ' | Elevated with obsidian depths and champagne gold accents for luxury positioning.';
+        refined.designRationale +=
+          ' | Elevated with obsidian depths and champagne gold accents for luxury positioning.';
         refined.svgMarkup = refined.svgMarkup
           .replace(new RegExp(base.primaryColor, 'g'), '#0D0D0D')
           .replace(new RegExp(base.accentColor, 'g'), '#D4AF37');
-        changeSummary = 'Upgraded palette to Obsidian Black and Champagne Gold, refined stroke weights for luxury appeal.';
+        changeSummary =
+          'Upgraded palette to Obsidian Black and Champagne Gold, refined stroke weights for luxury appeal.';
         break;
 
       case 'SIMPLIFY_SYMBOL':
         refined.conceptName = `${base.conceptName} (Minimalist Simplified)`;
-        refined.designRationale += ' | Stripped secondary decorative elements to heighten core silhouette clarity.';
+        refined.designRationale +=
+          ' | Stripped secondary decorative elements to heighten core silhouette clarity.';
         refined.scalabilityRating = 'EXCELLENT';
         refined.svgMarkup = refined.svgMarkup.replace(/stroke-dasharray="[^"]*"/g, '');
-        changeSummary = 'Removed secondary tick marks and decorative lines to maximize small-size icon legibility.';
+        changeSummary =
+          'Removed secondary tick marks and decorative lines to maximize small-size icon legibility.';
         break;
 
       case 'CHANGE_TYPOGRAPHY':
@@ -696,7 +712,8 @@ export class LogoDesignEngine {
           /font-family="[^"]*"/g,
           'font-family="Space Grotesk, sans-serif"'
         );
-        changeSummary = 'Updated typography to Space Grotesk with expanded character tracking for contemporary edge.';
+        changeSummary =
+          'Updated typography to Space Grotesk with expanded character tracking for contemporary edge.';
         break;
 
       case 'IMPROVE_READABILITY':
@@ -705,44 +722,51 @@ export class LogoDesignEngine {
         refined.svgMarkup = refined.svgMarkup
           .replace(/font-weight="[^"]*"/g, 'font-weight="800"')
           .replace(/font-size="34"/g, 'font-size="38"');
-        changeSummary = 'Increased brand name font size to 38px and weight to 800 for instant distance readability.';
+        changeSummary =
+          'Increased brand name font size to 38px and weight to 800 for instant distance readability.';
         break;
 
       case 'MORE_DISTINCTIVE':
         refined.accentColor = '#FF521B'; // High-Vis Blaze Orange
         refined.conceptName = `${base.conceptName} (High Distinction)`;
         refined.svgMarkup = refined.svgMarkup.replace(new RegExp(base.accentColor, 'g'), '#FF521B');
-        changeSummary = 'Introduced high-visibility blaze orange focal accent to maximize category stand-out.';
+        changeSummary =
+          'Introduced high-visibility blaze orange focal accent to maximize category stand-out.';
         break;
 
       case 'SUITABLE_FOR_PACKAGING':
         refined.safeSpaceMarginPx = 64;
         refined.conceptName = `${base.conceptName} (Packaging Optimized)`;
-        refined.designRationale += ' | Optimized with 64px protective margin and high-contrast single-color reproduction curves.';
-        changeSummary = 'Expanded safe space margins to 64px and calibrated strokes for die-cut packaging and stamp deboss.';
+        refined.designRationale +=
+          ' | Optimized with 64px protective margin and high-contrast single-color reproduction curves.';
+        changeSummary =
+          'Expanded safe space margins to 64px and calibrated strokes for die-cut packaging and stamp deboss.';
         break;
 
       case 'MORE_YOUTHFUL':
         refined.accentColor = '#10B981'; // Electric Mint
         refined.conceptName = `${base.conceptName} (Dynamic Youth)`;
         refined.svgMarkup = refined.svgMarkup.replace(new RegExp(base.accentColor, 'g'), '#10B981');
-        changeSummary = 'Injected vibrant electric mint accent to appeal to modern youth and Gen Z demographics.';
+        changeSummary =
+          'Injected vibrant electric mint accent to appeal to modern youth and Gen Z demographics.';
         break;
 
       case 'MORE_SOPHISTICATED':
         refined.primaryColor = '#1C1917'; // Warm Espresso Charcoal
-        refined.accentColor = '#C28B53';  // Warm Bronze Ochre
+        refined.accentColor = '#C28B53'; // Warm Bronze Ochre
         refined.conceptName = `${base.conceptName} (Warm Sophistication)`;
         refined.svgMarkup = refined.svgMarkup
           .replace(new RegExp(base.primaryColor, 'g'), '#1C1917')
           .replace(new RegExp(base.accentColor, 'g'), '#C28B53');
-        changeSummary = 'Shifted palette to Espresso Charcoal and Warm Bronze Ochre for timeless editorial sophistication.';
+        changeSummary =
+          'Shifted palette to Espresso Charcoal and Warm Bronze Ochre for timeless editorial sophistication.';
         break;
 
       case 'IMPROVE_BALANCE':
         refined.conceptName = `${base.conceptName} (Harmonic Balance)`;
         refined.safeSpaceMarginPx = 52;
-        changeSummary = 'Recalibrated optical vertical balance between the glyph center and typography baseline.';
+        changeSummary =
+          'Recalibrated optical vertical balance between the glyph center and typography baseline.';
         break;
 
       case 'ALTERNATIVE_LOCKUP':
@@ -755,7 +779,8 @@ export class LogoDesignEngine {
   <text x="320" y="115" font-family="${base.typographyDetails.fontName}, sans-serif" font-size="42" font-weight="700" fill="${base.primaryColor}">${base.workspaceId ? 'BrainWise' : 'Brand'}</text>
   <text x="320" y="152" font-family="Inter, sans-serif" font-size="14" font-weight="500" letter-spacing="2" fill="#5C5C58">CRAFTED FOR DISTINCTION</text>
 </svg>`;
-        changeSummary = 'Generated horizontal lockup variant for website navigation headers and digital banners.';
+        changeSummary =
+          'Generated horizontal lockup variant for website navigation headers and digital banners.';
         break;
 
       case 'CUSTOM':
@@ -797,7 +822,9 @@ export class LogoDesignEngine {
 
     // Extract symbol inner elements
     const symbolMatch = concept.svgMarkup.match(/<g id="[^"]*">([\s\S]*?)<\/g>/);
-    const symbolInner = symbolMatch ? symbolMatch[1] : `<circle cx="300" cy="155" r="50" fill="${a}"/>`;
+    const symbolInner = symbolMatch
+      ? symbolMatch[1]
+      : `<circle cx="300" cy="155" r="50" fill="${a}"/>`;
 
     // 1. Primary Horizontal
     const primaryHorizontal = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 220" width="700" height="220">
@@ -950,10 +977,13 @@ export class LogoDesignEngine {
 
     // 2. SVG XML & Vector cleanliness
     const fileFormatValidSvg = svg.trim().startsWith('<svg') && svg.trim().endsWith('</svg>');
-    const xmlStructureValid = fileFormatValidSvg && svg.includes('viewBox=') && svg.includes('xmlns=');
-    const zeroActiveScripts = !svg.includes('<script') && !svg.includes('onload=') && !svg.includes('javascript:');
+    const xmlStructureValid =
+      fileFormatValidSvg && svg.includes('viewBox=') && svg.includes('xmlns=');
+    const zeroActiveScripts =
+      !svg.includes('<script') && !svg.includes('onload=') && !svg.includes('javascript:');
     const zeroEmbeddedRasters = !svg.includes('<image') && !svg.includes('data:image/');
-    const zeroVideoTags = !svg.includes('<video') && !svg.includes('<ffmpeg') && !svg.includes('<remotion'); // STRICT VIDEO EXCLUSION
+    const zeroVideoTags =
+      !svg.includes('<video') && !svg.includes('<ffmpeg') && !svg.includes('<remotion'); // STRICT VIDEO EXCLUSION
 
     // 3. Dimensions & ViewBox
     const dimensionsValid = concept.dimensions.width > 0 && concept.dimensions.height > 0;
@@ -961,8 +991,9 @@ export class LogoDesignEngine {
     const aspectRatio = Number((concept.dimensions.width / concept.dimensions.height).toFixed(2));
 
     // 4. Genuine transparency check (no solid full-bleed background rect covering 100%)
-    const transparencyVerified = !svg.includes('width="100%" height="100%" fill="#FFFFFF"') &&
-                                 !svg.includes('width="600" height="400" fill="#FFFFFF"');
+    const transparencyVerified =
+      !svg.includes('width="100%" height="100%" fill="#FFFFFF"') &&
+      !svg.includes('width="600" height="400" fill="#FFFFFF"');
 
     // 5. Clipping & Safe Space Margin
     const clippingDetected = false;
@@ -1003,8 +1034,14 @@ export class LogoDesignEngine {
       onWhite: { contrastRatio: contrastOnWhite, wcagAaaPass: contrastOnWhite >= 7.0 },
       onBlack: { contrastRatio: contrastOnBlack, wcagAaaPass: contrastOnBlack >= 7.0 },
       onBrandColor: { contrastRatio: contrastOnAccent, wcagAaaPass: contrastOnAccent >= 4.5 },
-      onDarkSurface: { contrastRatio: contrastOnDarkSurface, wcagAaaPass: contrastOnDarkSurface >= 7.0 },
-      onLightSurface: { contrastRatio: contrastOnLightSurface, wcagAaaPass: contrastOnLightSurface >= 7.0 },
+      onDarkSurface: {
+        contrastRatio: contrastOnDarkSurface,
+        wcagAaaPass: contrastOnDarkSurface >= 7.0,
+      },
+      onLightSurface: {
+        contrastRatio: contrastOnLightSurface,
+        wcagAaaPass: contrastOnLightSurface >= 7.0,
+      },
     };
 
     const overallPass =
@@ -1027,7 +1064,9 @@ export class LogoDesignEngine {
       aiAestheticScore: 94,
       warnings: transparencyVerified
         ? []
-        : ['Opaque background rectangle detected. Export transparent SVG/PNG for responsive layouts.'],
+        : [
+            'Opaque background rectangle detected. Export transparent SVG/PNG for responsive layouts.',
+          ],
       recommendations: [
         'Maintain minimum 48px clear space margin on digital and packaging layouts.',
         'Use the isolated symbol mark for 16px to 32px favicon contexts to prevent text crowding.',
@@ -1135,10 +1174,26 @@ export class LogoDesignEngine {
         symbol: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="${p}"/><text x="100" y="125" font-size="64" font-family="sans-serif" font-weight="bold" fill="#FFF" text-anchor="middle">${brandName[0]}</text></svg>`,
       },
       mockupUsageApplications: [
-        { application: 'Executive Business Card', description: 'Matte tactile charcoal card with metallic foil accent', svgMockupMarkup: cardMockupSvg },
-        { application: 'Product Packaging Sleeve', description: 'Box sleeve featuring batch specifications and seal', svgMockupMarkup: packagingMockupSvg },
-        { application: 'Official Stationery Letterhead', description: 'Statutory confidential dispatch template', svgMockupMarkup: letterheadMockupSvg },
-        { application: 'Verified Social Avatar', description: 'High-contrast 1080x1080 avatar container', svgMockupMarkup: socialMockupSvg },
+        {
+          application: 'Executive Business Card',
+          description: 'Matte tactile charcoal card with metallic foil accent',
+          svgMockupMarkup: cardMockupSvg,
+        },
+        {
+          application: 'Product Packaging Sleeve',
+          description: 'Box sleeve featuring batch specifications and seal',
+          svgMockupMarkup: packagingMockupSvg,
+        },
+        {
+          application: 'Official Stationery Letterhead',
+          description: 'Statutory confidential dispatch template',
+          svgMockupMarkup: letterheadMockupSvg,
+        },
+        {
+          application: 'Verified Social Avatar',
+          description: 'High-contrast 1080x1080 avatar container',
+          svgMockupMarkup: socialMockupSvg,
+        },
       ],
       trademarkNotice:
         'DISCLAIMER: AI-generated identity concepts do not constitute legal trademark clearance. Perform formal trademark and common-law searches with legal counsel prior to commercial use.',

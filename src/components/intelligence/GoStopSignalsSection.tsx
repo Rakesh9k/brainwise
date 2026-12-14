@@ -69,10 +69,9 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
     },
     {
       id: 'risk_2',
-      text:
-        report.competitorLandscapeSummary
-          ? `High market saturation with direct incumbent competition: ${report.competitorLandscapeSummary.slice(0, 110)}...`
-          : `High market saturation from established incumbents offering overlapping baseline features.`,
+      text: report.competitorLandscapeSummary
+        ? `High market saturation with direct incumbent competition: ${report.competitorLandscapeSummary.slice(0, 110)}...`
+        : `High market saturation from established incumbents offering overlapping baseline features.`,
       tag: 'MARKET',
     },
     {
@@ -94,10 +93,9 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
     },
     {
       id: 'con_2',
-      text:
-        report.risksAndChallenges?.[0]?.mitigation
-          ? `High compliance burden: ${report.risksAndChallenges[0].mitigation.slice(0, 120)}`
-          : `Strict regulatory compliance burdens and potential platform policy shifts restricting distribution.`,
+      text: report.risksAndChallenges?.[0]?.mitigation
+        ? `High compliance burden: ${report.risksAndChallenges[0].mitigation.slice(0, 120)}`
+        : `Strict regulatory compliance burdens and potential platform policy shifts restricting distribution.`,
       tag: 'COMPLIANCE',
     },
     {
@@ -107,10 +105,16 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
     },
   ];
 
-  const positiveSignals = rawGo?.positiveSignals?.length ? rawGo.positiveSignals : defaultPositiveSignals;
+  const positiveSignals = rawGo?.positiveSignals?.length
+    ? rawGo.positiveSignals
+    : defaultPositiveSignals;
   const keyStrengths = rawGo?.keyStrengths?.length ? rawGo.keyStrengths : defaultKeyStrengths;
-  const criticalRisks = rawStop?.criticalRisks?.length ? rawStop.criticalRisks : defaultCriticalRisks;
-  const areasOfConcern = rawStop?.areasOfConcern?.length ? rawStop.areasOfConcern : defaultAreasOfConcern;
+  const criticalRisks = rawStop?.criticalRisks?.length
+    ? rawStop.criticalRisks
+    : defaultCriticalRisks;
+  const areasOfConcern = rawStop?.areasOfConcern?.length
+    ? rawStop.areasOfConcern
+    : defaultAreasOfConcern;
 
   const [goTab, setGoTab] = useState<'all' | 'positive' | 'strengths'>('all');
   const [stopTab, setStopTab] = useState<'all' | 'critical' | 'concerns'>('all');
@@ -118,7 +122,12 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
 
   const visibleGo = [
     ...(goTab !== 'strengths'
-      ? positiveSignals.map((s, i) => ({ ...s, group: 'Positive Signal', num: `0${i + 1}`, strength: 88 - i * 8 }))
+      ? positiveSignals.map((s, i) => ({
+          ...s,
+          group: 'Positive Signal',
+          num: `0${i + 1}`,
+          strength: 88 - i * 8,
+        }))
       : []),
     ...(goTab !== 'positive'
       ? keyStrengths.map((s, i) => ({
@@ -132,7 +141,12 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
 
   const visibleStop = [
     ...(stopTab !== 'concerns'
-      ? criticalRisks.map((s, i) => ({ ...s, group: 'Critical Risk', num: `0${i + 1}`, severity: 86 - i * 9 }))
+      ? criticalRisks.map((s, i) => ({
+          ...s,
+          group: 'Critical Risk',
+          num: `0${i + 1}`,
+          severity: 86 - i * 9,
+        }))
       : []),
     ...(stopTab !== 'critical'
       ? areasOfConcern.map((s, i) => ({
@@ -243,11 +257,7 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
             {visibleGo.map((sig) => {
               const isOpen = expandedId === sig.id;
               return (
-                <motion.div
-                  key={sig.id}
-                  layout
-                  className="relative"
-                >
+                <motion.div key={sig.id} layout className="relative">
                   <span
                     aria-hidden="true"
                     className={`absolute -left-[13px] top-5 w-2.5 h-2.5 rounded-full border-2 border-white shadow-xs transition-colors ${
@@ -314,8 +324,9 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
                             </div>
                             <div className="text-[11px] text-[#171717] bg-white/80 rounded-[8px] p-2.5 border border-[#CDE5D7]">
                               <strong className="text-[#1E6543]">Tactical Play:</strong> Anchor your
-                              landing hero and Week-1 outreach around this {(sig.tag || 'strategic').toLowerCase()}{' '}
-                              advantage to accelerate early signups.
+                              landing hero and Week-1 outreach around this{' '}
+                              {(sig.tag || 'strategic').toLowerCase()} advantage to accelerate early
+                              signups.
                             </div>
                           </div>
                         </motion.div>
@@ -382,11 +393,7 @@ export const GoStopSignalsSection: React.FC<GoStopSignalsSectionProps> = ({ repo
             {visibleStop.map((sig) => {
               const isOpen = expandedId === sig.id;
               return (
-                <motion.div
-                  key={sig.id}
-                  layout
-                  className="relative"
-                >
+                <motion.div key={sig.id} layout className="relative">
                   <span
                     aria-hidden="true"
                     className={`absolute -left-[13px] top-5 w-2.5 h-2.5 rounded-full border-2 border-white shadow-xs transition-colors ${

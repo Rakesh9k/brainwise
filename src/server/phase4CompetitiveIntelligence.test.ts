@@ -90,7 +90,12 @@ describe('PHASE 4 — MASTER COMPETITIVE INTELLIGENCE & COMPETITOR WATCH SUITE',
       competitorId: compId,
       competitorName: 'FastScale Inc',
       pricingTiers: [
-        { tierName: 'Pro', price: 699, billingPeriod: 'monthly', features: ['Analytics', 'Export'] },
+        {
+          tierName: 'Pro',
+          price: 699,
+          billingPeriod: 'monthly',
+          features: ['Analytics', 'Export'],
+        },
       ],
       heroOffer: 'Automate your customer growth faster.',
       valueProposition: 'Modern growth platform',

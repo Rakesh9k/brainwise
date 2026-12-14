@@ -1,6 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Brain, Check, Compass, FlaskConical, Plus, RefreshCw, Sparkles, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Brain,
+  Check,
+  Compass,
+  FlaskConical,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
 import { apiClient } from '../../services/apiClient';
 import {
@@ -38,13 +48,13 @@ import {
   InsightSavedBeacon,
   RecommendationActionSurface,
 } from '../../components/motion/LiquidMotion';
-import {
-  BrainLineagePopover,
-  JourneyNextStep,
-} from '../../components/ui/DepartmentCards';
+import { BrainLineagePopover, JourneyNextStep } from '../../components/ui/DepartmentCards';
 import { ContextualCard } from '../../components/ui/ContextualActionLedger';
 import { UniversalExecutiveLayer } from '../../components/ui/UniversalExecutiveLayer';
-import { FounderJourneyFlowBar, FreshWorkspaceLaunchpad } from '../../components/ui/FounderJourneyFlowBar';
+import {
+  FounderJourneyFlowBar,
+  FreshWorkspaceLaunchpad,
+} from '../../components/ui/FounderJourneyFlowBar';
 import { typeClass } from '../../theme/typography';
 
 export const DashboardPage: React.FC = () => {
@@ -71,7 +81,10 @@ export const DashboardPage: React.FC = () => {
   const handleScanOpportunities = async () => {
     if (scanningQueue) return;
     if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
-      showToast('Sample Showcase is read-only. Sign in to run live Growth Radar opportunity scans.', { tone: 'info' });
+      showToast(
+        'Sample Showcase is read-only. Sign in to run live Growth Radar opportunity scans.',
+        { tone: 'info' }
+      );
       return;
     }
     setScanningQueue(true);
@@ -81,9 +94,13 @@ export const DashboardPage: React.FC = () => {
         const res = await apiClient.generateRecommendations(state);
         if (res?.recommendations?.length) {
           addRecommendations(res.recommendations);
-          showToast(`Discovered ${res.recommendations.length} strategic opportunities from your Business Brain.`);
+          showToast(
+            `Discovered ${res.recommendations.length} strategic opportunities from your Business Brain.`
+          );
         } else {
-          showToast('No new opportunities detected right now. Add more Business Brain details to improve signal.');
+          showToast(
+            'No new opportunities detected right now. Add more Business Brain details to improve signal.'
+          );
         }
         return;
       }
@@ -98,11 +115,20 @@ export const DashboardPage: React.FC = () => {
         addRecommendations(
           opps.slice(0, 4).map((opp) => ({
             whatToDo: opp.title,
-            whyToDoIt: opp.description || opp.recommendedAction || 'Detected by Growth Radar from Business Brain.',
+            whyToDoIt:
+              opp.description ||
+              opp.recommendedAction ||
+              'Detected by Growth Radar from Business Brain.',
             expectedBenefit: opp.potentialImpact || 'High-leverage growth opportunity',
-            difficulty: opp.estimatedEffort === 'LOW' ? 'Low' : opp.estimatedEffort === 'HIGH' ? 'High' : 'Medium',
+            difficulty:
+              opp.estimatedEffort === 'LOW'
+                ? 'Low'
+                : opp.estimatedEffort === 'HIGH'
+                  ? 'High'
+                  : 'Medium',
             estimatedCost: opp.requiredBudget?.note || 'Workspace Plan',
-            priority: opp.opportunityScore >= 75 ? 'high' : opp.opportunityScore >= 45 ? 'medium' : 'low',
+            priority:
+              opp.opportunityScore >= 75 ? 'high' : opp.opportunityScore >= 45 ? 'medium' : 'low',
             supportingResearch: `${opp.category} · Confidence ${Math.round(opp.confidence ?? 80)}%`,
           }))
         );
@@ -111,9 +137,13 @@ export const DashboardPage: React.FC = () => {
         const recRes = await apiClient.generateRecommendations(state);
         if (recRes?.recommendations?.length) {
           addRecommendations(recRes.recommendations);
-          showToast(`Generated ${recRes.recommendations.length} recommendations from your Business Brain.`);
+          showToast(
+            `Generated ${recRes.recommendations.length} recommendations from your Business Brain.`
+          );
         } else {
-          showToast('No new opportunities detected. Update Business Brain or Market Watch to surface signals.');
+          showToast(
+            'No new opportunities detected. Update Business Brain or Market Watch to surface signals.'
+          );
         }
       }
     } catch (err: unknown) {
@@ -133,8 +163,9 @@ export const DashboardPage: React.FC = () => {
   }, [state]);
 
   useEffect(() => {
+    const briefingTimer = briefingTimerRef.current;
     return () => {
-      if (briefingTimerRef.current) window.clearTimeout(briefingTimerRef.current);
+      if (briefingTimer) window.clearTimeout(briefingTimer);
     };
   }, []);
 
@@ -144,10 +175,19 @@ export const DashboardPage: React.FC = () => {
     try {
       await refreshWorkspace();
       const wsId = state.activeWorkspaceId || state.workspaceId || '';
-      if (wsId && !state.isDemoWorkspace && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
+      if (
+        wsId &&
+        !state.isDemoWorkspace &&
+        !state.isExampleWorkspace &&
+        apiClient.getAuthTokenSync()
+      ) {
         const briefing = await apiClient.getMorningGrowthBriefing(wsId).catch(() => null);
         setSyncNonce((n) => n + 1);
-        if (briefing && typeof briefing.whatChangedCount === 'number' && briefing.whatChangedCount > 0) {
+        if (
+          briefing &&
+          typeof briefing.whatChangedCount === 'number' &&
+          briefing.whatChangedCount > 0
+        ) {
           showToast(
             `Briefing synchronized: ${briefing.whatChangedCount} active watch alert${briefing.whatChangedCount === 1 ? '' : 's'} detected.`
           );
@@ -312,14 +352,8 @@ export const DashboardPage: React.FC = () => {
 
           return {
             confidenceScore: calScore,
-            confidenceLabel: isDashStandby
-              ? 'Telemetry Standby'
-              : 'System Calibration Score',
-            statusBadge: isDashStandby
-              ? 'STANDBY'
-              : calScore >= 70
-                ? 'PASS'
-                : 'OPTIMAL',
+            confidenceLabel: isDashStandby ? 'Telemetry Standby' : 'System Calibration Score',
+            statusBadge: isDashStandby ? 'STANDBY' : calScore >= 70 ? 'PASS' : 'OPTIMAL',
             isStandby: isDashStandby,
             metrics: [
               {
@@ -347,42 +381,42 @@ export const DashboardPage: React.FC = () => {
                 status: 'verified',
               },
             ],
-          lineageItems: [
-            {
-              title: primaryFocus.title,
-              source: 'Unified Strategic Reasoning Engine',
-              timestamp: 'Real-time Telemetry',
-              confidence: 0.98,
-              type: 'GROUND_TRUTH',
-              details: primaryFocus.whyDoIt,
+            lineageItems: [
+              {
+                title: primaryFocus.title,
+                source: 'Unified Strategic Reasoning Engine',
+                timestamp: 'Real-time Telemetry',
+                confidence: 0.98,
+                type: 'GROUND_TRUTH',
+                details: primaryFocus.whyDoIt,
+              },
+              {
+                title: 'Sprint Focus Calibration',
+                source: 'Deterministic Task Optimizer',
+                timestamp: 'Sprint 4',
+                confidence: 0.95,
+                type: 'USER_CONFIRMED',
+                details: `${taskStats.pending} pending tasks optimized for founder focus.`,
+              },
+            ],
+            guardrails: {
+              truthCheckStatus: 'PASSED',
+              antiFatigueScore: '0% Repetition · Fresh',
+              creditProtection: 'ACTIVE_ZERO_LOSS_ESCROW',
+              modelAudited: 'Gemini 2.5 Flash Grounded',
             },
-            {
-              title: 'Sprint Focus Calibration',
-              source: 'Deterministic Task Optimizer',
-              timestamp: 'Sprint 4',
-              confidence: 0.95,
-              type: 'USER_CONFIRMED',
-              details: `${taskStats.pending} pending tasks optimized for founder focus.`,
+            rawJson: {
+              department: 'DEP-01 (Executive Command Center)',
+              workspace: state.brain.businessName || 'Default Workspace',
+              readinessScore: calScore,
+              activeExperiments: activeExperiments.length,
+              taskCompletionRate: taskStats.completionRate,
+              primaryFocusTitle: primaryFocus.title,
+              groundTruthPercentage: brainComp.percentage,
+              timestamp: new Date().toISOString(),
             },
-          ],
-          guardrails: {
-            truthCheckStatus: 'PASSED',
-            antiFatigueScore: '0% Repetition · Fresh',
-            creditProtection: 'ACTIVE_ZERO_LOSS_ESCROW',
-            modelAudited: 'Gemini 2.5 Flash Grounded',
-          },
-          rawJson: {
-            department: 'DEP-01 (Executive Command Center)',
-            workspace: state.brain.businessName || 'Default Workspace',
-            readinessScore: calScore,
-            activeExperiments: activeExperiments.length,
-            taskCompletionRate: taskStats.completionRate,
-            primaryFocusTitle: primaryFocus.title,
-            groundTruthPercentage: brainComp.percentage,
-            timestamp: new Date().toISOString(),
-          },
-        };
-      })()}
+          };
+        })()}
       />
 
       {/* Weekly Intelligence & Creative Loop (Monday Competitor Digest + Anti-Fatigue Sprint + 10s Check-In) */}
@@ -402,7 +436,8 @@ export const DashboardPage: React.FC = () => {
                 : 'Add 1 competitor in Radar to unlock weekly counter-angles'}
             </p>
             <p className="text-[11px] text-[#5C5C58] leading-relaxed">
-              Counter-angles: (1) Transparent entry pricing vs. rival lock-in; (2) 48-hour launch turnaround proof.
+              Counter-angles: (1) Transparent entry pricing vs. rival lock-in; (2) 48-hour launch
+              turnaround proof.
             </p>
             <div className="pt-1 flex items-center gap-2">
               <Button size="sm" variant="secondary" onClick={() => navigate('brand-studio')}>
@@ -429,11 +464,16 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
             {(() => {
-              const fatigued = calculateFatiguedThemes(state.brain.strategicMemory?.usedAngles || []);
+              const fatigued = calculateFatiguedThemes(
+                state.brain.strategicMemory?.usedAngles || []
+              );
               return (
                 <>
                   <p className="text-xs font-semibold text-[#171717]">
-                    3 Fresh Angles This Week {fatigued.length > 0 ? `(Avoiding ${fatigued.length} overused)` : '(0% Repetition)'}
+                    3 Fresh Angles This Week{' '}
+                    {fatigued.length > 0
+                      ? `(Avoiding ${fatigued.length} overused)`
+                      : '(0% Repetition)'}
                   </p>
                   <ul className="text-[11px] text-[#5C5C58] space-y-1 list-disc list-inside">
                     <li>Behind-the-scenes unit economics / quality proof</li>
@@ -462,7 +502,9 @@ export const DashboardPage: React.FC = () => {
               Did you run this week&apos;s campaign? How did it go?
             </p>
             <p className="text-[11px] text-[#5C5C58]">
-              {state.tasks[0]?.title ? `Latest: ${state.tasks[0].title.slice(0, 65)}…` : 'Adapts next week’s recommendations automatically.'}
+              {state.tasks[0]?.title
+                ? `Latest: ${state.tasks[0].title.slice(0, 65)}…`
+                : 'Adapts next week’s recommendations automatically.'}
             </p>
             <div className="pt-1 flex flex-wrap items-center gap-2">
               {(['Worked', 'Okay', "Didn't work"] as const).map((outcome) => (
@@ -615,7 +657,9 @@ export const DashboardPage: React.FC = () => {
                       />
                       {brainComp.percentage < 100 && (
                         <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#686864]">
-                          <span className="truncate">AI accuracy scales with Business Brain completeness</span>
+                          <span className="truncate">
+                            AI accuracy scales with Business Brain completeness
+                          </span>
                           <button
                             type="button"
                             onClick={() => navigate('business-brain')}
@@ -709,9 +753,7 @@ export const DashboardPage: React.FC = () => {
                         </div>
                         <div>
                           <div className={`${typeClass.metricSm} text-[#FF9A45]`}>
-                            <AnimatedMetric
-                              value={metrics.activeExperimentsCount}
-                            />
+                            <AnimatedMetric value={metrics.activeExperimentsCount} />
                           </div>
                           <div
                             className={`${typeClass.overline} normal-case tracking-normal text-[#A8A8A2] mt-0.5`}
@@ -907,10 +949,12 @@ export const DashboardPage: React.FC = () => {
                           <span>STRATEGIC QUEUE · READY TO SCAN</span>
                         </div>
                         <h3 className="font-heading text-xl font-bold text-[#171717]">
-                          <span className="text-[#858585] font-medium">All opportunities</span> processed
+                          <span className="text-[#858585] font-medium">All opportunities</span>{' '}
+                          processed
                         </h3>
                         <p className="text-xs text-[#5C5C58] leading-relaxed">
-                          Scan your Business Brain &amp; competitor gaps to surface fresh next moves, or jump straight into Growth Planner.
+                          Scan your Business Brain &amp; competitor gaps to surface fresh next
+                          moves, or jump straight into Growth Planner.
                         </p>
                       </div>
 

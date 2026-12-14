@@ -153,7 +153,12 @@ export class YouTubeProvider implements IIntegrationProvider {
     }
 
     // When connected without configured properties or explicit limit/params, report honest INSUFFICIENT_DATA
-    if (!options.resourceId && !options.limit && !options.params?.workspaceId && !options.params?.allowMockInTest) {
+    if (
+      !options.resourceId &&
+      !options.limit &&
+      !options.params?.workspaceId &&
+      !options.params?.allowMockInTest
+    ) {
       return {
         records: [],
         summary: {},
@@ -163,14 +168,16 @@ export class YouTubeProvider implements IIntegrationProvider {
       };
     }
 
-    // 3. Test Fixture Support
-    const isTestMode = Boolean(
-      options.params?.allowMockInTest ||
-      credentials?.apiKey === 'mock_key' ||
-      credentials?.accessToken === 'mock_token' ||
-      process.env.TEST_MODE ||
-      process.env.NODE_ENV === 'test'
-    );
+    // 3. Test Fixture Support (non-production only)
+    const isTestMode =
+      process.env.NODE_ENV !== 'production' &&
+      Boolean(
+        options.params?.allowMockInTest ||
+        credentials?.apiKey === 'mock_key' ||
+        credentials?.accessToken === 'mock_token' ||
+        process.env.TEST_MODE ||
+        process.env.NODE_ENV === 'test'
+      );
     if (isTestMode) {
       const now = new Date().toISOString();
       return {
@@ -219,7 +226,8 @@ export class YouTubeProvider implements IIntegrationProvider {
       summary: {},
       hasMore: false,
       state: 'INSUFFICIENT_DATA',
-      stateReason: 'Channel is connected, but has no recorded viewer analytics in the requested period.',
+      stateReason:
+        'Channel is connected, but has no recorded viewer analytics in the requested period.',
     };
   }
 

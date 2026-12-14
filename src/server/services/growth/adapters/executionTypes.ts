@@ -17,7 +17,8 @@ export type ProviderDeliveryStatus =
 export interface VerifiedExecutionReceipt {
   receiptId: string;
   executionMode: ExecutionMode;
-  providerName: 'Resend' | 'Meta Graph API' | 'Buffer' | 'BrainWise Dispatch Engine' | 'Mock Sandbox';
+  providerName:
+    'Resend' | 'Meta Graph API' | 'Buffer' | 'BrainWise Dispatch Engine' | 'Mock Sandbox';
   providerTransactionId: string;
   status: ProviderDeliveryStatus;
   dispatchedAt: string;

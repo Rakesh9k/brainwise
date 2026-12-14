@@ -172,7 +172,12 @@ describe('COMPETITIVE INTELLIGENCE — COMPREHENSIVE END-TO-END SCENARIO SUITE',
       competitorId: compId,
       competitorName: 'Artisan Rival Co',
       pricingTiers: [
-        { tierName: 'Tasting Box', price: 760, billingPeriod: 'monthly', features: ['3 Bars', 'Bonus mini bar'] },
+        {
+          tierName: 'Tasting Box',
+          price: 760,
+          billingPeriod: 'monthly',
+          features: ['3 Bars', 'Bonus mini bar'],
+        },
       ],
       heroOffer: 'Finest artisanal chocolate delivered fresh in India',
       valueProposition: 'Single origin bars',
@@ -203,7 +208,11 @@ describe('COMPETITIVE INTELLIGENCE — COMPREHENSIVE END-TO-END SCENARIO SUITE',
 
     assert.ok(answer);
     assert.equal(answer.sender, 'advisor');
-    assert.ok(answer.text.includes('strongest competitor') || answer.text.includes('Paul And Mike') || answer.text.includes('vulnerabilities'));
+    assert.ok(
+      answer.text.includes('strongest competitor') ||
+        answer.text.includes('Paul And Mike') ||
+        answer.text.includes('vulnerabilities')
+    );
     assert.ok(answer.citedEvidence.length >= 1);
     assert.ok(answer.factProvenance.verifiedFacts.length >= 1);
     assert.ok(answer.suggestedFollowUps.length >= 2);
@@ -217,7 +226,8 @@ describe('COMPETITIVE INTELLIGENCE — COMPREHENSIVE END-TO-END SCENARIO SUITE',
     assert.ok(savedProject);
     assert.equal(savedProject.status, 'COMPLETED');
 
-    const savedProfiles = await competitiveIntelligenceRepository.listCompetitorProfiles(wsChocolate);
+    const savedProfiles =
+      await competitiveIntelligenceRepository.listCompetitorProfiles(wsChocolate);
     assert.ok(savedProfiles.length >= 3);
     assert.ok(savedProfiles[0].productsAndServices.length >= 1);
     assert.ok(savedProfiles[0].pricingTiers.length >= 1);
@@ -233,7 +243,11 @@ describe('COMPETITIVE INTELLIGENCE — COMPREHENSIVE END-TO-END SCENARIO SUITE',
   // ---------------------------------------------------------------------------
   it('Scenario I: Enforces strict multi-tenant boundary isolation across workspaces', async () => {
     const profilesIso = await competitiveIntelligenceRepository.listCompetitorProfiles(wsIsolation);
-    assert.equal(profilesIso.length, 0, 'New workspace must have zero leaked competitors from other workspaces');
+    assert.equal(
+      profilesIso.length,
+      0,
+      'New workspace must have zero leaked competitors from other workspaces'
+    );
 
     const reportIso = await competitiveIntelligenceRepository.getLatestReport(wsIsolation);
     assert.equal(reportIso, null, 'New workspace must have zero leaked reports');

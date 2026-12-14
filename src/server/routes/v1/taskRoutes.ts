@@ -158,26 +158,23 @@ router.post(
  * GET /api/v1/workspaces/:workspaceId/tasks/growth-plans
  * Lists growth tasks with deterministic ICE scores and time horizons
  */
-router.get(
-  '/growth-plans',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const workspaceId = req.workspace!.workspaceId;
-      const timeHorizon = req.query.timeHorizon as any;
-      const status = req.query.status as any;
-      const tasks = await growthDirectorService.getGrowthTasks(workspaceId, {
-        timeHorizon,
-        status,
-      });
-      res.json({ success: true, data: tasks });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'TASK_FETCH_FAILED', message: err.message },
-      });
-    }
+router.get('/growth-plans', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const timeHorizon = req.query.timeHorizon as any;
+    const status = req.query.status as any;
+    const tasks = await growthDirectorService.getGrowthTasks(workspaceId, {
+      timeHorizon,
+      status,
+    });
+    res.json({ success: true, data: tasks });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'TASK_FETCH_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/tasks/:taskId/outcome
@@ -190,7 +187,13 @@ router.post(
     try {
       const workspaceId = req.workspace!.workspaceId;
       const taskId = req.params.taskId;
-      const { status = 'COMPLETED', outcomeMet, actualMetrics, notes, learningsToPersist } = req.body;
+      const {
+        status = 'COMPLETED',
+        outcomeMet,
+        actualMetrics,
+        notes,
+        learningsToPersist,
+      } = req.body;
 
       const result = await growthDirectorService.recordTaskOutcome({
         taskId,
@@ -216,58 +219,52 @@ router.post(
  * GET /api/v1/workspaces/:workspaceId/tasks/intelligence/overview
  * Returns complete AI Growth Director intelligence overview
  */
-router.get(
-  '/intelligence/overview',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const workspaceId = req.workspace!.workspaceId;
-      const overview = await growthDirectorService.getGrowthIntelligenceOverview(workspaceId);
-      res.json({ success: true, data: overview });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'GROWTH_INTELLIGENCE_FAILED', message: err.message },
-      });
-    }
+router.get('/intelligence/overview', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const overview = await growthDirectorService.getGrowthIntelligenceOverview(workspaceId);
+    res.json({ success: true, data: overview });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'GROWTH_INTELLIGENCE_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/tasks/intelligence/simulate
  * Simulates growth scenarios across conservative, expected, and optimistic models
  */
-router.post(
-  '/intelligence/simulate',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const workspaceId = req.workspace!.workspaceId;
-      const {
-        baselineRevenue = 50000,
-        monthlyBudget = 10000,
-        currentCac = 800,
-        currentConversionRatePercent = 3.2,
-        averageOrderValue = 499,
-        grossMarginPercent = 75,
-      } = req.body;
+router.post('/intelligence/simulate', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const workspaceId = req.workspace!.workspaceId;
+    const {
+      baselineRevenue = 50000,
+      monthlyBudget = 10000,
+      currentCac = 800,
+      currentConversionRatePercent = 3.2,
+      averageOrderValue = 499,
+      grossMarginPercent = 75,
+    } = req.body;
 
-      const simulation = growthDirectorService.simulateGrowthScenarios({
-        workspaceId,
-        baselineRevenue: Number(baselineRevenue),
-        monthlyBudget: Number(monthlyBudget),
-        currentCac: Number(currentCac),
-        currentConversionRatePercent: Number(currentConversionRatePercent),
-        averageOrderValue: Number(averageOrderValue),
-        grossMarginPercent: Number(grossMarginPercent),
-      });
+    const simulation = growthDirectorService.simulateGrowthScenarios({
+      workspaceId,
+      baselineRevenue: Number(baselineRevenue),
+      monthlyBudget: Number(monthlyBudget),
+      currentCac: Number(currentCac),
+      currentConversionRatePercent: Number(currentConversionRatePercent),
+      averageOrderValue: Number(averageOrderValue),
+      grossMarginPercent: Number(grossMarginPercent),
+    });
 
-      res.json({ success: true, data: simulation });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'SIMULATION_FAILED', message: err.message },
-      });
-    }
+    res.json({ success: true, data: simulation });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'SIMULATION_FAILED', message: err.message },
+    });
   }
-);
+});
 
 export const taskRoutes = router;

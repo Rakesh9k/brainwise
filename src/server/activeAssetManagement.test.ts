@@ -94,7 +94,10 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
     const targetIds = [a1.assetId, a2.assetId, a3.assetId];
 
     // A. Bulk Tag
-    const tagCount = await brandAssetRepository.bulkTag(wsId, targetIds, ['campaign-2026', 'promo']);
+    const tagCount = await brandAssetRepository.bulkTag(wsId, targetIds, [
+      'campaign-2026',
+      'promo',
+    ]);
     assert.equal(tagCount.updatedCount, 3, 'All 3 assets must be tagged');
 
     const updatedA1 = await brandAssetRepository.getById(wsId, a1.assetId);
@@ -124,7 +127,10 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
     assert.equal(restoredA1?.status.toLowerCase(), 'active');
 
     // E. Bulk Delete Permanently
-    const deleteCount = await brandAssetRepository.bulkDeletePermanently(wsId, [a1.assetId, a2.assetId]);
+    const deleteCount = await brandAssetRepository.bulkDeletePermanently(wsId, [
+      a1.assetId,
+      a2.assetId,
+    ]);
     assert.equal(deleteCount.deletedCount, 2);
     const deletedA1 = await brandAssetRepository.getById(wsId, a1.assetId);
     assert.equal(deletedA1, null, 'Deleted asset must not exist');
@@ -137,27 +143,51 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
   // ===========================================================================
   it('3. Automatically classifies assets into categories with deterministic heuristic rules', () => {
     // Test Logo classification
-    const logoResult = brandAssetRepository.classifyAssetHeuristic('brand-primary-lockup.svg', 'image/svg+xml', 'Identity');
+    const logoResult = brandAssetRepository.classifyAssetHeuristic(
+      'brand-primary-lockup.svg',
+      'image/svg+xml',
+      'Identity'
+    );
     assert.equal(logoResult.category, 'Logo');
     assert.ok(logoResult.confidence >= 0.9);
 
     // Test Packaging classification
-    const pkgResult = brandAssetRepository.classifyAssetHeuristic('carton-box-dieline-v2.pdf', 'application/pdf', 'Print & Packaging');
+    const pkgResult = brandAssetRepository.classifyAssetHeuristic(
+      'carton-box-dieline-v2.pdf',
+      'application/pdf',
+      'Print & Packaging'
+    );
     assert.equal(pkgResult.category, 'Packaging');
     assert.ok(pkgResult.tags.includes('packaging'));
 
     // Test Social Media classification
-    const socialResult = brandAssetRepository.classifyAssetHeuristic('instagram-carousel-summer-slide1.png', 'image/png', 'Social Media');
-    assert.ok(socialResult.category === 'Social' || socialResult.category === 'Carousel' || socialResult.category === 'Instagram Post');
+    const socialResult = brandAssetRepository.classifyAssetHeuristic(
+      'instagram-carousel-summer-slide1.png',
+      'image/png',
+      'Social Media'
+    );
+    assert.ok(
+      socialResult.category === 'Social' ||
+        socialResult.category === 'Carousel' ||
+        socialResult.category === 'Instagram Post'
+    );
     assert.ok(socialResult.tags.includes('social'));
 
     // Test Photography classification
-    const photoResult = brandAssetRepository.classifyAssetHeuristic('hero-product-shot.jpg', 'image/jpeg', 'Active');
+    const photoResult = brandAssetRepository.classifyAssetHeuristic(
+      'hero-product-shot.jpg',
+      'image/jpeg',
+      'Active'
+    );
     assert.equal(photoResult.category, 'Photography');
     assert.ok(photoResult.tags.includes('photography'));
 
     // Test Document classification
-    const docResult = brandAssetRepository.classifyAssetHeuristic('compliance-specifications.pdf', 'application/pdf', 'Active');
+    const docResult = brandAssetRepository.classifyAssetHeuristic(
+      'compliance-specifications.pdf',
+      'application/pdf',
+      'Active'
+    );
     assert.equal(docResult.category, 'Document');
     assert.ok(docResult.tags.includes('document'));
   });
@@ -166,7 +196,8 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
   // 4. MULTI-FILE UPLOAD & CHECKSUM DUPLICATE DETECTION
   // ===========================================================================
   it('4. Computes SHA-256 checksums and detects duplicate file content', async () => {
-    const rawSvg = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="25" fill="#FF7417"/></svg>';
+    const rawSvg =
+      '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="25" fill="#FF7417"/></svg>';
 
     // First upload
     const asset1 = await brandAssetRepository.create({
@@ -195,35 +226,29 @@ describe('BRAINWISE ACTIVE ASSET MANAGEMENT — PHASE 2 ACCEPTANCE TEST SUITE', 
   // ===========================================================================
   it('5. Strictly rejects video uploads in accordance with BrainWise architectural directives', async () => {
     // Direct repository rejection
-    await assert.rejects(
-      async () => {
-        await brandAssetRepository.create({
-          workspaceId: wsId,
-          businessId: wsId,
-          name: 'Promo Reel 1080p',
-          assetType: 'mp4' as any,
-          category: 'Social',
-          section: 'Social Media',
-          mimeType: 'video/mp4',
-          createdBy: userId,
-        });
-      },
-      /STRICT VIDEO EXCLUSION/
-    );
+    await assert.rejects(async () => {
+      await brandAssetRepository.create({
+        workspaceId: wsId,
+        businessId: wsId,
+        name: 'Promo Reel 1080p',
+        assetType: 'mp4' as any,
+        category: 'Social',
+        section: 'Social Media',
+        mimeType: 'video/mp4',
+        createdBy: userId,
+      });
+    }, /STRICT VIDEO EXCLUSION/);
 
     // Storage signed URL rejection
-    await assert.rejects(
-      async () => {
-        await storageService.generateSignedUploadUrl({
-          workspaceId: wsId,
-          fileName: 'brand-commercial.mov',
-          mimeType: 'video/quicktime',
-          fileSizeBytes: 1048576,
-          folder: 'marketing' as any,
-        });
-      },
-      /strictly prohibited|strictly excluded/i
-    );
+    await assert.rejects(async () => {
+      await storageService.generateSignedUploadUrl({
+        workspaceId: wsId,
+        fileName: 'brand-commercial.mov',
+        mimeType: 'video/quicktime',
+        fileSizeBytes: 1048576,
+        folder: 'marketing' as any,
+      });
+    }, /strictly prohibited|strictly excluded/i);
   });
 
   // ===========================================================================

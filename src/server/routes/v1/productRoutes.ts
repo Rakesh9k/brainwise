@@ -12,11 +12,19 @@ import { agentAuditLogRepository } from '../../repositories/agentAuditLogReposit
 import type { ProductEntity, ServiceEntity } from '../../types/api';
 
 export function parseProductCsv(csvText: string): Array<Record<string, string>> {
-  const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   if (lines.length < 2) return [];
 
   // Parse header
-  const headers = lines[0].split(',').map((h) => h.replace(/^["']|["']$/g, '').trim().toLowerCase());
+  const headers = lines[0].split(',').map((h) =>
+    h
+      .replace(/^["']|["']$/g, '')
+      .trim()
+      .toLowerCase()
+  );
   const rows: Array<Record<string, string>> = [];
 
   for (let i = 1; i < lines.length; i++) {
@@ -57,7 +65,10 @@ router.use(requireWorkspaceMember);
  */
 router.get(['/', '/products'], async (req: Request, res: Response): Promise<void> => {
   const category = req.query.category as string | undefined;
-  const products = await productRepository.listProducts(req.workspace!.workspaceId, category ? { category } : undefined);
+  const products = await productRepository.listProducts(
+    req.workspace!.workspaceId,
+    category ? { category } : undefined
+  );
   res.json({
     success: true,
     data: products,
@@ -139,11 +150,26 @@ router.post(
  * Canonical & bulk aliases: /import, /bulk, /bulk-import
  */
 router.post(
-  ['/import', '/bulk', '/bulk-import', '/products/import', '/products/bulk', '/products/bulk-import'],
+  [
+    '/import',
+    '/bulk',
+    '/bulk-import',
+    '/products/import',
+    '/products/bulk',
+    '/products/bulk-import',
+  ],
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     const workspaceId = req.workspace!.workspaceId;
-    const { csv, rawCsv, productsCsv, products, items, atomic = false, updateExisting = false } = req.body;
+    const {
+      csv,
+      rawCsv,
+      productsCsv,
+      products,
+      items,
+      atomic = false,
+      updateExisting = false,
+    } = req.body;
 
     let rawItems: any[];
     if (typeof csv === 'string' && csv.trim()) {
@@ -206,7 +232,9 @@ router.post(
       }
 
       // Validate currency
-      const rawCurrency = String(item.currency || 'USD').trim().toUpperCase();
+      const rawCurrency = String(item.currency || 'USD')
+        .trim()
+        .toUpperCase();
       const currency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : 'USD';
 
       const sku = item.sku ? String(item.sku).trim() : undefined;
@@ -214,7 +242,11 @@ router.post(
 
       // Intra-batch deduplication
       if (seenNames.has(normName)) {
-        const dup = { name, sku, reason: `Duplicate product name '${name}' within current import batch` };
+        const dup = {
+          name,
+          sku,
+          reason: `Duplicate product name '${name}' within current import batch`,
+        };
         duplicates.push(dup);
         rejected.push({ row: rowNum, name, reason: dup.reason });
         continue;
@@ -224,11 +256,11 @@ router.post(
       if (sku) {
         const normSku = sku.toLowerCase();
         if (seenSkus.has(normSku)) {
-        const dup = { name, sku, reason: `Duplicate SKU '${sku}' within current import batch` };
-        duplicates.push(dup);
-        rejected.push({ row: rowNum, name, reason: dup.reason });
-        continue;
-      }
+          const dup = { name, sku, reason: `Duplicate SKU '${sku}' within current import batch` };
+          duplicates.push(dup);
+          rejected.push({ row: rowNum, name, reason: dup.reason });
+          continue;
+        }
         seenSkus.add(normSku);
       }
 
@@ -236,9 +268,10 @@ router.post(
       const existing = await productRepository.findByNameOrSku(workspaceId, name, sku);
       if (existing) {
         if (!updateExisting) {
-          const reason = sku && existing.sku === sku
-            ? `Product with matching SKU '${sku}' already exists`
-            : `Product with matching name '${name}' already exists`;
+          const reason =
+            sku && existing.sku === sku
+              ? `Product with matching SKU '${sku}' already exists`
+              : `Product with matching name '${name}' already exists`;
           duplicates.push({ name, sku, reason });
           rejected.push({ row: rowNum, name, reason });
           continue;
@@ -251,7 +284,9 @@ router.post(
             category: item.category ? String(item.category).trim() : existing.category,
             sku: sku || existing.sku,
             description:
-              item.description !== undefined ? String(item.description).trim() : existing.description,
+              item.description !== undefined
+                ? String(item.description).trim()
+                : existing.description,
             cost: item.cost !== undefined ? Number(item.cost) : existing.cost,
             updatedAt: now,
           });

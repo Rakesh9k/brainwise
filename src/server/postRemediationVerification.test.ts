@@ -49,91 +49,110 @@ test('POST-REMEDIATION VERIFICATION SUITE (PHASES A–E)', async (t) => {
     assert.equal(v2.decrypt(rotated).accessToken, 'secret_oauth_token_123');
   });
 
-  await t.test('A4. Public AI endpoint enforces input bounds and rejects oversized prompts', async () => {
-    const oversized = 'x'.repeat(1005);
-    const res = await fetch(`${baseUrl}/api/v1/research/understand-idea`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ideaPrompt: oversized }),
-    });
-    assert.equal(res.status, 400);
-    const body = (await res.json()) as { success: boolean; error: { code: string } };
-    assert.equal(body.success, false);
-    assert.equal(body.error.code, 'PROMPT_TOO_LONG');
-  });
+  await t.test(
+    'A4. Public AI endpoint enforces input bounds and rejects oversized prompts',
+    async () => {
+      const oversized = 'x'.repeat(1005);
+      const res = await fetch(`${baseUrl}/api/v1/research/understand-idea`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ideaPrompt: oversized }),
+      });
+      assert.equal(res.status, 400);
+      const body = (await res.json()) as { success: boolean; error: { code: string } };
+      assert.equal(body.success, false);
+      assert.equal(body.error.code, 'PROMPT_TOO_LONG');
+    }
+  );
 
-  await t.test('A5. Admin billing routes enforce super-admin RBAC (403 for ordinary users)', async () => {
-    const res = await fetch(`${baseUrl}/api/v1/admin/billing/adjust-credits`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer test-token-ordinary_founder',
-      },
-      body: JSON.stringify({ workspaceId: 'ws_1', amount: 1000, reason: 'Unauthorized' }),
-    });
-    assert.equal(res.status, 403);
-    const body = (await res.json()) as { success: boolean; error: { code: string } };
-    assert.equal(body.success, false);
-    assert.equal(body.error.code, 'FORBIDDEN_ADMIN_ACCESS');
-  });
+  await t.test(
+    'A5. Admin billing routes enforce super-admin RBAC (403 for ordinary users)',
+    async () => {
+      const res = await fetch(`${baseUrl}/api/v1/admin/billing/adjust-credits`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token-ordinary_founder',
+        },
+        body: JSON.stringify({ workspaceId: 'ws_1', amount: 1000, reason: 'Unauthorized' }),
+      });
+      assert.equal(res.status, 403);
+      const body = (await res.json()) as { success: boolean; error: { code: string } };
+      assert.equal(body.success, false);
+      assert.equal(body.error.code, 'FORBIDDEN_ADMIN_ACCESS');
+    }
+  );
 
-  await t.test('D4. GrowthContextEngine never fabricates hardcoded unit economics (499/800)', async () => {
-    const wsId = `ws_no_econ_${Date.now()}`;
-    const ctx = await growthContextEngine.assembleContext(wsId);
-    assert.equal(ctx.unitEconomics.averageOrderValue, 0);
-    assert.equal(ctx.unitEconomics.customerAcquisitionCost, 0);
-    assert.equal(ctx.unitEconomics.customerLifetimeValue, 0);
-    assert.ok(ctx.freshness.missingCriticalFields.includes('unitEconomics.averageOrderValue'));
-  });
+  await t.test(
+    'D4. GrowthContextEngine never fabricates hardcoded unit economics (499/800)',
+    async () => {
+      const wsId = `ws_no_econ_${Date.now()}`;
+      const ctx = await growthContextEngine.assembleContext(wsId);
+      assert.equal(ctx.unitEconomics.averageOrderValue, 0);
+      assert.equal(ctx.unitEconomics.customerAcquisitionCost, 0);
+      assert.equal(ctx.unitEconomics.customerLifetimeValue, 0);
+      assert.ok(ctx.freshness.missingCriticalFields.includes('unitEconomics.averageOrderValue'));
+    }
+  );
 
-  await t.test('E1 & E2. AutomationScheduler evaluates active scheduled automations with atomic lock', async () => {
-    const wsId = `ws_sched_${Date.now()}`;
-    const { subscriptionEngine } = await import('./billing/subscriptionEngine');
-    await subscriptionEngine.activateSubscription({
-      workspaceId: wsId,
-      planId: 'professional',
-      billingCycle: 'monthly',
-      currency: 'INR',
-    });
-    await db.doc(`workspaces/${wsId}`).set({
-      workspaceId: wsId,
-      workspaceName: 'Scheduler Test',
-      workspaceStatus: 'active',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+  await t.test(
+    'E1 & E2. AutomationScheduler evaluates active scheduled automations with atomic lock',
+    async () => {
+      const wsId = `ws_sched_${Date.now()}`;
+      const { subscriptionEngine } = await import('./billing/subscriptionEngine');
+      await subscriptionEngine.activateSubscription({
+        workspaceId: wsId,
+        planId: 'professional',
+        billingCycle: 'monthly',
+        currency: 'INR',
+      });
+      await db.doc(`workspaces/${wsId}`).set({
+        workspaceId: wsId,
+        workspaceName: 'Scheduler Test',
+        workspaceStatus: 'active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
 
-    await automationEngine.createAutomation(wsId, {
-      name: 'Daily Market Digest',
-      description: 'Test scheduled automation',
-      triggerType: 'schedule',
-      schedule: { frequency: 'daily' },
-      sourceProviders: ['market_watch'],
-      action: { type: 'generate_report', category: 'A_READ_ONLY' },
-      status: 'active',
-    } as any);
+      await automationEngine.createAutomation(wsId, {
+        name: 'Daily Market Digest',
+        description: 'Test scheduled automation',
+        triggerType: 'schedule',
+        schedule: { frequency: 'daily' },
+        sourceProviders: ['market_watch'],
+        action: { type: 'generate_report', category: 'A_READ_ONLY' },
+        status: 'active',
+      } as any);
 
-    const triggeredFirst = await automationScheduler.tick(new Date());
-    assert.ok(triggeredFirst >= 1);
+      const triggeredFirst = await automationScheduler.tick(new Date());
+      assert.ok(triggeredFirst >= 1);
 
-    // Immediate second tick must NOT double-trigger due to atomic nextRunAt lock
-    const triggeredSecond = await automationScheduler.tick(new Date());
-    assert.equal(triggeredSecond, 0);
-  });
+      // Immediate second tick must NOT double-trigger due to atomic nextRunAt lock
+      const triggeredSecond = await automationScheduler.tick(new Date());
+      assert.equal(triggeredSecond, 0);
+    }
+  );
 
-  await t.test('E3. OAuthService persists state to Firestore for multi-instance Cloud Run safety', async () => {
-    const { state } = oauthService.generateState('ws_oauth_dist', 'google_analytics', 'https://app.brain-wise.com/cb');
-    // Simulate another Cloud Run instance where in-memory cache does not have the state
-    (oauthService as any).stateCache.delete(state);
+  await t.test(
+    'E3. OAuthService persists state to Firestore for multi-instance Cloud Run safety',
+    async () => {
+      const { state } = oauthService.generateState(
+        'ws_oauth_dist',
+        'google_analytics',
+        'https://app.brain-wise.com/cb'
+      );
+      // Simulate another Cloud Run instance where in-memory cache does not have the state
+      (oauthService as any).stateCache.delete(state);
 
-    const validated = await oauthService.validateStateAsync(state);
-    assert.ok(validated);
-    assert.equal(validated.workspaceId, 'ws_oauth_dist');
+      const validated = await oauthService.validateStateAsync(state);
+      assert.ok(validated);
+      assert.equal(validated.workspaceId, 'ws_oauth_dist');
 
-    // Single-use enforcement: second validation returns null
-    const replay = await oauthService.validateStateAsync(state);
-    assert.equal(replay, null);
-  });
+      // Single-use enforcement: second validation returns null
+      const replay = await oauthService.validateStateAsync(state);
+      assert.equal(replay, null);
+    }
+  );
 
   await t.test('E1. BackgroundJobService recovers stale queued jobs', async () => {
     const wsId = `ws_job_rec_${Date.now()}`;

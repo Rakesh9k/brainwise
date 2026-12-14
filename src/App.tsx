@@ -14,19 +14,50 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { StageLockCurtain } from './components/ui/StageLockCurtain';
 
 // Lazy-loaded routes for code splitting and initial load performance
-const AuthPages = React.lazy(() => import('./pages/public/AuthPages').then((m) => ({ default: m.AuthPages })));
-const OnboardingPage = React.lazy(() => import('./pages/public/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
-const DashboardPage = React.lazy(() => import('./pages/app/DashboardPage').then((m) => ({ default: m.DashboardPage })));
-const BusinessBrainPage = React.lazy(() => import('./pages/app/BusinessBrainPage').then((m) => ({ default: m.BusinessBrainPage })));
-const IdeaIntelligencePage = React.lazy(() => import('./pages/app/IdeaIntelligencePage').then((m) => ({ default: m.IdeaIntelligencePage })));
-const CompetitiveIntelligencePage = React.lazy(() => import('./pages/app/CompetitiveIntelligencePage').then((m) => ({ default: m.CompetitiveIntelligencePage })));
-const MarketWatchPage = React.lazy(() => import('./pages/app/MarketWatchPage').then((m) => ({ default: m.MarketWatchPage })));
-const BrandStudioPage = React.lazy(() => import('./pages/app/BrandStudioPage').then((m) => ({ default: m.BrandStudioPage })));
-const AssetLibraryPage = React.lazy(() => import('./pages/app/AssetLibraryPage').then((m) => ({ default: m.AssetLibraryPage })));
-const GrowthDirectorPage = React.lazy(() => import('./pages/app/GrowthDirectorPage').then((m) => ({ default: m.GrowthDirectorPage })));
-const AnalyticsReportsPage = React.lazy(() => import('./pages/app/AnalyticsReportsPage').then((m) => ({ default: m.AnalyticsReportsPage })));
-const SettingsPage = React.lazy(() => import('./pages/app/SettingsHelpPages').then((m) => ({ default: m.SettingsPage })));
-const HelpSupportPage = React.lazy(() => import('./pages/app/SettingsHelpPages').then((m) => ({ default: m.HelpSupportPage })));
+const AuthPages = React.lazy(() =>
+  import('./pages/public/AuthPages').then((m) => ({ default: m.AuthPages }))
+);
+const OnboardingPage = React.lazy(() =>
+  import('./pages/public/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
+);
+const LegalPages = React.lazy(() =>
+  import('./pages/public/LegalPages').then((m) => ({ default: m.LegalPages }))
+);
+const DashboardPage = React.lazy(() =>
+  import('./pages/app/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const BusinessBrainPage = React.lazy(() =>
+  import('./pages/app/BusinessBrainPage').then((m) => ({ default: m.BusinessBrainPage }))
+);
+const IdeaIntelligencePage = React.lazy(() =>
+  import('./pages/app/IdeaIntelligencePage').then((m) => ({ default: m.IdeaIntelligencePage }))
+);
+const CompetitiveIntelligencePage = React.lazy(() =>
+  import('./pages/app/CompetitiveIntelligencePage').then((m) => ({
+    default: m.CompetitiveIntelligencePage,
+  }))
+);
+const MarketWatchPage = React.lazy(() =>
+  import('./pages/app/MarketWatchPage').then((m) => ({ default: m.MarketWatchPage }))
+);
+const BrandStudioPage = React.lazy(() =>
+  import('./pages/app/BrandStudioPage').then((m) => ({ default: m.BrandStudioPage }))
+);
+const AssetLibraryPage = React.lazy(() =>
+  import('./pages/app/AssetLibraryPage').then((m) => ({ default: m.AssetLibraryPage }))
+);
+const GrowthDirectorPage = React.lazy(() =>
+  import('./pages/app/GrowthDirectorPage').then((m) => ({ default: m.GrowthDirectorPage }))
+);
+const AnalyticsReportsPage = React.lazy(() =>
+  import('./pages/app/AnalyticsReportsPage').then((m) => ({ default: m.AnalyticsReportsPage }))
+);
+const SettingsPage = React.lazy(() =>
+  import('./pages/app/SettingsHelpPages').then((m) => ({ default: m.SettingsPage }))
+);
+const HelpSupportPage = React.lazy(() =>
+  import('./pages/app/SettingsHelpPages').then((m) => ({ default: m.HelpSupportPage }))
+);
 
 import { BrainWiseLoader } from './components/ui/DesignSystem';
 
@@ -40,6 +71,19 @@ const BrainWiseRouter: React.FC = () => {
   const { state } = useBrainWise();
   const route = state.currentRoute;
 
+  if (
+    route === 'terms' ||
+    route === 'privacy' ||
+    route === 'refund-policy' ||
+    route === 'contact'
+  ) {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <LegalPages mode={route} />
+      </Suspense>
+    );
+  }
+
   if (!state.isAuthenticated) {
     return (
       <Suspense fallback={<RouteLoadingFallback />}>
@@ -49,7 +93,14 @@ const BrainWiseRouter: React.FC = () => {
         {route === 'forgot-password' && <AuthPages mode="forgot-password" />}
         {route === 'reset-password' && <AuthPages mode="reset-password" />}
         {route === 'onboarding' && <OnboardingPage />}
-        {!['signup', 'verify-email', 'login', 'forgot-password', 'reset-password', 'onboarding'].includes(route) && <LandingPage />}
+        {![
+          'signup',
+          'verify-email',
+          'login',
+          'forgot-password',
+          'reset-password',
+          'onboarding',
+        ].includes(route) && <LandingPage />}
       </Suspense>
     );
   }

@@ -11,7 +11,7 @@ import { performanceCorrelationEngine } from './services/analytics/performanceCo
 describe('PHASE 5 & 6 — STATISTICAL INTELLIGENCE & CROSS-DEPT CORRELATION', () => {
   it('1. Accurately computes required sample size based on baseline rate and MDE', () => {
     // 5% baseline rate, 20% relative MDE (delta = 1%), 80% power, 5% alpha
-    const n = statisticalIntelligenceEngine.calculateRequiredSampleSize(0.05, 0.20, 0.05, 0.80);
+    const n = statisticalIntelligenceEngine.calculateRequiredSampleSize(0.05, 0.2, 0.05, 0.8);
     // Mathematically exact sample size is 7,457 per variant
     assert.ok(n >= 7000 && n <= 8000, `Expected n between 7000 and 8000, got ${n}`);
   });

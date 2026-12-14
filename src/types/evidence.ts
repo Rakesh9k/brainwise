@@ -3,20 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type EvidenceClassification =
-  | 'VERIFIED'
-  | 'CORROBORATED'
-  | 'ESTIMATED'
-  | 'UNVERIFIED';
+export type EvidenceClassification = 'VERIFIED' | 'CORROBORATED' | 'ESTIMATED' | 'UNVERIFIED';
 
 export type EvidenceDepartment =
-  | 'IDEA'
-  | 'MARKET'
-  | 'COMPETITIVE'
-  | 'FINANCIAL'
-  | 'BRAND'
-  | 'GROWTH'
-  | 'WATCH';
+  'IDEA' | 'MARKET' | 'COMPETITIVE' | 'FINANCIAL' | 'BRAND' | 'GROWTH' | 'WATCH';
 
 export type EvidenceFindingSourceType =
   | 'OFFICIAL_WEBSITE'
@@ -74,7 +64,8 @@ export interface ContradictionReport {
   };
   methodologyDifference?: string;
   reconciliationVerdict: string;
-  recommendedPresentation: 'FLAG_DISAGREEMENT' | 'PREFER_NEWER' | 'PREFER_AUTHORITATIVE' | 'PRESENT_RANGE';
+  recommendedPresentation:
+    'FLAG_DISAGREEMENT' | 'PREFER_NEWER' | 'PREFER_AUTHORITATIVE' | 'PRESENT_RANGE';
 }
 
 export interface EvidenceGraphEdge {
@@ -106,7 +97,8 @@ export interface EvidenceGraphEdge {
     | 'RISK'
     | 'FINDING'
     | 'DECISION';
-  relationshipType: 'VALIDATES' | 'CONTRADICTS' | 'IMPACTS' | 'SOLVES' | 'ORIGINATES_FROM' | 'INFLUENCES';
+  relationshipType:
+    'VALIDATES' | 'CONTRADICTS' | 'IMPACTS' | 'SOLVES' | 'ORIGINATES_FROM' | 'INFLUENCES';
   confidence: number;
   description: string;
   createdAt: string;

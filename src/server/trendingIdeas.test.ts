@@ -20,11 +20,13 @@ describe('TRENDING STARTUP IDEAS FROM FORUMS (REDDIT / QUORA / HN)', () => {
 
   it('aggregates live Reddit, Quora, and Hacker News discussions, verifies URL provenance, and filters video ideas', async () => {
     const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes('api.tavily.com/search')) {
         const body = JSON.parse(String(init?.body || '{}'));
-        const isReddit = Array.isArray(body.include_domains) && body.include_domains.includes('reddit.com');
+        const isReddit =
+          Array.isArray(body.include_domains) && body.include_domains.includes('reddit.com');
         return new Response(
           JSON.stringify({
             results: isReddit
@@ -113,7 +115,8 @@ describe('TRENDING STARTUP IDEAS FROM FORUMS (REDDIT / QUORA / HN)', () => {
             {
               id: '1',
               label: 'DPDP compliance copilot',
-              prompt: 'Automated vendor compliance and DPDP audit-readiness copilot for SMB SaaS teams',
+              prompt:
+                'Automated vendor compliance and DPDP audit-readiness copilot for SMB SaaS teams',
               sourcePlatform: 'Reddit',
               sourceCommunity: 'r/SaaS',
               sourceUrl: 'https://www.reddit.com/r/SaaS/comments/abc123/b2b_vendor_compliance/',
@@ -122,7 +125,8 @@ describe('TRENDING STARTUP IDEAS FROM FORUMS (REDDIT / QUORA / HN)', () => {
             {
               id: '2',
               label: 'Tier-2 cold-chain monitor',
-              prompt: 'IoT-assisted cold-chain and clinic triage logistics platform for Tier-2 pharmacies',
+              prompt:
+                'IoT-assisted cold-chain and clinic triage logistics platform for Tier-2 pharmacies',
               sourcePlatform: 'Quora',
               sourceCommunity: 'Quora Startups',
               sourceUrl: 'https://www.quora.com/What-are-the-best-B2B-startup-ideas-in-2026',
@@ -131,7 +135,8 @@ describe('TRENDING STARTUP IDEAS FROM FORUMS (REDDIT / QUORA / HN)', () => {
             {
               id: '3',
               label: 'HVAC WhatsApp CRM',
-              prompt: 'WhatsApp-first quoting and invoice collection CRM for local HVAC contractors',
+              prompt:
+                'WhatsApp-first quoting and invoice collection CRM for local HVAC contractors',
               sourcePlatform: 'Reddit',
               sourceCommunity: 'r/Entrepreneur',
               sourceUrl: 'https://www.reddit.com/r/Entrepreneur/comments/xyz789/hvac_pain_point/',
@@ -247,12 +252,15 @@ describe('TRENDING STARTUP IDEAS FROM FORUMS (REDDIT / QUORA / HN)', () => {
     try {
       const publicRes = await fetch(`${baseUrl}/api/v1/research/trending-ideas`);
       assert.equal(publicRes.status, 200);
-      const publicBody = (await publicRes.json()) as StandardApiResponse<TrendingStartupIdeasResponse>;
+      const publicBody =
+        (await publicRes.json()) as StandardApiResponse<TrendingStartupIdeasResponse>;
       assert.equal(publicBody.success, true);
       assert.ok(Array.isArray(publicBody.data.ideas));
       assert.ok(publicBody.data.ideas.length >= 4);
 
-      const wsRes = await fetch(`${baseUrl}/api/v1/workspaces/ws_demo_test/research/trending-ideas`);
+      const wsRes = await fetch(
+        `${baseUrl}/api/v1/workspaces/ws_demo_test/research/trending-ideas`
+      );
       assert.equal(wsRes.status, 200);
       const wsBody = (await wsRes.json()) as StandardApiResponse<TrendingStartupIdeasResponse>;
       assert.equal(wsBody.success, true);

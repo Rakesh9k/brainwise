@@ -52,7 +52,7 @@ const WAVE_PATH =
   'M 40 96 C 68 112, 82 118, 100 118 C 175 118, 225 58, 300 58 C 375 58, 425 120, 500 120 C 575 120, 625 58, 700 58 C 775 58, 830 108, 900 108 C 930 108, 952 98, 968 90';
 
 // Approximate cumulative path length ratios at each of the 5 nodes
-const NODE_PATH_RATIOS = [0.08, 0.30, 0.52, 0.74, 0.94];
+const NODE_PATH_RATIOS = [0.08, 0.3, 0.52, 0.74, 0.94];
 
 export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
   state,
@@ -65,34 +65,31 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
       state.brain?.activationState !== 'DORMANT_SANDBOX' &&
       Boolean(
         state.brain?.businessName &&
-          state.brain.businessName !== 'Idea Exploration Workspace' &&
-          state.brain.businessName !== 'New Venture Workspace' &&
-          state.brain.businessName !== 'My Venture'
+        state.brain.businessName !== 'Idea Exploration Workspace' &&
+        state.brain.businessName !== 'New Venture Workspace' &&
+        state.brain.businessName !== 'My Venture'
       );
-    const hasBrainCore = Boolean(
-      isBrainActivated && state.brain?.targetAudience
-    );
+    const hasBrainCore = Boolean(isBrainActivated && state.brain?.targetAudience);
     const hasFlagshipProduct = (state.brain?.products?.length || 0) > 0;
     const brainEnough = isBrainActivated && brainComp.percentage >= 60;
 
     const hasReport = (state.reports?.length || 0) > 0;
     const hasApprovedIdea = Boolean(
       state.reports?.some((r) => r.ideaStatus === 'APPROVED_ACTIVE' || r.savedToBrain) ||
-        (isBrainActivated && state.brain?.graduatedFromReportId) ||
-        isBrainActivated
+      (isBrainActivated && state.brain?.graduatedFromReportId) ||
+      isBrainActivated
     );
 
     const hasCompetitors = (state.competitors?.length || 0) >= 2;
     const hasMoat = Boolean(
-      state.competitiveStrategy?.whereToDifferentiate ||
-        state.competitiveStrategy?.potentialMoat
+      state.competitiveStrategy?.whereToDifferentiate || state.competitiveStrategy?.potentialMoat
     );
 
     const hasBrandIdentity = Boolean(
       state.brand?.brandName &&
-        state.brand.brandName !== 'My Venture' &&
-        state.brand.brandName !== 'Idea Exploration Workspace' &&
-        state.brand?.tagline
+      state.brand.brandName !== 'My Venture' &&
+      state.brand.brandName !== 'Idea Exploration Workspace' &&
+      state.brand?.tagline
     );
     const hasLogoConcepts = (state.brand?.concepts?.length || 0) > 0;
     const hasAssets = (state.assets?.length || 0) > 0;
@@ -243,7 +240,7 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
 
   // Path progress stops right at the current active stage node
   const pathProgressRatio =
-    completedStagesCount === stages.length ? 1 : NODE_PATH_RATIOS[currentStageIndex] ?? 0.1;
+    completedStagesCount === stages.length ? 1 : (NODE_PATH_RATIOS[currentStageIndex] ?? 0.1);
 
   return (
     <section
@@ -296,7 +293,13 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
           >
             <defs>
               <filter id="bw-wave-glow" x="-10%" y="-20%" width="120%" height="150%">
-                <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#FF7417" floodOpacity="0.22" />
+                <feDropShadow
+                  dx="0"
+                  dy="6"
+                  stdDeviation="5"
+                  floodColor="#FF7417"
+                  floodOpacity="0.22"
+                />
               </filter>
               <linearGradient id="bw-wave-grad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#FF8A36" />
@@ -409,9 +412,7 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
                 >
                   <div
                     className={`text-xs font-semibold leading-tight transition-colors ${
-                      isSelected
-                        ? 'text-[#171717]'
-                        : 'text-[#5C5C58] group-hover:text-[#171717]'
+                      isSelected ? 'text-[#171717]' : 'text-[#5C5C58] group-hover:text-[#171717]'
                     }`}
                   >
                     {stage.shortTitle}
@@ -499,9 +500,7 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
                     : 'Upcoming Stage'}
               </span>
             </div>
-            <h3 className="font-heading text-base font-bold text-[#171717]">
-              {activeStage.title}
-            </h3>
+            <h3 className="font-heading text-base font-bold text-[#171717]">{activeStage.title}</h3>
             <p className="text-xs text-[#5C5C58] leading-relaxed">{activeStage.summary}</p>
             <div className="pt-1 flex items-center gap-2">
               <div className="flex-1 h-1.5 rounded-full bg-[#E6E6E2] overflow-hidden">
@@ -531,7 +530,11 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
                     ) : (
                       <Circle className="w-4 h-4 text-[#FF7417] shrink-0" />
                     )}
-                    <span className={item.done ? 'text-[#5C5C58] line-through' : 'text-[#171717] font-medium'}>
+                    <span
+                      className={
+                        item.done ? 'text-[#5C5C58] line-through' : 'text-[#171717] font-medium'
+                      }
+                    >
                       {item.label}
                     </span>
                   </li>
@@ -544,7 +547,9 @@ export const FounderJourneyFlowBar: React.FC<FounderJourneyFlowBarProps> = ({
               return (
                 <button
                   type="button"
-                  onClick={() => onNavigate(activeLock.locked ? activeLock.unlockRoute : activeStage.pageId)}
+                  onClick={() =>
+                    onNavigate(activeLock.locked ? activeLock.unlockRoute : activeStage.pageId)
+                  }
                   className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                     activeLock.locked
                       ? 'bg-[#FF7417] hover:bg-[#E55F08]'
@@ -633,17 +638,44 @@ export const FreshWorkspaceLaunchpad: React.FC<FreshWorkspaceLaunchpadProps> = (
             </g>
             {/* Node 2: Market */}
             <g transform="translate(142, 40)">
-              <rect x="-13" y="-13" width="26" height="26" rx="8" fill="#FFFFFF" stroke="#E6E6E2" strokeWidth="1.8" />
+              <rect
+                x="-13"
+                y="-13"
+                width="26"
+                height="26"
+                rx="8"
+                fill="#FFFFFF"
+                stroke="#E6E6E2"
+                strokeWidth="1.8"
+              />
               <circle r="4" fill="#171717" />
             </g>
             {/* Node 3: Brand */}
             <g transform="translate(238, 40)">
-              <rect x="-13" y="-13" width="26" height="26" rx="8" fill="#FFFFFF" stroke="#E6E6E2" strokeWidth="1.8" />
+              <rect
+                x="-13"
+                y="-13"
+                width="26"
+                height="26"
+                rx="8"
+                fill="#FFFFFF"
+                stroke="#E6E6E2"
+                strokeWidth="1.8"
+              />
               <circle r="4" fill="#71717A" />
             </g>
             {/* Node 4: Launch */}
             <g transform="translate(335, 72)">
-              <rect x="-13" y="-13" width="26" height="26" rx="8" fill="#FFFFFF" stroke="#E6E6E2" strokeWidth="1.8" />
+              <rect
+                x="-13"
+                y="-13"
+                width="26"
+                height="26"
+                rx="8"
+                fill="#FFFFFF"
+                stroke="#E6E6E2"
+                strokeWidth="1.8"
+              />
               <circle r="4" fill="#A1A1AA" />
             </g>
           </svg>
@@ -676,7 +708,9 @@ export const FreshWorkspaceLaunchpad: React.FC<FreshWorkspaceLaunchpadProps> = (
           >
             <Lightbulb className="w-4 h-4" />
             <span>
-              {hasDraftReports ? 'Review & Approve Winning Idea' : 'Click Here to Validate Your Idea'}
+              {hasDraftReports
+                ? 'Review & Approve Winning Idea'
+                : 'Click Here to Validate Your Idea'}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -686,7 +720,9 @@ export const FreshWorkspaceLaunchpad: React.FC<FreshWorkspaceLaunchpadProps> = (
             className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#FAFAF9] hover:bg-[#F0F0EC] border border-[#E6E6E2] text-[#171717] text-sm font-medium transition-colors cursor-pointer"
           >
             <Brain className="w-4 h-4 text-[#5C5C58]" />
-            <span>{isDormantSandbox ? 'Preview Business Brain (Sandbox)' : 'Open Business Brain'}</span>
+            <span>
+              {isDormantSandbox ? 'Preview Business Brain (Sandbox)' : 'Open Business Brain'}
+            </span>
           </button>
         </div>
       </div>

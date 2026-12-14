@@ -167,9 +167,7 @@ export class ResearchEngine {
     // Honest handling of missing external search capabilities — never inject canned food/FMCG sources in production
     if (sources.length === 0) {
       const forceHonestMissing =
-        workspaceId.includes('test_provenance') ||
-        allowMockInTest === false ||
-        !isTestEnv;
+        workspaceId.includes('test_provenance') || allowMockInTest === false || !isTestEnv;
 
       if (forceHonestMissing) {
         const geo = geography || 'target market';
@@ -494,13 +492,15 @@ export class ResearchEngine {
       deduplicatedSources.length < 3 &&
       depthTier === 'DEEP_INTELLIGENCE'
     ) {
-      const adaptiveFollowUpQuery = `${query} regulatory benchmarks pricing unit economics ${params.geography || ''}`.trim();
+      const adaptiveFollowUpQuery =
+        `${query} regulatory benchmarks pricing unit economics ${params.geography || ''}`.trim();
       const followUpRes = await this.conductResearch({
         workspaceId,
         requestId,
         query: adaptiveFollowUpQuery,
         intent: 'Adaptive Stage 2 Gap-Filling Subquery',
-        category: category === 'market' ? 'pricing' : category === 'industry' ? 'market' : 'industry',
+        category:
+          category === 'market' ? 'pricing' : category === 'industry' ? 'market' : 'industry',
         maxSources: 3,
         freshnessDays,
         geography: params.geography,
@@ -543,39 +543,40 @@ export class ResearchEngine {
     const completedAt = new Date().toISOString();
 
     const uniqueDomains = Array.from(new Set(deduplicatedSources.map((s) => s.domain)));
-    const synthesis = deduplicatedSources.length > 0
-      ? `Deep multi-vector intelligence dossier synthesized across ${subQueries.length} strategic angles: ${subQueries.join('; ')}. Analyzed ${deduplicatedSources.length} verified evidence sources across ${uniqueDomains.join(', ')}.`
-      : `External search provider is unconfigured. Decomposed into ${subQueries.length} strategic angles: ${subQueries.join('; ')}. Live market evidence unavailable; insights are unverified AI hypotheses.`;
+    const synthesis =
+      deduplicatedSources.length > 0
+        ? `Deep multi-vector intelligence dossier synthesized across ${subQueries.length} strategic angles: ${subQueries.join('; ')}. Analyzed ${deduplicatedSources.length} verified evidence sources across ${uniqueDomains.join(', ')}.`
+        : `External search provider is unconfigured. Decomposed into ${subQueries.length} strategic angles: ${subQueries.join('; ')}. Live market evidence unavailable; insights are unverified AI hypotheses.`;
 
     // Persist discovered evidence directly into the shared Evidence Lake
     if (deduplicatedSources.length > 0) {
       try {
-      const capabilityMap: Record<string, ResearchCapability> = {
-        competitor: 'COMPETITOR_MAPPING',
-        pricing: 'COMPETITOR_TRACKING',
-        market: 'MARKET_DISCOVERY',
-        industry: 'TREND_DETECTION',
-      };
-      const capability = capabilityMap[category] || 'MARKET_DISCOVERY';
+        const capabilityMap: Record<string, ResearchCapability> = {
+          competitor: 'COMPETITOR_MAPPING',
+          pricing: 'COMPETITOR_TRACKING',
+          market: 'MARKET_DISCOVERY',
+          industry: 'TREND_DETECTION',
+        };
+        const capability = capabilityMap[category] || 'MARKET_DISCOVERY';
 
-      const evidenceRecords: EvidenceRecord[] = deduplicatedSources.map((s, idx) => ({
-        evidenceId: `ev_res_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
-        workspaceId,
-        capability,
-        sourceType: 'EXTERNAL_WEB',
-        title: s.title,
-        domainOrPlatform: s.domain,
-        sourceUrl: s.url,
-        rawExcerpt: s.evidenceExcerpt,
-        extractedMetrics: extractedFacts[idx]
-          ? { [extractedFacts[idx].metric]: extractedFacts[idx].value }
-          : undefined,
-        provenance: 'AI_INFERRED',
-        confidence: s.relevanceScore || 0.85,
-        detectedAt: completedAt,
-        fingerprint: evidenceLakeRepository.generateFingerprint(workspaceId, capability, s.url),
-        tags: [category, s.domain, 'deep_research'],
-      }));
+        const evidenceRecords: EvidenceRecord[] = deduplicatedSources.map((s, idx) => ({
+          evidenceId: `ev_res_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+          workspaceId,
+          capability,
+          sourceType: 'EXTERNAL_WEB',
+          title: s.title,
+          domainOrPlatform: s.domain,
+          sourceUrl: s.url,
+          rawExcerpt: s.evidenceExcerpt,
+          extractedMetrics: extractedFacts[idx]
+            ? { [extractedFacts[idx].metric]: extractedFacts[idx].value }
+            : undefined,
+          provenance: 'AI_INFERRED',
+          confidence: s.relevanceScore || 0.85,
+          detectedAt: completedAt,
+          fingerprint: evidenceLakeRepository.generateFingerprint(workspaceId, capability, s.url),
+          tags: [category, s.domain, 'deep_research'],
+        }));
 
         await evidenceLakeRepository.saveBatch(workspaceId, evidenceRecords);
       } catch (err) {
@@ -689,7 +690,14 @@ export class ResearchEngine {
   private async fetchGeminiGoogleSearchSources(
     params: ResearchQueryParams
   ): Promise<{ sources: AiSource[]; synthesis: string | null }> {
-    const { query, requestId, workspaceId, geography, category = 'market', maxSources = 5 } = params;
+    const {
+      query,
+      requestId,
+      workspaceId,
+      geography,
+      category = 'market',
+      maxSources = 5,
+    } = params;
     try {
       const geoClause = geography ? ` in ${geography}` : '';
       const prompt = `Conduct focused live web research on: "${query}"${geoClause} (category: ${category}).
@@ -751,9 +759,28 @@ Provide concrete, factual market figures, pricing benchmarks, real competitors, 
   private async fetchZeroKeyLiveSources(params: ResearchQueryParams): Promise<AiSource[]> {
     const { query, requestId, workspaceId, geography, maxSources = 5 } = params;
     const stopWords = new Set([
-      'the', 'for', 'and', 'with', 'into', 'from', 'market', 'size', 'demand',
-      'pricing', 'trends', 'top', 'competitors', 'alternatives', 'platform',
-      'idea', 'business', 'startup', 'india', 'global', 'united', 'states',
+      'the',
+      'for',
+      'and',
+      'with',
+      'into',
+      'from',
+      'market',
+      'size',
+      'demand',
+      'pricing',
+      'trends',
+      'top',
+      'competitors',
+      'alternatives',
+      'platform',
+      'idea',
+      'business',
+      'startup',
+      'india',
+      'global',
+      'united',
+      'states',
     ]);
     const cleanKeywords = query
       .replace(/[-/]/g, ' ')
@@ -777,7 +804,10 @@ Provide concrete, factual market figures, pricing benchmarks, real competitors, 
     };
 
     const stripHtml = (input: string) =>
-      input.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      input
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
 
     const tasks = await Promise.allSettled([
       // 1. Hacker News (Algolia API — reliable startup/tech/business discussions & linked articles)
@@ -788,7 +818,8 @@ Provide concrete, factual market figures, pricing benchmarks, real competitors, 
         if (!resp.ok) return;
         const data = (await resp.json()) as { hits?: Array<any> };
         for (const [idx, hit] of (data.hits || []).entries()) {
-          const url = hit.url || (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : '');
+          const url =
+            hit.url || (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : '');
           if (!url || !hit.title) continue;
           const domain = this.extractDomain(url);
           const snippet = hit.story_text
@@ -868,7 +899,8 @@ Provide concrete, factual market figures, pricing benchmarks, real competitors, 
             sourceType: 'COMMUNITY',
             retrievedAt: now,
             evidenceExcerpt:
-              textBody || `Community discussion in r/${post.subreddit || 'startups'} (${post.num_comments || 0} comments): ${post.title}`,
+              textBody ||
+              `Community discussion in r/${post.subreddit || 'startups'} (${post.num_comments || 0} comments): ${post.title}`,
             relevanceScore: 0.85,
             verificationStatus: 'SUPPORTED',
             evidenceClassification: 'OBSERVED',

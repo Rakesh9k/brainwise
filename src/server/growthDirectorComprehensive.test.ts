@@ -35,7 +35,7 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         confidence: 9,
         ease: 8,
         urgencyLevel: 'CRITICAL', // 1.2
-        goalAlignmentScore: 10,  // 1.15
+        goalAlignmentScore: 10, // 1.15
         isResourceFeasible: true,
       });
 
@@ -43,7 +43,10 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
       assert.equal(res.confidence, 9);
       assert.equal(res.ease, 8);
       assert.equal(res.rawComposite, 576);
-      assert.ok(res.finalWeightedScore > res.rawComposite, 'Critical urgency should elevate weighted score');
+      assert.ok(
+        res.finalWeightedScore > res.rawComposite,
+        'Critical urgency should elevate weighted score'
+      );
       assert.equal(res.confidenceClassification, 'HIGH');
     });
 
@@ -108,7 +111,11 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         relatedOpportunityIds: [],
         relatedExperimentIds: [],
         priority: 'HIGH',
-        iceScore: growthPrioritizationEngine.calculateIceScore({ impact: 8, confidence: 8, ease: 8 }),
+        iceScore: growthPrioritizationEngine.calculateIceScore({
+          impact: 8,
+          confidence: 8,
+          ease: 8,
+        }),
         expectedOutcome: 'A outcome',
         successMetrics: { metricName: 'm', baselineValue: 0, targetValue: 1, unit: 'u' },
         completionCriteria: 'Criteria string 12345',
@@ -132,7 +139,11 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
       };
 
       const { circularDependencyDetected } = growthTaskEngine.resolveDependencies([taskA, taskB]);
-      assert.equal(circularDependencyDetected, true, 'Must detect circular dependency between A and B');
+      assert.equal(
+        circularDependencyDetected,
+        true,
+        'Must detect circular dependency between A and B'
+      );
     });
 
     it('A6. Capacity engine flags overloaded workloads and warns founder', () => {
@@ -150,7 +161,11 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         relatedOpportunityIds: [],
         relatedExperimentIds: [],
         priority: 'HIGH',
-        iceScore: growthPrioritizationEngine.calculateIceScore({ impact: 8, confidence: 8, ease: 8 }),
+        iceScore: growthPrioritizationEngine.calculateIceScore({
+          impact: 8,
+          confidence: 8,
+          ease: 8,
+        }),
         expectedOutcome: 'Outcome',
         successMetrics: { metricName: 'm', baselineValue: 0, targetValue: 1, unit: 'u' },
         completionCriteria: 'Completion criteria 12345',
@@ -214,7 +229,11 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
       };
 
       const result = growthExperimentEngine.evaluateKillSwitch(exp);
-      assert.equal(result.shouldKill, false, 'Should not kill when sample size is under minimum threshold');
+      assert.equal(
+        result.shouldKill,
+        false,
+        'Should not kill when sample size is under minimum threshold'
+      );
       assert.ok(result.reason?.includes('Sample size too small'));
     });
   });
@@ -288,11 +307,19 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         marketSignalsCount: 2,
         founderCapacityHoursWeekly: 30,
         marketingBudgetMonthly: 10000,
-        freshness: { lastSynchronizedAt: '2026-11-22', completenessPercent: 90, missingCriticalFields: [] },
+        freshness: {
+          lastSynchronizedAt: '2026-11-22',
+          completenessPercent: 90,
+          missingCriticalFields: [],
+        },
       };
 
       const diagnoses = growthDiagnosisEngine.diagnoseBottlenecks(context);
-      assert.ok(diagnoses.some((d) => d.dimension === 'AWARENESS' && d.classification === 'CONFIRMED_BOTTLENECK'));
+      assert.ok(
+        diagnoses.some(
+          (d) => d.dimension === 'AWARENESS' && d.classification === 'CONFIRMED_BOTTLENECK'
+        )
+      );
 
       const whatNotToDo = growthRecommendationEngine.generateWhatNotToDo({ context });
       assert.ok(
@@ -341,7 +368,11 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         marketSignalsCount: 1,
         founderCapacityHoursWeekly: 40,
         marketingBudgetMonthly: 20000,
-        freshness: { lastSynchronizedAt: '2026-11-22', completenessPercent: 85, missingCriticalFields: [] },
+        freshness: {
+          lastSynchronizedAt: '2026-11-22',
+          completenessPercent: 85,
+          missingCriticalFields: [],
+        },
       };
 
       // No website conversion telemetry available for a dine-in restaurant
@@ -437,14 +468,19 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         category: 'CHANNEL_MEMORY',
         entityId: 'exp_influencer_01',
         theme: 'Micro-Influencer Co-Marketing',
-        observation: '20 contacts yielded 3 replies and 0 conversions. Offer lacked compelling discount.',
+        observation:
+          '20 contacts yielded 3 replies and 0 conversions. Offer lacked compelling discount.',
         outcomeClassification: 'NEGATIVE',
         executionSuccess: true,
         evidenceQuality: 'DIRECTLY_MEASURED',
         sampleSize: 20,
       });
 
-      assert.equal(memoryResult.record.isFatigued, false, 'Single failure must NOT trigger permanent channel ban');
+      assert.equal(
+        memoryResult.record.isFatigued,
+        false,
+        'Single failure must NOT trigger permanent channel ban'
+      );
       assert.equal(memoryResult.record.fatigueScore, 1);
     });
 
@@ -470,7 +506,10 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         false,
         'Unverified small-sample evidence MUST NOT be promoted to Business Brain facts'
       );
-      assert.ok(memoryResult.record.confidenceScore <= 0.25, 'Confidence must remain appropriately low');
+      assert.ok(
+        memoryResult.record.confidenceScore <= 0.25,
+        'Confidence must remain appropriately low'
+      );
     });
 
     // -------------------------------------------------------------------------
@@ -491,7 +530,11 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         relatedOpportunityIds: [],
         relatedExperimentIds: [],
         priority: i < 3 ? 'HIGH' : 'LOW',
-        iceScore: growthPrioritizationEngine.calculateIceScore({ impact: 10 - i, confidence: 8, ease: 7 }),
+        iceScore: growthPrioritizationEngine.calculateIceScore({
+          impact: 10 - i,
+          confidence: 8,
+          ease: 7,
+        }),
         expectedOutcome: 'Outcome',
         successMetrics: { metricName: 'm', baselineValue: 0, targetValue: 1, unit: 'u' },
         completionCriteria: 'Criteria 1234567890',
@@ -560,7 +603,11 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
         marketSignalsCount: 3,
         founderCapacityHoursWeekly: 35,
         marketingBudgetMonthly: 50000,
-        freshness: { lastSynchronizedAt: '2026-11-22', completenessPercent: 95, missingCriticalFields: [] },
+        freshness: {
+          lastSynchronizedAt: '2026-11-22',
+          completenessPercent: 95,
+          missingCriticalFields: [],
+        },
       };
 
       const diagnoses = growthDiagnosisEngine.diagnoseBottlenecks(context);
@@ -600,8 +647,16 @@ describe('BRAINWISE AI GROWTH DIRECTOR & EXECUTION INTELLIGENCE — MASTER SUITE
 
       // Duplicate submission with same eventId
       const secondResult = await growthStrategicMemoryEngine.ingestLearningEvent(eventParams);
-      assert.equal(secondResult.isDuplicate, true, 'Second submission must be recognized as duplicate');
-      assert.equal(secondResult.promotedToBusinessBrain, false, 'Duplicate event must NOT re-promote fact to Business Brain');
+      assert.equal(
+        secondResult.isDuplicate,
+        true,
+        'Second submission must be recognized as duplicate'
+      );
+      assert.equal(
+        secondResult.promotedToBusinessBrain,
+        false,
+        'Duplicate event must NOT re-promote fact to Business Brain'
+      );
     });
   });
 });

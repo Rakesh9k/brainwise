@@ -27,7 +27,9 @@ describe('COMPETITIVE INTELLIGENCE — UNIT TEST SUITE', () => {
     assert.equal(context.category, 'Artisan & Premium Chocolate');
     assert.equal(context.targetGeography, 'India');
     assert.ok(context.customerSegments.length >= 3);
-    assert.ok(context.intendedBusinessModel.some((m) => m.includes('D2C') || m.includes('Gifting')));
+    assert.ok(
+      context.intendedBusinessModel.some((m) => m.includes('D2C') || m.includes('Gifting'))
+    );
     assert.equal(context.pricePositioning, 'Premium');
     assert.ok(context.distributionModel.length >= 2);
     assert.equal(context.businessStage, 'Concept');
@@ -61,7 +63,9 @@ describe('COMPETITIVE INTELLIGENCE — UNIT TEST SUITE', () => {
     assert.equal(score.geographicOverlap, 90);
 
     // Test alias canonicalization
-    const alias1 = competitorDiscoveryEngine.canonicalizeCompanyName('Paul & Mike Farm to Bar Inc.');
+    const alias1 = competitorDiscoveryEngine.canonicalizeCompanyName(
+      'Paul & Mike Farm to Bar Inc.'
+    );
     const alias2 = competitorDiscoveryEngine.canonicalizeCompanyName('Paul and Mike');
     assert.equal(alias1, 'paulandmike');
     assert.equal(alias2, 'paulandmike');
@@ -132,10 +136,17 @@ describe('COMPETITIVE INTELLIGENCE — UNIT TEST SUITE', () => {
     assert.equal(products[0].normalizedPrice?.currency, 'INR');
     assert.ok(products[0].industrySpecificAttributes?.cocoaPercentage);
 
-    const pricingTiers = productAndPricingEngine.extractAndNormalizePricingTiers(context, competitor);
+    const pricingTiers = productAndPricingEngine.extractAndNormalizePricingTiers(
+      context,
+      competitor
+    );
     assert.ok(pricingTiers.length >= 3);
-    assert.ok(pricingTiers.some((t) => t.tierName.includes('Impulse') || t.tierName.includes('Bar')));
-    assert.ok(pricingTiers.some((t) => t.tierName.includes('Hamper') || t.tierName.includes('Flight')));
+    assert.ok(
+      pricingTiers.some((t) => t.tierName.includes('Impulse') || t.tierName.includes('Bar'))
+    );
+    assert.ok(
+      pricingTiers.some((t) => t.tierName.includes('Hamper') || t.tierName.includes('Flight'))
+    );
     assert.ok(pricingTiers[0].price > 0);
   });
 

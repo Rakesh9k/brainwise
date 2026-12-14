@@ -142,13 +142,15 @@ export class MetaInstagramProvider implements IIntegrationProvider {
       };
     }
 
-    const isTestMode = Boolean(
-      options.params?.allowMockInTest ||
-      credentials?.apiKey === 'mock_key' ||
-      credentials?.accessToken === 'mock_token' ||
-      process.env.TEST_MODE ||
-      process.env.NODE_ENV === 'test'
-    );
+    const isTestMode =
+      process.env.NODE_ENV !== 'production' &&
+      Boolean(
+        options.params?.allowMockInTest ||
+        credentials?.apiKey === 'mock_key' ||
+        credentials?.accessToken === 'mock_token' ||
+        process.env.TEST_MODE ||
+        process.env.NODE_ENV === 'test'
+      );
 
     if (this.metadata.isApprovalRequired && this.metadata.approvalStatus === 'awaiting_approval') {
       // In production, until Meta App Review is granted, return honest PERMISSION_REQUIRED state

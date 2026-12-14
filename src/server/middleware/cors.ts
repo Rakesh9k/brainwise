@@ -6,8 +6,30 @@
 import cors from 'cors';
 import { serverConfig } from '../config/index';
 
-const ALLOWED_ORIGIN_REGEX =
-  /^https?:\/\/(?:[a-zA-Z0-9-]+\.)*(?:brain-wise\.com|hosted\.app|web\.app|firebaseapp\.com|run\.app)(?::\d+)?$/;
+const PRODUCTION_EXACT_ORIGINS = new Set<string>([
+  'https://brain-wise.com',
+  'https://www.brain-wise.com',
+  'https://the-brainwise-app.web.app',
+  'https://the-brainwise-app.firebaseapp.com',
+]);
+
+const STAGING_EXACT_ORIGINS = new Set<string>([
+  'https://brainwise-ai-marketing-engine.web.app',
+  'https://brainwise-ai-marketing-engine.firebaseapp.com',
+]);
+
+export function isOriginAllowed(origin: string): boolean {
+  if (serverConfig.corsOrigins.includes(origin)) {
+    return true;
+  }
+  if (PRODUCTION_EXACT_ORIGINS.has(origin)) {
+    return true;
+  }
+  if (!serverConfig.isProduction && STAGING_EXACT_ORIGINS.has(origin)) {
+    return true;
+  }
+  return false;
+}
 
 export const configureCors = () =>
   cors({
@@ -15,15 +37,7 @@ export const configureCors = () =>
       // Allow requests with no origin (e.g. mobile apps, curl, or same-origin SSR)
       if (!origin) return callback(null, true);
 
-      if (
-        !serverConfig.isProduction ||
-        serverConfig.corsOrigins.includes(origin) ||
-        origin === 'https://brain-wise.com' ||
-        origin === 'https://www.brain-wise.com' ||
-        origin === 'http://brain-wise.com' ||
-        origin === 'http://www.brain-wise.com' ||
-        ALLOWED_ORIGIN_REGEX.test(origin)
-      ) {
+      if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
 

@@ -118,7 +118,12 @@ describe('PHASE 1C — PRODUCTION VERIFICATION SUITE', () => {
       primaryGoals: ['Reach 200 monthly gift box orders'],
       resourcesAndConstraints: { monthlyMarketingBudget: 5000 } as any,
       provenance: {},
-      strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: [], lastUpdated: now },
+      strategicMemory: {
+        usedAngles: [],
+        fatiguedThemes: [],
+        explicitExclusions: [],
+        lastUpdated: now,
+      },
       approvalStatus: 'APPROVED',
       lastUpdated: now,
       version: 1,
@@ -154,7 +159,12 @@ describe('PHASE 1C — PRODUCTION VERIFICATION SUITE', () => {
       primaryGoals: ['Add 50 paying CA firms'],
       resourcesAndConstraints: { monthlyMarketingBudget: 50000 } as any,
       provenance: {},
-      strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: [], lastUpdated: now },
+      strategicMemory: {
+        usedAngles: [],
+        fatiguedThemes: [],
+        explicitExclusions: [],
+        lastUpdated: now,
+      },
       approvalStatus: 'APPROVED',
       lastUpdated: now,
       version: 1,
@@ -170,11 +180,29 @@ describe('PHASE 1C — PRODUCTION VERIFICATION SUITE', () => {
     const chocTitles = chocOverview.recommendations.map((r) => r.whatToDo).join(' | ');
     const saasTitles = saasOverview.recommendations.map((r) => r.whatToDo).join(' | ');
 
-    assert.notEqual(chocTitles, saasTitles, 'Recommendations must differ by industry, location, and history');
-    assert.ok(/Hyderabad|Tasting|WhatsApp|Nizam Cacao/i.test(chocTitles), `Expected chocolate/Hyderabad context in: ${chocTitles}`);
-    assert.ok(!/Evidence Badges to Pricing Cards/i.test(chocTitles), 'Must not emit hardcoded SaaS pricing-card template');
-    assert.ok(chocOverview.recommendations.every((r) => ['VERIFIED', 'ESTIMATED', 'HYPOTHESIS', 'UNCERTAIN'].includes(r.confidenceLabel)));
-    assert.ok(saasOverview.recommendations.every((r) => ['VERIFIED', 'ESTIMATED', 'HYPOTHESIS', 'UNCERTAIN'].includes(r.confidenceLabel)));
+    assert.notEqual(
+      chocTitles,
+      saasTitles,
+      'Recommendations must differ by industry, location, and history'
+    );
+    assert.ok(
+      /Hyderabad|Tasting|WhatsApp|Nizam Cacao/i.test(chocTitles),
+      `Expected chocolate/Hyderabad context in: ${chocTitles}`
+    );
+    assert.ok(
+      !/Evidence Badges to Pricing Cards/i.test(chocTitles),
+      'Must not emit hardcoded SaaS pricing-card template'
+    );
+    assert.ok(
+      chocOverview.recommendations.every((r) =>
+        ['VERIFIED', 'ESTIMATED', 'HYPOTHESIS', 'UNCERTAIN'].includes(r.confidenceLabel)
+      )
+    );
+    assert.ok(
+      saasOverview.recommendations.every((r) =>
+        ['VERIFIED', 'ESTIMATED', 'HYPOTHESIS', 'UNCERTAIN'].includes(r.confidenceLabel)
+      )
+    );
   });
 
   it('4. Context isolation, historical retrieval, and source provenance hold under multi-tenant checks', async () => {
@@ -200,7 +228,10 @@ describe('PHASE 1C — PRODUCTION VERIFICATION SUITE', () => {
       userPrompt: 'Workspace 1 Exclusive Launch',
     });
     const mem2 = (ctx2.relevantFields.historicalMemory as any[]) || [];
-    assert.ok(!mem2.some((m) => m.id === 'exp_ws1_only'), 'Workspace 2 must not retrieve Workspace 1 experiments');
+    assert.ok(
+      !mem2.some((m) => m.id === 'exp_ws1_only'),
+      'Workspace 2 must not retrieve Workspace 1 experiments'
+    );
 
     const res = await researchEngine.conductResearch({
       workspaceId: ws1,

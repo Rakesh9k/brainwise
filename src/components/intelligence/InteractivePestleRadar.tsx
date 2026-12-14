@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Globe2, AlertCircle, CheckCircle2, ChevronRight, Scale, Leaf, Cpu, Landmark, TrendingUp } from 'lucide-react';
+import {
+  Globe2,
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Scale,
+  Leaf,
+  Cpu,
+  Landmark,
+  TrendingUp,
+} from 'lucide-react';
 import type { PestleReport, PestleFactorItem } from '../../types/brainwise';
 import { typeClass } from '../../theme/typography';
 
@@ -9,7 +19,9 @@ interface InteractivePestleRadarProps {
 }
 
 export const InteractivePestleRadar: React.FC<InteractivePestleRadarProps> = ({ pestle }) => {
-  const [selectedFactorId, setSelectedFactorId] = useState<string>(pestle.factors[0]?.id || 'pestle-p');
+  const [selectedFactorId, setSelectedFactorId] = useState<string>(
+    pestle.factors[0]?.id || 'pestle-p'
+  );
 
   const getCategoryIcon = (category: PestleFactorItem['category']) => {
     switch (category) {
@@ -31,13 +43,33 @@ export const InteractivePestleRadar: React.FC<InteractivePestleRadarProps> = ({ 
   const getImpactTone = (impact: PestleFactorItem['impact']) => {
     switch (impact) {
       case 'Favorable':
-        return { text: 'text-[#1E6543]', bg: 'bg-[#ECF7F1]', border: 'border-[#CDE5D7]', dot: 'bg-[#1E6543]' };
+        return {
+          text: 'text-[#1E6543]',
+          bg: 'bg-[#ECF7F1]',
+          border: 'border-[#CDE5D7]',
+          dot: 'bg-[#1E6543]',
+        };
       case 'Neutral':
-        return { text: 'text-[#5C5C58]', bg: 'bg-[#F4F4F2]', border: 'border-[#E2E2DE]', dot: 'bg-[#8A8A85]' };
+        return {
+          text: 'text-[#5C5C58]',
+          bg: 'bg-[#F4F4F2]',
+          border: 'border-[#E2E2DE]',
+          dot: 'bg-[#8A8A85]',
+        };
       case 'Caution':
-        return { text: 'text-[#C44D00]', bg: 'bg-[#FFF3EB]', border: 'border-[#FED7AA]', dot: 'bg-[#FF7417]' };
+        return {
+          text: 'text-[#C44D00]',
+          bg: 'bg-[#FFF3EB]',
+          border: 'border-[#FED7AA]',
+          dot: 'bg-[#FF7417]',
+        };
       case 'Threat':
-        return { text: 'text-[#B91C1C]', bg: 'bg-[#FEF2F2]', border: 'border-[#FECACA]', dot: 'bg-[#B91C1C]' };
+        return {
+          text: 'text-[#B91C1C]',
+          bg: 'bg-[#FEF2F2]',
+          border: 'border-[#FECACA]',
+          dot: 'bg-[#B91C1C]',
+        };
     }
   };
 
@@ -58,7 +90,8 @@ export const InteractivePestleRadar: React.FC<InteractivePestleRadarProps> = ({ 
             PESTLE Macro-Environment Scan
           </h3>
           <p className="text-xs text-[#686864]">
-            External political, economic, legal, and environmental tailwinds and watchouts. Tap any signal to inspect.
+            External political, economic, legal, and environmental tailwinds and watchouts. Tap any
+            signal to inspect.
           </p>
         </div>
       </div>
@@ -90,10 +123,14 @@ export const InteractivePestleRadar: React.FC<InteractivePestleRadarProps> = ({ 
               </div>
 
               <div className="flex items-center justify-between text-[11px] font-semibold">
-                <span className={`px-1.5 py-0.2 rounded-md ${tone.bg} ${tone.text} border ${tone.border}`}>
+                <span
+                  className={`px-1.5 py-0.2 rounded-md ${tone.bg} ${tone.text} border ${tone.border}`}
+                >
                   {factor.impact}
                 </span>
-                <ChevronRight className={`w-3.5 h-3.5 text-[#8A8A85] transition-transform ${isSelected ? 'rotate-90' : ''}`} />
+                <ChevronRight
+                  className={`w-3.5 h-3.5 text-[#8A8A85] transition-transform ${isSelected ? 'rotate-90' : ''}`}
+                />
               </div>
             </button>
           );
@@ -114,9 +151,7 @@ export const InteractivePestleRadar: React.FC<InteractivePestleRadarProps> = ({ 
               <span className="text-xs font-bold uppercase tracking-wider text-[#FF7417]">
                 {activeFactor.category} Signal
               </span>
-              <span className="text-sm font-bold text-[#171717]">
-                {activeFactor.title}
-              </span>
+              <span className="text-sm font-bold text-[#171717]">{activeFactor.title}</span>
             </div>
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded-full border self-start sm:self-auto ${
@@ -127,9 +162,7 @@ export const InteractivePestleRadar: React.FC<InteractivePestleRadarProps> = ({ 
             </span>
           </div>
 
-          <p className="text-xs text-[#52524E] leading-relaxed">
-            {activeFactor.summary}
-          </p>
+          <p className="text-xs text-[#52524E] leading-relaxed">{activeFactor.summary}</p>
 
           {/* Strategic Action Required */}
           <div className="p-3 rounded-[9px] bg-white border border-[#E6E6E2] space-y-1">

@@ -35,7 +35,9 @@ export function validateWorkspaceId(workspaceId?: string | null): string {
     wsId.trim().toLowerCase() === 'null' ||
     wsId.trim().toLowerCase() === 'undefined'
   ) {
-    throw new Error('INVALID_WORKSPACE_ID: A valid, non-empty workspace ID is required for workspace-scoped API calls.');
+    throw new Error(
+      'INVALID_WORKSPACE_ID: A valid, non-empty workspace ID is required for workspace-scoped API calls.'
+    );
   }
   return wsId.trim();
 }
@@ -103,7 +105,9 @@ export async function generateAiDossier(params: {
   depth: ResearchReport['depth'];
   brain: BusinessBrainData;
 }): Promise<{ report: ResearchReport; model: string }> {
-  const wsId = validateWorkspaceId(params.workspaceId || apiClient.getActiveWorkspaceId() || 'default');
+  const wsId = validateWorkspaceId(
+    params.workspaceId || apiClient.getActiveWorkspaceId() || 'default'
+  );
   const unpackResponse = (raw: any): { report: ResearchReport; model: string } => {
     const report = raw?.data || raw?.report || raw;
     const model = raw?.meta?.modelUsed || raw?.model || 'gemini-3.8-flash';
@@ -178,7 +182,9 @@ export async function generateAiRecommendations(
   recommendations: Omit<StrategyRecommendation, 'id' | 'status'>[];
   model: string;
 }> {
-  const wsId = validateWorkspaceId(workspaceId || state.activeWorkspaceId || apiClient.getActiveWorkspaceId() || 'default');
+  const wsId = validateWorkspaceId(
+    workspaceId || state.activeWorkspaceId || apiClient.getActiveWorkspaceId() || 'default'
+  );
   return postJson<{
     recommendations: Omit<StrategyRecommendation, 'id' | 'status'>[];
     model: string;
@@ -234,7 +240,7 @@ export async function understandIdeaApi(
     );
     if (res?.data) return res.data;
   } catch (err) {
-    console.debug('Workspace-scoped idea understanding fallback to top-level route:', err);
+    console.info('Workspace-scoped idea understanding fallback to top-level route:', err);
   }
 
   const fallbackRes = await postJson<{ success: boolean; data: IdeaUnderstandingResult }>(
@@ -265,9 +271,16 @@ export async function fetchTrendingStartupIdeasApi(options?: {
   }
 
   const urls: string[] = [];
-  if (wsId && wsId.trim() && wsId.trim().toLowerCase() !== 'null' && wsId.trim().toLowerCase() !== 'undefined') {
+  if (
+    wsId &&
+    wsId.trim() &&
+    wsId.trim().toLowerCase() !== 'null' &&
+    wsId.trim().toLowerCase() !== 'undefined'
+  ) {
     headers['X-Workspace-Id'] = wsId.trim();
-    urls.push(`/api/v1/workspaces/${encodeURIComponent(wsId.trim())}/research/trending-ideas${query}`);
+    urls.push(
+      `/api/v1/workspaces/${encodeURIComponent(wsId.trim())}/research/trending-ideas${query}`
+    );
   }
   urls.push(`/api/v1/research/trending-ideas${query}`);
 
@@ -395,7 +408,9 @@ export async function sendConversationalResearchApi(params: {
     notes: string;
   };
 }> {
-  const wsId = validateWorkspaceId(params.workspaceId || apiClient.getActiveWorkspaceId() || 'default');
+  const wsId = validateWorkspaceId(
+    params.workspaceId || apiClient.getActiveWorkspaceId() || 'default'
+  );
   const res = await postJson<{ success: boolean; data: any }>(
     `/api/v1/workspaces/${wsId}/research/${params.reportId}/conversation`,
     {
@@ -413,7 +428,9 @@ export async function finalizeIdeaApi(params: {
   selectedOpportunityId?: string;
   customizedDirection?: Partial<FinalizedBusinessBlueprint>;
 }): Promise<FinalizedBusinessBlueprint> {
-  const wsId = validateWorkspaceId(params.workspaceId || apiClient.getActiveWorkspaceId() || 'default');
+  const wsId = validateWorkspaceId(
+    params.workspaceId || apiClient.getActiveWorkspaceId() || 'default'
+  );
   const res = await postJson<{ success: boolean; data: FinalizedBusinessBlueprint }>(
     `/api/v1/workspaces/${wsId}/research/${params.reportId}/finalize`,
     {

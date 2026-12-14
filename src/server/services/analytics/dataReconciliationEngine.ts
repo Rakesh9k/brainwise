@@ -5,10 +5,7 @@
 
 import crypto from 'node:crypto';
 import { MetricCalculator } from './metricCalculator';
-import type {
-  ReconciliationDiscrepancy,
-  ReconciliationReport,
-} from './dataIngestionTypes';
+import type { ReconciliationDiscrepancy, ReconciliationReport } from './dataIngestionTypes';
 
 export interface SourceIngestionRecord {
   sourceId: string;
@@ -155,9 +152,16 @@ export class DataReconciliationEngine {
     let reconciliationState: ReconciliationReport['reconciliationState'] = 'RECONCILED_MATCH';
     if (sourceRecords.length === 0 && importedRecords.length === 0) {
       reconciliationState = 'PENDING_SOURCE_DATA';
-    } else if (varianceAmount !== 0 || discrepancies.some((d) => d.type === 'CONFLICTING_AMOUNT' || d.type === 'DUPLICATE_TRANSACTION')) {
+    } else if (
+      varianceAmount !== 0 ||
+      discrepancies.some(
+        (d) => d.type === 'CONFLICTING_AMOUNT' || d.type === 'DUPLICATE_TRANSACTION'
+      )
+    ) {
       reconciliationState = 'DISCREPANCY_DETECTED';
-    } else if (discrepancies.some((d) => d.type === 'MISSING_TRANSACTION' || d.type === 'UNPROCESSED_REFUND')) {
+    } else if (
+      discrepancies.some((d) => d.type === 'MISSING_TRANSACTION' || d.type === 'UNPROCESSED_REFUND')
+    ) {
       reconciliationState = 'UNRECONCILED_GAPS';
     }
 

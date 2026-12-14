@@ -97,19 +97,26 @@ export class GrowthMissionEngine {
       budgetCap,
       currentExpenditure: 0,
       startDate: now.slice(0, 10),
-      endDate: new Date(Date.now() + (timeHorizon === '7_DAYS' ? 7 : timeHorizon === '30_DAYS' ? 30 : 90) * 86400000).toISOString().slice(0, 10),
+      endDate: new Date(
+        Date.now() + (timeHorizon === '7_DAYS' ? 7 : timeHorizon === '30_DAYS' ? 30 : 90) * 86400000
+      )
+        .toISOString()
+        .slice(0, 10),
       ownerId,
       approvalRequired,
       isApproved: !approvalRequired,
       status: approvalRequired ? 'PROPOSED' : 'APPROVED',
-      successCriteria: successCriteria.length > 0 ? successCriteria : [
-        {
-          metricName: 'Key Result Lift',
-          baselineValue: 0,
-          targetValue: 1,
-          unit: 'verified_deliverable',
-        },
-      ],
+      successCriteria:
+        successCriteria.length > 0
+          ? successCriteria
+          : [
+              {
+                metricName: 'Key Result Lift',
+                baselineValue: 0,
+                targetValue: 1,
+                unit: 'verified_deliverable',
+              },
+            ],
       taskIds: [],
       experimentIds: [],
       deliverableIds: [],
@@ -147,7 +154,7 @@ export class GrowthMissionEngine {
       throw new Error(`GrowthMission '${missionId}' not found in workspace '${workspaceId}'`);
     }
 
-    const mission = (snap.data() as unknown) as GrowthMissionEntity;
+    const mission = snap.data() as unknown as GrowthMissionEntity;
     const allowed = this.ALLOWED_TRANSITIONS[mission.status] || [];
 
     if (!allowed.includes(targetStatus)) {
@@ -185,11 +192,15 @@ export class GrowthMissionEngine {
   /**
    * Links an execution task to a mission
    */
-  public async linkTaskToMission(workspaceId: string, missionId: string, taskId: string): Promise<void> {
+  public async linkTaskToMission(
+    workspaceId: string,
+    missionId: string,
+    taskId: string
+  ): Promise<void> {
     const ref = db.doc(`workspaces/${workspaceId}/growthMissions/${missionId}`);
     const snap = await ref.get();
     if (!snap.exists) return;
-    const mission = (snap.data() as unknown) as GrowthMissionEntity;
+    const mission = snap.data() as unknown as GrowthMissionEntity;
     if (!mission.taskIds.includes(taskId)) {
       const taskIds = [...mission.taskIds, taskId];
       await ref.update({ taskIds, updatedAt: new Date().toISOString() });
@@ -199,11 +210,15 @@ export class GrowthMissionEngine {
   /**
    * Links an experiment to a mission
    */
-  public async linkExperimentToMission(workspaceId: string, missionId: string, experimentId: string): Promise<void> {
+  public async linkExperimentToMission(
+    workspaceId: string,
+    missionId: string,
+    experimentId: string
+  ): Promise<void> {
     const ref = db.doc(`workspaces/${workspaceId}/growthMissions/${missionId}`);
     const snap = await ref.get();
     if (!snap.exists) return;
-    const mission = (snap.data() as unknown) as GrowthMissionEntity;
+    const mission = snap.data() as unknown as GrowthMissionEntity;
     if (!mission.experimentIds.includes(experimentId)) {
       const experimentIds = [...mission.experimentIds, experimentId];
       await ref.update({ experimentIds, updatedAt: new Date().toISOString() });
@@ -221,14 +236,21 @@ export class GrowthMissionEngine {
     summaryNotes: string;
     strategicLearnings?: string[];
   }): Promise<GrowthMissionEntity> {
-    const { workspaceId, missionId, actorId, metricsAchieved, summaryNotes, strategicLearnings = [] } = params;
+    const {
+      workspaceId,
+      missionId,
+      actorId,
+      metricsAchieved,
+      summaryNotes,
+      strategicLearnings = [],
+    } = params;
     const ref = db.doc(`workspaces/${workspaceId}/growthMissions/${missionId}`);
     const snap = await ref.get();
     if (!snap.exists) {
       throw new Error(`GrowthMission '${missionId}' not found in workspace '${workspaceId}'`);
     }
 
-    const mission = (snap.data() as unknown) as GrowthMissionEntity;
+    const mission = snap.data() as unknown as GrowthMissionEntity;
     const now = new Date().toISOString();
 
     const updated: GrowthMissionEntity = {
@@ -257,7 +279,10 @@ export class GrowthMissionEngine {
       executionSuccess: true,
       evidenceQuality: 'DIRECTLY_MEASURED',
       sampleSize: Object.values(metricsAchieved)[0] || 1,
-      applicabilityConditions: [`Department: ${mission.department}`, `Horizon: ${mission.timeHorizon}`],
+      applicabilityConditions: [
+        `Department: ${mission.department}`,
+        `Horizon: ${mission.timeHorizon}`,
+      ],
     });
 
     await departmentEventBus.emit({
@@ -274,10 +299,13 @@ export class GrowthMissionEngine {
   /**
    * Gets a single mission by ID
    */
-  public async getMissionById(workspaceId: string, missionId: string): Promise<GrowthMissionEntity | null> {
+  public async getMissionById(
+    workspaceId: string,
+    missionId: string
+  ): Promise<GrowthMissionEntity | null> {
     const snap = await db.doc(`workspaces/${workspaceId}/growthMissions/${missionId}`).get();
     if (!snap.exists) return null;
-    return (snap.data() as unknown) as GrowthMissionEntity;
+    return snap.data() as unknown as GrowthMissionEntity;
   }
 
   /**
@@ -285,7 +313,7 @@ export class GrowthMissionEngine {
    */
   public async listMissions(workspaceId: string): Promise<GrowthMissionEntity[]> {
     const snap = await db.collection(`workspaces/${workspaceId}/growthMissions`).get();
-    return snap.docs.map((d) => (d.data() as unknown) as GrowthMissionEntity);
+    return snap.docs.map((d) => d.data() as unknown as GrowthMissionEntity);
   }
 }
 

@@ -19,6 +19,47 @@ import { entitlementEngine } from './billing/entitlementEngine';
 import { creditPackService } from './billing/creditPackService';
 import { invoiceService } from './billing/invoiceService';
 import { refundService } from './billing/refundService';
+import { db } from './db/firestore';
+import type { PaymentRecord } from './billing/types';
+
+async function completePackWithMockedPaymentVerification(
+  workspaceId: string,
+  orderId: string,
+  customerBillingAddress?: string
+) {
+  const provider = billingManager.getProvider('cashfree');
+  const originalVerifyPayment = provider.verifyPayment.bind(provider);
+  provider.verifyPayment = async (verifiedOrderId) => {
+    const payments = await db
+      .collection<PaymentRecord>(`workspaces/${workspaceId}/payments`)
+      .where('orderId', '==', verifiedOrderId)
+      .limit(1)
+      .get();
+    const payment = payments.docs[0]?.data();
+    if (!payment) {
+      throw new Error(`Test payment not found for order ${verifiedOrderId}`);
+    }
+
+    return {
+      isPaid: true,
+      paymentStatus: 'successful',
+      providerReference: `test_payment_${verifiedOrderId}`,
+      paymentMethod: 'upi',
+      amountPaid: payment.amount,
+      currency: payment.currency,
+    };
+  };
+
+  try {
+    return await creditPackService.completePackPurchase({
+      workspaceId,
+      orderId,
+      customerBillingAddress,
+    });
+  } finally {
+    provider.verifyPayment = originalVerifyPayment;
+  }
+}
 
 // ============================================================================
 // SUITE 1: PRICING CONFIGURATION & PLAN LIMITS
@@ -358,11 +399,11 @@ test('Phase 9 — Suite 6: Credit Pack Order Creation, Fulfillment & Permanent R
   assert.ok(orderRes.totalAmount > 3999); // ₹3,999 + 18% GST = ₹4,718.82
 
   // 2. Complete purchase (Simulate payment gateway return)
-  const completeRes = await creditPackService.completePackPurchase({
+  const completeRes = await completePackWithMockedPaymentVerification(
     workspaceId,
-    orderId: orderRes.orderId,
-    customerBillingAddress: 'Bengaluru, Karnataka',
-  });
+    orderRes.orderId,
+    'Bengaluru, Karnataka'
+  );
 
   assert.equal(completeRes.success, true);
   assert.equal(completeRes.creditsGranted, 1500);
@@ -459,10 +500,10 @@ test('Phase 9 — Suite 8: Gateway Refund Processing & Automatic Credit Clawback
     returnUrl: 'https://app.brainwise.com/settings/billing',
   });
 
-  const completeRes = await creditPackService.completePackPurchase({
+  const completeRes = await completePackWithMockedPaymentVerification(
     workspaceId,
-    orderId: orderRes.orderId,
-  });
+    orderRes.orderId
+  );
 
   let account = await creditEngine.getAccount(workspaceId);
   assert.equal(account.availableBalance, 500);

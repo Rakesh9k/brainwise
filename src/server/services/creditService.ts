@@ -41,7 +41,7 @@ export class CreditService {
   public async getWallet(workspaceId: string): Promise<CreditWalletEntity> {
     let wallet = await creditWalletRepository.getWallet(workspaceId);
     if (!wallet) {
-      wallet = await creditWalletRepository.initializeWallet(workspaceId, 800);
+      wallet = await creditWalletRepository.initializeWallet(workspaceId, 150);
     }
     return wallet;
   }
@@ -86,9 +86,9 @@ export class CreditService {
   }): Promise<{ remainingBalance: number; transaction?: CreditTransactionEntity }> {
     const { workspaceId, reservation, featureId, notes } = params;
 
-    if (!reservation) {
+    if (!reservation || reservation.status === 'COMMITTED') {
       const wallet = await this.getWallet(workspaceId);
-      return { remainingBalance: wallet.balance };
+      return { remainingBalance: wallet.balance - wallet.reserved };
     }
 
     const result = await creditWalletRepository.commitCredits({

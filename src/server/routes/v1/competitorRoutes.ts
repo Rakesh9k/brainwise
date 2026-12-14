@@ -98,7 +98,10 @@ router.post(
       industry: industry || req.workspace!.industry,
       location: location || '',
       positioning: positioning || '',
-      marketShare: marketShare && typeof marketShare === 'string' && marketShare.trim() ? marketShare.trim() : 'UNKNOWN',
+      marketShare:
+        marketShare && typeof marketShare === 'string' && marketShare.trim()
+          ? marketShare.trim()
+          : 'UNKNOWN',
       strengths: Array.isArray(strengths) ? strengths : [],
       weaknesses: Array.isArray(weaknesses) ? weaknesses : [],
       pricingRange: pricingRange || '',
@@ -117,7 +120,8 @@ router.post(
           resourceKey: competitorId,
           idempotencyKey: req.headers['x-idempotency-key'] as string | undefined,
           getInitialCounts: async () => ({
-            competitors: (await competitorRepository.listByWorkspace(req.workspace!.workspaceId)).length,
+            competitors: (await competitorRepository.listByWorkspace(req.workspace!.workspaceId))
+              .length,
           }),
         },
         async () => {
@@ -413,7 +417,9 @@ router.delete(
  */
 router.get('/detailed', async (req: Request, res: Response): Promise<void> => {
   try {
-    const competitors = await competitiveIntelligenceService.getCompetitors(req.workspace!.workspaceId);
+    const competitors = await competitiveIntelligenceService.getCompetitors(
+      req.workspace!.workspaceId
+    );
     res.json({
       success: true,
       data: competitors,
@@ -430,7 +436,9 @@ router.get('/detailed', async (req: Request, res: Response): Promise<void> => {
 router.post('/positioning-matrix', async (req: Request, res: Response): Promise<void> => {
   try {
     const { userCoordinates } = req.body;
-    const competitors = await competitiveIntelligenceService.getCompetitors(req.workspace!.workspaceId);
+    const competitors = await competitiveIntelligenceService.getCompetitors(
+      req.workspace!.workspaceId
+    );
 
     const matrix = competitiveIntelligenceService.calculatePositioningMatrix(
       userCoordinates || { price: 45, depth: 70, label: 'Your Business' },
@@ -541,7 +549,9 @@ router.get('/report/latest', async (req: Request, res: Response): Promise<void> 
 
     const doc = report.docs[0]?.data();
     if (!doc) {
-      res.status(404).json({ success: false, error: 'No competitive report found for this workspace' });
+      res
+        .status(404)
+        .json({ success: false, error: 'No competitive report found for this workspace' });
       return;
     }
 

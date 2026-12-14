@@ -595,7 +595,10 @@ test('PHASE 3 — MASTER BUSINESS REASONING & DECISION INTELLIGENCE SUITE', asyn
         const found = listBody.data.find((d) => d.decisionId === decId);
         assert.ok(found);
         assert.equal(found.expectedResult, 'Stable green coffee supply at 18% lower cost per kg.');
-        assert.equal((found as DecisionRecordEntity & { actualResult?: string }).actualResult, 'Cup score averaged 86.5 with 20% margin improvement.');
+        assert.equal(
+          (found as DecisionRecordEntity & { actualResult?: string }).actualResult,
+          'Cup score averaged 86.5 with 20% margin improvement.'
+        );
         assert.equal(found.alternativesConsidered![0].alternative, 'Mass Commodity Spot Market');
       }
     );

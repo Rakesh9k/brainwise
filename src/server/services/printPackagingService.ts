@@ -90,12 +90,21 @@ export class PrintPackagingService {
     const widthMm = params.widthMm || 80;
     const heightMm = params.heightMm || 160;
     const depthMm = params.depthMm || 40;
-    const bleedSpec = printPrepressEngine.getDefaultBleedSpec('FOLDING_CARTON', { widthMm, heightMm });
+    const bleedSpec = printPrepressEngine.getDefaultBleedSpec('FOLDING_CARTON', {
+      widthMm,
+      heightMm,
+    });
     const bleedMm = params.bleedMm ?? bleedSpec.bleedMm;
     const safeMarginMm = params.safeMarginMm ?? bleedSpec.safeMarginMm;
 
     // 3. Assemble dieline specification
-    const dielineSvg = this.generateDielineSvg(params.packagingType, widthMm, heightMm, depthMm, bleedMm);
+    const dielineSvg = this.generateDielineSvg(
+      params.packagingType,
+      widthMm,
+      heightMm,
+      depthMm,
+      bleedMm
+    );
 
     const productionMetadata: PrintProductionMetadata = {
       widthMm,
@@ -174,7 +183,10 @@ export class PrintPackagingService {
     return entity;
   }
 
-  public async getPackagingAsset(workspaceId: string, assetId: string): Promise<PackagingAssetEntity | null> {
+  public async getPackagingAsset(
+    workspaceId: string,
+    assetId: string
+  ): Promise<PackagingAssetEntity | null> {
     const doc = await this.col(workspaceId).doc(assetId).get();
     return doc.exists && doc.data() ? (doc.data() as PackagingAssetEntity) : null;
   }
@@ -235,7 +247,8 @@ export class PrintPackagingService {
         score: 100,
         severity: 'info',
         evidence: `Resolution is ${dpi} DPI (standard 300 DPI target met).`,
-        suggestedCorrection: 'Resolution is optimal for commercial offset and flexographic printing.',
+        suggestedCorrection:
+          'Resolution is optimal for commercial offset and flexographic printing.',
       });
     } else if (dpi >= 150) {
       checks.push({
@@ -279,7 +292,8 @@ export class PrintPackagingService {
         score: 30,
         severity: 'critical',
         evidence: `Bleed margin is ${bleed}mm (fails minimum 3.0mm requirement).`,
-        suggestedCorrection: 'Extend artwork background elements by at least 3.0mm beyond the cut line.',
+        suggestedCorrection:
+          'Extend artwork background elements by at least 3.0mm beyond the cut line.',
       });
     }
 
@@ -303,7 +317,8 @@ export class PrintPackagingService {
         score: 40,
         severity: 'critical',
         evidence: `Safe margin is ${safeMargin}mm (text or barcode risks guillotine clipping).`,
-        suggestedCorrection: 'Move all text, logos, and barcodes at least 4.0mm inside the trim line.',
+        suggestedCorrection:
+          'Move all text, logos, and barcodes at least 4.0mm inside the trim line.',
       });
     }
 
@@ -327,7 +342,8 @@ export class PrintPackagingService {
         score: 30,
         severity: 'critical',
         evidence: 'RGB color space detected in print packaging artwork.',
-        suggestedCorrection: 'Convert all RGB elements to CMYK using FOGRA39 or GRACoL2006 color profiles.',
+        suggestedCorrection:
+          'Convert all RGB elements to CMYK using FOGRA39 or GRACoL2006 color profiles.',
       });
     }
 
@@ -352,7 +368,8 @@ export class PrintPackagingService {
         score: 50,
         severity: 'warning',
         evidence: `Estimated maximum TAC is ${estimatedTac}% (exceeds recommended 300% limit).`,
-        suggestedCorrection: 'Apply Under Color Removal (UCR) or Gray Component Replacement (GCR) to reduce black density.',
+        suggestedCorrection:
+          'Apply Under Color Removal (UCR) or Gray Component Replacement (GCR) to reduce black density.',
       });
     }
 
@@ -377,7 +394,8 @@ export class PrintPackagingService {
         score: 40,
         severity: 'critical',
         evidence: 'Missing explicit cut or crease line vectors on dieline layer.',
-        suggestedCorrection: 'Separate cut lines (solid red) and fold creases (dashed green) on dedicated non-printing layers.',
+        suggestedCorrection:
+          'Separate cut lines (solid red) and fold creases (dashed green) on dedicated non-printing layers.',
       });
     }
 
@@ -428,7 +446,9 @@ export class PrintPackagingService {
     }
 
     // 2. Net Quantity / Net Wt (e.g. Net Wt: 50ml, Net Content: 100g)
-    const netMatch = textToAnalyze.match(/Net\s*(?:Wt|Quantity|Vol|Content)[:\s]*([\d.]+\s*(?:ml|g|kg|l|oz))/i);
+    const netMatch = textToAnalyze.match(
+      /Net\s*(?:Wt|Quantity|Vol|Content)[:\s]*([\d.]+\s*(?:ml|g|kg|l|oz))/i
+    );
     if (netMatch) {
       extracted.netQuantity = netMatch[1];
     }
@@ -436,7 +456,10 @@ export class PrintPackagingService {
     // 3. Ingredients detection (e.g. Ingredients: Aqua, Rose extract, Niacinamide)
     const ingMatch = textToAnalyze.match(/Ingredients?[:\s]+([^<\n\r]+)/i);
     if (ingMatch) {
-      extracted.ingredients = ingMatch[1].split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+      extracted.ingredients = ingMatch[1]
+        .split(/[,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
     }
 
     // 4. Barcode digits detection (e.g. 8901234567890)
@@ -456,7 +479,8 @@ export class PrintPackagingService {
     const declarations: string[] = [];
     if (/fssai/i.test(textToAnalyze)) declarations.push('FSSAI License Declaration Present');
     if (/fda/i.test(textToAnalyze)) declarations.push('FDA Compliance Statement Present');
-    if (/recyclable|♳|♴/i.test(textToAnalyze)) declarations.push('Recyclable Packaging Symbol Present');
+    if (/recyclable|♳|♴/i.test(textToAnalyze))
+      declarations.push('Recyclable Packaging Symbol Present');
     extracted.regulatoryDeclarations = declarations;
 
     // Cross-check against verified Product in Business Brain
@@ -488,12 +512,16 @@ export class PrintPackagingService {
 
         // Check B: Missing mandatory ingredients
         if (!extracted.ingredients || extracted.ingredients.length === 0) {
-          missingDeclarations.push('Mandatory ingredient declaration list is missing from artwork.');
+          missingDeclarations.push(
+            'Mandatory ingredient declaration list is missing from artwork.'
+          );
         }
 
         // Check C: Missing net content
         if (!extracted.netQuantity) {
-          missingDeclarations.push('Mandatory Net Quantity declaration is missing from front panel.');
+          missingDeclarations.push(
+            'Mandatory Net Quantity declaration is missing from front panel.'
+          );
         }
 
         // Check D: Missing batch & expiry placeholder
@@ -525,7 +553,9 @@ export class PrintPackagingService {
     };
 
     // Update asset
-    await this.col(workspaceId).doc(assetId).update({ contentIntelligenceReport: report, updatedAt: now });
+    await this.col(workspaceId)
+      .doc(assetId)
+      .update({ contentIntelligenceReport: report, updatedAt: now });
 
     return report;
   }

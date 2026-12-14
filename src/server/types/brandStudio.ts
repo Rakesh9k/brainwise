@@ -6,12 +6,7 @@
 import type { FactProvenanceItem } from './api';
 
 export type BrandApprovalState =
-  | 'DRAFT'
-  | 'GENERATING'
-  | 'REVIEW'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'ARCHIVED';
+  'DRAFT' | 'GENERATING' | 'REVIEW' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
 
 export type BrandCollateralCategory =
   | 'Packaging'
@@ -26,11 +21,7 @@ export type BrandCollateralCategory =
   | 'Letterhead'
   | 'Brochure';
 
-export type BrandSocialPlatform =
-  | 'Carousel'
-  | 'Instagram Post'
-  | 'Campaign'
-  | 'Facebook Creative';
+export type BrandSocialPlatform = 'Carousel' | 'Instagram Post' | 'Campaign' | 'Facebook Creative';
 
 export type BrandDeterministicAssetType =
   | 'VECTOR_LOGO'
@@ -698,15 +689,15 @@ export interface LogoFamilyVariants {
   brandName: string;
   variants: {
     primaryHorizontal: string; // full horizontal lockup SVG
-    secondaryStacked: string;  // stacked lockup SVG
-    symbolOnly: string;        // isolated icon SVG
-    monogramOnly: string;      // lettermark/monogram SVG
-    monochromeBlack: string;   // pure #000000 SVG
-    monochromeWhite: string;   // pure #FFFFFF SVG
-    fullColorLight: string;    // light surface full-color SVG
-    fullColorDark: string;     // dark surface full-color SVG
-    faviconSvg: string;        // 32x32 favicon SVG
-    socialAvatarSvg: string;   // 1080x1080 circle-safe avatar SVG
+    secondaryStacked: string; // stacked lockup SVG
+    symbolOnly: string; // isolated icon SVG
+    monogramOnly: string; // lettermark/monogram SVG
+    monochromeBlack: string; // pure #000000 SVG
+    monochromeWhite: string; // pure #FFFFFF SVG
+    fullColorLight: string; // light surface full-color SVG
+    fullColorDark: string; // dark surface full-color SVG
+    faviconSvg: string; // 32x32 favicon SVG
+    socialAvatarSvg: string; // 1080x1080 circle-safe avatar SVG
   };
   rasterExports: {
     png1xTransparentBase64?: string;
@@ -812,14 +803,7 @@ export interface LogoPresentationDeck {
 // 21. Living Design Tokens, Rules & Brand Book Models
 // -----------------------------------------------------------------------------
 export type TokenCategory =
-  | 'color'
-  | 'typography'
-  | 'spacing'
-  | 'border'
-  | 'shape'
-  | 'motif'
-  | 'logo'
-  | 'voice';
+  'color' | 'typography' | 'spacing' | 'border' | 'shape' | 'motif' | 'logo' | 'voice';
 
 export interface LivingDesignToken {
   tokenId: string; // e.g. "brand.primary", "text.primary", "spacing.base"
@@ -833,7 +817,8 @@ export interface LivingDesignToken {
   version: number;
   approvalStatus?: BrandApprovalState;
   status?: BrandApprovalState;
-  source: 'BUSINESS_BRAIN' | 'CREATIVE_DIRECTION' | 'USER_EDITED' | 'SYSTEM_DEFAULT' | 'MANUAL_OVERRIDE';
+  source:
+    'BUSINESS_BRAIN' | 'CREATIVE_DIRECTION' | 'USER_EDITED' | 'SYSTEM_DEFAULT' | 'MANUAL_OVERRIDE';
   modificationHistory: Array<{
     previousValue?: string;
     newValue?: string;
@@ -871,7 +856,8 @@ export interface BrandConsistencyReport {
   evaluationId: string;
   workspaceId: string;
   assetId?: string;
-  assetType: 'LOGO' | 'SOCIAL_CAROUSEL' | 'COLLATERAL' | 'PACKAGING' | 'COPYWRITING' | 'WEB_MOCKUP' | string;
+  assetType:
+    'LOGO' | 'SOCIAL_CAROUSEL' | 'COLLATERAL' | 'PACKAGING' | 'COPYWRITING' | 'WEB_MOCKUP' | string;
   guidelineVersionEvaluated: number;
   overallScore: number; // 0 - 100
   verdict: 'PASS' | 'WARNING' | 'FAIL';
@@ -964,7 +950,11 @@ export interface BrandBookDocument {
       correctUsageGuidelines: string[];
       incorrectUsageWarnings: string[];
       incorrectUsageRules?: string[];
-      backgroundCompatibility: Array<{ surface: string; approvedVariant: string; contrastRatio: number }>;
+      backgroundCompatibility: Array<{
+        surface: string;
+        approvedVariant: string;
+        contrastRatio: number;
+      }>;
     };
     colorSystem: {
       primaryPalette: any;
@@ -973,7 +963,12 @@ export interface BrandBookDocument {
       accentColours: Array<{ name: string; hex: string; rgb: string; cmyk: string; role: string }>;
       neutralColours: Array<{ name: string; hex: string; rgb: string; cmyk: string }>;
       usageRatios?: { dominantPrimary: string; secondaryNegative: string; accentFocal: string };
-      contrastMatrix: Array<{ foreground: string; background: string; ratio: number; rating: string }>;
+      contrastMatrix: Array<{
+        foreground: string;
+        background: string;
+        ratio: number;
+        rating: string;
+      }>;
     };
     typography: {
       primaryFontFamily?: string;
@@ -982,7 +977,10 @@ export interface BrandBookDocument {
       displayTypeface: string;
       scaleRatio?: number;
       modularRatio: number; // 1.25
-      hierarchyLadder: Record<string, { sizePx: number; lineHeight: number; weight: string; letterSpacing: string }>;
+      hierarchyLadder: Record<
+        string,
+        { sizePx: number; lineHeight: number; weight: string; letterSpacing: string }
+      >;
       typeLadder?: any;
       fallbackFonts: string[];
       licensingNotes: string;
@@ -1005,15 +1003,17 @@ export interface BrandBookDocument {
       approvedClaims: string[];
       forbiddenClaims: string[];
     };
-    applications: Array<{
-      touchpoint?: string;
-      application?: string;
-      description: string;
-      guidelines?: string[];
-      specifications?: string;
-      visualGuidelines?: string[];
-      svgMockupPreview?: string;
-    }> | any;
+    applications:
+      | Array<{
+          touchpoint?: string;
+          application?: string;
+          description: string;
+          guidelines?: string[];
+          specifications?: string;
+          visualGuidelines?: string[];
+          svgMockupPreview?: string;
+        }>
+      | any;
   };
   foundations?: BrandBookDocument['sections']['foundations'];
   logoSystem?: BrandBookDocument['sections']['logoSystem'];
@@ -1325,17 +1325,18 @@ export interface BrandLaunchKitEntity {
 // 33. Prepress, Print Bleed, Color Profiles & Font Outlining Specifications
 // -----------------------------------------------------------------------------
 export type CmykColorProfile =
-  | 'FOGRA39'       // ISO Coated v2 (ECI) - Standard for India & European Sheetfed Litho
-  | 'GRACOL_2013'   // GRACoL 2013 (CGATS 21-2) - North American Commercial Sheetfed
-  | 'SWOP_V2'       // US Web Coated SWOP v2 - Publication & Web Offset
-  | 'FOGRA47';      // PSO Uncoated ISO 12647-2 - Letterheads, Kraft Paper, Uncoated Stocks
+  | 'FOGRA39' // ISO Coated v2 (ECI) - Standard for India & European Sheetfed Litho
+  | 'GRACOL_2013' // GRACoL 2013 (CGATS 21-2) - North American Commercial Sheetfed
+  | 'SWOP_V2' // US Web Coated SWOP v2 - Publication & Web Offset
+  | 'FOGRA47'; // PSO Uncoated ISO 12647-2 - Letterheads, Kraft Paper, Uncoated Stocks
 
 export interface PrintBleedSpec {
   bleedMm: number;
   safeMarginMm: number;
   trimWidthMm: number;
   trimHeightMm: number;
-  substrateType: 'FOLDING_CARTON' | 'CORRUGATED_HEAVY_BOARD' | 'COMMERCIAL_STATIONERY' | 'LABEL_STICKER';
+  substrateType:
+    'FOLDING_CARTON' | 'CORRUGATED_HEAVY_BOARD' | 'COMMERCIAL_STATIONERY' | 'LABEL_STICKER';
   includeCropMarks: boolean;
   includeColorBars: boolean;
   includeRegistrationTargets: boolean;
@@ -1363,8 +1364,8 @@ export interface VectorOutliningResult {
 // 34. Automated Preliminary Trademark Clearance Specifications
 // -----------------------------------------------------------------------------
 export type TrademarkJurisdiction =
-  | 'INDIA_IP_INDIA'     // Controller General of Patents, Designs and Trade Marks (India)
-  | 'US_USPTO'           // United States Patent and Trademark Office
+  | 'INDIA_IP_INDIA' // Controller General of Patents, Designs and Trade Marks (India)
+  | 'US_USPTO' // United States Patent and Trademark Office
   | 'INTERNATIONAL_WIPO'; // WIPO Madrid System Global Brand Database
 
 export interface ConflictingTrademarkMatch {
@@ -1374,9 +1375,9 @@ export interface ConflictingTrademarkMatch {
   jurisdiction: TrademarkJurisdiction;
   niceClass: number;
   status: 'REGISTERED' | 'PENDING' | 'OBJECTED' | 'OPPOSED' | 'ABANDONED';
-  phoneticSimilarity: number;       // 0 - 100 (Double Metaphone / Soundex)
-  orthographicSimilarity: number;   // 0 - 100 (Levenshtein Edit Distance)
-  overallConflictScore: number;     // 0 - 100 Weighted Risk
+  phoneticSimilarity: number; // 0 - 100 (Double Metaphone / Soundex)
+  orthographicSimilarity: number; // 0 - 100 (Levenshtein Edit Distance)
+  overallConflictScore: number; // 0 - 100 Weighted Risk
   goodsAndServicesSummary: string;
 }
 
@@ -1386,7 +1387,7 @@ export interface TrademarkClearanceReport {
   queryWordmark: string;
   industryCategory: string;
   targetNiceClasses: number[];
-  overallRiskScore: number;         // 0 - 100 (0 = Clean, 100 = Severe Conflict)
+  overallRiskScore: number; // 0 - 100 (0 = Clean, 100 = Severe Conflict)
   riskLevel: 'LOW_RISK' | 'MODERATE_RISK' | 'HIGH_RISK';
   jurisdictionBreakdown: {
     indiaIpIndiaCount: number;
@@ -1400,6 +1401,3 @@ export interface TrademarkClearanceReport {
   statutoryDisclaimer: string;
   checkedAt: string;
 }
-
-
-

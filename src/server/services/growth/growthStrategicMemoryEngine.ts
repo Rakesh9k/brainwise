@@ -32,9 +32,7 @@ export class GrowthStrategicMemoryEngine {
   /**
    * Idempotently ingests a learning event into the 10-category strategic memory
    */
-  public async ingestLearningEvent(
-    params: IngestLearningEventParams
-  ): Promise<{
+  public async ingestLearningEvent(params: IngestLearningEventParams): Promise<{
     record: CategorizedStrategicMemoryRecord;
     isDuplicate: boolean;
     promotedToBusinessBrain: boolean;
@@ -76,9 +74,9 @@ export class GrowthStrategicMemoryEngine {
     let confidenceScore: number;
     if (evidenceQuality === 'DIRECTLY_MEASURED') confidenceScore = 0.95;
     else if (evidenceQuality === 'INDEPENDENTLY_VERIFIED') confidenceScore = 0.85;
-    else if (evidenceQuality === 'USER_REPORTED') confidenceScore = 0.70;
-    else if (evidenceQuality === 'INFERRED') confidenceScore = 0.40;
-    else confidenceScore = 0.20;
+    else if (evidenceQuality === 'USER_REPORTED') confidenceScore = 0.7;
+    else if (evidenceQuality === 'INFERRED') confidenceScore = 0.4;
+    else confidenceScore = 0.2;
 
     // Adjust confidence if sample size is small
     if (sampleSize < 10 && confidenceScore > 0.6) {

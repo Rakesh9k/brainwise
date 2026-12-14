@@ -41,7 +41,10 @@ import {
   estimateMarketSizing,
   formatDossierFinancialModelCsv,
 } from '../../utils/logic';
-import { exportExecutiveSlides, triggerFileDownload } from '../../components/ui/contextualLedgerUtils';
+import {
+  exportExecutiveSlides,
+  triggerFileDownload,
+} from '../../components/ui/contextualLedgerUtils';
 import {
   generateAiDossier,
   demoValidateIdeaApi,
@@ -175,7 +178,9 @@ export const IdeaIntelligencePage: React.FC = () => {
     consumeReportOpen,
   } = useBrainWise();
 
-  const [view, setView] = useState<'home' | 'understanding' | 'wizard' | 'progress' | 'report'>('home');
+  const [view, setView] = useState<'home' | 'understanding' | 'wizard' | 'progress' | 'report'>(
+    'home'
+  );
   const [selectedReportId, setSelectedReportId] = useState(
     state.activeReportId || state.reports[0]?.id
   );
@@ -232,7 +237,9 @@ export const IdeaIntelligencePage: React.FC = () => {
   const [synthesisAttempt, setSynthesisAttempt] = useState(0);
   const [quickIdeaInput, setQuickIdeaInput] = useState('');
   const [activeValidationTab, setActiveValidationTab] = useState<ValidationTabKey>('summary');
-  const [validationViewMode, setValidationViewMode] = useState<'frameworks' | 'dossier'>('frameworks');
+  const [validationViewMode, setValidationViewMode] = useState<'frameworks' | 'dossier'>(
+    'frameworks'
+  );
   const [isContextDrawerOpen, setIsContextDrawerOpen] = useState(false);
   const [contextGeography, setContextGeography] = useState('India (Pan-India)');
   const [hasCustomContextGeo, setHasCustomContextGeo] = useState(false);
@@ -300,7 +307,7 @@ export const IdeaIntelligencePage: React.FC = () => {
 
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     '00': true,
-    'GS': true,
+    GS: true,
     '01': true,
     '03': true,
     '15': true,
@@ -748,7 +755,8 @@ export const IdeaIntelligencePage: React.FC = () => {
       samVal,
       somVal,
       !isExplicitNonIndiaGeography(activeReport.geography) &&
-        (isIndiaGeography(activeReport.geography) || /₹|\bCr\b/i.test(activeReport.tamSamSom?.tamLabel || ''))
+        (isIndiaGeography(activeReport.geography) ||
+          /₹|\bCr\b/i.test(activeReport.tamSamSom?.tamLabel || ''))
         ? 'INR'
         : 'USD'
     );
@@ -799,8 +807,8 @@ export const IdeaIntelligencePage: React.FC = () => {
     // Automatically expand all report sections so the printed PDF contains the full investor dossier
     const allExpanded: Record<string, boolean> = {
       '00': true,
-      'GS': true,
-      'KS': true,
+      GS: true,
+      KS: true,
     };
     for (let i = 1; i <= 15; i++) {
       allExpanded[String(i).padStart(2, '0')] = true;
@@ -893,8 +901,7 @@ export const IdeaIntelligencePage: React.FC = () => {
         }
         const serverGeo = res?.geographicContext?.assumedLocation || '';
         const serverHasOldUsHijack =
-          !expectedGeo.isUserSpecified &&
-          /^united states$/i.test(serverGeo.trim());
+          !expectedGeo.isUserSpecified && /^united states$/i.test(serverGeo.trim());
         const serverIgnoredOverride =
           Boolean(explicitGeo) &&
           serverGeo.trim().toLowerCase() !== expectedGeo.assumedLocation.trim().toLowerCase();
@@ -922,7 +929,7 @@ export const IdeaIntelligencePage: React.FC = () => {
           return;
         }
       } catch (err) {
-        console.debug('Online idea understanding note (falling back to semantic engine):', err);
+        console.info('Online idea understanding note (falling back to semantic engine):', err);
       }
 
       if (understandingRunRef.current !== runId) {
@@ -967,7 +974,8 @@ export const IdeaIntelligencePage: React.FC = () => {
             geographicContext: {
               assumedLocation: nextGeo,
               isUserSpecified: true,
-              assumptionReason: 'Target geography updated — calibrating competitors & market benchmarks.',
+              assumptionReason:
+                'Target geography updated — calibrating competitors & market benchmarks.',
             },
           }
         : prev
@@ -988,7 +996,7 @@ export const IdeaIntelligencePage: React.FC = () => {
         return;
       }
     } catch (err) {
-      console.debug('Offline/sample Stage 2 geo recalibration fallback:', err);
+      console.info('Offline/sample Stage 2 geo recalibration fallback:', err);
     } finally {
       if (geoRecalibrateRunRef.current === recalRunId) {
         setIsRecalibratingGeo(false);
@@ -1019,10 +1027,7 @@ export const IdeaIntelligencePage: React.FC = () => {
       timestamp: new Date().toISOString(),
     };
 
-    activeReport.conversationalHistory = [
-      ...(activeReport.conversationalHistory || []),
-      userMsg,
-    ];
+    activeReport.conversationalHistory = [...(activeReport.conversationalHistory || []), userMsg];
 
     try {
       const resp = await sendConversationalResearchApi({
@@ -1049,7 +1054,10 @@ export const IdeaIntelligencePage: React.FC = () => {
       showToast('Research updated with new findings.');
     } catch {
       // Offline fallback calculation for ₹5 Lakh budget test
-      const isFiveLakh = textToSend.toLowerCase().includes('5 lakh') || textToSend.toLowerCase().includes('5l') || textToSend.toLowerCase().includes('budget');
+      const isFiveLakh =
+        textToSend.toLowerCase().includes('5 lakh') ||
+        textToSend.toLowerCase().includes('5l') ||
+        textToSend.toLowerCase().includes('budget');
       const reply = isFiveLakh
         ? `**Financial Feasibility: Starting with ₹5,00,000 (Lean Launch Pilot)**\n\n` +
           `**Verdict: VIABLE FOR LEAN D2C & CORPORATE PILOT (Tight for physical retail).**\n\n` +
@@ -1207,7 +1215,11 @@ export const IdeaIntelligencePage: React.FC = () => {
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#686864]">
                 Switch target market (updates competitors, pricing currency &amp; dossier):
               </span>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Target market presets">
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Target market presets"
+              >
                 {INDIA_FIRST_GEO_PRESETS.map((preset) => {
                   const isActive =
                     ideaUnderstanding.geographicContext.assumedLocation.toLowerCase() ===
@@ -1290,18 +1302,25 @@ export const IdeaIntelligencePage: React.FC = () => {
           <div className="rounded-[10px] border border-[#E6E6E2] p-4 space-y-3 bg-white text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[#171717]">Benchmark Competitors Identified</span>
-              <span className="text-[#858585]">{ideaUnderstanding.relevantCompetitors.length} players</span>
+              <span className="text-[#858585]">
+                {ideaUnderstanding.relevantCompetitors.length} players
+              </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {ideaUnderstanding.relevantCompetitors.map((c, idx) => (
-                <span key={idx} className="px-2.5 py-1 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-[#242424]">
+                <span
+                  key={idx}
+                  className="px-2.5 py-1 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-[#242424]"
+                >
                   {c}
                 </span>
               ))}
             </div>
 
             <div className="pt-2 border-t border-[#E6E6E2] space-y-1.5">
-              <span className="font-semibold text-[#171717] block">Key Research Questions AI Will Answer:</span>
+              <span className="font-semibold text-[#171717] block">
+                Key Research Questions AI Will Answer:
+              </span>
               <ul className="space-y-1 text-[#686864]">
                 {ideaUnderstanding.importantResearchQuestions.map((q, idx) => (
                   <li key={idx}>• {q}</li>
@@ -1672,7 +1691,11 @@ export const IdeaIntelligencePage: React.FC = () => {
                 }
                 onAction={() => {
                   setSynthesisError(null);
-                  if (!state.activeWorkspaceId || !state.isAuthenticated || state.isExampleWorkspace) {
+                  if (
+                    !state.activeWorkspaceId ||
+                    !state.isAuthenticated ||
+                    state.isExampleWorkspace
+                  ) {
                     handleUseLocalTemplateFallback();
                   } else {
                     setSynthesisAttempt((n) => n + 1);
@@ -1738,7 +1761,8 @@ export const IdeaIntelligencePage: React.FC = () => {
       samVal,
       somVal,
       !isExplicitNonIndiaGeography(activeReport.geography) &&
-        (isIndiaGeography(activeReport.geography) || /₹|\bCr\b/i.test(activeReport.tamSamSom?.tamLabel || ''))
+        (isIndiaGeography(activeReport.geography) ||
+          /₹|\bCr\b/i.test(activeReport.tamSamSom?.tamLabel || ''))
         ? 'INR'
         : 'USD'
     );
@@ -1782,8 +1806,9 @@ export const IdeaIntelligencePage: React.FC = () => {
               <Lock className="w-4 h-4 text-[#C44D00] shrink-0 mt-0.5 sm:mt-0" />
               <span className="text-[#52524E]">
                 <strong className="text-[#171717]">Exploratory Draft:</strong> Your Business Brain
-                is currently locked on <strong className="text-[#171717]">{activeVentureTitle}</strong>.
-                BrainWise supports one active Business Brain at a time — abandon the old idea to switch to this one.
+                is currently locked on{' '}
+                <strong className="text-[#171717]">{activeVentureTitle}</strong>. BrainWise supports
+                one active Business Brain at a time — abandon the old idea to switch to this one.
               </span>
             </div>
             <button
@@ -1936,73 +1961,75 @@ export const IdeaIntelligencePage: React.FC = () => {
               )}
             </div>
             <nav className="space-y-0.5 max-h-[70vh] overflow-y-auto pr-1">
-              {validationViewMode === 'frameworks' ? (
-                [
-                  ['verdict', '01', 'Validation Decision'],
-                  ['gostop', '02', 'Go & Stop Signals'],
-                  ['tamsamsom', '03', 'TAM / SAM / SOM'],
-                  ['swot', '04', 'SWOT Analysis'],
-                  ['porter', '05', "Porter's 5 Forces"],
-                  ['pestle', '06', 'PESTLE Macro Scan'],
-                  ['killswitches', '07', 'Kill Switches'],
-                ].map(([anchor, num, label]) => (
-                  <button
-                    key={anchor}
-                    type="button"
-                    onClick={() => {
-                      document
-                        .getElementById(`section-${anchor}`)
-                        ?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="w-full text-left px-2 py-1.5 rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer text-[#686864] hover:text-[#252525] hover:bg-[#F1F1EF]/70"
-                  >
-                    <span className="font-mono-num text-[10px] text-[#858585] shrink-0">{num}</span>
-                    <span className="truncate">{label}</span>
-                  </button>
-                ))
-              ) : (
-                [
-                  ['00', 'Validation Verdict'],
-                  ['GS', 'Go & Stop Signals'],
-                  ['01', 'Executive Summary'],
-                  ['02', 'Market Overview'],
-                  ['03', 'TAM / SAM / SOM'],
-                  ['04', 'Market Demand'],
-                  ['05', 'Customer Segments'],
-                  ['06', 'Pain Points'],
-                  ['07', 'Competitor Landscape'],
-                  ['08', 'Pricing Analysis'],
-                  ['09', 'Market Opportunities'],
-                  ['10', 'Business Models'],
-                  ['11', 'Revenue Potential'],
-                  ['12', 'Startup Costs'],
-                  ['13', 'Risks & Challenges'],
-                  ['KS', 'Kill Switches'],
-                  ['14', 'Experiments'],
-                  ['15', 'Strategic Verdict'],
-                ].map(([num, label]) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => {
-                      setExpandedSections((prev) => ({ ...prev, [num]: true }));
-                      window.requestAnimationFrame(() => {
+              {validationViewMode === 'frameworks'
+                ? [
+                    ['verdict', '01', 'Validation Decision'],
+                    ['gostop', '02', 'Go & Stop Signals'],
+                    ['tamsamsom', '03', 'TAM / SAM / SOM'],
+                    ['swot', '04', 'SWOT Analysis'],
+                    ['porter', '05', "Porter's 5 Forces"],
+                    ['pestle', '06', 'PESTLE Macro Scan'],
+                    ['killswitches', '07', 'Kill Switches'],
+                  ].map(([anchor, num, label]) => (
+                    <button
+                      key={anchor}
+                      type="button"
+                      onClick={() => {
                         document
-                          .getElementById(`section-${num}`)
+                          .getElementById(`section-${anchor}`)
                           ?.scrollIntoView({ behavior: 'smooth' });
-                      });
-                    }}
-                    className={`w-full text-left px-2 py-1.5 rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer ${
-                      expandedSections[num]
-                        ? 'text-[#252525] font-medium bg-[#FFFFFF]'
-                        : 'text-[#686864] hover:text-[#252525] hover:bg-[#F1F1EF]/70'
-                    }`}
-                  >
-                    <span className="font-mono-num text-[10px] text-[#858585] shrink-0">{num}</span>
-                    <span className="truncate">{label}</span>
-                  </button>
-                ))
-              )}
+                      }}
+                      className="w-full text-left px-2 py-1.5 rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer text-[#686864] hover:text-[#252525] hover:bg-[#F1F1EF]/70"
+                    >
+                      <span className="font-mono-num text-[10px] text-[#858585] shrink-0">
+                        {num}
+                      </span>
+                      <span className="truncate">{label}</span>
+                    </button>
+                  ))
+                : [
+                    ['00', 'Validation Verdict'],
+                    ['GS', 'Go & Stop Signals'],
+                    ['01', 'Executive Summary'],
+                    ['02', 'Market Overview'],
+                    ['03', 'TAM / SAM / SOM'],
+                    ['04', 'Market Demand'],
+                    ['05', 'Customer Segments'],
+                    ['06', 'Pain Points'],
+                    ['07', 'Competitor Landscape'],
+                    ['08', 'Pricing Analysis'],
+                    ['09', 'Market Opportunities'],
+                    ['10', 'Business Models'],
+                    ['11', 'Revenue Potential'],
+                    ['12', 'Startup Costs'],
+                    ['13', 'Risks & Challenges'],
+                    ['KS', 'Kill Switches'],
+                    ['14', 'Experiments'],
+                    ['15', 'Strategic Verdict'],
+                  ].map(([num, label]) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => {
+                        setExpandedSections((prev) => ({ ...prev, [num]: true }));
+                        window.requestAnimationFrame(() => {
+                          document
+                            .getElementById(`section-${num}`)
+                            ?.scrollIntoView({ behavior: 'smooth' });
+                        });
+                      }}
+                      className={`w-full text-left px-2 py-1.5 rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer ${
+                        expandedSections[num]
+                          ? 'text-[#252525] font-medium bg-[#FFFFFF]'
+                          : 'text-[#686864] hover:text-[#252525] hover:bg-[#F1F1EF]/70'
+                      }`}
+                    >
+                      <span className="font-mono-num text-[10px] text-[#858585] shrink-0">
+                        {num}
+                      </span>
+                      <span className="truncate">{label}</span>
+                    </button>
+                  ))}
             </nav>
           </aside>
 
@@ -2060,1363 +2087,1437 @@ export const IdeaIntelligencePage: React.FC = () => {
               />
             ) : (
               <>
-            {/* Validation Verdict Scorecard — IdeaProof-style hero section */}
-            <div id="section-00" className="mb-6">
-              <ValidationVerdictScorecard
-                report={activeReport}
-                onCommitToBrain={() => toggleSaveReportToBrain(activeReport.id)}
-                isCommitted={Boolean(activeReport.savedToBrain)}
-                isDormantBrain={
-                  state.brain.activationState === 'DORMANT_SANDBOX' ||
-                  state.brain.stage === 'Idea Stage'
-                }
-                onPromoteKillSwitches={() => {
-                  setExpandedSections((prev) => ({ ...prev, KS: true }));
-                  window.requestAnimationFrame(() => {
-                    document.getElementById('section-KS')?.scrollIntoView({ behavior: 'smooth' });
-                  });
-                }}
-              />
-            </div>
-
-            {/* Go Signals vs. Stop Signals — IdeaProof-style Bull/Bear Matrix */}
-            <div id="section-GS" className="mb-8">
-              <GoStopSignalsSection report={activeReport} />
-            </div>
-
-            <div className="pb-6 border-b border-[#E6E6E2]">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#686864] mb-2">
-                <span className="font-medium text-[#C44D00]">{activeReport.depth}</span>
-                <span aria-hidden="true">·</span>
-                <span>{activeReport.industry}</span>
-                <span aria-hidden="true">·</span>
-                <span>{activeReport.geography}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-num">Researched {activeReport.createdAt}</span>
-              </div>
-              <h1 className={`${typeClass.h2} text-[#171717]`}>{activeReport.title}</h1>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <StatusBadge
-                    status={`Confidence: ${activeReport.overallConfidence}`}
-                    tone="success"
+                {/* Validation Verdict Scorecard — IdeaProof-style hero section */}
+                <div id="section-00" className="mb-6">
+                  <ValidationVerdictScorecard
+                    report={activeReport}
+                    onCommitToBrain={() => toggleSaveReportToBrain(activeReport.id)}
+                    isCommitted={Boolean(activeReport.savedToBrain)}
+                    isDormantBrain={
+                      state.brain.activationState === 'DORMANT_SANDBOX' ||
+                      state.brain.stage === 'Idea Stage'
+                    }
+                    onPromoteKillSwitches={() => {
+                      setExpandedSections((prev) => ({ ...prev, KS: true }));
+                      window.requestAnimationFrame(() => {
+                        document
+                          .getElementById('section-KS')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      });
+                    }}
                   />
-                  <StatusBadge status={`Signal: ${activeReport.viabilitySignal}`} tone="accent" />
-                  {activeReport.truthCheck && (
-                    <span
-                      title={`Truth Engine verification score: ${activeReport.truthCheck.truthScore}% grounded against confirmed Business Brain facts`}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                        activeReport.truthCheck.status === 'VERIFIED'
-                          ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
-                          : activeReport.truthCheck.status === 'REMEDIATED'
-                            ? 'bg-[#FFF4E5] text-[#A85E16] border-[#FBE0C2]'
-                            : 'bg-[#FDF2F2] text-[#BC3E3E] border-[#F8D7D7]'
-                      }`}
+                </div>
+
+                {/* Go Signals vs. Stop Signals — IdeaProof-style Bull/Bear Matrix */}
+                <div id="section-GS" className="mb-8">
+                  <GoStopSignalsSection report={activeReport} />
+                </div>
+
+                <div className="pb-6 border-b border-[#E6E6E2]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#686864] mb-2">
+                    <span className="font-medium text-[#C44D00]">{activeReport.depth}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeReport.industry}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeReport.geography}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-num">Researched {activeReport.createdAt}</span>
+                  </div>
+                  <h1 className={`${typeClass.h2} text-[#171717]`}>{activeReport.title}</h1>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <StatusBadge
+                        status={`Confidence: ${activeReport.overallConfidence}`}
+                        tone="success"
+                      />
+                      <StatusBadge
+                        status={`Signal: ${activeReport.viabilitySignal}`}
+                        tone="accent"
+                      />
+                      {activeReport.truthCheck && (
+                        <span
+                          title={`Truth Engine verification score: ${activeReport.truthCheck.truthScore}% grounded against confirmed Business Brain facts`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                            activeReport.truthCheck.status === 'VERIFIED'
+                              ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
+                              : activeReport.truthCheck.status === 'REMEDIATED'
+                                ? 'bg-[#FFF4E5] text-[#A85E16] border-[#FBE0C2]'
+                                : 'bg-[#FDF2F2] text-[#BC3E3E] border-[#F8D7D7]'
+                          }`}
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          Truth Score: {activeReport.truthCheck.truthScore}%
+                        </span>
+                      )}
+                      <span className="text-xs text-[#686864]">
+                        Demo Deliverable · Verified references and modelled estimates separated
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleAllReportSections}
+                      className="text-xs font-medium text-[#52524E] hover:text-[#171717] px-3 py-1 rounded-full bw-ceramic-control transition-colors cursor-pointer no-print"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Truth Score: {activeReport.truthCheck.truthScore}%
-                    </span>
-                  )}
-                  <span className="text-xs text-[#686864]">
-                    Demo Deliverable · Verified references and modelled estimates separated
-                  </span>
+                      {allReportSectionsExpanded ? 'Collapse sections' : 'Expand all 15 sections'}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={toggleAllReportSections}
-                  className="text-xs font-medium text-[#52524E] hover:text-[#171717] px-3 py-1 rounded-full bw-ceramic-control transition-colors cursor-pointer no-print"
+
+                <ResearchReportSection
+                  id="section-01"
+                  number="01"
+                  title="Executive Summary"
+                  factType="mixed"
+                  collapsible
+                  expanded={Boolean(expandedSections['01'])}
+                  onToggle={() => toggleReportSection('01')}
                 >
-                  {allReportSectionsExpanded ? 'Collapse sections' : 'Expand all 15 sections'}
-                </button>
-              </div>
-            </div>
+                  <p>{activeReport.executiveSummary}</p>
+                </ResearchReportSection>
 
-            <ResearchReportSection
-              id="section-01"
-              number="01"
-              title="Executive Summary"
-              factType="mixed"
-              collapsible
-              expanded={Boolean(expandedSections['01'])}
-              onToggle={() => toggleReportSection('01')}
-            >
-              <p>{activeReport.executiveSummary}</p>
-            </ResearchReportSection>
+                <ResearchReportSection
+                  id="section-02"
+                  number="02"
+                  title="Market Overview"
+                  factType={activeReport.marketOverview?.factType || 'estimate'}
+                  collapsible
+                  expanded={Boolean(expandedSections['02'])}
+                  onToggle={() => toggleReportSection('02')}
+                >
+                  <p>{activeReport.marketOverview?.text}</p>
+                  <div className="mt-2 text-xs text-[#686864]">
+                    Sources: {(activeReport.marketOverview?.sources || []).join(' · ')}
+                  </div>
+                </ResearchReportSection>
 
-            <ResearchReportSection
-              id="section-02"
-              number="02"
-              title="Market Overview"
-              factType={activeReport.marketOverview?.factType || 'estimate'}
-              collapsible
-              expanded={Boolean(expandedSections['02'])}
-              onToggle={() => toggleReportSection('02')}
-            >
-              <p>{activeReport.marketOverview?.text}</p>
-              <div className="mt-2 text-xs text-[#686864]">
-                Sources: {(activeReport.marketOverview?.sources || []).join(' · ')}
-              </div>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-03"
-              number="03"
-              title="TAM, SAM and SOM (Range Bands & Editable Assumptions)"
-              factType="estimate"
-              collapsible
-              expanded={Boolean(expandedSections['03'])}
-              onToggle={() => toggleReportSection('03')}
-            >
-              <p className="text-xs text-[#686864] mb-4">
-                BrainWise uses realistic range bands rather than false single-point precision.
-                Adjust assumptions below to test sensitivity.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-                <div className="p-4 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]">
-                  <div className="text-xs text-[#686864]">TAM (Total Addressable)</div>
-                  <div className="text-xl font-bold font-mono-num text-[#242424] mt-1">
-                    {dynamicBands.tamBand}
-                  </div>
-                  <div className="text-xs text-[#686864] mt-1.5">
-                    {activeReport.tamSamSom.tamBasis}
-                  </div>
-                </div>
-                <div className="p-4 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]">
-                  <div className="text-xs text-[#686864]">SAM (Serviceable Available)</div>
-                  <div className="text-xl font-bold font-mono-num text-[#242424] mt-1">
-                    {dynamicBands.samBand}
-                  </div>
-                  <div className="text-xs text-[#686864] mt-1.5">
-                    {activeReport.tamSamSom.samBasis}
-                  </div>
-                </div>
-                <div className="p-4 rounded-[10px] bg-[#FFF0E5]/70 border border-[#FFD3B3]">
-                  <div className="text-xs text-[#C44D00] font-medium">SOM (3-Year Target)</div>
-                  <div className="text-xl font-bold font-mono-num text-[#242424] mt-1">
-                    {dynamicBands.somBand}
-                  </div>
-                  <div className="text-xs text-[#686864] mt-1.5">
-                    {activeReport.tamSamSom.somBasis}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-[10px] border border-[#E6E6E2] bg-[#FFFFFF]">
-                {activeReport.tamSamSom.assumptions.map((a) => (
-                  <div key={a.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#686864]">{a.label}</span>
-                      <span className="font-mono-num font-semibold text-[#C44D00]">
-                        {a.value} {a.unit}
-                      </span>
+                <ResearchReportSection
+                  id="section-03"
+                  number="03"
+                  title="TAM, SAM and SOM (Range Bands & Editable Assumptions)"
+                  factType="estimate"
+                  collapsible
+                  expanded={Boolean(expandedSections['03'])}
+                  onToggle={() => toggleReportSection('03')}
+                >
+                  <p className="text-xs text-[#686864] mb-4">
+                    BrainWise uses realistic range bands rather than false single-point precision.
+                    Adjust assumptions below to test sensitivity.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                    <div className="p-4 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]">
+                      <div className="text-xs text-[#686864]">TAM (Total Addressable)</div>
+                      <div className="text-xl font-bold font-mono-num text-[#242424] mt-1">
+                        {dynamicBands.tamBand}
+                      </div>
+                      <div className="text-xs text-[#686864] mt-1.5">
+                        {activeReport.tamSamSom.tamBasis}
+                      </div>
                     </div>
-                    <input
-                      type="range"
-                      min={a.min}
-                      max={a.max}
-                      step={a.step}
-                      value={a.value}
-                      aria-label={a.label}
-                      onChange={(e) =>
-                        updateReportAssumption(activeReport.id, a.id, parseFloat(e.target.value))
-                      }
-                      className="w-full accent-[#FF7417] cursor-pointer"
-                    />
+                    <div className="p-4 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]">
+                      <div className="text-xs text-[#686864]">SAM (Serviceable Available)</div>
+                      <div className="text-xl font-bold font-mono-num text-[#242424] mt-1">
+                        {dynamicBands.samBand}
+                      </div>
+                      <div className="text-xs text-[#686864] mt-1.5">
+                        {activeReport.tamSamSom.samBasis}
+                      </div>
+                    </div>
+                    <div className="p-4 rounded-[10px] bg-[#FFF0E5]/70 border border-[#FFD3B3]">
+                      <div className="text-xs text-[#C44D00] font-medium">SOM (3-Year Target)</div>
+                      <div className="text-xl font-bold font-mono-num text-[#242424] mt-1">
+                        {dynamicBands.somBand}
+                      </div>
+                      <div className="text-xs text-[#686864] mt-1.5">
+                        {activeReport.tamSamSom.somBasis}
+                      </div>
+                    </div>
                   </div>
-                ))}
-              </div>
 
-              {/* Feature 3: Automated Assumption Sensitivity Heatmap (Mini-Financial Model) */}
-              {(() => {
-                const sensitivity = calculateCacChurnSensitivityMatrix(
-                  dynamicBands.somMidpointMillion,
-                  22,
-                  75,
-                  3.0
-                );
-
-                return (
-                  <div className="mt-5 rounded-[12px] border border-[#E6E6E2] bg-[#FFFFFF] p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E6E6E2]">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <SlidersHorizontal className="w-4 h-4 text-[#FF7417]" />
-                          <span className="text-xs font-bold text-[#242424] uppercase tracking-wider">
-                            Automated Assumption Sensitivity Heatmap
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FFF0E5] text-[#C44D00] border border-[#FFD3B3]">
-                            Mini-Financial Model
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-[10px] border border-[#E6E6E2] bg-[#FFFFFF]">
+                    {activeReport.tamSamSom.assumptions.map((a) => (
+                      <div key={a.id} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-[#686864]">{a.label}</span>
+                          <span className="font-mono-num font-semibold text-[#C44D00]">
+                            {a.value} {a.unit}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#686864] mt-0.5">
-                          2D Sensitivity Matrix: Customer Acquisition Cost (CAC) vs. Monthly Churn
-                          Rate across unit economics.
-                        </p>
+                        <input
+                          type="range"
+                          min={a.min}
+                          max={a.max}
+                          step={a.step}
+                          value={a.value}
+                          aria-label={a.label}
+                          onChange={(e) =>
+                            updateReportAssumption(
+                              activeReport.id,
+                              a.id,
+                              parseFloat(e.target.value)
+                            )
+                          }
+                          className="w-full accent-[#FF7417] cursor-pointer"
+                        />
                       </div>
-
-                      <div className="flex items-center gap-1 bg-[#F5F5F4] p-0.5 rounded-[8px] border border-[#E6E6E2] text-[11px]">
-                        <button
-                          type="button"
-                          onClick={() => setSensitivityMetricView('payback')}
-                          className={`px-2.5 py-1 rounded-[6px] font-medium transition-colors cursor-pointer ${
-                            sensitivityMetricView === 'payback'
-                              ? 'bg-white text-[#242424] shadow-xs'
-                              : 'text-[#686864] hover:text-[#242424]'
-                          }`}
-                        >
-                          Break-Even Payback (Mo)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSensitivityMetricView('ltvCac')}
-                          className={`px-2.5 py-1 rounded-[6px] font-medium transition-colors cursor-pointer ${
-                            sensitivityMetricView === 'ltvCac'
-                              ? 'bg-white text-[#242424] shadow-xs'
-                              : 'text-[#686864] hover:text-[#242424]'
-                          }`}
-                        >
-                          LTV : CAC Multiplier
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* 2D Heatmap Matrix Table */}
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs text-center border-collapse">
-                        <thead>
-                          <tr>
-                            <th className="p-2 text-left font-medium text-[#686864] text-[11px] bg-[#FAFAF9] border border-[#E6E6E2] rounded-tl-[8px]">
-                              Monthly Churn \ Target CAC
-                            </th>
-                            {sensitivity.cacTiers.map((cac) => (
-                              <th
-                                key={cac}
-                                className="p-2 font-mono-num font-semibold text-[#242424] bg-[#FAFAF9] border border-[#E6E6E2]"
-                              >
-                                ${cac}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sensitivity.grid.map((row, rIdx) => {
-                            const churn = sensitivity.churnTiers[rIdx];
-                            return (
-                              <tr key={churn}>
-                                <td className="p-2 text-left font-mono-num font-medium text-[#52524E] bg-[#FAFAF9] border border-[#E6E6E2] whitespace-nowrap">
-                                  {churn}% / mo
-                                </td>
-                                {row.map((cell) => {
-                                  const isBase =
-                                    cell.cac === sensitivity.baseCell.cac &&
-                                    cell.churnPct === sensitivity.baseCell.churnPct;
-                                  const isHovered =
-                                    hoveredSensitivityCell?.cac === cell.cac &&
-                                    hoveredSensitivityCell?.churn === cell.churnPct;
-
-                                  const cellBg =
-                                    cell.health === 'healthy'
-                                      ? 'bg-[#ECF7F1] text-[#1E6543] border-[#CDE5D7]'
-                                      : cell.health === 'moderate'
-                                        ? 'bg-[#FFF8EE] text-[#995200] border-[#FCE3BE]'
-                                        : 'bg-[#FDF2F2] text-[#B83232] border-[#FBD6D6]';
-
-                                  return (
-                                    <td
-                                      key={cell.cac}
-                                      onMouseEnter={() =>
-                                        setHoveredSensitivityCell({
-                                          cac: cell.cac,
-                                          churn: cell.churnPct,
-                                        })
-                                      }
-                                      onMouseLeave={() => setHoveredSensitivityCell(null)}
-                                      className={`p-2.5 font-mono-num font-semibold border transition-all cursor-pointer relative ${cellBg} ${
-                                        isBase ? 'ring-2 ring-[#FF7417] ring-offset-1 z-10' : ''
-                                      } ${isHovered ? 'scale-105 shadow-md z-20' : ''}`}
-                                      title={`CAC: $${cell.cac} | Churn: ${cell.churnPct}% | Payback: ${cell.breakEvenMonths} mo | LTV: $${cell.ltv} | LTV/CAC: ${cell.ltvCacRatio}x`}
-                                    >
-                                      <div className="flex flex-col items-center justify-center">
-                                        <span>
-                                          {sensitivityMetricView === 'payback'
-                                            ? `${cell.breakEvenMonths} mo`
-                                            : `${cell.ltvCacRatio}×`}
-                                        </span>
-                                        {isBase && (
-                                          <span className="text-[9px] font-sans font-bold text-[#C44D00] uppercase tracking-tighter">
-                                            Model
-                                          </span>
-                                        )}
-                                      </div>
-                                    </td>
-                                  );
-                                })}
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Legend and Model Insight */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 text-[11px] text-[#686864]">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="font-medium text-[#242424]">Operating Zones:</span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#34A853]"></span>
-                          Healthy (&le;12 mo &middot; &ge;3.0&times;)
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#FBBC04]"></span>
-                          Moderate (13–20 mo &middot; 2.0–3.0&times;)
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#EA4335]"></span>
-                          High Risk (&gt;20 mo &middot; &lt;2.0&times;)
-                        </span>
-                      </div>
-
-                      <div className="text-[11px] font-medium text-[#52524E]">
-                        Formula:{' '}
-                        <span className="font-mono">Payback = CAC / (ARPU &times; Margin)</span>
-                      </div>
-                    </div>
-
-                    <div className="p-3 rounded-[8px] bg-[#FAFAF9] border border-[#E6E6E2] text-xs text-[#52524E] leading-relaxed">
-                      <strong className="text-[#171717]">Institutional Takeaway: </strong>
-                      {sensitivity.insight}
-                    </div>
+                    ))}
                   </div>
-                );
-              })()}
 
-              {/* Feature 1: Multi-Scenario Persistence in Database (Firestore Synced) */}
-              {(() => {
-                const reportScenarios: MarketScenarioPreset[] =
-                  activeReport.scenarios && activeReport.scenarios.length > 0
-                    ? activeReport.scenarios
-                    : [
-                        {
-                          id: 'regional',
-                          name: 'Regional Expansion (4-City Rollout)',
-                          tamBillion: Number((tamVal * 1.35).toFixed(1)),
-                          samSharePct: Math.min(35, Math.round(samVal * 1.4)),
-                          somSharePct: Math.min(8, Number((somVal * 1.5).toFixed(1))),
-                          targetArpuUsd: 24,
-                          breakEvenMonths: 11,
-                          createdAt: activeReport.createdAt,
-                          notes: 'Standard 4-city rollout expansion benchmark.',
-                          isCustom: false,
-                        },
-                      ];
+                  {/* Feature 3: Automated Assumption Sensitivity Heatmap (Mini-Financial Model) */}
+                  {(() => {
+                    const sensitivity = calculateCacChurnSensitivityMatrix(
+                      dynamicBands.somMidpointMillion,
+                      22,
+                      75,
+                      3.0
+                    );
 
-                const activeScenId =
-                  activeReport.activeScenarioId || reportScenarios[0]?.id || 'regional';
-
-                const selectedScenario =
-                  reportScenarios.find((s) => s.id === activeScenId) || reportScenarios[0];
-
-                const baseScenario: MarketScenarioPreset = {
-                  id: 'conservative',
-                  name: 'Live Slider Model (Current Baseline)',
-                  tamBillion: tamVal,
-                  samSharePct: samVal,
-                  somSharePct: somVal,
-                  targetArpuUsd: 20,
-                  breakEvenMonths: 7,
-                };
-
-                const comparison = compareMarketScenarios(baseScenario, selectedScenario);
-
-                return (
-                  <div className="mt-5 rounded-[12px] border border-[#E6E6E2] bg-[#F5F5F4] p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Layers className="w-4 h-4 text-[#FF7417]" />
-                          <div className="text-xs font-bold text-[#242424] uppercase tracking-wider">
-                            Persistent Pitch Scenarios & Side-by-Side Benchmarking
+                    return (
+                      <div className="mt-5 rounded-[12px] border border-[#E6E6E2] bg-[#FFFFFF] p-4 sm:p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E6E6E2]">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <SlidersHorizontal className="w-4 h-4 text-[#FF7417]" />
+                              <span className="text-xs font-bold text-[#242424] uppercase tracking-wider">
+                                Automated Assumption Sensitivity Heatmap
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FFF0E5] text-[#C44D00] border border-[#FFD3B3]">
+                                Mini-Financial Model
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#686864] mt-0.5">
+                              2D Sensitivity Matrix: Customer Acquisition Cost (CAC) vs. Monthly
+                              Churn Rate across unit economics.
+                            </p>
                           </div>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EAF5EF] text-[#24724E] border border-[#CDE5D7]">
-                            <Database className="w-3 h-3" />
-                            Firestore Synced
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[#686864] mt-0.5">
-                          Manage multiple investor pitch variants directly stored in the
-                          researchReports document.
-                        </p>
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-2 no-print">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setScenarioNameInput(
-                              `Scenario ${reportScenarios.length + 1} (${tamVal}B TAM)`
-                            );
-                            setScenarioNotesInput('Modelled from adjusted assumption sliders.');
-                            setScenarioArpuInput(24);
-                            setScenarioBreakEvenInput(10);
-                            setIsSavingScenario((v) => !v);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] bg-[#FF7417] hover:bg-[#E55F08] text-white shadow-xs cursor-pointer transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          Save Current Sliders as New Variant
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Saved Scenario Selection Pills */}
-                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#E6E6E2]">
-                      <span className="text-[11px] font-medium text-[#686864]">
-                        Compare against:
-                      </span>
-                      {reportScenarios.map((scen) => {
-                        const isSelected = scen.id === selectedScenario.id;
-                        return (
-                          <div key={scen.id} className="inline-flex items-center">
+                          <div className="flex items-center gap-1 bg-[#F5F5F4] p-0.5 rounded-[8px] border border-[#E6E6E2] text-[11px]">
                             <button
                               type="button"
-                              onClick={() => selectReportScenario(activeReport.id, scen.id)}
-                              className={`px-3 py-1.5 text-xs font-medium rounded-l-[7px] border cursor-pointer transition-colors ${
-                                isSelected
-                                  ? 'bg-[#171717] text-white border-[#171717]'
-                                  : 'bg-white text-[#52524E] border-[#E6E6E2] hover:bg-[#FAFAF9]'
-                              } ${scen.isCustom ? '' : 'rounded-r-[7px]'}`}
+                              onClick={() => setSensitivityMetricView('payback')}
+                              className={`px-2.5 py-1 rounded-[6px] font-medium transition-colors cursor-pointer ${
+                                sensitivityMetricView === 'payback'
+                                  ? 'bg-white text-[#242424] shadow-xs'
+                                  : 'text-[#686864] hover:text-[#242424]'
+                              }`}
                             >
-                              {scen.name}
+                              Break-Even Payback (Mo)
                             </button>
-                            {scen.isCustom && (
+                            <button
+                              type="button"
+                              onClick={() => setSensitivityMetricView('ltvCac')}
+                              className={`px-2.5 py-1 rounded-[6px] font-medium transition-colors cursor-pointer ${
+                                sensitivityMetricView === 'ltvCac'
+                                  ? 'bg-white text-[#242424] shadow-xs'
+                                  : 'text-[#686864] hover:text-[#242424]'
+                              }`}
+                            >
+                              LTV : CAC Multiplier
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 2D Heatmap Matrix Table */}
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs text-center border-collapse">
+                            <thead>
+                              <tr>
+                                <th className="p-2 text-left font-medium text-[#686864] text-[11px] bg-[#FAFAF9] border border-[#E6E6E2] rounded-tl-[8px]">
+                                  Monthly Churn \ Target CAC
+                                </th>
+                                {sensitivity.cacTiers.map((cac) => (
+                                  <th
+                                    key={cac}
+                                    className="p-2 font-mono-num font-semibold text-[#242424] bg-[#FAFAF9] border border-[#E6E6E2]"
+                                  >
+                                    ${cac}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {sensitivity.grid.map((row, rIdx) => {
+                                const churn = sensitivity.churnTiers[rIdx];
+                                return (
+                                  <tr key={churn}>
+                                    <td className="p-2 text-left font-mono-num font-medium text-[#52524E] bg-[#FAFAF9] border border-[#E6E6E2] whitespace-nowrap">
+                                      {churn}% / mo
+                                    </td>
+                                    {row.map((cell) => {
+                                      const isBase =
+                                        cell.cac === sensitivity.baseCell.cac &&
+                                        cell.churnPct === sensitivity.baseCell.churnPct;
+                                      const isHovered =
+                                        hoveredSensitivityCell?.cac === cell.cac &&
+                                        hoveredSensitivityCell?.churn === cell.churnPct;
+
+                                      const cellBg =
+                                        cell.health === 'healthy'
+                                          ? 'bg-[#ECF7F1] text-[#1E6543] border-[#CDE5D7]'
+                                          : cell.health === 'moderate'
+                                            ? 'bg-[#FFF8EE] text-[#995200] border-[#FCE3BE]'
+                                            : 'bg-[#FDF2F2] text-[#B83232] border-[#FBD6D6]';
+
+                                      return (
+                                        <td
+                                          key={cell.cac}
+                                          onMouseEnter={() =>
+                                            setHoveredSensitivityCell({
+                                              cac: cell.cac,
+                                              churn: cell.churnPct,
+                                            })
+                                          }
+                                          onMouseLeave={() => setHoveredSensitivityCell(null)}
+                                          className={`p-2.5 font-mono-num font-semibold border transition-all cursor-pointer relative ${cellBg} ${
+                                            isBase ? 'ring-2 ring-[#FF7417] ring-offset-1 z-10' : ''
+                                          } ${isHovered ? 'scale-105 shadow-md z-20' : ''}`}
+                                          title={`CAC: $${cell.cac} | Churn: ${cell.churnPct}% | Payback: ${cell.breakEvenMonths} mo | LTV: $${cell.ltv} | LTV/CAC: ${cell.ltvCacRatio}x`}
+                                        >
+                                          <div className="flex flex-col items-center justify-center">
+                                            <span>
+                                              {sensitivityMetricView === 'payback'
+                                                ? `${cell.breakEvenMonths} mo`
+                                                : `${cell.ltvCacRatio}×`}
+                                            </span>
+                                            {isBase && (
+                                              <span className="text-[9px] font-sans font-bold text-[#C44D00] uppercase tracking-tighter">
+                                                Model
+                                              </span>
+                                            )}
+                                          </div>
+                                        </td>
+                                      );
+                                    })}
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Legend and Model Insight */}
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2 text-[11px] text-[#686864]">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="font-medium text-[#242424]">Operating Zones:</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#34A853]"></span>
+                              Healthy (&le;12 mo &middot; &ge;3.0&times;)
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#FBBC04]"></span>
+                              Moderate (13–20 mo &middot; 2.0–3.0&times;)
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#EA4335]"></span>
+                              High Risk (&gt;20 mo &middot; &lt;2.0&times;)
+                            </span>
+                          </div>
+
+                          <div className="text-[11px] font-medium text-[#52524E]">
+                            Formula:{' '}
+                            <span className="font-mono">Payback = CAC / (ARPU &times; Margin)</span>
+                          </div>
+                        </div>
+
+                        <div className="p-3 rounded-[8px] bg-[#FAFAF9] border border-[#E6E6E2] text-xs text-[#52524E] leading-relaxed">
+                          <strong className="text-[#171717]">Institutional Takeaway: </strong>
+                          {sensitivity.insight}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Feature 1: Multi-Scenario Persistence in Database (Firestore Synced) */}
+                  {(() => {
+                    const reportScenarios: MarketScenarioPreset[] =
+                      activeReport.scenarios && activeReport.scenarios.length > 0
+                        ? activeReport.scenarios
+                        : [
+                            {
+                              id: 'regional',
+                              name: 'Regional Expansion (4-City Rollout)',
+                              tamBillion: Number((tamVal * 1.35).toFixed(1)),
+                              samSharePct: Math.min(35, Math.round(samVal * 1.4)),
+                              somSharePct: Math.min(8, Number((somVal * 1.5).toFixed(1))),
+                              targetArpuUsd: 24,
+                              breakEvenMonths: 11,
+                              createdAt: activeReport.createdAt,
+                              notes: 'Standard 4-city rollout expansion benchmark.',
+                              isCustom: false,
+                            },
+                          ];
+
+                    const activeScenId =
+                      activeReport.activeScenarioId || reportScenarios[0]?.id || 'regional';
+
+                    const selectedScenario =
+                      reportScenarios.find((s) => s.id === activeScenId) || reportScenarios[0];
+
+                    const baseScenario: MarketScenarioPreset = {
+                      id: 'conservative',
+                      name: 'Live Slider Model (Current Baseline)',
+                      tamBillion: tamVal,
+                      samSharePct: samVal,
+                      somSharePct: somVal,
+                      targetArpuUsd: 20,
+                      breakEvenMonths: 7,
+                    };
+
+                    const comparison = compareMarketScenarios(baseScenario, selectedScenario);
+
+                    return (
+                      <div className="mt-5 rounded-[12px] border border-[#E6E6E2] bg-[#F5F5F4] p-4 sm:p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <Layers className="w-4 h-4 text-[#FF7417]" />
+                              <div className="text-xs font-bold text-[#242424] uppercase tracking-wider">
+                                Persistent Pitch Scenarios & Side-by-Side Benchmarking
+                              </div>
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EAF5EF] text-[#24724E] border border-[#CDE5D7]">
+                                <Database className="w-3 h-3" />
+                                Firestore Synced
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#686864] mt-0.5">
+                              Manage multiple investor pitch variants directly stored in the
+                              researchReports document.
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 no-print">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setScenarioNameInput(
+                                  `Scenario ${reportScenarios.length + 1} (${tamVal}B TAM)`
+                                );
+                                setScenarioNotesInput('Modelled from adjusted assumption sliders.');
+                                setScenarioArpuInput(24);
+                                setScenarioBreakEvenInput(10);
+                                setIsSavingScenario((v) => !v);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] bg-[#FF7417] hover:bg-[#E55F08] text-white shadow-xs cursor-pointer transition-colors"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              Save Current Sliders as New Variant
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Saved Scenario Selection Pills */}
+                        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#E6E6E2]">
+                          <span className="text-[11px] font-medium text-[#686864]">
+                            Compare against:
+                          </span>
+                          {reportScenarios.map((scen) => {
+                            const isSelected = scen.id === selectedScenario.id;
+                            return (
+                              <div key={scen.id} className="inline-flex items-center">
+                                <button
+                                  type="button"
+                                  onClick={() => selectReportScenario(activeReport.id, scen.id)}
+                                  className={`px-3 py-1.5 text-xs font-medium rounded-l-[7px] border cursor-pointer transition-colors ${
+                                    isSelected
+                                      ? 'bg-[#171717] text-white border-[#171717]'
+                                      : 'bg-white text-[#52524E] border-[#E6E6E2] hover:bg-[#FAFAF9]'
+                                  } ${scen.isCustom ? '' : 'rounded-r-[7px]'}`}
+                                >
+                                  {scen.name}
+                                </button>
+                                {scen.isCustom && (
+                                  <button
+                                    type="button"
+                                    title="Delete this custom scenario variant"
+                                    onClick={() => deleteReportScenario(activeReport.id, scen.id)}
+                                    className={`px-1.5 py-1.5 border-y border-r border-[#E6E6E2] rounded-r-[7px] hover:bg-[#FDF2F2] hover:text-[#B83232] cursor-pointer text-[#858585] transition-colors ${
+                                      isSelected
+                                        ? 'bg-[#242424] text-white border-[#171717]'
+                                        : 'bg-white'
+                                    }`}
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Collapsible Save Scenario Form */}
+                        {isSavingScenario && (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (!scenarioNameInput.trim()) return;
+                              saveReportScenario(activeReport.id, {
+                                name: scenarioNameInput.trim(),
+                                tamBillion: tamVal,
+                                samSharePct: samVal,
+                                somSharePct: somVal,
+                                targetArpuUsd: Number(scenarioArpuInput) || 24,
+                                breakEvenMonths: Number(scenarioBreakEvenInput) || 10,
+                                notes: scenarioNotesInput.trim(),
+                                isCustom: true,
+                              });
+                              setIsSavingScenario(false);
+                            }}
+                            className="p-4 rounded-[10px] bg-white border border-[#FFD3B3] space-y-3"
+                          >
+                            <div className="flex items-center justify-between text-xs font-bold text-[#C44D00]">
+                              <span className="flex items-center gap-1.5">
+                                <Save className="w-3.5 h-3.5" />
+                                Save Current Sliders to Firestore
+                              </span>
                               <button
                                 type="button"
-                                title="Delete this custom scenario variant"
-                                onClick={() => deleteReportScenario(activeReport.id, scen.id)}
-                                className={`px-1.5 py-1.5 border-y border-r border-[#E6E6E2] rounded-r-[7px] hover:bg-[#FDF2F2] hover:text-[#B83232] cursor-pointer text-[#858585] transition-colors ${
-                                  isSelected
-                                    ? 'bg-[#242424] text-white border-[#171717]'
-                                    : 'bg-white'
-                                }`}
+                                onClick={() => setIsSavingScenario(false)}
+                                className="text-[#858585] hover:text-[#242424] cursor-pointer"
                               >
-                                <Trash2 className="w-3 h-3" />
+                                Cancel
                               </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                              <div className="sm:col-span-2 space-y-1">
+                                <label className="text-[#686864] font-medium">
+                                  Scenario / Variant Name
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={scenarioNameInput}
+                                  onChange={(e) => setScenarioNameInput(e.target.value)}
+                                  placeholder="e.g. Series A Pitch Model ($4.2B TAM)"
+                                  className="w-full px-3 py-1.5 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-xs focus:bg-white focus:outline-none focus:border-[#FF7417]"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-[#686864] font-medium">
+                                  Target ARPU ($/mo)
+                                </label>
+                                <input
+                                  type="number"
+                                  value={scenarioArpuInput}
+                                  onChange={(e) => setScenarioArpuInput(Number(e.target.value))}
+                                  className="w-full px-3 py-1.5 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-xs font-mono-num focus:bg-white focus:outline-none focus:border-[#FF7417]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1 text-xs">
+                              <label className="text-[#686864] font-medium">
+                                Pitch Notes / Growth Hypothesis
+                              </label>
+                              <input
+                                type="text"
+                                value={scenarioNotesInput}
+                                onChange={(e) => setScenarioNotesInput(e.target.value)}
+                                placeholder="e.g. Assumes 3 studio B2B partnerships and $150k Seed funding"
+                                className="w-full px-3 py-1.5 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-xs focus:bg-white focus:outline-none focus:border-[#FF7417]"
+                              />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-1">
+                              <button
+                                type="submit"
+                                className="px-4 py-1.5 rounded-[6px] text-xs font-semibold bg-[#171717] hover:bg-[#252525] text-white cursor-pointer"
+                              >
+                                Commit to Firestore
+                              </button>
+                            </div>
+                          </form>
+                        )}
+
+                        {/* Side-by-side comparison cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                          <div className="p-3.5 rounded-[10px] bg-white border border-[#E6E6E2] space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <div className="font-semibold text-[#242424]">
+                                {comparison.scenarioA.name}
+                              </div>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#F5F5F4] text-[#686864]">
+                                Live Controls
+                              </span>
+                            </div>
+                            <div className="flex justify-between text-[#686864]">
+                              <span>3-Year SOM Band</span>
+                              <strong className="font-mono-num text-[#242424]">
+                                {comparison.scenarioA.somBand}
+                              </strong>
+                            </div>
+                            <div className="flex justify-between text-[#686864]">
+                              <span>SOM Midpoint · ARPU</span>
+                              <strong className="font-mono-num text-[#242424]">
+                                ${comparison.scenarioA.somMidpointMillion}M · $
+                                {comparison.scenarioA.targetArpuUsd}/mo
+                              </strong>
+                            </div>
+                            <div className="flex justify-between text-[#686864]">
+                              <span>Estimated Break-Even</span>
+                              <strong className="font-mono-num text-[#242424]">
+                                {comparison.scenarioA.breakEvenMonths} months
+                              </strong>
+                            </div>
+                          </div>
+
+                          <div className="p-3.5 rounded-[10px] bg-white border border-[#FFD3B3] space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <div className="font-semibold text-[#C44D00]">
+                                {comparison.scenarioB.name}
+                              </div>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FFF0E5] text-[#C44D00]">
+                                Benchmark
+                              </span>
+                            </div>
+                            <div className="flex justify-between text-[#686864]">
+                              <span>3-Year SOM Band</span>
+                              <strong className="font-mono-num text-[#242424]">
+                                {comparison.scenarioB.somBand}
+                              </strong>
+                            </div>
+                            <div className="flex justify-between text-[#686864]">
+                              <span>SOM Midpoint · ARPU</span>
+                              <strong className="font-mono-num text-[#C44D00]">
+                                ${comparison.scenarioB.somMidpointMillion}M · $
+                                {comparison.scenarioB.targetArpuUsd}/mo
+                              </strong>
+                            </div>
+                            <div className="flex justify-between text-[#686864]">
+                              <span>Break-Even Delta vs Pilot</span>
+                              <strong className="font-mono-num text-[#242424]">
+                                {comparison.breakEvenDeltaMonths >= 0
+                                  ? `+${comparison.breakEvenDeltaMonths}`
+                                  : comparison.breakEvenDeltaMonths}{' '}
+                                mo ({comparison.somUpsideRatio}× SOM)
+                              </strong>
+                            </div>
+                            {selectedScenario.notes && (
+                              <div className="text-[11px] text-[#686864] pt-1 border-t border-[#F5F5F4]">
+                                Note: {selectedScenario.notes}
+                              </div>
                             )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-04"
+                  number="04"
+                  title="Market Demand"
+                  factType="mixed"
+                  collapsible
+                  expanded={Boolean(expandedSections['04'])}
+                  onToggle={() => toggleReportSection('04')}
+                >
+                  <p className="mb-3">{activeReport.marketDemand?.summary}</p>
+                  <div className="space-y-2">
+                    {(activeReport.marketDemand?.signals || []).map((sig) => (
+                      <div
+                        key={sig.label}
+                        className="p-3 rounded-[8px] bg-[#F5F5F4] flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="font-medium text-[#242424]">{sig.label}</span>
+                        <span className="text-[#24724E] font-medium">
+                          {sig.trend} · {sig.factType === 'verified' ? 'Verified' : 'Estimate'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-05"
+                  number="05"
+                  title="Customer Segments"
+                  factType="estimate"
+                  collapsible
+                  expanded={Boolean(expandedSections['05'])}
+                  onToggle={() => toggleReportSection('05')}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {(activeReport.customerSegments || []).map((seg) => (
+                      <div key={seg.name} className="p-4 rounded-[10px] border border-[#E6E6E2]">
+                        <div className="text-xs font-mono-num text-[#C44D00]">{seg.share}</div>
+                        <div className="font-semibold text-[#242424] mt-1">{seg.name}</div>
+                        <p className="text-xs text-[#686864] mt-1.5">{seg.need}</p>
+                        <div className="text-[11px] text-[#242424] mt-2 pt-2 border-t border-[#E6E6E2]">
+                          Urgency: {seg.urgency}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-06"
+                  number="06"
+                  title="Customer Pain Points"
+                  factType="verified"
+                  collapsible
+                  expanded={Boolean(expandedSections['06'])}
+                  onToggle={() => toggleReportSection('06')}
+                >
+                  <div className="space-y-2.5">
+                    {(activeReport.customerPainPoints || []).map((pp) => (
+                      <div
+                        key={pp.title}
+                        className="p-3.5 rounded-[10px] border border-[#E6E6E2] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      >
+                        <div>
+                          <div className="font-semibold text-[#242424]">{pp.title}</div>
+                          <div className="text-xs text-[#686864] mt-0.5">{pp.evidence}</div>
+                        </div>
+                        <PriorityBadge priority={pp.severity} />
+                      </div>
+                    ))}
+                  </div>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-07"
+                  number="07"
+                  title="Competitor Landscape"
+                  factType="verified"
+                  collapsible
+                  expanded={Boolean(expandedSections['07'])}
+                  onToggle={() => toggleReportSection('07')}
+                >
+                  <p>{activeReport.competitorLandscapeSummary}</p>
+
+                  {/* Emerging Players Radar */}
+                  <div className="mt-4 pt-4 border-t border-[#E6E6E2] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#171717] flex items-center gap-1.5">
+                        <Building className="w-3.5 h-3.5 text-[#FF7417]" />
+                        Emerging Players Radar (Startups & New Entrants)
+                      </span>
+                      <span className="text-[11px] text-[#858585]">
+                        {activeReport.emergingPlayers?.length || 0} discovered
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {(activeReport.emergingPlayers || []).map((emp) => (
+                        <div
+                          key={emp.id}
+                          className="p-3.5 rounded-[10px] border border-[#E6E6E2] bg-[#FAFAF9] space-y-2 text-xs hover:border-[#FF7417]/50 transition-colors"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-bold text-[#171717]">{emp.name}</h4>
+                                {emp.foundedYear && (
+                                  <span className="text-[10px] text-[#858585] font-mono-num">
+                                    Est. {emp.foundedYear}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[11px] text-[#686864] block">
+                                {emp.geography}
+                              </span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-[5px] text-[10px] font-medium bg-[#EBF7EE] text-[#24724E]">
+                              {emp.verificationStatus}
+                            </span>
+                          </div>
+
+                          <p className="text-[#52524E] leading-relaxed">{emp.product}</p>
+
+                          <div className="pt-1.5 border-t border-[#E6E6E2] space-y-1 text-[11px]">
+                            <div>
+                              <strong className="text-[#242424]">Positioning:</strong>{' '}
+                              {emp.positioning}
+                            </div>
+                            <div>
+                              <strong className="text-[#242424]">Pricing:</strong> {emp.pricing}
+                            </div>
+                            <div>
+                              <strong className="text-[#242424]">Moat:</strong>{' '}
+                              {emp.differentiation}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-[#858585]">
+                            <span>Signals: {emp.growthIndicators.join(' · ')}</span>
+                            {emp.website && (
+                              <a
+                                href={emp.website}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#C44D00] hover:underline"
+                              >
+                                Website
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('competitive-intelligence')}
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] cursor-pointer"
+                  >
+                    Inspect {state.competitors.length} mapped competitors in Competitive
+                    Intelligence →
+                  </button>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-08"
+                  number="08"
+                  title="Pricing Analysis"
+                  factType="mixed"
+                  collapsible
+                  expanded={Boolean(expandedSections['08'])}
+                  onToggle={() => toggleReportSection('08')}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                    {(activeReport.pricingAnalysis?.tiers || []).map((t) => (
+                      <div
+                        key={t.tier}
+                        className="p-3.5 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]"
+                      >
+                        <div className="text-xs text-[#686864]">{t.tier}</div>
+                        <div className="font-mono-num font-bold text-[#242424] mt-0.5">
+                          {t.range}
+                        </div>
+                        <div className="text-xs text-[#686864] mt-1">{t.positioning}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-[#242424] font-medium">
+                    Recommendation: {activeReport.pricingAnalysis?.recommendation}
+                  </p>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-09"
+                  number="09"
+                  title="Market Opportunities & Discovery Engine"
+                  factType="estimate"
+                  collapsible
+                  expanded={Boolean(expandedSections['09'])}
+                  onToggle={() => toggleReportSection('09')}
+                >
+                  {/* Structured Opportunity Attractiveness Cards */}
+                  <div className="space-y-4">
+                    {(activeReport.structuredOpportunities || []).map((opp) => (
+                      <div
+                        key={opp.id}
+                        className="p-4 sm:p-5 rounded-[12px] border border-[#E6E6E2] bg-[#FFFFFF] space-y-3 shadow-2xs hover:border-[#FF7417]/60 transition-all"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-heading text-base font-bold text-[#171717]">
+                                {opp.title}
+                              </h4>
+                              <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-[5px] bg-[#FFF0E5] text-[#C44D00]">
+                                Barrier: {opp.entryBarriers}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#686864] mt-1 leading-relaxed">
+                              {opp.description}
+                            </p>
+                          </div>
+
+                          {/* Attractiveness Composite Score Badge */}
+                          <div className="text-right">
+                            <span className="text-[10px] text-[#858585] uppercase tracking-wider block font-semibold">
+                              Attractiveness Score
+                            </span>
+                            <div className="font-mono-num text-xl font-bold text-[#FF7417]">
+                              {opp.scores.compositeAttractiveness}/100
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-[#FAFAF9] p-2.5 rounded-[8px] border border-[#E6E6E2]">
+                          <div>
+                            <span className="text-[#858585] block">Demand</span>
+                            <strong className="text-[#242424] font-mono-num">
+                              {opp.scores.demandScore}/100
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-[#858585] block">Differentiation</span>
+                            <strong className="text-[#242424] font-mono-num">
+                              {opp.scores.differentiationScore}/100
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-[#858585] block">Margin Headroom</span>
+                            <strong className="text-[#242424] font-mono-num">
+                              {opp.scores.marginScore}/100
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-[#858585] block">Feasibility</span>
+                            <strong className="text-[#242424] font-mono-num">
+                              {opp.scores.feasibilityScore}/100
+                            </strong>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                          <div>
+                            <strong className="text-[#171717] block mb-1">
+                              Why This Opportunity Exists:
+                            </strong>
+                            <p className="text-[#52524E] leading-relaxed">{opp.whyItExists}</p>
+                            <div className="mt-1 text-[11px] text-[#686864] italic">
+                              Evidence: {opp.supportingEvidence}
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <div>
+                              <strong className="text-[#171717]">Capital Req:</strong>{' '}
+                              <span className="text-[#52524E]">{opp.capitalRequirements}</span>
+                            </div>
+                            <div>
+                              <strong className="text-[#171717]">Target Economics:</strong>{' '}
+                              <span className="text-[#52524E]">
+                                {opp.potentialEconomics.marginPotential} (Est. CAC:{' '}
+                                {opp.potentialEconomics.estimatedCac})
+                              </span>
+                            </div>
+                            <div>
+                              <strong className="text-[#171717]">Target Buyers:</strong>{' '}
+                              <span className="text-[#52524E]">{opp.targetCustomers}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Validation Experiment Card */}
+                        <div className="p-3 rounded-[8px] border border-[#CEE8DA] bg-[#ECF7F1]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <div className="space-y-0.5">
+                            <span className="text-[10px] font-semibold text-[#24724E] uppercase tracking-wider block">
+                              Recommended Validation Experiment
+                            </span>
+                            <strong className="text-[#171717]">
+                              {opp.validationExperiment.name}
+                            </strong>
+                            <p className="text-[#52524E] text-[11px]">
+                              {opp.validationExperiment.hypothesis}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <div className="text-right text-[11px]">
+                              <span className="block text-[#858585]">
+                                Budget: {opp.validationExperiment.budget}
+                              </span>
+                              <span className="block font-mono-num text-[#24724E] font-medium">
+                                {opp.validationExperiment.duration}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsChatDrawerOpen(true);
+                                handleSendChatMessage(
+                                  `Explore the "${opp.title}" opportunity in more detail`
+                                );
+                              }}
+                              className="px-3 py-1.5 rounded-[7px] text-xs font-semibold text-white bg-[#171717] hover:bg-[#252525] cursor-pointer whitespace-nowrap"
+                            >
+                              Deep-Dive →
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* General bullets fallback */}
+                    {(!activeReport.structuredOpportunities ||
+                      activeReport.structuredOpportunities.length === 0) && (
+                      <ul className="space-y-1.5 text-sm">
+                        {(activeReport.marketOpportunities || []).map((op) => (
+                          <li key={op} className="flex items-start gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-[#FF7417] shrink-0 mt-0.5" />
+                            <span>{op}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-10"
+                  number="10"
+                  title="Business Model Options"
+                  factType="estimate"
+                  collapsible
+                  expanded={Boolean(expandedSections['10'])}
+                  onToggle={() => toggleReportSection('10')}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(activeReport.businessModelOptions || []).map((bm) => (
+                      <div key={bm.model} className="p-4 rounded-[10px] border border-[#E6E6E2]">
+                        <div className="text-xs font-semibold text-[#C44D00]">{bm.fit}</div>
+                        <div className="font-semibold text-[#242424] mt-0.5">{bm.model}</div>
+                        <div className="text-xs text-[#686864] mt-2">Pros: {bm.pros}</div>
+                        <div className="text-xs text-[#686864] mt-1">Trade-off: {bm.cons}</div>
+                      </div>
+                    ))}
+                  </div>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-11"
+                  number="11"
+                  title="Revenue Potential"
+                  factType="estimate"
+                  collapsible
+                  expanded={Boolean(expandedSections['11'])}
+                  onToggle={() => toggleReportSection('11')}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
+                      <div className="text-xs text-[#686864]">Year 1 Conservative Band</div>
+                      <div className="font-mono-num font-bold text-base text-[#242424] mt-1">
+                        {activeReport.revenuePotential?.year1Conservative}
+                      </div>
+                    </div>
+                    <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
+                      <div className="text-xs text-[#686864]">Year 1 Target Band</div>
+                      <div className="font-mono-num font-bold text-base text-[#C44D00] mt-1">
+                        {activeReport.revenuePotential?.year1Target}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#686864] mt-2">
+                    {activeReport.revenuePotential?.unitEconomicsNote}
+                  </p>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-12"
+                  number="12"
+                  title="Startup Cost Estimates"
+                  factType="estimate"
+                  collapsible
+                  expanded={Boolean(expandedSections['12'])}
+                  onToggle={() => toggleReportSection('12')}
+                >
+                  <div className="divide-y divide-[#E6E6E2] border border-[#E6E6E2] rounded-[10px]">
+                    {(activeReport.startupCostEstimates || []).map((c) => (
+                      <div
+                        key={c.category}
+                        className="p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <div className="font-semibold text-[#242424]">{c.category}</div>
+                          <div className="text-[#686864]">{c.note}</div>
+                        </div>
+                        <span className="font-mono-num font-semibold text-[#242424]">
+                          {c.range}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-13"
+                  number="13"
+                  title="Risks & Challenges"
+                  factType="mixed"
+                  collapsible
+                  expanded={Boolean(expandedSections['13'])}
+                  onToggle={() => toggleReportSection('13')}
+                >
+                  <div className="space-y-2.5">
+                    {(activeReport.risksAndChallenges || []).map((r) => (
+                      <div key={r.risk} className="p-3.5 rounded-[10px] border border-[#E6E6E2]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#242424]">{r.risk}</span>
+                          <PriorityBadge priority={r.severity} />
+                        </div>
+                        <div className="text-xs text-[#686864] mt-1">
+                          Mitigation: {r.mitigation}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ResearchReportSection>
+
+                {/* Kill Switches — Test Before You Build validation matrix */}
+                {activeReport.criticalAssumptions &&
+                  activeReport.criticalAssumptions.length > 0 && (
+                    <div id="section-KS">
+                      <KillSwitchesSection
+                        assumptions={activeReport.criticalAssumptions}
+                        isPromoted={(assumption) =>
+                          state.experiments.some(
+                            (e) =>
+                              e.hypothesis === assumption.assumption ||
+                              e.title ===
+                                `Validation Test: ${assumption.assumption.slice(0, 60)}` ||
+                              e.title === `Kill Switch: ${assumption.assumption.slice(0, 60)}`
+                          )
+                        }
+                        onViewInGrowthPlanner={() =>
+                          navigate('growth-director', { growthTab: 'experiments' })
+                        }
+                        onPromoteToExperiment={(assumption) => {
+                          const alreadyExists = state.experiments.some(
+                            (e) =>
+                              e.hypothesis === assumption.assumption ||
+                              e.title ===
+                                `Validation Test: ${assumption.assumption.slice(0, 60)}` ||
+                              e.title === `Kill Switch: ${assumption.assumption.slice(0, 60)}`
+                          );
+                          if (alreadyExists) {
+                            showToast('Already in Growth Planner → Experiments');
+                            return;
+                          }
+                          addExperiment(
+                            {
+                              title: `Validation Test: ${assumption.assumption.slice(0, 60)}`,
+                              hypothesis: assumption.assumption,
+                              objective: 'Validate critical assumption before committing capital',
+                              targetAudience: activeReport.targetMarket,
+                              action: assumption.howToTest,
+                              successMetric: assumption.successSignal,
+                              budget: 'TBD',
+                              startDate: new Date().toISOString().slice(0, 10),
+                              endDate: 'TBD',
+                              status: 'Planned',
+                              results: '',
+                              learnings: '',
+                              riskLevel: assumption.riskLevel,
+                              howToTest: assumption.howToTest,
+                              timeline: assumption.timeline,
+                              successSignal: assumption.successSignal,
+                              stopIfCondition: assumption.stopIfCondition,
+                              isKillSwitch: true,
+                            },
+                            {
+                              toastMessage: 'Validation test added to Growth Planner → Experiments',
+                            }
+                          );
+                        }}
+                      />
+                    </div>
+                  )}
+
+                <ResearchReportSection
+                  id="section-14"
+                  number="14"
+                  title="Validation Experiments"
+                  factType="estimate"
+                  collapsible
+                  expanded={Boolean(expandedSections['14'])}
+                  onToggle={() => toggleReportSection('14')}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(activeReport.validationExperiments || []).map((ex) => (
+                      <div
+                        key={ex.title}
+                        className="p-4 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]"
+                      >
+                        <div className="font-semibold text-[#242424] text-sm">{ex.title}</div>
+                        <div className="text-xs text-[#C44D00] mt-1">
+                          Success threshold: {ex.metric}
+                        </div>
+                        <div className="text-xs text-[#686864] mt-0.5">
+                          Timeframe: {ex.timeframe}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ResearchReportSection>
+
+                <ResearchReportSection
+                  id="section-15"
+                  number="15"
+                  title="Final Recommendation & Live Search Grounding"
+                  factType="mixed"
+                  collapsible
+                  expanded={Boolean(expandedSections['15'])}
+                  onToggle={() => toggleReportSection('15')}
+                >
+                  <IntelligenceSurface variant="dark" className="p-4 sm:p-5 mb-5">
+                    <div className="text-xs text-[#FF8A36] font-semibold inline-flex items-center gap-2">
+                      <IntelligenceOrb size="xs" state="active" />
+                      <span>Strategic Verdict</span>
+                    </div>
+                    <p className="text-sm text-white mt-1.5 leading-relaxed">
+                      {activeReport.finalRecommendation?.verdict || ''}
+                    </p>
+                  </IntelligenceSurface>
+
+                  {/* Direct Web Search Source Badges: Grounded Market Statistics Grid */}
+                  <div className="space-y-3 mb-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6E6E2]">
+                      <div className="flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 text-[#FF7417]" />
+                        <span className="font-semibold text-xs text-[#242424] uppercase tracking-wider">
+                          Verified Market Statistics & Evidence Citations
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF5EF] text-[#24724E] border border-[#CDE5D7]">
+                        <span className="w-2 h-2 rounded-full bg-[#24724E] animate-pulse"></span>
+                        Direct Web Search Grounded
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      {(activeReport.sources || []).map((s, idx) => {
+                        const domainName =
+                          s.domain ||
+                          (s.url
+                            ? (() => {
+                                try {
+                                  return new URL(s.url).hostname.replace(/^www\./, '');
+                                } catch {
+                                  return 'verified-source.org';
+                                }
+                              })()
+                            : 'statista.com');
+
+                        const rep = s.domainReputation || 'Primary Benchmark';
+                        const repBadgeClass =
+                          rep === 'Gov / Statistical'
+                            ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
+                            : rep === 'Academic / Institutional'
+                              ? 'bg-[#FAF5FF] text-[#7E22CE] border-[#E9D5FF]'
+                              : rep === 'Industry Leader'
+                                ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
+                                : rep === 'Market Analysis'
+                                  ? 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]'
+                                  : 'bg-[#EEF2FF] text-[#4338CA] border-[#CDD5FE]';
+
+                        const metricName =
+                          s.metricCited ||
+                          (idx === 0
+                            ? 'Total Addressable Market (TAM)'
+                            : idx === 1
+                              ? 'Serviceable Addressable Market (SAM)'
+                              : idx === 2
+                                ? 'Target Customer Retention & Churn'
+                                : 'Category Demand Velocity');
+
+                        const metricVal =
+                          s.metricValue ||
+                          (idx === 0
+                            ? activeReport.tamSamSom?.tamLabel || ''
+                            : idx === 1
+                              ? activeReport.tamSamSom?.samLabel || ''
+                              : idx === 2
+                                ? '3.0% Monthly Churn'
+                                : '14.2% YoY Growth');
+
+                        const metricContext =
+                          s.statisticContext ||
+                          (idx === 0
+                            ? activeReport.tamSamSom?.tamBasis || ''
+                            : idx === 1
+                              ? activeReport.tamSamSom?.samBasis || ''
+                              : s.title);
+
+                        return (
+                          <div
+                            key={`stat-citation-${s.title}-${idx}`}
+                            className="rounded-[12px] border border-[#E6E6E2] bg-[#FAFAF9]/60 p-4 space-y-3 hover:border-[#FF7417]/50 hover:bg-[#FFFFFF] transition-all shadow-2xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-0.5">
+                                <span className="text-[11px] font-semibold text-[#858585] uppercase tracking-wider block">
+                                  {metricName}
+                                </span>
+                                <div className="font-mono-num text-lg font-bold text-[#171717]">
+                                  {metricVal}
+                                </div>
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#24724E] bg-[#EAF5EF] px-2 py-0.5 rounded-full border border-[#CDE5D7] shrink-0">
+                                <CheckCircle2 className="w-3 h-3 text-[#24724E]" />
+                                Live Verified
+                              </span>
+                            </div>
+
+                            <p className="text-xs text-[#52524E] leading-relaxed line-clamp-2">
+                              {metricContext}
+                            </p>
+
+                            {/* Domain Favicon Pill with Direct Web Citation */}
+                            <div className="pt-2 border-t border-[#EAEAE7] flex flex-wrap items-center justify-between gap-2">
+                              <a
+                                href={s.url || '#'}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Verify evidence from ${s.publisher} on ${domainName}`}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-[#E6E6E2] bg-[#FFFFFF] hover:bg-[#FFF0E5] hover:border-[#FF7417] text-[#242424] transition-all group max-w-full"
+                              >
+                                {!domainName.includes('brainwise') &&
+                                  !domainName.includes('.local') && (
+                                    <img
+                                      src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
+                                      alt=""
+                                      className="w-3.5 h-3.5 rounded-xs shrink-0 bg-white"
+                                      onError={(e) => {
+                                        (e.target as HTMLElement).style.display = 'none';
+                                      }}
+                                    />
+                                  )}
+                                <span className="font-semibold text-[11px] text-[#242424] group-hover:text-[#C44D00] truncate">
+                                  {s.publisher || domainName}
+                                </span>
+                                <span className="text-[10px] text-[#858585] font-mono shrink-0">
+                                  · {domainName}
+                                </span>
+                                <ExternalLink className="w-3 h-3 text-[#858585] group-hover:text-[#FF7417] shrink-0" />
+                              </a>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${repBadgeClass}`}
+                                >
+                                  {rep}
+                                </span>
+                                <span className="font-mono-num text-[10px] bg-[#FFFFFF] px-1.5 py-0.5 rounded border border-[#E6E6E2] text-[#52524E]">
+                                  DA {s.authorityScore || 92}
+                                </span>
+                              </div>
+                            </div>
                           </div>
                         );
                       })}
                     </div>
+                  </div>
 
-                    {/* Collapsible Save Scenario Form */}
-                    {isSavingScenario && (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          if (!scenarioNameInput.trim()) return;
-                          saveReportScenario(activeReport.id, {
-                            name: scenarioNameInput.trim(),
-                            tamBillion: tamVal,
-                            samSharePct: samVal,
-                            somSharePct: somVal,
-                            targetArpuUsd: Number(scenarioArpuInput) || 24,
-                            breakEvenMonths: Number(scenarioBreakEvenInput) || 10,
-                            notes: scenarioNotesInput.trim(),
-                            isCustom: true,
-                          });
-                          setIsSavingScenario(false);
-                        }}
-                        className="p-4 rounded-[10px] bg-white border border-[#FFD3B3] space-y-3"
-                      >
-                        <div className="flex items-center justify-between text-xs font-bold text-[#C44D00]">
-                          <span className="flex items-center gap-1.5">
-                            <Save className="w-3.5 h-3.5" />
-                            Save Current Sliders to Firestore
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setIsSavingScenario(false)}
-                            className="text-[#858585] hover:text-[#242424] cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                          <div className="sm:col-span-2 space-y-1">
-                            <label className="text-[#686864] font-medium">
-                              Scenario / Variant Name
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={scenarioNameInput}
-                              onChange={(e) => setScenarioNameInput(e.target.value)}
-                              placeholder="e.g. Series A Pitch Model ($4.2B TAM)"
-                              className="w-full px-3 py-1.5 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-xs focus:bg-white focus:outline-none focus:border-[#FF7417]"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[#686864] font-medium">Target ARPU ($/mo)</label>
-                            <input
-                              type="number"
-                              value={scenarioArpuInput}
-                              onChange={(e) => setScenarioArpuInput(Number(e.target.value))}
-                              className="w-full px-3 py-1.5 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-xs font-mono-num focus:bg-white focus:outline-none focus:border-[#FF7417]"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1 text-xs">
-                          <label className="text-[#686864] font-medium">
-                            Pitch Notes / Growth Hypothesis
-                          </label>
-                          <input
-                            type="text"
-                            value={scenarioNotesInput}
-                            onChange={(e) => setScenarioNotesInput(e.target.value)}
-                            placeholder="e.g. Assumes 3 studio B2B partnerships and $150k Seed funding"
-                            className="w-full px-3 py-1.5 rounded-[6px] border border-[#E6E6E2] bg-[#FAFAF9] text-xs focus:bg-white focus:outline-none focus:border-[#FF7417]"
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-end gap-2 pt-1">
-                          <button
-                            type="submit"
-                            className="px-4 py-1.5 rounded-[6px] text-xs font-semibold bg-[#171717] hover:bg-[#252525] text-white cursor-pointer"
-                          >
-                            Commit to Firestore
-                          </button>
-                        </div>
-                      </form>
-                    )}
-
-                    {/* Side-by-side comparison cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                      <div className="p-3.5 rounded-[10px] bg-white border border-[#E6E6E2] space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <div className="font-semibold text-[#242424]">
-                            {comparison.scenarioA.name}
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#F5F5F4] text-[#686864]">
-                            Live Controls
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-[#686864]">
-                          <span>3-Year SOM Band</span>
-                          <strong className="font-mono-num text-[#242424]">
-                            {comparison.scenarioA.somBand}
-                          </strong>
-                        </div>
-                        <div className="flex justify-between text-[#686864]">
-                          <span>SOM Midpoint · ARPU</span>
-                          <strong className="font-mono-num text-[#242424]">
-                            ${comparison.scenarioA.somMidpointMillion}M · $
-                            {comparison.scenarioA.targetArpuUsd}/mo
-                          </strong>
-                        </div>
-                        <div className="flex justify-between text-[#686864]">
-                          <span>Estimated Break-Even</span>
-                          <strong className="font-mono-num text-[#242424]">
-                            {comparison.scenarioA.breakEvenMonths} months
-                          </strong>
-                        </div>
+                  {/* Feature 2: Institutional Evidence Deck & Source Ledger */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6E6E2]">
+                      <div className="flex items-center gap-2">
+                        <Globe className="w-4 h-4 text-[#FF7417]" />
+                        <span className="font-semibold text-xs text-[#242424] uppercase tracking-wider">
+                          Grounding & Evidence Ledger ({activeReport.sources.length} Cited Sources)
+                        </span>
                       </div>
-
-                      <div className="p-3.5 rounded-[10px] bg-white border border-[#FFD3B3] space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <div className="font-semibold text-[#C44D00]">
-                            {comparison.scenarioB.name}
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FFF0E5] text-[#C44D00]">
-                            Benchmark
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-[#686864]">
-                          <span>3-Year SOM Band</span>
-                          <strong className="font-mono-num text-[#242424]">
-                            {comparison.scenarioB.somBand}
-                          </strong>
-                        </div>
-                        <div className="flex justify-between text-[#686864]">
-                          <span>SOM Midpoint · ARPU</span>
-                          <strong className="font-mono-num text-[#C44D00]">
-                            ${comparison.scenarioB.somMidpointMillion}M · $
-                            {comparison.scenarioB.targetArpuUsd}/mo
-                          </strong>
-                        </div>
-                        <div className="flex justify-between text-[#686864]">
-                          <span>Break-Even Delta vs Pilot</span>
-                          <strong className="font-mono-num text-[#242424]">
-                            {comparison.breakEvenDeltaMonths >= 0
-                              ? `+${comparison.breakEvenDeltaMonths}`
-                              : comparison.breakEvenDeltaMonths}{' '}
-                            mo ({comparison.somUpsideRatio}× SOM)
-                          </strong>
-                        </div>
-                        {selectedScenario.notes && (
-                          <div className="text-[11px] text-[#686864] pt-1 border-t border-[#F5F5F4]">
-                            Note: {selectedScenario.notes}
-                          </div>
-                        )}
-                      </div>
+                      <span className="text-xs text-[#686864]">
+                        Institutional research documents & live registry citations
+                      </span>
                     </div>
-                  </div>
-                );
-              })()}
-            </ResearchReportSection>
 
-            <ResearchReportSection
-              id="section-04"
-              number="04"
-              title="Market Demand"
-              factType="mixed"
-              collapsible
-              expanded={Boolean(expandedSections['04'])}
-              onToggle={() => toggleReportSection('04')}
-            >
-              <p className="mb-3">{activeReport.marketDemand?.summary}</p>
-              <div className="space-y-2">
-                {(activeReport.marketDemand?.signals || []).map((sig) => (
-                  <div
-                    key={sig.label}
-                    className="p-3 rounded-[8px] bg-[#F5F5F4] flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <span className="font-medium text-[#242424]">{sig.label}</span>
-                    <span className="text-[#24724E] font-medium">
-                      {sig.trend} · {sig.factType === 'verified' ? 'Verified' : 'Estimate'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </ResearchReportSection>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      {activeReport.sources.map((s, idx) => {
+                        const domainName =
+                          s.domain ||
+                          (s.url
+                            ? (() => {
+                                try {
+                                  return new URL(s.url).hostname.replace(/^www\./, '');
+                                } catch {
+                                  return 'verified-source.org';
+                                }
+                              })()
+                            : 'statista.com');
 
-            <ResearchReportSection
-              id="section-05"
-              number="05"
-              title="Customer Segments"
-              factType="estimate"
-              collapsible
-              expanded={Boolean(expandedSections['05'])}
-              onToggle={() => toggleReportSection('05')}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {(activeReport.customerSegments || []).map((seg) => (
-                  <div key={seg.name} className="p-4 rounded-[10px] border border-[#E6E6E2]">
-                    <div className="text-xs font-mono-num text-[#C44D00]">{seg.share}</div>
-                    <div className="font-semibold text-[#242424] mt-1">{seg.name}</div>
-                    <p className="text-xs text-[#686864] mt-1.5">{seg.need}</p>
-                    <div className="text-[11px] text-[#242424] mt-2 pt-2 border-t border-[#E6E6E2]">
-                      Urgency: {seg.urgency}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </ResearchReportSection>
+                        const rep = s.domainReputation || 'Primary Benchmark';
+                        const repBadgeClass =
+                          rep === 'Gov / Statistical'
+                            ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
+                            : rep === 'Academic / Institutional'
+                              ? 'bg-[#FAF5FF] text-[#7E22CE] border-[#E9D5FF]'
+                              : rep === 'Industry Leader'
+                                ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
+                                : rep === 'Market Analysis'
+                                  ? 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]'
+                                  : 'bg-[#EEF2FF] text-[#4338CA] border-[#CDD5FE]';
 
-            <ResearchReportSection
-              id="section-06"
-              number="06"
-              title="Customer Pain Points"
-              factType="verified"
-              collapsible
-              expanded={Boolean(expandedSections['06'])}
-              onToggle={() => toggleReportSection('06')}
-            >
-              <div className="space-y-2.5">
-                {(activeReport.customerPainPoints || []).map((pp) => (
-                  <div
-                    key={pp.title}
-                    className="p-3.5 rounded-[10px] border border-[#E6E6E2] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="font-semibold text-[#242424]">{pp.title}</div>
-                      <div className="text-xs text-[#686864] mt-0.5">{pp.evidence}</div>
-                    </div>
-                    <PriorityBadge priority={pp.severity} />
-                  </div>
-                ))}
-              </div>
-            </ResearchReportSection>
+                        const citedTag = s.metricCited || s.metricValue;
 
-            <ResearchReportSection
-              id="section-07"
-              number="07"
-              title="Competitor Landscape"
-              factType="verified"
-              collapsible
-              expanded={Boolean(expandedSections['07'])}
-              onToggle={() => toggleReportSection('07')}
-            >
-              <p>{activeReport.competitorLandscapeSummary}</p>
+                        return (
+                          <div
+                            key={s.title + idx}
+                            className="rounded-[10px] border border-[#E6E6E2] bg-[#FFFFFF] p-3.5 space-y-2 hover:border-[#FF7417]/50 transition-colors shadow-2xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {!domainName.includes('brainwise') &&
+                                  !domainName.includes('.local') && (
+                                    <img
+                                      src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
+                                      alt=""
+                                      className="w-4 h-4 rounded-xs shrink-0 bg-[#FAFAF9]"
+                                      onError={(e) => {
+                                        (e.target as HTMLElement).style.display = 'none';
+                                      }}
+                                    />
+                                  )}
+                                <span className="font-semibold text-xs text-[#242424] truncate">
+                                  {s.publisher}
+                                </span>
+                                <span className="text-[10px] text-[#858585] font-mono shrink-0">
+                                  {domainName}
+                                </span>
+                              </div>
 
-              {/* Emerging Players Radar */}
-              <div className="mt-4 pt-4 border-t border-[#E6E6E2] space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#171717] flex items-center gap-1.5">
-                    <Building className="w-3.5 h-3.5 text-[#FF7417]" />
-                    Emerging Players Radar (Startups & New Entrants)
-                  </span>
-                  <span className="text-[11px] text-[#858585]">
-                    {activeReport.emergingPlayers?.length || 0} discovered
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {(activeReport.emergingPlayers || []).map((emp) => (
-                    <div
-                      key={emp.id}
-                      className="p-3.5 rounded-[10px] border border-[#E6E6E2] bg-[#FAFAF9] space-y-2 text-xs hover:border-[#FF7417]/50 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-[#171717]">{emp.name}</h4>
-                            {emp.foundedYear && (
-                              <span className="text-[10px] text-[#858585] font-mono-num">
-                                Est. {emp.foundedYear}
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${repBadgeClass}`}
+                              >
+                                {rep}
                               </span>
+                            </div>
+
+                            <div className="text-xs font-medium text-[#242424] leading-snug">
+                              {s.title}
+                            </div>
+
+                            {citedTag && (
+                              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[#FFF8F2] border border-[#FFE0CC] text-[10px] text-[#C44D00] font-medium">
+                                <TrendingUp className="w-3 h-3 text-[#FF7417]" />
+                                <span>
+                                  Cited:{' '}
+                                  {s.metricCited
+                                    ? `${s.metricCited} (${s.metricValue})`
+                                    : s.metricValue}
+                                </span>
+                              </div>
                             )}
-                          </div>
-                          <span className="text-[11px] text-[#686864] block">{emp.geography}</span>
-                        </div>
-                        <span className="px-2 py-0.5 rounded-[5px] text-[10px] font-medium bg-[#EBF7EE] text-[#24724E]">
-                          {emp.verificationStatus}
-                        </span>
-                      </div>
 
-                      <p className="text-[#52524E] leading-relaxed">{emp.product}</p>
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#F5F5F4] text-[11px] text-[#686864]">
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center gap-1 font-semibold text-[#24724E]">
+                                  <CheckCircle2 className="w-3 h-3 text-[#24724E]" />
+                                  Live Verified
+                                </span>
+                                <span aria-hidden="true">&middot;</span>
+                                <span className="font-mono-num text-[10px] bg-[#FAFAF9] px-1.5 py-0.5 rounded border border-[#E6E6E2] text-[#52524E]">
+                                  DA {s.authorityScore || 92}/100
+                                </span>
+                                <span aria-hidden="true">&middot;</span>
+                                <span className="font-mono-num text-[10px]">{s.date}</span>
+                              </div>
 
-                      <div className="pt-1.5 border-t border-[#E6E6E2] space-y-1 text-[11px]">
-                        <div><strong className="text-[#242424]">Positioning:</strong> {emp.positioning}</div>
-                        <div><strong className="text-[#242424]">Pricing:</strong> {emp.pricing}</div>
-                        <div><strong className="text-[#242424]">Moat:</strong> {emp.differentiation}</div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] text-[#858585]">
-                        <span>Signals: {emp.growthIndicators.join(' · ')}</span>
-                        {emp.website && (
-                          <a
-                            href={emp.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#C44D00] hover:underline"
-                          >
-                            Website
-                            <ExternalLink className="w-2.5 h-2.5" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => navigate('competitive-intelligence')}
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#C44D00] hover:text-[#A33E00] cursor-pointer"
-              >
-                Inspect {state.competitors.length} mapped competitors in Competitive Intelligence →
-              </button>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-08"
-              number="08"
-              title="Pricing Analysis"
-              factType="mixed"
-              collapsible
-              expanded={Boolean(expandedSections['08'])}
-              onToggle={() => toggleReportSection('08')}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                {(activeReport.pricingAnalysis?.tiers || []).map((t) => (
-                  <div
-                    key={t.tier}
-                    className="p-3.5 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]"
-                  >
-                    <div className="text-xs text-[#686864]">{t.tier}</div>
-                    <div className="font-mono-num font-bold text-[#242424] mt-0.5">{t.range}</div>
-                    <div className="text-xs text-[#686864] mt-1">{t.positioning}</div>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-[#242424] font-medium">
-                Recommendation: {activeReport.pricingAnalysis?.recommendation}
-              </p>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-09"
-              number="09"
-              title="Market Opportunities & Discovery Engine"
-              factType="estimate"
-              collapsible
-              expanded={Boolean(expandedSections['09'])}
-              onToggle={() => toggleReportSection('09')}
-            >
-              {/* Structured Opportunity Attractiveness Cards */}
-              <div className="space-y-4">
-                {(activeReport.structuredOpportunities || []).map((opp) => (
-                  <div
-                    key={opp.id}
-                    className="p-4 sm:p-5 rounded-[12px] border border-[#E6E6E2] bg-[#FFFFFF] space-y-3 shadow-2xs hover:border-[#FF7417]/60 transition-all"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-heading text-base font-bold text-[#171717]">{opp.title}</h4>
-                          <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-[5px] bg-[#FFF0E5] text-[#C44D00]">
-                            Barrier: {opp.entryBarriers}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#686864] mt-1 leading-relaxed">{opp.description}</p>
-                      </div>
-
-                      {/* Attractiveness Composite Score Badge */}
-                      <div className="text-right">
-                        <span className="text-[10px] text-[#858585] uppercase tracking-wider block font-semibold">
-                          Attractiveness Score
-                        </span>
-                        <div className="font-mono-num text-xl font-bold text-[#FF7417]">
-                          {opp.scores.compositeAttractiveness}/100
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-[#FAFAF9] p-2.5 rounded-[8px] border border-[#E6E6E2]">
-                      <div>
-                        <span className="text-[#858585] block">Demand</span>
-                        <strong className="text-[#242424] font-mono-num">{opp.scores.demandScore}/100</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#858585] block">Differentiation</span>
-                        <strong className="text-[#242424] font-mono-num">{opp.scores.differentiationScore}/100</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#858585] block">Margin Headroom</span>
-                        <strong className="text-[#242424] font-mono-num">{opp.scores.marginScore}/100</strong>
-                      </div>
-                      <div>
-                        <span className="text-[#858585] block">Feasibility</span>
-                        <strong className="text-[#242424] font-mono-num">{opp.scores.feasibilityScore}/100</strong>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                      <div>
-                        <strong className="text-[#171717] block mb-1">Why This Opportunity Exists:</strong>
-                        <p className="text-[#52524E] leading-relaxed">{opp.whyItExists}</p>
-                        <div className="mt-1 text-[11px] text-[#686864] italic">
-                          Evidence: {opp.supportingEvidence}
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <div><strong className="text-[#171717]">Capital Req:</strong> <span className="text-[#52524E]">{opp.capitalRequirements}</span></div>
-                        <div><strong className="text-[#171717]">Target Economics:</strong> <span className="text-[#52524E]">{opp.potentialEconomics.marginPotential} (Est. CAC: {opp.potentialEconomics.estimatedCac})</span></div>
-                        <div><strong className="text-[#171717]">Target Buyers:</strong> <span className="text-[#52524E]">{opp.targetCustomers}</span></div>
-                      </div>
-                    </div>
-
-                    {/* Validation Experiment Card */}
-                    <div className="p-3 rounded-[8px] border border-[#CEE8DA] bg-[#ECF7F1]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                      <div className="space-y-0.5">
-                        <span className="text-[10px] font-semibold text-[#24724E] uppercase tracking-wider block">
-                          Recommended Validation Experiment
-                        </span>
-                        <strong className="text-[#171717]">{opp.validationExperiment.name}</strong>
-                        <p className="text-[#52524E] text-[11px]">{opp.validationExperiment.hypothesis}</p>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="text-right text-[11px]">
-                          <span className="block text-[#858585]">Budget: {opp.validationExperiment.budget}</span>
-                          <span className="block font-mono-num text-[#24724E] font-medium">{opp.validationExperiment.duration}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsChatDrawerOpen(true);
-                            handleSendChatMessage(`Explore the "${opp.title}" opportunity in more detail`);
-                          }}
-                          className="px-3 py-1.5 rounded-[7px] text-xs font-semibold text-white bg-[#171717] hover:bg-[#252525] cursor-pointer whitespace-nowrap"
-                        >
-                          Deep-Dive →
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {/* General bullets fallback */}
-                {(!activeReport.structuredOpportunities || activeReport.structuredOpportunities.length === 0) && (
-                  <ul className="space-y-1.5 text-sm">
-                    {(activeReport.marketOpportunities || []).map((op) => (
-                      <li key={op} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[#FF7417] shrink-0 mt-0.5" />
-                        <span>{op}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-10"
-              number="10"
-              title="Business Model Options"
-              factType="estimate"
-              collapsible
-              expanded={Boolean(expandedSections['10'])}
-              onToggle={() => toggleReportSection('10')}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {(activeReport.businessModelOptions || []).map((bm) => (
-                  <div key={bm.model} className="p-4 rounded-[10px] border border-[#E6E6E2]">
-                    <div className="text-xs font-semibold text-[#C44D00]">{bm.fit}</div>
-                    <div className="font-semibold text-[#242424] mt-0.5">{bm.model}</div>
-                    <div className="text-xs text-[#686864] mt-2">Pros: {bm.pros}</div>
-                    <div className="text-xs text-[#686864] mt-1">Trade-off: {bm.cons}</div>
-                  </div>
-                ))}
-              </div>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-11"
-              number="11"
-              title="Revenue Potential"
-              factType="estimate"
-              collapsible
-              expanded={Boolean(expandedSections['11'])}
-              onToggle={() => toggleReportSection('11')}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
-                  <div className="text-xs text-[#686864]">Year 1 Conservative Band</div>
-                  <div className="font-mono-num font-bold text-base text-[#242424] mt-1">
-                    {activeReport.revenuePotential?.year1Conservative}
-                  </div>
-                </div>
-                <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
-                  <div className="text-xs text-[#686864]">Year 1 Target Band</div>
-                  <div className="font-mono-num font-bold text-base text-[#C44D00] mt-1">
-                    {activeReport.revenuePotential?.year1Target}
-                  </div>
-                </div>
-              </div>
-              <p className="text-xs text-[#686864] mt-2">
-                {activeReport.revenuePotential?.unitEconomicsNote}
-              </p>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-12"
-              number="12"
-              title="Startup Cost Estimates"
-              factType="estimate"
-              collapsible
-              expanded={Boolean(expandedSections['12'])}
-              onToggle={() => toggleReportSection('12')}
-            >
-              <div className="divide-y divide-[#E6E6E2] border border-[#E6E6E2] rounded-[10px]">
-                {(activeReport.startupCostEstimates || []).map((c) => (
-                  <div
-                    key={c.category}
-                    className="p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <div>
-                      <div className="font-semibold text-[#242424]">{c.category}</div>
-                      <div className="text-[#686864]">{c.note}</div>
-                    </div>
-                    <span className="font-mono-num font-semibold text-[#242424]">{c.range}</span>
-                  </div>
-                ))}
-              </div>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-13"
-              number="13"
-              title="Risks & Challenges"
-              factType="mixed"
-              collapsible
-              expanded={Boolean(expandedSections['13'])}
-              onToggle={() => toggleReportSection('13')}
-            >
-              <div className="space-y-2.5">
-                {(activeReport.risksAndChallenges || []).map((r) => (
-                  <div key={r.risk} className="p-3.5 rounded-[10px] border border-[#E6E6E2]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#242424]">{r.risk}</span>
-                      <PriorityBadge priority={r.severity} />
-                    </div>
-                    <div className="text-xs text-[#686864] mt-1">Mitigation: {r.mitigation}</div>
-                  </div>
-                ))}
-              </div>
-            </ResearchReportSection>
-
-            {/* Kill Switches — Test Before You Build validation matrix */}
-            {activeReport.criticalAssumptions && activeReport.criticalAssumptions.length > 0 && (
-              <div id="section-KS">
-                <KillSwitchesSection
-                  assumptions={activeReport.criticalAssumptions}
-                  isPromoted={(assumption) =>
-                    state.experiments.some(
-                      (e) =>
-                        e.hypothesis === assumption.assumption ||
-                        e.title === `Validation Test: ${assumption.assumption.slice(0, 60)}` ||
-                        e.title === `Kill Switch: ${assumption.assumption.slice(0, 60)}`
-                    )
-                  }
-                  onViewInGrowthPlanner={() =>
-                    navigate('growth-director', { growthTab: 'experiments' })
-                  }
-                  onPromoteToExperiment={(assumption) => {
-                    const alreadyExists = state.experiments.some(
-                      (e) =>
-                        e.hypothesis === assumption.assumption ||
-                        e.title === `Validation Test: ${assumption.assumption.slice(0, 60)}` ||
-                        e.title === `Kill Switch: ${assumption.assumption.slice(0, 60)}`
-                    );
-                    if (alreadyExists) {
-                      showToast('Already in Growth Planner → Experiments');
-                      return;
-                    }
-                    addExperiment(
-                      {
-                        title: `Validation Test: ${assumption.assumption.slice(0, 60)}`,
-                        hypothesis: assumption.assumption,
-                        objective: 'Validate critical assumption before committing capital',
-                        targetAudience: activeReport.targetMarket,
-                        action: assumption.howToTest,
-                        successMetric: assumption.successSignal,
-                        budget: 'TBD',
-                        startDate: new Date().toISOString().slice(0, 10),
-                        endDate: 'TBD',
-                        status: 'Planned',
-                        results: '',
-                        learnings: '',
-                        riskLevel: assumption.riskLevel,
-                        howToTest: assumption.howToTest,
-                        timeline: assumption.timeline,
-                        successSignal: assumption.successSignal,
-                        stopIfCondition: assumption.stopIfCondition,
-                        isKillSwitch: true,
-                      },
-                      { toastMessage: 'Validation test added to Growth Planner → Experiments' }
-                    );
-                  }}
-                />
-              </div>
-            )}
-
-            <ResearchReportSection
-              id="section-14"
-              number="14"
-              title="Validation Experiments"
-              factType="estimate"
-              collapsible
-              expanded={Boolean(expandedSections['14'])}
-              onToggle={() => toggleReportSection('14')}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {(activeReport.validationExperiments || []).map((ex) => (
-                  <div
-                    key={ex.title}
-                    className="p-4 rounded-[10px] bg-[#F5F5F4] border border-[#E6E6E2]"
-                  >
-                    <div className="font-semibold text-[#242424] text-sm">{ex.title}</div>
-                    <div className="text-xs text-[#C44D00] mt-1">
-                      Success threshold: {ex.metric}
-                    </div>
-                    <div className="text-xs text-[#686864] mt-0.5">Timeframe: {ex.timeframe}</div>
-                  </div>
-                ))}
-              </div>
-            </ResearchReportSection>
-
-            <ResearchReportSection
-              id="section-15"
-              number="15"
-              title="Final Recommendation & Live Search Grounding"
-              factType="mixed"
-              collapsible
-              expanded={Boolean(expandedSections['15'])}
-              onToggle={() => toggleReportSection('15')}
-            >
-              <IntelligenceSurface variant="dark" className="p-4 sm:p-5 mb-5">
-                <div className="text-xs text-[#FF8A36] font-semibold inline-flex items-center gap-2">
-                  <IntelligenceOrb size="xs" state="active" />
-                  <span>Strategic Verdict</span>
-                </div>
-                <p className="text-sm text-white mt-1.5 leading-relaxed">
-                  {activeReport.finalRecommendation?.verdict || ''}
-                </p>
-              </IntelligenceSurface>
-
-              {/* Direct Web Search Source Badges: Grounded Market Statistics Grid */}
-              <div className="space-y-3 mb-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6E6E2]">
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4 text-[#FF7417]" />
-                    <span className="font-semibold text-xs text-[#242424] uppercase tracking-wider">
-                      Verified Market Statistics & Evidence Citations
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF5EF] text-[#24724E] border border-[#CDE5D7]">
-                    <span className="w-2 h-2 rounded-full bg-[#24724E] animate-pulse"></span>
-                    Direct Web Search Grounded
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {(activeReport.sources || []).map((s, idx) => {
-                    const domainName =
-                      s.domain ||
-                      (s.url
-                        ? (() => {
-                            try {
-                              return new URL(s.url).hostname.replace(/^www\./, '');
-                            } catch {
-                              return 'verified-source.org';
-                            }
-                          })()
-                        : 'statista.com');
-
-                    const rep = s.domainReputation || 'Primary Benchmark';
-                    const repBadgeClass =
-                      rep === 'Gov / Statistical'
-                        ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
-                        : rep === 'Academic / Institutional'
-                          ? 'bg-[#FAF5FF] text-[#7E22CE] border-[#E9D5FF]'
-                          : rep === 'Industry Leader'
-                            ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
-                            : rep === 'Market Analysis'
-                              ? 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]'
-                              : 'bg-[#EEF2FF] text-[#4338CA] border-[#CDD5FE]';
-
-                    const metricName =
-                      s.metricCited ||
-                      (idx === 0
-                        ? 'Total Addressable Market (TAM)'
-                        : idx === 1
-                          ? 'Serviceable Addressable Market (SAM)'
-                          : idx === 2
-                            ? 'Target Customer Retention & Churn'
-                            : 'Category Demand Velocity');
-
-                    const metricVal =
-                      s.metricValue ||
-                      (idx === 0
-                        ? activeReport.tamSamSom?.tamLabel || ''
-                        : idx === 1
-                          ? activeReport.tamSamSom?.samLabel || ''
-                          : idx === 2
-                            ? '3.0% Monthly Churn'
-                            : '14.2% YoY Growth');
-
-                    const metricContext =
-                      s.statisticContext ||
-                      (idx === 0
-                        ? activeReport.tamSamSom?.tamBasis || ''
-                        : idx === 1
-                          ? activeReport.tamSamSom?.samBasis || ''
-                          : s.title);
-
-                    return (
-                      <div
-                        key={`stat-citation-${s.title}-${idx}`}
-                        className="rounded-[12px] border border-[#E6E6E2] bg-[#FAFAF9]/60 p-4 space-y-3 hover:border-[#FF7417]/50 hover:bg-[#FFFFFF] transition-all shadow-2xs"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <span className="text-[11px] font-semibold text-[#858585] uppercase tracking-wider block">
-                              {metricName}
-                            </span>
-                            <div className="font-mono-num text-lg font-bold text-[#171717]">
-                              {metricVal}
+                              {s.url && (
+                                <a
+                                  href={s.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF7417] hover:underline"
+                                >
+                                  Verify Evidence
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
                             </div>
                           </div>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#24724E] bg-[#EAF5EF] px-2 py-0.5 rounded-full border border-[#CDE5D7] shrink-0">
-                            <CheckCircle2 className="w-3 h-3 text-[#24724E]" />
-                            Live Verified
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-[#52524E] leading-relaxed line-clamp-2">
-                          {metricContext}
-                        </p>
-
-                        {/* Domain Favicon Pill with Direct Web Citation */}
-                        <div className="pt-2 border-t border-[#EAEAE7] flex flex-wrap items-center justify-between gap-2">
-                          <a
-                            href={s.url || '#'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Verify evidence from ${s.publisher} on ${domainName}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-[#E6E6E2] bg-[#FFFFFF] hover:bg-[#FFF0E5] hover:border-[#FF7417] text-[#242424] transition-all group max-w-full"
-                          >
-                            {!domainName.includes('brainwise') && !domainName.includes('.local') && (
-                              <img
-                                src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
-                                alt=""
-                                className="w-3.5 h-3.5 rounded-xs shrink-0 bg-white"
-                                onError={(e) => {
-                                  (e.target as HTMLElement).style.display = 'none';
-                                }}
-                              />
-                            )}
-                            <span className="font-semibold text-[11px] text-[#242424] group-hover:text-[#C44D00] truncate">
-                              {s.publisher || domainName}
-                            </span>
-                            <span className="text-[10px] text-[#858585] font-mono shrink-0">
-                              · {domainName}
-                            </span>
-                            <ExternalLink className="w-3 h-3 text-[#858585] group-hover:text-[#FF7417] shrink-0" />
-                          </a>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${repBadgeClass}`}
-                            >
-                              {rep}
-                            </span>
-                            <span className="font-mono-num text-[10px] bg-[#FFFFFF] px-1.5 py-0.5 rounded border border-[#E6E6E2] text-[#52524E]">
-                              DA {s.authorityScore || 92}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Feature 2: Institutional Evidence Deck & Source Ledger */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6E6E2]">
-                  <div className="flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-[#FF7417]" />
-                    <span className="font-semibold text-xs text-[#242424] uppercase tracking-wider">
-                      Grounding & Evidence Ledger ({activeReport.sources.length} Cited Sources)
-                    </span>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <span className="text-xs text-[#686864]">
-                    Institutional research documents & live registry citations
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {activeReport.sources.map((s, idx) => {
-                    const domainName =
-                      s.domain ||
-                      (s.url
-                        ? (() => {
-                            try {
-                              return new URL(s.url).hostname.replace(/^www\./, '');
-                            } catch {
-                              return 'verified-source.org';
-                            }
-                          })()
-                        : 'statista.com');
-
-                    const rep = s.domainReputation || 'Primary Benchmark';
-                    const repBadgeClass =
-                      rep === 'Gov / Statistical'
-                        ? 'bg-[#EAF5EF] text-[#24724E] border-[#CDE5D7]'
-                        : rep === 'Academic / Institutional'
-                          ? 'bg-[#FAF5FF] text-[#7E22CE] border-[#E9D5FF]'
-                          : rep === 'Industry Leader'
-                            ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
-                            : rep === 'Market Analysis'
-                              ? 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]'
-                              : 'bg-[#EEF2FF] text-[#4338CA] border-[#CDD5FE]';
-
-                    const citedTag = s.metricCited || s.metricValue;
-
-                    return (
-                      <div
-                        key={s.title + idx}
-                        className="rounded-[10px] border border-[#E6E6E2] bg-[#FFFFFF] p-3.5 space-y-2 hover:border-[#FF7417]/50 transition-colors shadow-2xs"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            {!domainName.includes('brainwise') && !domainName.includes('.local') && (
-                              <img
-                                src={`https://www.google.com/s2/favicons?domain=${domainName}&sz=32`}
-                                alt=""
-                                className="w-4 h-4 rounded-xs shrink-0 bg-[#FAFAF9]"
-                                onError={(e) => {
-                                  (e.target as HTMLElement).style.display = 'none';
-                                }}
-                              />
-                            )}
-                            <span className="font-semibold text-xs text-[#242424] truncate">
-                              {s.publisher}
-                            </span>
-                            <span className="text-[10px] text-[#858585] font-mono shrink-0">
-                              {domainName}
-                            </span>
-                          </div>
-
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${repBadgeClass}`}
-                          >
-                            {rep}
-                          </span>
-                        </div>
-
-                        <div className="text-xs font-medium text-[#242424] leading-snug">
-                          {s.title}
-                        </div>
-
-                        {citedTag && (
-                          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[#FFF8F2] border border-[#FFE0CC] text-[10px] text-[#C44D00] font-medium">
-                            <TrendingUp className="w-3 h-3 text-[#FF7417]" />
-                            <span>
-                              Cited:{' '}
-                              {s.metricCited
-                                ? `${s.metricCited} (${s.metricValue})`
-                                : s.metricValue}
-                            </span>
-                          </div>
-                        )}
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#F5F5F4] text-[11px] text-[#686864]">
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#24724E]">
-                              <CheckCircle2 className="w-3 h-3 text-[#24724E]" />
-                              Live Verified
-                            </span>
-                            <span aria-hidden="true">&middot;</span>
-                            <span className="font-mono-num text-[10px] bg-[#FAFAF9] px-1.5 py-0.5 rounded border border-[#E6E6E2] text-[#52524E]">
-                              DA {s.authorityScore || 92}/100
-                            </span>
-                            <span aria-hidden="true">&middot;</span>
-                            <span className="font-mono-num text-[10px]">{s.date}</span>
-                          </div>
-
-                          {s.url && (
-                            <a
-                              href={s.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF7417] hover:underline"
-                            >
-                              Verify Evidence
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </ResearchReportSection>
-            </>
+                </ResearchReportSection>
+              </>
             )}
           </div>
         </div>
@@ -3442,7 +3543,9 @@ export const IdeaIntelligencePage: React.FC = () => {
                 >
                   <div className="text-[10px] opacity-70 flex items-center justify-between">
                     <span>{msg.role === 'user' ? 'You' : 'Idea Intelligence Agent'}</span>
-                    <span className="font-mono-num">{msg.timestamp?.slice ? msg.timestamp.slice(11, 16) : ''}</span>
+                    <span className="font-mono-num">
+                      {msg.timestamp?.slice ? msg.timestamp.slice(11, 16) : ''}
+                    </span>
                   </div>
                   <div className="whitespace-pre-line leading-relaxed">{msg.content}</div>
 
@@ -3450,16 +3553,30 @@ export const IdeaIntelligencePage: React.FC = () => {
                   {msg.financialRecalculation && (
                     <div className="mt-2 p-2.5 rounded-[8px] bg-white border border-[#CEE8DA] text-[#242424] space-y-1">
                       <div className="flex items-center justify-between">
-                        <strong className="text-[11px] text-[#24724E]">{msg.financialRecalculation.scenarioName}</strong>
+                        <strong className="text-[11px] text-[#24724E]">
+                          {msg.financialRecalculation.scenarioName}
+                        </strong>
                         <span className="text-[10px] px-1.5 py-0.5 rounded-[4px] bg-[#EBF7EE] text-[#24724E] font-bold">
                           {msg.financialRecalculation.feasibilityVerdict}
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-1.5 text-[10px] pt-1">
-                        <div>Budget: <strong className="font-mono-num">{msg.financialRecalculation.startupBudget}</strong></div>
-                        <div>Break-Even: <strong className="font-mono-num">{msg.financialRecalculation.breakEvenUnits} units/mo</strong></div>
+                        <div>
+                          Budget:{' '}
+                          <strong className="font-mono-num">
+                            {msg.financialRecalculation.startupBudget}
+                          </strong>
+                        </div>
+                        <div>
+                          Break-Even:{' '}
+                          <strong className="font-mono-num">
+                            {msg.financialRecalculation.breakEvenUnits} units/mo
+                          </strong>
+                        </div>
                       </div>
-                      <p className="text-[10px] text-[#686864] pt-1 italic">{msg.financialRecalculation.notes}</p>
+                      <p className="text-[10px] text-[#686864] pt-1 italic">
+                        {msg.financialRecalculation.notes}
+                      </p>
                     </div>
                   )}
 
@@ -3563,12 +3680,16 @@ export const IdeaIntelligencePage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3 rounded-[8px] border border-[#E6E6E2]">
-                    <span className="text-[#858585] block font-semibold mb-1">Target Persona & Geography</span>
+                    <span className="text-[#858585] block font-semibold mb-1">
+                      Target Persona & Geography
+                    </span>
                     <strong className="text-[#242424] block">{activeReport.targetMarket}</strong>
                     <span className="text-[#686864]">{activeReport.geography}</span>
                   </div>
                   <div className="p-3 rounded-[8px] border border-[#E6E6E2]">
-                    <span className="text-[#858585] block font-semibold mb-1">Pricing & Initial Capital</span>
+                    <span className="text-[#858585] block font-semibold mb-1">
+                      Pricing & Initial Capital
+                    </span>
                     <strong className="text-[#242424] block">
                       {activeReport.pricingAnalysis?.tiers?.[0]?.range ||
                         activeReport.validationScorecard?.willingnessToPay?.estimatedPriceRange ||
@@ -3581,7 +3702,9 @@ export const IdeaIntelligencePage: React.FC = () => {
                 </div>
 
                 <div className="p-3 rounded-[8px] border border-[#E6E6E2] bg-white space-y-2">
-                  <span className="font-semibold text-[#171717] block">90-Day Execution Roadmap:</span>
+                  <span className="font-semibold text-[#171717] block">
+                    90-Day Execution Roadmap:
+                  </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                     <div className="p-2 rounded-[6px] bg-[#FAFAF9]">
                       <strong className="text-[#C44D00] block mb-1">Day 1–30: Validation</strong>
@@ -3593,7 +3716,8 @@ export const IdeaIntelligencePage: React.FC = () => {
                     <div className="p-2 rounded-[6px] bg-[#FAFAF9]">
                       <strong className="text-[#C44D00] block mb-1">Day 31–60: Acquisition</strong>
                       <span className="text-[#52524E]">
-                        Convert early pilot users, validate core wedge, and track rivals in Market Watch.
+                        Convert early pilot users, validate core wedge, and track rivals in Market
+                        Watch.
                       </span>
                     </div>
                     <div className="p-2 rounded-[6px] bg-[#FAFAF9]">
@@ -3614,7 +3738,8 @@ export const IdeaIntelligencePage: React.FC = () => {
                     className="mt-0.5 rounded-[4px] text-[#FF7417] focus:ring-[#FF7417]"
                   />
                   <span className="text-[11px] text-[#242424] leading-relaxed">
-                    <strong>I explicitly approve this business direction.</strong> I understand this will hatch and update my central Business Brain with these confirmed parameters.
+                    <strong>I explicitly approve this business direction.</strong> I understand this
+                    will hatch and update my central Business Brain with these confirmed parameters.
                   </span>
                 </label>
               </div>
@@ -3779,15 +3904,18 @@ export const IdeaIntelligencePage: React.FC = () => {
         })()}
         secondaryAction={{
           label: 'Market Sizing Model',
-          onClick: () => document.getElementById('market-sizing-section')?.scrollIntoView({ behavior: 'smooth' }),
+          onClick: () =>
+            document
+              .getElementById('market-sizing-section')
+              ?.scrollIntoView({ behavior: 'smooth' }),
           icon: <BarChart3 className="w-3.5 h-3.5 text-[#71717A]" />,
         }}
         proofTelemetry={(() => {
           const hasIdeaData = Boolean(activeReport || state.reports.length > 0);
           const score = hasIdeaData
-            ? (activeReport?.validationScorecard?.viabilityScore ||
-                state.reports[0]?.validationScorecard?.viabilityScore ||
-                0)
+            ? activeReport?.validationScorecard?.viabilityScore ||
+              state.reports[0]?.validationScorecard?.viabilityScore ||
+              0
             : 0;
           return {
             confidenceScore: score,
@@ -3811,7 +3939,9 @@ export const IdeaIntelligencePage: React.FC = () => {
               },
               {
                 label: 'TAM/SAM Estimation Model',
-                value: hasIdeaData ? (activeReport?.tamSamSom?.tamLabel || '3-Tier Sensitivity') : 'Standby',
+                value: hasIdeaData
+                  ? activeReport?.tamSamSom?.tamLabel || '3-Tier Sensitivity'
+                  : 'Standby',
                 subtext: hasIdeaData ? 'Conservative / Base / Aggressive' : 'Awaiting input idea',
                 status: hasIdeaData ? 'verified' : 'inferred',
               },
@@ -3855,8 +3985,9 @@ export const IdeaIntelligencePage: React.FC = () => {
           <div className="flex items-start sm:items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#24724E] shrink-0 mt-0.5 sm:mt-0" />
             <span className="text-[#52524E]">
-              <strong className="text-[#171717]">Active Business Brain:</strong> {activeVentureTitle}.
-              You can explore other ideas below, and switch anytime by abandoning your current idea first.
+              <strong className="text-[#171717]">Active Business Brain:</strong>{' '}
+              {activeVentureTitle}. You can explore other ideas below, and switch anytime by
+              abandoning your current idea first.
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -3924,12 +4055,20 @@ export const IdeaIntelligencePage: React.FC = () => {
               {/* Trust & Social Proof Header */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E6E2] shadow-2xs text-xs">
                 <div className="flex -space-x-1.5 overflow-hidden">
-                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#FF7417]/20 text-[9px] font-bold text-[#FF7417] text-center leading-4">B</span>
-                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#1E6543]/20 text-[9px] font-bold text-[#1E6543] text-center leading-4">W</span>
-                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#2563EB]/20 text-[9px] font-bold text-[#2563EB] text-center leading-4">AI</span>
+                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#FF7417]/20 text-[9px] font-bold text-[#FF7417] text-center leading-4">
+                    B
+                  </span>
+                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#1E6543]/20 text-[9px] font-bold text-[#1E6543] text-center leading-4">
+                    W
+                  </span>
+                  <span className="inline-block h-4 w-4 rounded-full ring-1 ring-white bg-[#2563EB]/20 text-[9px] font-bold text-[#2563EB] text-center leading-4">
+                    AI
+                  </span>
                 </div>
                 <span className="text-[#FF7417] font-bold">★★★★★</span>
-                <span className="text-[#52524E] font-medium">10,000+ Business Scenarios Validated</span>
+                <span className="text-[#52524E] font-medium">
+                  10,000+ Business Scenarios Validated
+                </span>
               </div>
 
               {/* Hero Headline */}
@@ -3939,17 +4078,14 @@ export const IdeaIntelligencePage: React.FC = () => {
                   <span className="text-[#FF7417]">nobody wants.</span>
                 </h1>
                 <p className="text-sm sm:text-base text-[#686864] max-w-xl mx-auto leading-relaxed">
-                  Join founders who validated first. Market sizing, competitor breakdown, viability score, and risk flags—all in the time it takes to finish your coffee.
+                  Join founders who validated first. Market sizing, competitor breakdown, viability
+                  score, and risk flags—all in the time it takes to finish your coffee.
                 </p>
               </div>
 
               {/* Omnibar Input Card */}
               <motion.form
-                animate={
-                  isQuickShaking && !reduced
-                    ? { x: [0, -7, 7, -5, 5, -2, 2, 0] }
-                    : { x: 0 }
-                }
+                animate={isQuickShaking && !reduced ? { x: [0, -7, 7, -5, 5, -2, 2, 0] } : { x: 0 }}
                 transition={{ duration: 0.36 }}
                 data-tour="idea-prompt-box"
                 onSubmit={(e) => {
@@ -3970,7 +4106,10 @@ export const IdeaIntelligencePage: React.FC = () => {
                       title="Attach extra context or assumptions"
                       onClick={() => setIsContextDrawerOpen((prev) => !prev)}
                       className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
-                        isContextDrawerOpen || contextAudience || hasCustomContextGeo || contextGeography !== 'India (Pan-India)'
+                        isContextDrawerOpen ||
+                        contextAudience ||
+                        hasCustomContextGeo ||
+                        contextGeography !== 'India (Pan-India)'
                           ? 'bg-[#FFF0E5] text-[#FF7417] border-[#FF7417]/30'
                           : 'text-[#858585] border-transparent hover:bg-[#F5F5F4]'
                       }`}
@@ -4015,7 +4154,9 @@ export const IdeaIntelligencePage: React.FC = () => {
                 {isContextDrawerOpen && (
                   <div className="mt-3 pt-3 border-t border-[#EAEAE7] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs animate-in fade-in duration-150">
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">Target Geography</label>
+                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                        Target Geography
+                      </label>
                       <input
                         type="text"
                         value={contextGeography}
@@ -4047,7 +4188,9 @@ export const IdeaIntelligencePage: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">Target Customer / Persona</label>
+                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                        Target Customer / Persona
+                      </label>
                       <input
                         type="text"
                         value={contextAudience}
@@ -4057,7 +4200,9 @@ export const IdeaIntelligencePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">Initial Budget / Capital</label>
+                      <label className="block text-[11px] font-semibold text-[#686864] mb-1">
+                        Initial Budget / Capital
+                      </label>
                       <input
                         type="text"
                         value={contextBudget}
@@ -4076,75 +4221,77 @@ export const IdeaIntelligencePage: React.FC = () => {
                 </p>
               )}
 
-          {/* Micro Trust Indicators & Sample Pickers */}
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#858585]">
-            <button
-              type="button"
-              onClick={() => setIsContextDrawerOpen((v) => !v)}
-              className="text-[#FF7417] hover:underline font-semibold cursor-pointer"
-            >
-              {isContextDrawerOpen ? '− Hide context' : '+ Add context (Optional)'}
-            </button>
-            <span aria-hidden="true">·</span>
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#1E6543]" />
-              No card required
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" />
-              Your idea is confidential &amp; safe
-            </span>
-          </div>
+              {/* Micro Trust Indicators & Sample Pickers */}
+              <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#858585]">
+                <button
+                  type="button"
+                  onClick={() => setIsContextDrawerOpen((v) => !v)}
+                  className="text-[#FF7417] hover:underline font-semibold cursor-pointer"
+                >
+                  {isContextDrawerOpen ? '− Hide context' : '+ Add context (Optional)'}
+                </button>
+                <span aria-hidden="true">·</span>
+                <span className="flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1E6543]" />
+                  No card required
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+                  Your idea is confidential &amp; safe
+                </span>
+              </div>
 
-          {/* Sample Ideas Quick Presets (Dynamic Trending Forum Ideas) */}
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span
-              className="text-[#858585] inline-flex items-center gap-1"
-              title={
-                trendingSourceMode === 'LIVE_FORUMS'
-                  ? 'Live trending startup discussions from Reddit, Quora & founder forums'
-                  : trendingSourceMode === 'AI_GROUNDED'
-                    ? 'AI-grounded startup trends from Reddit & Quora'
-                    : 'Curated founder forum startup ideas'
-              }
-            >
-              No ideas? Try one:
-            </span>
-            {trendingIdeas.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                title={
-                  preset.trendSignal
-                    ? `${preset.sourcePlatform}${preset.sourceCommunity ? ` (${preset.sourceCommunity})` : ''} — ${preset.trendSignal}`
-                    : preset.prompt
-                }
-                onClick={() => {
-                  setQuickIdeaInput(preset.prompt);
-                  handleStartAutonomousResearch(preset.prompt);
-                }}
-                className="px-2.5 py-1 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#52524E] cursor-pointer transition-colors shadow-2xs inline-flex items-center gap-1.5"
-              >
-                {preset.sourcePlatform && (
-                  <span className="text-[10px] font-semibold text-[#858585]">
-                    {preset.sourcePlatform}
-                  </span>
-                )}
-                <span>{preset.label} →</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => loadTrendingIdeas(true)}
-              disabled={isLoadingTrendingIdeas}
-              title="Refresh trending startup ideas from Reddit, Quora & founder forums"
-              aria-label="Refresh trending startup ideas"
-              className="p-1.5 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#858585] cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3 h-3 ${isLoadingTrendingIdeas ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
+              {/* Sample Ideas Quick Presets (Dynamic Trending Forum Ideas) */}
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+                <span
+                  className="text-[#858585] inline-flex items-center gap-1"
+                  title={
+                    trendingSourceMode === 'LIVE_FORUMS'
+                      ? 'Live trending startup discussions from Reddit, Quora & founder forums'
+                      : trendingSourceMode === 'AI_GROUNDED'
+                        ? 'AI-grounded startup trends from Reddit & Quora'
+                        : 'Curated founder forum startup ideas'
+                  }
+                >
+                  No ideas? Try one:
+                </span>
+                {trendingIdeas.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    title={
+                      preset.trendSignal
+                        ? `${preset.sourcePlatform}${preset.sourceCommunity ? ` (${preset.sourceCommunity})` : ''} — ${preset.trendSignal}`
+                        : preset.prompt
+                    }
+                    onClick={() => {
+                      setQuickIdeaInput(preset.prompt);
+                      handleStartAutonomousResearch(preset.prompt);
+                    }}
+                    className="px-2.5 py-1 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#52524E] cursor-pointer transition-colors shadow-2xs inline-flex items-center gap-1.5"
+                  >
+                    {preset.sourcePlatform && (
+                      <span className="text-[10px] font-semibold text-[#858585]">
+                        {preset.sourcePlatform}
+                      </span>
+                    )}
+                    <span>{preset.label} →</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => loadTrendingIdeas(true)}
+                  disabled={isLoadingTrendingIdeas}
+                  title="Refresh trending startup ideas from Reddit, Quora & founder forums"
+                  aria-label="Refresh trending startup ideas"
+                  className="p-1.5 rounded-full border border-[#E6E6E2] bg-white hover:border-[#FF7417] hover:text-[#FF7417] text-[#858585] cursor-pointer transition-colors shadow-2xs disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${isLoadingTrendingIdeas ? 'animate-spin' : ''}`}
+                  />
+                </button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

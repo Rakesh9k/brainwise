@@ -52,9 +52,9 @@ export interface GrowthTaskPlan {
   estimatedEffortHours: number;
   priority: 'HIGH' | 'MEDIUM' | 'LOW';
   iceScore: {
-    impact: number;      // 1-10
-    confidence: number;  // 1-10
-    ease: number;        // 1-10
+    impact: number; // 1-10
+    confidence: number; // 1-10
+    ease: number; // 1-10
     compositeScore: number; // Impact * Confidence * Ease (1-1000)
   };
   dependencies: string[];
@@ -79,7 +79,12 @@ export interface GrowthOpportunity {
   opportunityId: string;
   workspaceId: string;
   title: string;
-  category: 'CUSTOMER_ACQUISITION' | 'CONVERSION_OPTIMIZATION' | 'RETENTION' | 'REFERRAL_VIRALITY' | 'PRICING_POWER';
+  category:
+    | 'CUSTOMER_ACQUISITION'
+    | 'CONVERSION_OPTIMIZATION'
+    | 'RETENTION'
+    | 'REFERRAL_VIRALITY'
+    | 'PRICING_POWER';
   summary: string;
   rationale: string;
   estimatedRevenueImpactMonthly: number;
@@ -128,7 +133,11 @@ export class GrowthDirectorService {
   /**
    * Calculates ICE composite score deterministically
    */
-  public calculateIceScore(impact: number, confidence: number, ease: number): {
+  public calculateIceScore(
+    impact: number,
+    confidence: number,
+    ease: number
+  ): {
     impact: number;
     confidence: number;
     ease: number;
@@ -162,7 +171,8 @@ export class GrowthDirectorService {
 
     if (!isLowBudget) return tasks;
 
-    const paidAdsPattern = /\b(meta\s*ads?|facebook\s*ads?|instagram\s*ads?|google\s*ads?|ppc|paid\s*(ads?|media|acquisition|campaigns?)|sponsored\s*posts?)\b/i;
+    const paidAdsPattern =
+      /\b(meta\s*ads?|facebook\s*ads?|instagram\s*ads?|google\s*ads?|ppc|paid\s*(ads?|media|acquisition|campaigns?)|sponsored\s*posts?)\b/i;
 
     return tasks.map((task) => {
       const combined = `${task.title} ${task.specificAction} ${task.expectedOutcome}`;
@@ -188,12 +198,16 @@ export class GrowthDirectorService {
   }): Promise<OperationalRoadmap> {
     const { workspaceId, focusCategory } = params;
 
-    // Fetch Business Brain budget guardrail if present
+    // Fetch Business Brain budget guardrail via canonical repository (with legacy profile fallback)
     let monthlyBudgetBand: string | undefined;
     try {
-      const brainSnap = await db.doc(`workspaces/${workspaceId}/businessBrain/profile`).get();
-      if (brainSnap.exists) {
-        monthlyBudgetBand = (brainSnap.data() as any)?.monthlyMarketingBudget;
+      const canonicalProfile = await businessProfileRepository.getProfile(workspaceId);
+      monthlyBudgetBand = (canonicalProfile as any)?.monthlyMarketingBudget;
+      if (!monthlyBudgetBand) {
+        const legacySnap = await db.doc(`workspaces/${workspaceId}/businessBrain/profile`).get();
+        if (legacySnap.exists) {
+          monthlyBudgetBand = (legacySnap.data() as any)?.monthlyMarketingBudget;
+        }
       }
     } catch {
       // Non-fatal fallback
@@ -206,7 +220,9 @@ export class GrowthDirectorService {
     });
 
     const now = new Date().toISOString();
-    const roadmapId = intelligence.roadmap.roadmapId || `rdm_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const roadmapId =
+      intelligence.roadmap.roadmapId ||
+      `rdm_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
 
     // Map opportunities to compatible format
     const opportunities: GrowthOpportunity[] = intelligence.opportunities.map((opp) => ({
@@ -263,7 +279,8 @@ export class GrowthDirectorService {
             unit: 'unit',
           },
           completionCriteria: t.completionCriteria,
-          status: t.status === 'COMPLETED' ? 'COMPLETED' : t.status === 'BLOCKED' ? 'BLOCKED' : 'PENDING',
+          status:
+            t.status === 'COMPLETED' ? 'COMPLETED' : t.status === 'BLOCKED' ? 'BLOCKED' : 'PENDING',
           createdAt: t.createdAt,
           updatedAt: t.updatedAt,
         };
@@ -285,7 +302,7 @@ export class GrowthDirectorService {
         status: 'pending',
         dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         notes: `Department: ${t.department} · Effort: ${t.estimatedEffortHours}h · Expected: ${t.expectedOutcome}`,
-        estimatedMinutes: Math.round(((t.estimatedEffortHours || 1) * 60)),
+        estimatedMinutes: Math.round((t.estimatedEffortHours || 1) * 60),
         createdBy: 'system_growth_director',
         createdAt: now,
         updatedAt: now,
@@ -334,7 +351,7 @@ export class GrowthDirectorService {
       throw new Error(`GrowthTask '${taskId}' not found in workspace '${workspaceId}'`);
     }
 
-    const currentTask = (snap.data() as unknown) as GrowthTaskPlan;
+    const currentTask = snap.data() as unknown as GrowthTaskPlan;
     const updatedTask: GrowthTaskPlan = {
       ...currentTask,
       status,
@@ -455,7 +472,9 @@ export class GrowthDirectorService {
       );
       const updatedMemory = {
         ...recordedMemory,
-        fatiguedThemes: Array.from(new Set([...(recordedMemory.fatiguedThemes || []), currentTask.title])),
+        fatiguedThemes: Array.from(
+          new Set([...(recordedMemory.fatiguedThemes || []), currentTask.title])
+        ),
         explicitExclusions: Array.from(
           new Set([
             ...(recordedMemory.explicitExclusions || []),
@@ -499,10 +518,13 @@ export class GrowthDirectorService {
   /**
    * Retrieves all growth tasks for a workspace, optionally filtered by time horizon or status
    */
-  public async getGrowthTasks(workspaceId: string, filter?: {
-    timeHorizon?: TimeHorizon;
-    status?: GrowthTaskStatus;
-  }): Promise<GrowthTaskPlan[]> {
+  public async getGrowthTasks(
+    workspaceId: string,
+    filter?: {
+      timeHorizon?: TimeHorizon;
+      status?: GrowthTaskStatus;
+    }
+  ): Promise<GrowthTaskPlan[]> {
     const coll = db.collection<GrowthTaskPlan>(`workspaces/${workspaceId}/growthTasks`);
     const snap = await coll.get();
     let tasks = snap.docs.map((d) => d.data()).filter((d): d is GrowthTaskPlan => Boolean(d));
@@ -521,7 +543,9 @@ export class GrowthDirectorService {
   /**
    * Comprehensive Executive Growth Intelligence Overview API
    */
-  public async getGrowthIntelligenceOverview(workspaceId: string): Promise<GrowthDirectorIntelligenceOverview> {
+  public async getGrowthIntelligenceOverview(
+    workspaceId: string
+  ): Promise<GrowthDirectorIntelligenceOverview> {
     return growthIntelligenceOrchestrator.orchestrateGrowthIntelligence({ workspaceId });
   }
 
@@ -559,7 +583,9 @@ export class GrowthDirectorService {
   // AI GROWTH AGENCY EXTENSIONS (Missions, Strategy, Departments, Execution, What-If)
   // =========================================================================
 
-  public async createMission(params: Parameters<typeof growthMissionEngine.createMission>[0]): Promise<GrowthMissionEntity> {
+  public async createMission(
+    params: Parameters<typeof growthMissionEngine.createMission>[0]
+  ): Promise<GrowthMissionEntity> {
     return growthMissionEngine.createMission(params);
   }
 
@@ -567,15 +593,21 @@ export class GrowthDirectorService {
     return growthMissionEngine.listMissions(workspaceId);
   }
 
-  public async transitionMissionStatus(params: Parameters<typeof growthMissionEngine.transitionMissionStatus>[0]): Promise<GrowthMissionEntity> {
+  public async transitionMissionStatus(
+    params: Parameters<typeof growthMissionEngine.transitionMissionStatus>[0]
+  ): Promise<GrowthMissionEntity> {
     return growthMissionEngine.transitionMissionStatus(params);
   }
 
-  public async recordMissionOutcome(params: Parameters<typeof growthMissionEngine.recordMissionOutcome>[0]): Promise<GrowthMissionEntity> {
+  public async recordMissionOutcome(
+    params: Parameters<typeof growthMissionEngine.recordMissionOutcome>[0]
+  ): Promise<GrowthMissionEntity> {
     return growthMissionEngine.recordMissionOutcome(params);
   }
 
-  public async formulateStrategy(params: Parameters<typeof growthStrategyArchitect.formulateStrategy>[0]): Promise<GrowthStrategyEntity> {
+  public async formulateStrategy(
+    params: Parameters<typeof growthStrategyArchitect.formulateStrategy>[0]
+  ): Promise<GrowthStrategyEntity> {
     return growthStrategyArchitect.formulateStrategy(params);
   }
 
@@ -587,43 +619,64 @@ export class GrowthDirectorService {
     return growthStrategyArchitect.getActiveStrategy(workspaceId);
   }
 
-  public generateMarketingCampaign(context: Parameters<typeof growthDepartmentEngines.generateMarketingCampaign>[0]) {
+  public generateMarketingCampaign(
+    context: Parameters<typeof growthDepartmentEngines.generateMarketingCampaign>[0]
+  ) {
     return growthDepartmentEngines.generateMarketingCampaign(context);
   }
 
-  public generateOutreachSequence(context: Parameters<typeof growthDepartmentEngines.generateOutreachSequence>[0]) {
+  public generateOutreachSequence(
+    context: Parameters<typeof growthDepartmentEngines.generateOutreachSequence>[0]
+  ) {
     return growthDepartmentEngines.generateOutreachSequence(context);
   }
 
-  public auditConversionFunnel(context: Parameters<typeof growthDepartmentEngines.auditConversionFunnel>[0]) {
+  public auditConversionFunnel(
+    context: Parameters<typeof growthDepartmentEngines.auditConversionFunnel>[0]
+  ) {
     return growthDepartmentEngines.auditConversionFunnel(context);
   }
 
-  public generateRetentionInitiatives(context: Parameters<typeof growthDepartmentEngines.generateRetentionInitiatives>[0]) {
+  public generateRetentionInitiatives(
+    context: Parameters<typeof growthDepartmentEngines.generateRetentionInitiatives>[0]
+  ) {
     return growthDepartmentEngines.generateRetentionInitiatives(context);
   }
 
-  public generatePartnershipProposals(context: Parameters<typeof growthDepartmentEngines.generatePartnershipProposals>[0]) {
+  public generatePartnershipProposals(
+    context: Parameters<typeof growthDepartmentEngines.generatePartnershipProposals>[0]
+  ) {
     return growthDepartmentEngines.generatePartnershipProposals(context);
   }
 
-  public computeGrowthFinancialModel(context: Parameters<typeof growthDepartmentEngines.computeGrowthFinancialModel>[0]) {
+  public computeGrowthFinancialModel(
+    context: Parameters<typeof growthDepartmentEngines.computeGrowthFinancialModel>[0]
+  ) {
     return growthDepartmentEngines.computeGrowthFinancialModel(context);
   }
 
-  public async enqueueExecutionJob(params: Parameters<typeof growthExecutionQueueService.enqueueJob>[0]): Promise<GrowthExecutionJob> {
+  public async enqueueExecutionJob(
+    params: Parameters<typeof growthExecutionQueueService.enqueueJob>[0]
+  ): Promise<GrowthExecutionJob> {
     return growthExecutionQueueService.enqueueJob(params);
   }
 
-  public async approveExecutionJob(params: Parameters<typeof growthExecutionQueueService.approveJob>[0]): Promise<GrowthExecutionJob> {
+  public async approveExecutionJob(
+    params: Parameters<typeof growthExecutionQueueService.approveJob>[0]
+  ): Promise<GrowthExecutionJob> {
     return growthExecutionQueueService.approveJob(params);
   }
 
-  public async rejectExecutionJob(params: Parameters<typeof growthExecutionQueueService.rejectJob>[0]): Promise<GrowthExecutionJob> {
+  public async rejectExecutionJob(
+    params: Parameters<typeof growthExecutionQueueService.rejectJob>[0]
+  ): Promise<GrowthExecutionJob> {
     return growthExecutionQueueService.rejectJob(params);
   }
 
-  public async processExecutionJob(workspaceId: string, jobId: string): Promise<GrowthExecutionJob> {
+  public async processExecutionJob(
+    workspaceId: string,
+    jobId: string
+  ): Promise<GrowthExecutionJob> {
     return growthExecutionQueueService.processJob(workspaceId, jobId);
   }
 
@@ -631,11 +684,15 @@ export class GrowthDirectorService {
     return growthExecutionQueueService.listJobs(workspaceId);
   }
 
-  public async simulateScenario(params: Parameters<typeof growthSimulatorEngine.simulateScenario>[0]): Promise<WhatIfScenarioModel> {
+  public async simulateScenario(
+    params: Parameters<typeof growthSimulatorEngine.simulateScenario>[0]
+  ): Promise<WhatIfScenarioModel> {
     return growthSimulatorEngine.simulateScenario(params);
   }
 
-  public async convertScenarioToMission(params: Parameters<typeof growthSimulatorEngine.convertScenarioToMission>[0]) {
+  public async convertScenarioToMission(
+    params: Parameters<typeof growthSimulatorEngine.convertScenarioToMission>[0]
+  ) {
     return growthSimulatorEngine.convertScenarioToMission(params);
   }
 
@@ -651,7 +708,9 @@ export class GrowthDirectorService {
     return growthModelAdapterEngine.getPlaybook(modelType);
   }
 
-  public evaluateGrowthMetrics(params: Parameters<typeof growthAnalyticsEngine.evaluateGrowthMetrics>[0]) {
+  public evaluateGrowthMetrics(
+    params: Parameters<typeof growthAnalyticsEngine.evaluateGrowthMetrics>[0]
+  ) {
     return growthAnalyticsEngine.evaluateGrowthMetrics(params);
   }
 }

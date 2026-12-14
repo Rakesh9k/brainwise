@@ -41,10 +41,15 @@ describe('PHASE 6 — MASTER BRAND STUDIO & DETERMINISTIC COLLATERAL SUITE', () 
     assert.equal(proposal.workspaceId, workspaceA);
     assert.equal(proposal.brandName, 'BrainWise Pro');
     assert.ok(proposal.usp.length > 10);
-    assert.ok(proposal.contrarianAngle.includes('LegacyCorp Analytics') || proposal.contrarianAngle.includes('incumbents'));
+    assert.ok(
+      proposal.contrarianAngle.includes('LegacyCorp Analytics') ||
+        proposal.contrarianAngle.includes('incumbents')
+    );
     assert.ok(proposal.personality.length >= 3);
     assert.ok(proposal.voiceDirectives.approvedClaims.length > 0);
-    assert.ok(proposal.voiceDirectives.forbiddenClaims.some((c) => c.toLowerCase().includes('video')));
+    assert.ok(
+      proposal.voiceDirectives.forbiddenClaims.some((c) => c.toLowerCase().includes('video'))
+    );
     assert.ok(proposal.competitorDifferentiators.length > 0);
   });
 

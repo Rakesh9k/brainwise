@@ -34,9 +34,18 @@ describe('BRAINWISE AUTHORITATIVE BRAND IDENTITY SYSTEM — PHASE 3 ACCEPTANCE T
       revenueModel: 'Omnichannel retail',
       primaryGoals: ['Expand national retail presence'],
       provenance: {
-        businessName: { source: 'USER_CONFIRMED', confidence: 1, verifiedAt: new Date().toISOString() },
+        businessName: {
+          source: 'USER_CONFIRMED',
+          confidence: 1,
+          verifiedAt: new Date().toISOString(),
+        },
       },
-      strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: [], lastUpdated: new Date().toISOString() },
+      strategicMemory: {
+        usedAngles: [],
+        fatiguedThemes: [],
+        explicitExclusions: [],
+        lastUpdated: new Date().toISOString(),
+      },
       approvalStatus: 'APPROVED',
       lastUpdated: new Date().toISOString(),
       version: 1,
@@ -72,7 +81,10 @@ describe('BRAINWISE AUTHORITATIVE BRAND IDENTITY SYSTEM — PHASE 3 ACCEPTANCE T
       assert.ok(variant.dimensions.width > 0, `Variant '${v}' must specify width`);
       assert.ok(variant.clearSpaceMultiplier > 0, `Variant '${v}' must specify clear space rule`);
       assert.ok(variant.minWidthPx > 0, `Variant '${v}' must specify minimum digital width`);
-      assert.ok(variant.minWidthPrintMm > 0, `Variant '${v}' must specify minimum print size in mm`);
+      assert.ok(
+        variant.minWidthPrintMm > 0,
+        `Variant '${v}' must specify minimum print size in mm`
+      );
       assert.equal(variant.isApproved, true);
     }
   });
@@ -126,7 +138,12 @@ describe('BRAINWISE AUTHORITATIVE BRAND IDENTITY SYSTEM — PHASE 3 ACCEPTANCE T
       revenueModel: 'Direct sales',
       primaryGoals: ['Expand sales'],
       provenance: {},
-      strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: [], lastUpdated: new Date().toISOString() },
+      strategicMemory: {
+        usedAngles: [],
+        fatiguedThemes: [],
+        explicitExclusions: [],
+        lastUpdated: new Date().toISOString(),
+      },
       approvalStatus: 'APPROVED',
       lastUpdated: new Date().toISOString(),
       version: 2,
@@ -165,7 +182,9 @@ describe('BRAINWISE AUTHORITATIVE BRAND IDENTITY SYSTEM — PHASE 3 ACCEPTANCE T
     assert.ok(compliantReport.overallScore >= 90, 'Compliant asset must score >= 90');
     assert.equal(compliantReport.status, 'compliant');
     assert.equal(compliantReport.detectedOffBrandColors.length, 0);
-    assert.ok(compliantReport.disclaimer.includes('AI-assisted brand compliance evaluation advisory'));
+    assert.ok(
+      compliantReport.disclaimer.includes('AI-assisted brand compliance evaluation advisory')
+    );
 
     // Test B: Asset with Off-Brand Unauthorized Color (#00FFFF Cyan) and Prohibited Claim
     const offBrandSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200">
@@ -186,9 +205,15 @@ describe('BRAINWISE AUTHORITATIVE BRAND IDENTITY SYSTEM — PHASE 3 ACCEPTANCE T
     assert.notEqual(violationReport.status, 'compliant');
     assert.ok(violationReport.detectedOffBrandColors.length > 0, 'Off-brand color must be flagged');
     assert.ok(violationReport.detectedOffBrandFonts.length > 0, 'Unapproved font must be flagged');
-    assert.ok(violationReport.detectedProhibitedClaims.length > 0, 'Prohibited claim must be caught');
+    assert.ok(
+      violationReport.detectedProhibitedClaims.length > 0,
+      'Prohibited claim must be caught'
+    );
     assert.ok(violationReport.remediatedSvg, 'Remediated SVG must be generated');
-    assert.ok(!violationReport.remediatedSvg.includes('#00FFFF'), 'Unapproved color must be replaced in remediated SVG');
+    assert.ok(
+      !violationReport.remediatedSvg.includes('#00FFFF'),
+      'Unapproved color must be replaced in remediated SVG'
+    );
   });
 
   // ===========================================================================

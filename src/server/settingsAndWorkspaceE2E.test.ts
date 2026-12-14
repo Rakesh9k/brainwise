@@ -73,67 +73,73 @@ test('Settings & Workspace E2E Integration Suite', async (t) => {
       assert.equal(invited.name, 'Elena Rostova');
     });
 
-    await t.test('3. Generates shareable cryptographic invitation link with 7-day expiry', async () => {
-      const res = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}/invitations`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({
-          email: 'advisor@venture.in',
-          role: 'Strategist',
-        }),
-      });
+    await t.test(
+      '3. Generates shareable cryptographic invitation link with 7-day expiry',
+      async () => {
+        const res = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}/invitations`, {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({
+            email: 'advisor@venture.in',
+            role: 'Strategist',
+          }),
+        });
 
-      assert.equal(res.status, 200);
-      const json = (await res.json()) as StandardApiResponse<any>;
-      assert.equal(json.success, true);
-      assert.ok(json.data.inviteToken.startsWith('inv_'));
-      assert.ok(json.data.inviteLink.includes('inviteToken='));
-      assert.ok(json.data.expiresAt);
-    });
+        assert.equal(res.status, 200);
+        const json = (await res.json()) as StandardApiResponse<any>;
+        assert.equal(json.success, true);
+        assert.ok(json.data.inviteToken.startsWith('inv_'));
+        assert.ok(json.data.inviteLink.includes('inviteToken='));
+        assert.ok(json.data.expiresAt);
+      }
+    );
 
-    await t.test('4. Updates workspace preferences: department AI reasoning tiers & webhooks', async () => {
-      const patchRes = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}`, {
-        method: 'PATCH',
-        headers: authHeaders,
-        body: JSON.stringify({
-          preferences: {
-            dateFormat: 'MMM D, YYYY',
-            defaultLandingView: 'growth-director',
-            compactDensity: true,
-            departmentAiTiers: {
-              ideaIntelligence: 'deep_reasoning',
-              competitiveIntelligence: 'deep_reasoning',
-              brandStudio: 'balanced',
-              growthDirector: 'fast',
+    await t.test(
+      '4. Updates workspace preferences: department AI reasoning tiers & webhooks',
+      async () => {
+        const patchRes = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}`, {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({
+            preferences: {
+              dateFormat: 'MMM D, YYYY',
+              defaultLandingView: 'growth-director',
+              compactDensity: true,
+              departmentAiTiers: {
+                ideaIntelligence: 'deep_reasoning',
+                competitiveIntelligence: 'deep_reasoning',
+                brandStudio: 'balanced',
+                growthDirector: 'fast',
+              },
             },
-          },
-          webhooks: {
-            slackWebhookUrl: 'https://hooks.slack.com/services/T00/B00/X00',
-            discordWebhookUrl: 'https://discord.com/api/webhooks/123/abc',
-          },
-        }),
-      });
+            webhooks: {
+              slackWebhookUrl: 'https://hooks.slack.com/services/T00/B00/X00',
+              discordWebhookUrl: 'https://discord.com/api/webhooks/123/abc',
+            },
+          }),
+        });
 
-      assert.equal(patchRes.status, 200);
-      const patchJson = (await patchRes.json()) as StandardApiResponse<any>;
-      assert.equal(patchJson.success, true);
+        assert.equal(patchRes.status, 200);
+        const patchJson = (await patchRes.json()) as StandardApiResponse<any>;
+        assert.equal(patchJson.success, true);
 
-      const getRes = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}`, {
-        headers: authHeaders,
-      });
+        const getRes = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}`, {
+          headers: authHeaders,
+        });
 
-      assert.equal(getRes.status, 200);
-      const getJson = (await getRes.json()) as StandardApiResponse<any>;
-      assert.equal(getJson.data.preferences?.compactDensity, true);
-      assert.equal(
-        getJson.data.preferences?.departmentAiTiers?.ideaIntelligence,
-        'deep_reasoning'
-      );
-      assert.equal(
-        getJson.data.webhooks?.slackWebhookUrl,
-        'https://hooks.slack.com/services/T00/B00/X00'
-      );
-    });
+        assert.equal(getRes.status, 200);
+        const getJson = (await getRes.json()) as StandardApiResponse<any>;
+        assert.equal(getJson.data.preferences?.compactDensity, true);
+        assert.equal(
+          getJson.data.preferences?.departmentAiTiers?.ideaIntelligence,
+          'deep_reasoning'
+        );
+        assert.equal(
+          getJson.data.webhooks?.slackWebhookUrl,
+          'https://hooks.slack.com/services/T00/B00/X00'
+        );
+      }
+    );
 
     await t.test('5. Manages Brand Guardrails & Negative Rules (exclusions API)', async () => {
       // Add negative rule
@@ -165,20 +171,23 @@ test('Settings & Workspace E2E Integration Suite', async (t) => {
       assert.equal(delJson.success, true);
     });
 
-    await t.test('6. Executes DPDPA 2023 Section 12 Data Erasure with statutory tax notice', async () => {
-      const eraseRes = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}/dpdpa-erasure`, {
-        method: 'DELETE',
-        headers: authHeaders,
-      });
+    await t.test(
+      '6. Executes DPDPA 2023 Section 12 Data Erasure with statutory tax notice',
+      async () => {
+        const eraseRes = await fetch(`${baseUrl}/api/v1/workspaces/${workspaceId}/dpdpa-erasure`, {
+          method: 'DELETE',
+          headers: authHeaders,
+        });
 
-      assert.equal(eraseRes.status, 200);
-      const eraseJson = (await eraseRes.json()) as StandardApiResponse<any>;
-      assert.equal(eraseJson.success, true);
-      assert.equal(eraseJson.data.status, 'DATA_PURGED_DPDPA_COMPLIANT');
-      assert.ok(eraseJson.data.purgedCategories.includes('businessBrain'));
-      assert.ok(eraseJson.data.retainedCategories.includes('taxInvoices'));
-      assert.ok(eraseJson.data.legalNotice.includes('Companies Act'));
-    });
+        assert.equal(eraseRes.status, 200);
+        const eraseJson = (await eraseRes.json()) as StandardApiResponse<any>;
+        assert.equal(eraseJson.success, true);
+        assert.equal(eraseJson.data.status, 'DATA_PURGED_DPDPA_COMPLIANT');
+        assert.ok(eraseJson.data.purgedCategories.includes('businessBrain'));
+        assert.ok(eraseJson.data.retainedCategories.includes('taxInvoices'));
+        assert.ok(eraseJson.data.legalNotice.includes('Companies Act'));
+      }
+    );
   } finally {
     server.close();
   }

@@ -112,7 +112,10 @@ describe('PHASE 2 — BUSINESS BRAIN UNIFICATION VERIFICATION SUITE', () => {
       await embeddingService.embedText('subscription pricing tier enterprise'),
       await embeddingService.embedText('chocolate packaging humidity logistics')
     );
-    assert.ok(simSame > simDiff, `Expected semantic similarity (${simSame}) > unrelated (${simDiff})`);
+    assert.ok(
+      simSame > simDiff,
+      `Expected semantic similarity (${simSame}) > unrelated (${simDiff})`
+    );
 
     await hybridRetrievalService.indexKnowledgeItem(wsId, {
       id: 'item_pricing',

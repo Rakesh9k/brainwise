@@ -8,44 +8,17 @@
 // =============================================================================
 
 export type AssetSection =
-  | 'Active'
-  | 'Identity'
-  | 'Print & Packaging'
-  | 'Social Media'
-  | 'Campaigns'
-  | 'Archived';
+  'Active' | 'Identity' | 'Print & Packaging' | 'Social Media' | 'Campaigns' | 'Archived';
 
 export type AssetLifecycleStatus =
-  | 'draft'
-  | 'active'
-  | 'under_review'
-  | 'approved'
-  | 'superseded'
-  | 'archived';
+  'draft' | 'active' | 'under_review' | 'approved' | 'superseded' | 'archived';
 
 export type AssetApprovalStatus =
-  | 'pending'
-  | 'approved'
-  | 'rejected'
-  | 'draft'
-  | 'Draft'
-  | 'Approved'
-  | 'Archived';
+  'pending' | 'approved' | 'rejected' | 'draft' | 'Draft' | 'Approved' | 'Archived';
 
-export type AssetVisibility =
-  | 'workspace'
-  | 'public'
-  | 'private';
+export type AssetVisibility = 'workspace' | 'public' | 'private';
 
-export type AssetType =
-  | 'svg'
-  | 'png'
-  | 'jpeg'
-  | 'webp'
-  | 'pdf'
-  | 'json'
-  | 'font'
-  | 'document';
+export type AssetType = 'svg' | 'png' | 'jpeg' | 'webp' | 'pdf' | 'json' | 'font' | 'document';
 
 export type AssetCategory =
   | 'Logo'

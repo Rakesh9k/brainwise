@@ -71,7 +71,10 @@ export class AskYourBusinessService {
       10
     );
     const history = existingMessages
-      .filter((m): m is typeof m & { role: 'user' | 'assistant' } => m.role === 'user' || m.role === 'assistant')
+      .filter(
+        (m): m is typeof m & { role: 'user' | 'assistant' } =>
+          m.role === 'user' || m.role === 'assistant'
+      )
       .map((m) => ({
         role: m.role,
         content: m.content,
@@ -330,7 +333,8 @@ export class AskYourBusinessService {
           department: 'BUSINESS_STRATEGY',
           workflow: 'ask_business',
           complexity: modelTier === 'deep_reasoning' ? 'HIGH' : 'MEDIUM',
-          modelOverride: modelTier === 'deep_reasoning' ? 'gemini-2.5-pro' : serverConfig.geminiModel,
+          modelOverride:
+            modelTier === 'deep_reasoning' ? 'gemini-2.5-pro' : serverConfig.geminiModel,
           prompt: promptText,
           systemInstruction,
           temperature: 0.2,
@@ -553,9 +557,17 @@ export class AskYourBusinessService {
         businessId: workspaceId,
         workspaceId,
         department: (request.parameters.department as any) || 'GROWTH_DIRECTOR',
-        title: String(request.parameters.title || 'Follow up on business strategy intelligence query'),
-        description: String(request.parameters.description || request.parameters.title || 'Follow up on business strategy intelligence query'),
-        objective: String(request.parameters.title || 'Follow up on business strategy intelligence query'),
+        title: String(
+          request.parameters.title || 'Follow up on business strategy intelligence query'
+        ),
+        description: String(
+          request.parameters.description ||
+            request.parameters.title ||
+            'Follow up on business strategy intelligence query'
+        ),
+        objective: String(
+          request.parameters.title || 'Follow up on business strategy intelligence query'
+        ),
         inputContext: request.parameters,
         requestedAction: 'EXECUTE',
         priority: (request.parameters.priority as any) || 'HIGH',

@@ -86,7 +86,10 @@ export class MarketIntelligenceService {
   /**
    * Parses a numeric market value (in INR or USD base units) from evidence metrics or text.
    */
-  private extractNumericFromEvidence(findings: EvidenceFinding[], currency: string): {
+  private extractNumericFromEvidence(
+    findings: EvidenceFinding[],
+    currency: string
+  ): {
     value: number | null;
     matchedFindings: EvidenceFinding[];
   } {
@@ -146,7 +149,10 @@ export class MarketIntelligenceService {
       matchedFindings.length;
     const corroborationBoost = Math.min(0.15, (matchedFindings.length - 1) * 0.05);
     const authorityBoost = verifiedCount > 0 ? 0.1 : 0;
-    return Math.min(0.95, Number((avgFindingConf * 0.75 + corroborationBoost + authorityBoost).toFixed(2)));
+    return Math.min(
+      0.95,
+      Number((avgFindingConf * 0.75 + corroborationBoost + authorityBoost).toFixed(2))
+    );
   }
 
   /**
@@ -179,9 +185,10 @@ export class MarketIntelligenceService {
 
     const geoLower = geography.toLowerCase();
     const isIndia = geoLower.includes('india') || geoLower.includes('in') || currency === 'INR';
-    const isCityLevel = /(hyderabad|bengaluru|bangalore|mumbai|delhi|pune|chennai|kolkata|ahmedabad|jaipur|city)/i.test(
-      geoLower
-    );
+    const isCityLevel =
+      /(hyderabad|bengaluru|bangalore|mumbai|delhi|pune|chennai|kolkata|ahmedabad|jaipur|city)/i.test(
+        geoLower
+      );
 
     // 1. Extract numeric market size from verified/corroborated evidence if available
     const authoritativeFindings = verifiedEvidence.filter(
@@ -322,7 +329,8 @@ export class MarketIntelligenceService {
       valueDisplay: formatVal(topDownSomNumeric, false),
       valueNumeric: topDownSomNumeric,
       currency,
-      definition: 'Conservative 24-36 month obtainable range subject to budget and distribution capacity.',
+      definition:
+        'Conservative 24-36 month obtainable range subject to budget and distribution capacity.',
       calculationMethodology: 'TOP_DOWN',
       methodologyFormula: `SOM = SAM * ${(obtainableSharePct * 100).toFixed(1)}% (Early Capture Hypothesis)`,
       statedAssumptions: [
@@ -423,9 +431,7 @@ export class MarketIntelligenceService {
       definition: `${obtainableEntities.toLocaleString()} target customers * ${averageAnnualContractValue.toLocaleString()} ACV within 24 months.`,
       calculationMethodology: 'BOTTOM_UP',
       methodologyFormula: `SOM = ${obtainableEntities.toLocaleString()} (Target Customers) * ${averageAnnualContractValue.toLocaleString()} (ARR)`,
-      statedAssumptions: [
-        'Hypothesis requiring validation through live acquisition experiments.',
-      ],
+      statedAssumptions: ['Hypothesis requiring validation through live acquisition experiments.'],
       isVerified: false,
       confidenceLabel: 'HYPOTHESIS',
       confidenceScore: 0.38,
@@ -494,7 +500,8 @@ export class MarketIntelligenceService {
       verifiedEvidence: evidenceFindings,
     });
 
-    const isIndia = geography.toLowerCase().includes('india') || geography.toLowerCase().includes('in');
+    const isIndia =
+      geography.toLowerCase().includes('india') || geography.toLowerCase().includes('in');
 
     return {
       dossierId,
@@ -510,13 +517,15 @@ export class MarketIntelligenceService {
           trendName: 'Consolidation of Point Marketing Tools',
           impact: 'HIGH',
           direction: 'GROWING',
-          summary: 'Founders are eliminating separate subscriptions for copy generators, keyword trackers, and graphic tools in favor of unified intelligence operating systems.',
+          summary:
+            'Founders are eliminating separate subscriptions for copy generators, keyword trackers, and graphic tools in favor of unified intelligence operating systems.',
         },
         {
           trendName: 'Demand for Verifiable Factual Provenance',
           impact: 'HIGH',
           direction: 'GROWING',
-          summary: 'Customer skepticism of generic AI hallucinations is driving a premium on systems with transparent primary evidence citations and deterministic pricing checks.',
+          summary:
+            'Customer skepticism of generic AI hallucinations is driving a premium on systems with transparent primary evidence citations and deterministic pricing checks.',
         },
         {
           trendName: 'Tier 2/3 SME Digital Explosion',
@@ -532,7 +541,8 @@ export class MarketIntelligenceService {
           signalName: 'Search Interest: SME Competitor Monitoring',
           signalType: 'SEARCH_TREND',
           strength: 84,
-          evidenceSummary: 'Organic search volume for competitor pricing trackers and market sizing tools expanded by 34% YoY.',
+          evidenceSummary:
+            'Organic search volume for competitor pricing trackers and market sizing tools expanded by 34% YoY.',
         },
         {
           signalName: 'Regulatory Shift: Digital Data Protection (DPDPA)',

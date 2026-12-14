@@ -129,7 +129,9 @@ export class RootCauseAnalysisEngine {
     }
 
     // Identify primary driver
-    const sortedDrivers = [...drivers].sort((a, b) => Math.abs(b.varianceAmount) - Math.abs(a.varianceAmount));
+    const sortedDrivers = [...drivers].sort(
+      (a, b) => Math.abs(b.varianceAmount) - Math.abs(a.varianceAmount)
+    );
     const primary = sortedDrivers[0]?.driverName || 'Mixed balanced factors';
 
     const explainedSum = MetricCalculator.round(
@@ -140,16 +142,24 @@ export class RootCauseAnalysisEngine {
 
     const countermeasures: string[] = [];
     if (deltaVolume < 0) {
-      countermeasures.push('Reactivate top-of-funnel acquisition channels with high historical ROAS.');
+      countermeasures.push(
+        'Reactivate top-of-funnel acquisition channels with high historical ROAS.'
+      );
     }
     if (deltaAOV < 0) {
-      countermeasures.push('Review recent promotional discounts and test product bundling/upsells.');
+      countermeasures.push(
+        'Review recent promotional discounts and test product bundling/upsells.'
+      );
     }
     if (deltaRefunds > 0) {
-      countermeasures.push('Audit customer feedback on recent fulfillment quality or product defect rates.');
+      countermeasures.push(
+        'Audit customer feedback on recent fulfillment quality or product defect rates.'
+      );
     }
     if (churnedRevenue > 0) {
-      countermeasures.push('Trigger automated win-back and retention workflows for accounts in at-risk usage bands.');
+      countermeasures.push(
+        'Trigger automated win-back and retention workflows for accounts in at-risk usage bands.'
+      );
     }
 
     return {

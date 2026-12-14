@@ -1,5 +1,8 @@
 # apphosting.yaml
-# Production Configuration for BrainWise on Firebase App Hosting
+# Staging App Hosting Configuration (brainwise-ai-marketing-engine)
+# NOTE: Active Production (https://brain-wise.com) deploys via
+# .github/workflows/deploy-production.yml to GCP project 'the-brainwise-app'
+# (Firebase Hosting + Cloud Run 'brainwise-backend' in asia-south1).
 
 runConfig:
   cpu: 1
@@ -10,11 +13,13 @@ runConfig:
 
 env:
   - variable: NODE_ENV
-    value: production
+    value: staging
+  - variable: USE_FIRESTORE_DEV
+    value: "true"
   - variable: FIREBASE_PROJECT_ID
     value: brainwise-ai-marketing-engine
   - variable: CASHFREE_ENV
-    value: production
+    value: sandbox
   - variable: GEMINI_API_KEY
     secret: GEMINI_API_KEY
   - variable: CASHFREE_APP_ID

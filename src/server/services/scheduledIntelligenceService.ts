@@ -85,7 +85,9 @@ export class ScheduledIntelligenceService {
     }
 
     // 4. Executive Summary Narrative
-    const onTrackGoalsCount = goals.filter((g) => goalProgressSummary[g.title || 'Goal']?.onTrack).length;
+    const onTrackGoalsCount = goals.filter(
+      (g) => goalProgressSummary[g.title || 'Goal']?.onTrack
+    ).length;
     const summary = `${frequency} Intelligence Brief for ${businessName}: ${onTrackGoalsCount}/${goals.length || 1} strategic targets on track. ${activeAnomalies.length} risk signals require attention.`;
 
     const reportId = `rep_sched_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;

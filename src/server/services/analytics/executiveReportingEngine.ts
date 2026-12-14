@@ -83,7 +83,11 @@ export class ExecutiveReportingEngine {
       workspaceId,
       businessBrainVersion,
       reportingPeriod,
-      metrics: metrics.map((m) => ({ id: m.metricId, val: m.calculatedValue, status: m.verificationStatus })),
+      metrics: metrics.map((m) => ({
+        id: m.metricId,
+        val: m.calculatedValue,
+        status: m.verificationStatus,
+      })),
     });
     const snapshotHash = crypto.createHash('sha256').update(hashPayload).digest('hex');
 
@@ -118,11 +122,15 @@ export class ExecutiveReportingEngine {
       status: audit.isValid ? 'VERIFIED' : 'REJECTED_AUDIT_FAILURE',
       metricsSummary: metrics,
       executiveSummary: narrative,
-      keyTakeaways: keyTakeaways.length > 0 ? keyTakeaways : [
-        `${businessName} maintains strict multi-tenant metric integrity.`,
-        `All calculations ground in verified Firestore events or authorized source manifests.`,
-      ],
-      strategicPriorityAdjustment: priorityAdjustment || 'Continue executing priority backlog while monitoring cash runway.',
+      keyTakeaways:
+        keyTakeaways.length > 0
+          ? keyTakeaways
+          : [
+              `${businessName} maintains strict multi-tenant metric integrity.`,
+              `All calculations ground in verified Firestore events or authorized source manifests.`,
+            ],
+      strategicPriorityAdjustment:
+        priorityAdjustment || 'Continue executing priority backlog while monitoring cash runway.',
       rootCauseInsights: [
         'Deterministic KPI variance analysis verified against transaction ledger.',
       ],
@@ -148,7 +156,9 @@ export class ExecutiveReportingEngine {
     }
 
     // Persist immutable report snapshot
-    await db.doc<CanonicalExecutiveReport>(`workspaces/${workspaceId}/executiveReports/${reportId}`).set(report);
+    await db
+      .doc<CanonicalExecutiveReport>(`workspaces/${workspaceId}/executiveReports/${reportId}`)
+      .set(report);
     return report;
   }
 
@@ -184,7 +194,10 @@ export class ExecutiveReportingEngine {
 
     rows.push([]);
     rows.push(['Executive Summary', `"${report.executiveSummary.replace(/"/g, '""')}"`]);
-    rows.push(['Priority Adjustment', `"${report.strategicPriorityAdjustment.replace(/"/g, '""')}"`]);
+    rows.push([
+      'Priority Adjustment',
+      `"${report.strategicPriorityAdjustment.replace(/"/g, '""')}"`,
+    ]);
 
     return rows.map((r) => r.join(',')).join('\n');
   }

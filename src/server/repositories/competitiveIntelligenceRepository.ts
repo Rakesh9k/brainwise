@@ -79,24 +79,15 @@ export class CompetitiveIntelligenceRepository {
     return snap.exists && snap.data() ? snap.data()! : null;
   }
 
-  public async listCompetitorProfiles(
-    workspaceId: string
-  ): Promise<CompetitorDetailedProfile[]> {
+  public async listCompetitorProfiles(workspaceId: string): Promise<CompetitorDetailedProfile[]> {
     const snap = await db
-      .collection<CompetitorDetailedProfile>(
-        `workspaces/${workspaceId}/competitive_dossiers`
-      )
+      .collection<CompetitorDetailedProfile>(`workspaces/${workspaceId}/competitive_dossiers`)
       .get();
     return snap.docs.map((d) => d.data()).filter((d): d is CompetitorDetailedProfile => Boolean(d));
   }
 
-  public async deleteCompetitorProfile(
-    workspaceId: string,
-    competitorId: string
-  ): Promise<void> {
-    await db
-      .doc(`workspaces/${workspaceId}/competitive_dossiers/${competitorId}`)
-      .delete();
+  public async deleteCompetitorProfile(workspaceId: string, competitorId: string): Promise<void> {
+    await db.doc(`workspaces/${workspaceId}/competitive_dossiers/${competitorId}`).delete();
   }
 
   // ---------------------------------------------------------------------------
@@ -114,13 +105,9 @@ export class CompetitiveIntelligenceRepository {
     return competitor;
   }
 
-  public async listDiscoveredCompetitors(
-    workspaceId: string
-  ): Promise<DiscoveredCompetitor[]> {
+  public async listDiscoveredCompetitors(workspaceId: string): Promise<DiscoveredCompetitor[]> {
     const snap = await db
-      .collection<DiscoveredCompetitor>(
-        `workspaces/${workspaceId}/discovered_competitors`
-      )
+      .collection<DiscoveredCompetitor>(`workspaces/${workspaceId}/discovered_competitors`)
       .get();
     return snap.docs.map((d) => d.data()).filter((d): d is DiscoveredCompetitor => Boolean(d));
   }
@@ -131,18 +118,14 @@ export class CompetitiveIntelligenceRepository {
     patch: Partial<DiscoveredCompetitor>
   ): Promise<void> {
     await db
-      .doc<DiscoveredCompetitor>(
-        `workspaces/${workspaceId}/discovered_competitors/${competitorId}`
-      )
+      .doc<DiscoveredCompetitor>(`workspaces/${workspaceId}/discovered_competitors/${competitorId}`)
       .update(patch);
   }
 
   // ---------------------------------------------------------------------------
   // Evidence Claims
   // ---------------------------------------------------------------------------
-  public async saveEvidenceClaim(
-    claim: EvidenceClaimRecord
-  ): Promise<EvidenceClaimRecord> {
+  public async saveEvidenceClaim(claim: EvidenceClaimRecord): Promise<EvidenceClaimRecord> {
     await db
       .doc<EvidenceClaimRecord>(
         `workspaces/${claim.workspaceId}/competitive_evidence/${claim.evidenceId}`
@@ -156,9 +139,7 @@ export class CompetitiveIntelligenceRepository {
     competitorId?: string
   ): Promise<EvidenceClaimRecord[]> {
     const snap = await db
-      .collection<EvidenceClaimRecord>(
-        `workspaces/${workspaceId}/competitive_evidence`
-      )
+      .collection<EvidenceClaimRecord>(`workspaces/${workspaceId}/competitive_evidence`)
       .get();
     const all = snap.docs.map((d) => d.data()).filter((d): d is EvidenceClaimRecord => Boolean(d));
     if (competitorId) {
@@ -197,9 +178,7 @@ export class CompetitiveIntelligenceRepository {
     workspaceId: string
   ): Promise<ComprehensiveCompetitiveReport | null> {
     const snap = await db
-      .collection<ComprehensiveCompetitiveReport>(
-        `workspaces/${workspaceId}/competitive_reports`
-      )
+      .collection<ComprehensiveCompetitiveReport>(`workspaces/${workspaceId}/competitive_reports`)
       .orderBy('generatedAt', 'desc')
       .limit(1)
       .get();
@@ -230,7 +209,9 @@ export class CompetitiveIntelligenceRepository {
       )
       .orderBy('createdAt', 'asc')
       .get();
-    const all = snap.docs.map((d) => d.data()).filter((d): d is CompetitiveAdvisorMessage => Boolean(d));
+    const all = snap.docs
+      .map((d) => d.data())
+      .filter((d): d is CompetitiveAdvisorMessage => Boolean(d));
     return all.filter((m) => m.projectId === projectId);
   }
 }

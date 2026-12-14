@@ -44,7 +44,7 @@ export class GrowthExecutionQueueService {
       .get();
 
     if (!existingSnap.empty) {
-      return (existingSnap.docs[0].data() as unknown) as GrowthExecutionJob;
+      return existingSnap.docs[0].data() as unknown as GrowthExecutionJob;
     }
 
     const now = new Date().toISOString();
@@ -97,7 +97,7 @@ export class GrowthExecutionQueueService {
       throw new Error(`ExecutionJob '${jobId}' not found in workspace '${workspaceId}'`);
     }
 
-    const job = (snap.data() as unknown) as GrowthExecutionJob;
+    const job = snap.data() as unknown as GrowthExecutionJob;
     if (job.status !== 'AWAITING_APPROVAL') {
       throw new Error(`Job '${jobId}' is not awaiting approval. Current status: ${job.status}`);
     }
@@ -141,7 +141,7 @@ export class GrowthExecutionQueueService {
       throw new Error(`ExecutionJob '${jobId}' not found in workspace '${workspaceId}'`);
     }
 
-    const job = (snap.data() as unknown) as GrowthExecutionJob;
+    const job = snap.data() as unknown as GrowthExecutionJob;
     const now = new Date().toISOString();
     const updated: GrowthExecutionJob = {
       ...job,
@@ -166,11 +166,13 @@ export class GrowthExecutionQueueService {
       throw new Error(`ExecutionJob '${jobId}' not found in workspace '${workspaceId}'`);
     }
 
-    const job = (snap.data() as unknown) as GrowthExecutionJob;
+    const job = snap.data() as unknown as GrowthExecutionJob;
 
     // Safety gate: Must be approved if requiresApproval is true
     if (job.requiresApproval && job.approvalStatus !== 'APPROVED') {
-      throw new Error(`Security gate blocked job execution: Job '${jobId}' requires founder approval before execution.`);
+      throw new Error(
+        `Security gate blocked job execution: Job '${jobId}' requires founder approval before execution.`
+      );
     }
 
     const now = new Date().toISOString();
@@ -184,16 +186,23 @@ export class GrowthExecutionQueueService {
       if (job.actionType === 'DISPATCH_OUTREACH_EMAIL') {
         dispatchResult = await emailProviderAdapter.dispatchEmail({
           workspaceId,
-          to: (job.payload.to as string) || (job.payload.recipient as string) || 'founder@example.com',
+          to:
+            (job.payload.to as string) ||
+            (job.payload.recipient as string) ||
+            'founder@example.com',
           subject: (job.payload.subject as string) || 'BrainWise Growth Introduction',
-          bodyText: (job.payload.bodyText as string) || (job.payload.text as string) || 'Outreach message text',
+          bodyText:
+            (job.payload.bodyText as string) ||
+            (job.payload.text as string) ||
+            'Outreach message text',
           metadata: job.payload,
         });
       } else if (job.actionType === 'SCHEDULE_SOCIAL_POST') {
         dispatchResult = await socialPublishingAdapter.schedulePost({
           workspaceId,
           platforms: (job.payload.platforms as any) || ['LINKEDIN'],
-          postText: (job.payload.postText as string) || (job.payload.text as string) || 'Social update',
+          postText:
+            (job.payload.postText as string) || (job.payload.text as string) || 'Social update',
           scheduledTime: job.payload.scheduledTime as string | undefined,
         });
       } else {
@@ -265,7 +274,7 @@ export class GrowthExecutionQueueService {
       throw new Error(`ExecutionJob '${jobId}' not found.`);
     }
 
-    const job = (snap.data() as unknown) as GrowthExecutionJob;
+    const job = snap.data() as unknown as GrowthExecutionJob;
     if (job.status !== 'COMPLETED') {
       return job;
     }
@@ -277,7 +286,9 @@ export class GrowthExecutionQueueService {
       ? {
           ...receipt,
           reconciliationStatus: 'VERIFIED' as const,
-          reconciliationNote: receipt.isSimulated ? 'SIMULATED_SANDBOX_RECEIPT' : 'LIVE_PROVIDER_RECEIPT',
+          reconciliationNote: receipt.isSimulated
+            ? 'SIMULATED_SANDBOX_RECEIPT'
+            : 'LIVE_PROVIDER_RECEIPT',
           externalDeliveryConfirmation: receipt.externalDeliveryConfirmation || {
             confirmedAt: now,
             deliveredCount: 1,
@@ -301,7 +312,7 @@ export class GrowthExecutionQueueService {
   public async getJob(workspaceId: string, jobId: string): Promise<GrowthExecutionJob | null> {
     const snap = await db.doc(`workspaces/${workspaceId}/executionJobs/${jobId}`).get();
     if (!snap.exists) return null;
-    return (snap.data() as unknown) as GrowthExecutionJob;
+    return snap.data() as unknown as GrowthExecutionJob;
   }
 
   /**
@@ -309,7 +320,7 @@ export class GrowthExecutionQueueService {
    */
   public async listJobs(workspaceId: string): Promise<GrowthExecutionJob[]> {
     const snap = await db.collection(`workspaces/${workspaceId}/executionJobs`).get();
-    return snap.docs.map((d) => (d.data() as unknown) as GrowthExecutionJob);
+    return snap.docs.map((d) => d.data() as unknown as GrowthExecutionJob);
   }
 }
 

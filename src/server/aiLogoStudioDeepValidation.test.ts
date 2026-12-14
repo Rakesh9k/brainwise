@@ -20,22 +20,26 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
   it('1. Generates Premium Coffee Logo with assembled intelligence brief and farmgate terroir', async () => {
     const ws = `ws_logo_coffee_${Date.now()}`;
     // Seed Business Brain Profile
-    await db.collection(`workspaces/${ws}/brandProfiles`).doc('prof_1').set({
-      profileId: 'prof_1',
-      workspaceId: ws,
-      brandName: 'Monsooned Peak',
-      industry: 'Speciality Coffee Roasters',
-      pricePositioning: 'Single-Estate Premium (₹650 / 250g)',
-      targetAudience: 'Third-wave coffee purists and home baristas',
-      valueProposition: 'Shade-grown Chikmagalur micro-lots roasted with scientific precision.',
-      brandPersonality: ['Earthy', 'Artisanal', 'Meticulous', 'Authoritative'],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+    await db
+      .collection(`workspaces/${ws}/brandProfiles`)
+      .doc('prof_1')
+      .set({
+        profileId: 'prof_1',
+        workspaceId: ws,
+        brandName: 'Monsooned Peak',
+        industry: 'Speciality Coffee Roasters',
+        pricePositioning: 'Single-Estate Premium (₹650 / 250g)',
+        targetAudience: 'Third-wave coffee purists and home baristas',
+        valueProposition: 'Shade-grown Chikmagalur micro-lots roasted with scientific precision.',
+        brandPersonality: ['Earthy', 'Artisanal', 'Meticulous', 'Authoritative'],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
 
     const brief = await logoDesignEngine.assembleLogoBrief({
       workspaceId: ws,
-      userNotes: 'A tactile single-estate coffee mark highlighting shade canopy elevation and roast batch precision',
+      userNotes:
+        'A tactile single-estate coffee mark highlighting shade canopy elevation and roast batch precision',
       logoArchetype: 'Modern Emblem',
       logoMood: 'Warm Tactile Craft',
     });
@@ -56,7 +60,10 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
 
     // Verify deterministic spelling in SVG
     for (const concept of result.concepts) {
-      assert.ok(concept.svgMarkup.includes('Monsooned Peak'), 'Brand name must be deterministically rendered without spelling errors');
+      assert.ok(
+        concept.svgMarkup.includes('Monsooned Peak'),
+        'Brand name must be deterministically rendered without spelling errors'
+      );
       assert.ok(concept.svgMarkup.startsWith('<svg'), 'Must be valid SVG root element');
       assert.ok(concept.svgMarkup.endsWith('</svg>'), 'Must terminate SVG cleanly');
       assert.ok(!concept.svgMarkup.includes('<video'), 'STRICT VIDEO EXCLUSION: Zero video tags');
@@ -69,18 +76,22 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
 
   it('2. Generates Gen Z Clothing Wordmark with brutalist typography and subversive South Asian cues', async () => {
     const ws = `ws_logo_cloth_${Date.now()}`;
-    await db.collection(`workspaces/${ws}/brandProfiles`).doc('prof_1').set({
-      profileId: 'prof_1',
-      workspaceId: ws,
-      brandName: 'Kaal Studio',
-      industry: 'Subversive Streetwear',
-      pricePositioning: 'Heavyweight Luxury Streetwear (₹3,500 / garment)',
-      targetAudience: 'Gen Z creatives and underground music subcultures',
-      valueProposition: '380 GSM organic French terry garments inspired by brutalist South Asian typography.',
-      brandPersonality: ['Subversive', 'Unapologetic', 'Tactile'],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+    await db
+      .collection(`workspaces/${ws}/brandProfiles`)
+      .doc('prof_1')
+      .set({
+        profileId: 'prof_1',
+        workspaceId: ws,
+        brandName: 'Kaal Studio',
+        industry: 'Subversive Streetwear',
+        pricePositioning: 'Heavyweight Luxury Streetwear (₹3,500 / garment)',
+        targetAudience: 'Gen Z creatives and underground music subcultures',
+        valueProposition:
+          '380 GSM organic French terry garments inspired by brutalist South Asian typography.',
+        brandPersonality: ['Subversive', 'Unapologetic', 'Tactile'],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
 
     const result = await logoDesignEngine.generateThreeDistinctConcepts({
       workspaceId: ws,
@@ -91,7 +102,9 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
     });
 
     assert.equal(result.concepts.length, 3);
-    const wordmarkConcept = result.concepts.find((c) => c.markStyle === 'monogram' || c.markStyle === 'geometric');
+    const wordmarkConcept = result.concepts.find(
+      (c) => c.markStyle === 'monogram' || c.markStyle === 'geometric'
+    );
     assert.ok(wordmarkConcept);
     assert.ok(wordmarkConcept.svgMarkup.includes('Kaal Studio'));
     assert.ok(wordmarkConcept.typographyDetails.weight.includes('Bold'));
@@ -120,7 +133,10 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
     assert.equal(result.concepts.length, 3);
     const monogram = result.concepts[0];
     assert.ok(monogram.svgMarkup.includes('Malabar Cacao'));
-    assert.ok(monogram.designRationale.includes('interlocking') || monogram.designRationale.includes('lettermark'));
+    assert.ok(
+      monogram.designRationale.includes('interlocking') ||
+        monogram.designRationale.includes('lettermark')
+    );
   });
 
   it('4. Generates Craft Beverage Combination Mark with botanical balance', async () => {
@@ -191,7 +207,8 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
     const result = await logoDesignEngine.generateThreeDistinctConcepts({
       workspaceId: ws,
       userId: testUserId,
-      userPrompt: 'Architectural TopoGrid vector mark representing continuous telemetry verification',
+      userPrompt:
+        'Architectural TopoGrid vector mark representing continuous telemetry verification',
       styleArchetype: 'Minimal Geometric',
     });
 
@@ -222,14 +239,28 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
         pricePositioning: 'Luxury',
         targetAudience: 'Connoisseurs',
         brandPersonality: ['Refined'],
-        approvedColors: { primary: '#171717', secondary: '#252525', accent: '#FF7417', neutral: '#737373', background: '#FAFAF9' },
-        typographyDirection: { headingFont: 'Plus Jakarta Sans', bodyFont: 'Inter', monoFont: 'JetBrains Mono', ratio: 1.25 },
+        approvedColors: {
+          primary: '#171717',
+          secondary: '#252525',
+          accent: '#FF7417',
+          neutral: '#737373',
+          background: '#FAFAF9',
+        },
+        typographyDirection: {
+          headingFont: 'Plus Jakarta Sans',
+          bodyFont: 'Inter',
+          monoFont: 'JetBrains Mono',
+          ratio: 1.25,
+        },
         competitorDifferentiators: [],
         contrarianWedge: 'Single batch precision',
         createdAt: new Date().toISOString(),
       },
     });
-    assert.ok(longResult.concepts[0].svgMarkup.includes(longName), 'Long brand name rendered completely');
+    assert.ok(
+      longResult.concepts[0].svgMarkup.includes(longName),
+      'Long brand name rendered completely'
+    );
 
     // Test 2: Ultra short single letter brand name
     const shortName = 'K';
@@ -245,14 +276,28 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
         pricePositioning: 'SaaS',
         targetAudience: 'Developers',
         brandPersonality: ['Speed'],
-        approvedColors: { primary: '#171717', secondary: '#252525', accent: '#FF7417', neutral: '#737373', background: '#FAFAF9' },
-        typographyDirection: { headingFont: 'Plus Jakarta Sans', bodyFont: 'Inter', monoFont: 'JetBrains Mono', ratio: 1.25 },
+        approvedColors: {
+          primary: '#171717',
+          secondary: '#252525',
+          accent: '#FF7417',
+          neutral: '#737373',
+          background: '#FAFAF9',
+        },
+        typographyDirection: {
+          headingFont: 'Plus Jakarta Sans',
+          bodyFont: 'Inter',
+          monoFont: 'JetBrains Mono',
+          ratio: 1.25,
+        },
         competitorDifferentiators: [],
         contrarianWedge: 'Ultra-minimal',
         createdAt: new Date().toISOString(),
       },
     });
-    assert.ok(shortResult.concepts[0].svgMarkup.includes('>K<'), 'Single letter brand name rendered with optical authority');
+    assert.ok(
+      shortResult.concepts[0].svgMarkup.includes('>K<'),
+      'Single letter brand name rendered with optical authority'
+    );
 
     // Test 3: Bilingual Non-English text
     const nonEnglishName = 'समस्त Samasta';
@@ -268,14 +313,28 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
         pricePositioning: 'Craft',
         targetAudience: 'Global',
         brandPersonality: ['Heritage'],
-        approvedColors: { primary: '#171717', secondary: '#252525', accent: '#FF7417', neutral: '#737373', background: '#FAFAF9' },
-        typographyDirection: { headingFont: 'Plus Jakarta Sans', bodyFont: 'Inter', monoFont: 'JetBrains Mono', ratio: 1.25 },
+        approvedColors: {
+          primary: '#171717',
+          secondary: '#252525',
+          accent: '#FF7417',
+          neutral: '#737373',
+          background: '#FAFAF9',
+        },
+        typographyDirection: {
+          headingFont: 'Plus Jakarta Sans',
+          bodyFont: 'Inter',
+          monoFont: 'JetBrains Mono',
+          ratio: 1.25,
+        },
         competitorDifferentiators: [],
         contrarianWedge: 'Indian roots',
         createdAt: new Date().toISOString(),
       },
     });
-    assert.ok(nonEnglishResult.concepts[0].svgMarkup.includes(nonEnglishName), 'Unicode non-English characters preserved without distortion');
+    assert.ok(
+      nonEnglishResult.concepts[0].svgMarkup.includes(nonEnglishName),
+      'Unicode non-English characters preserved without distortion'
+    );
   });
 
   // ===========================================================================
@@ -297,17 +356,28 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
     assert.ok(pngBuffer.length > 100);
     // Verify standard 8-byte PNG header signature: 89 50 4E 47 0D 0A 1A 0A
     const expectedSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    assert.deepEqual(pngBuffer.subarray(0, 8), expectedSig, 'PNG signature must match ISO PNG specification');
+    assert.deepEqual(
+      pngBuffer.subarray(0, 8),
+      expectedSig,
+      'PNG signature must match ISO PNG specification'
+    );
 
     // Verify IHDR chunk
     assert.equal(pngBuffer.toString('ascii', 12, 16), 'IHDR');
     assert.equal(pngBuffer.readUInt32BE(16), 512, 'Width must be 512');
     assert.equal(pngBuffer.readUInt32BE(20), 512, 'Height must be 512');
     assert.equal(pngBuffer.readUInt8(24), 8, 'Bit depth must be 8');
-    assert.equal(pngBuffer.readUInt8(25), 6, 'Color type must be 6 (RGBA color with true alpha channel)');
+    assert.equal(
+      pngBuffer.readUInt8(25),
+      6,
+      'Color type must be 6 (RGBA color with true alpha channel)'
+    );
 
     // Verify IEND chunk at EOF
-    assert.ok(pngBuffer.includes(Buffer.from('IEND')), 'PNG must terminate with standard IEND chunk');
+    assert.ok(
+      pngBuffer.includes(Buffer.from('IEND')),
+      'PNG must terminate with standard IEND chunk'
+    );
   });
 
   // ===========================================================================
@@ -333,16 +403,31 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
 
     // Verify all 10 variant formats
     const v = variants.variants;
-    assert.ok(v.primaryHorizontal.includes('viewBox="0 0 700 220"'), 'Horizontal lockup calibrated dimensions');
-    assert.ok(v.secondaryStacked.includes('viewBox="0 0 500 500"'), 'Stacked lockup centered geometry');
+    assert.ok(
+      v.primaryHorizontal.includes('viewBox="0 0 700 220"'),
+      'Horizontal lockup calibrated dimensions'
+    );
+    assert.ok(
+      v.secondaryStacked.includes('viewBox="0 0 500 500"'),
+      'Stacked lockup centered geometry'
+    );
     assert.ok(v.symbolOnly.includes('symbol_isolated'), 'Symbol only isolates pure vector glyph');
-    assert.ok(v.monogramOnly.includes('viewBox="0 0 200 200"'), 'Monogram only calibrated for stamps');
+    assert.ok(
+      v.monogramOnly.includes('viewBox="0 0 200 200"'),
+      'Monogram only calibrated for stamps'
+    );
     assert.ok(v.monochromeBlack.includes('#000000'), 'Black monochrome contains pure #000000');
     assert.ok(v.monochromeWhite.includes('#FFFFFF'), 'White monochrome contains pure #FFFFFF');
     assert.ok(v.fullColorLight.length > 50, 'Full color light surface');
-    assert.ok(v.fullColorDark.includes('#171717'), 'Full color dark surface contains dark substrate');
+    assert.ok(
+      v.fullColorDark.includes('#171717'),
+      'Full color dark surface contains dark substrate'
+    );
     assert.ok(v.faviconSvg.includes('viewBox="0 0 32 32"'), 'Favicon SVG strictly 32x32 viewbox');
-    assert.ok(v.socialAvatarSvg.includes('viewBox="0 0 1080 1080"'), 'Social avatar strictly 1080x1080 circle-safe container');
+    assert.ok(
+      v.socialAvatarSvg.includes('viewBox="0 0 1080 1080"'),
+      'Social avatar strictly 1080x1080 circle-safe container'
+    );
 
     // Verify raster export base64
     assert.ok(variants.rasterExports.png1xTransparentBase64?.startsWith('data:image/png;base64,'));
@@ -384,13 +469,20 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
     assert.equal(d.zeroActiveScripts, true);
     assert.equal(d.zeroEmbeddedRasters, true);
     assert.equal(d.zeroVideoTags, true, 'STRICT VIDEO EXCLUSION: Zero video tags verified');
-    assert.equal(d.transparencyVerified, true, 'Genuine transparency verified without opaque backdrop');
+    assert.equal(
+      d.transparencyVerified,
+      true,
+      'Genuine transparency verified without opaque backdrop'
+    );
 
     // Surface Contrast Scores
     const c = report.surfaceContrastScores;
     assert.ok(c.onWhite.contrastRatio >= 4.5, 'Contrast on white meets WCAG standards');
     assert.ok(c.onBlack.contrastRatio >= 4.5, 'Contrast on black meets WCAG standards');
-    assert.ok(c.onDarkSurface.contrastRatio >= 7.0, 'Contrast on dark surface meets WCAG AAA standards');
+    assert.ok(
+      c.onDarkSurface.contrastRatio >= 7.0,
+      'Contrast on dark surface meets WCAG AAA standards'
+    );
 
     // Small-size legibility
     assert.equal(report.smallSizeLegibility.at16px.legible, true);
@@ -399,8 +491,8 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
     // Trademark Disclaimer Check
     assert.ok(
       report.trademarkDisclaimer.includes('DISCLAIMER') &&
-      report.trademarkDisclaimer.includes('trademark') &&
-      report.trademarkDisclaimer.includes('attorney'),
+        report.trademarkDisclaimer.includes('trademark') &&
+        report.trademarkDisclaimer.includes('attorney'),
       'Must contain explicit trademark legal disclaimer'
     );
 
@@ -471,8 +563,16 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
       branchAsNew: true,
     });
     assert.equal(refBranch.refinedConcept.version, 1);
-    assert.notEqual(refBranch.refinedConcept.id, baseConcept.id, 'Branched concept gets a new unique ID');
-    assert.equal(refBranch.refinedConcept.parentConceptId, baseConcept.id, 'Maintains lineage pointer to parent concept');
+    assert.notEqual(
+      refBranch.refinedConcept.id,
+      baseConcept.id,
+      'Branched concept gets a new unique ID'
+    );
+    assert.equal(
+      refBranch.refinedConcept.parentConceptId,
+      baseConcept.id,
+      'Maintains lineage pointer to parent concept'
+    );
   });
 
   // ===========================================================================
@@ -508,7 +608,10 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
     assert.equal(deck.mockupUsageApplications[3].application, 'Verified Social Avatar');
 
     for (const app of deck.mockupUsageApplications) {
-      assert.ok(app.svgMockupMarkup.startsWith('<svg'), `${app.application} must be pure SVG vector markup`);
+      assert.ok(
+        app.svgMockupMarkup.startsWith('<svg'),
+        `${app.application} must be pure SVG vector markup`
+      );
       assert.ok(!app.svgMockupMarkup.includes('<video'), 'STRICT VIDEO EXCLUSION in mockups');
       assert.ok(!app.svgMockupMarkup.includes('<script'), 'No scripts in mockups');
     }
@@ -558,7 +661,11 @@ describe('AI LOGO STUDIO — DEEP DESIGN ENGINE & PRODUCTION IMPLEMENTATION TEST
       // Wallet must be refunded with zero net loss
       const postFailWallet = await creditService.getWallet(ws);
       const postFailAvailable = postFailWallet.balance - postFailWallet.reserved;
-      assert.equal(postFailAvailable, updatedAvailable, 'Credit reservation must be 100% refunded on failure');
+      assert.equal(
+        postFailAvailable,
+        updatedAvailable,
+        'Credit reservation must be 100% refunded on failure'
+      );
       assert.equal(postFailWallet.reserved, 0, 'Zero lingering credit holds');
     }
   });

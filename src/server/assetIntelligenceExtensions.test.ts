@@ -8,7 +8,10 @@ import assert from 'node:assert/strict';
 import { brandAssetRepository } from './repositories/brandAssetRepository';
 import { productRepository } from './repositories/productRepository';
 import { brandGuardianService } from './services/brandGuardianService';
-import { assetIntelligenceExtensionsService, INDIC_FONT_REGISTRY } from './services/assetIntelligenceExtensionsService';
+import {
+  assetIntelligenceExtensionsService,
+  INDIC_FONT_REGISTRY,
+} from './services/assetIntelligenceExtensionsService';
 
 const TEST_WORKSPACE = 'ws_intelligence_ext';
 const TEST_USER = 'user_intel_architect';
@@ -52,7 +55,10 @@ describe('BRAINWISE ASSETLIBRARY — ADVANCED INTELLIGENCE EXTENSIONS TEST SUITE
     });
 
     // Execute Autopilot
-    const result = await assetIntelligenceExtensionsService.runAssetAutopilot(TEST_WORKSPACE, rawAsset.assetId);
+    const result = await assetIntelligenceExtensionsService.runAssetAutopilot(
+      TEST_WORKSPACE,
+      rawAsset.assetId
+    );
 
     assert.equal(result.assignedSection, 'Print & Packaging');
     assert.equal(result.assignedCategory, 'Packaging');
@@ -81,7 +87,9 @@ describe('BRAINWISE ASSETLIBRARY — ADVANCED INTELLIGENCE EXTENSIONS TEST SUITE
 
     const driftScan = await assetIntelligenceExtensionsService.scanBrandDrift(TEST_WORKSPACE);
     assert.ok(driftScan.driftedAssetCount >= 1);
-    assert.ok(driftScan.alerts.some((al) => al.driftType === 'color' && al.detectedValue === '#FF007F'));
+    assert.ok(
+      driftScan.alerts.some((al) => al.driftType === 'color' && al.detectedValue === '#FF007F')
+    );
   });
 
   // ===========================================================================
@@ -342,14 +350,17 @@ describe('BRAINWISE ASSETLIBRARY — ADVANCED INTELLIGENCE EXTENSIONS TEST SUITE
   // 11. CREATIVE EXPERIMENT TRACKER
   // ===========================================================================
   it('11. Creative Experiment Tracker: Links creative variants and computes statistical conversion uplift', async () => {
-    const experiment = await assetIntelligenceExtensionsService.trackCreativeExperiment(TEST_WORKSPACE, {
-      experimentName: 'Headline Contrast: Scientific Proof vs Emotional Purity',
-      hypothesis: 'Scientific proof points will improve CTR by at least 15%',
-      variantAId: 'asset_var_a',
-      variantBId: 'asset_var_b',
-      variantACtr: 2.1,
-      variantBCtr: 3.2,
-    });
+    const experiment = await assetIntelligenceExtensionsService.trackCreativeExperiment(
+      TEST_WORKSPACE,
+      {
+        experimentName: 'Headline Contrast: Scientific Proof vs Emotional Purity',
+        hypothesis: 'Scientific proof points will improve CTR by at least 15%',
+        variantAId: 'asset_var_a',
+        variantBId: 'asset_var_b',
+        variantACtr: 2.1,
+        variantBCtr: 3.2,
+      }
+    );
 
     assert.equal(experiment.winningVariantId, 'asset_var_b');
     assert.ok(experiment.upliftPercentage! > 50);

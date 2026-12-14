@@ -41,3 +41,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+.agent/skills/cashfree-skills/
+.cursor/cashfree-skills/
+.claude/skills/
+.agents/skills/cashfree-skills/
+.opencode/skills/cashfree-skills/
+.github/skills/cashfree-skills/
+.gemini/skills/cashfree-skills/
+.kiro/skills/

@@ -50,7 +50,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'business-brain',
     label: 'Business Brain',
     category: 'Core',
-    description: 'Ground-truth company memory, verified pricing, verified audience facts, and positioning.',
+    description:
+      'Ground-truth company memory, verified pricing, verified audience facts, and positioning.',
     icon: <Brain className="w-5 h-5 text-[#4338CA]" />,
     stageBadge: 'All Stages',
   },
@@ -58,7 +59,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'idea-intelligence',
     label: 'Idea Validation Hub',
     category: 'Intelligence',
-    description: 'TAM/SAM/SOM concentric sizing, interactive SWOT, Porter 5 forces radar, and PESTLE scan.',
+    description:
+      'TAM/SAM/SOM concentric sizing, interactive SWOT, Porter 5 forces radar, and PESTLE scan.',
     icon: <Lightbulb className="w-5 h-5 text-[#EAB308]" />,
     stageBadge: 'Stage 1: Idea',
   },
@@ -66,7 +68,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'competitive-intelligence',
     label: 'Competitive Intelligence',
     category: 'Intelligence',
-    description: 'Competitor pricing teardowns, feature parity matrix, vulnerability gaps, and positioning maps.',
+    description:
+      'Competitor pricing teardowns, feature parity matrix, vulnerability gaps, and positioning maps.',
     icon: <Swords className="w-5 h-5 text-[#DC2626]" />,
     stageBadge: 'Stage 1 & 3',
   },
@@ -74,7 +77,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'market-watch',
     label: 'Market Watch Radar',
     category: 'Intelligence',
-    description: 'Automated market surveillance, industry shift signals, pricing shifts, and threat alerts.',
+    description:
+      'Automated market surveillance, industry shift signals, pricing shifts, and threat alerts.',
     icon: <Radar className="w-5 h-5 text-[#059669]" />,
     stageBadge: 'Stage 3: Growth',
   },
@@ -82,7 +86,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'brand-studio',
     label: 'AI Brand Studio',
     category: 'Brand & Creative',
-    description: 'Logo concept generator, typography scale, 10-tier color tokens, and static social carousels.',
+    description:
+      'Logo concept generator, typography scale, 10-tier color tokens, and static social carousels.',
     icon: <Palette className="w-5 h-5 text-[#EC4899]" />,
     stageBadge: 'Stage 2 & 3',
   },
@@ -90,7 +95,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'asset-library',
     label: 'Asset Library & Collateral',
     category: 'Brand & Creative',
-    description: 'Vector packaging dielines, business cards, letterheads, flyers, posters, and signed exports.',
+    description:
+      'Vector packaging dielines, business cards, letterheads, flyers, posters, and signed exports.',
     icon: <FolderKanban className="w-5 h-5 text-[#D97706]" />,
     stageBadge: 'Stage 2 & 3',
   },
@@ -98,7 +104,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'growth-director',
     label: 'Weekly Growth Planner',
     category: 'Execution',
-    description: 'Prioritized 7-day sprints, 30/60/90-day roadmaps, and 1-click Ready-to-Ship Launch Kits.',
+    description:
+      'Prioritized 7-day sprints, 30/60/90-day roadmaps, and 1-click Ready-to-Ship Launch Kits.',
     icon: <Compass className="w-5 h-5 text-[#2563EB]" />,
     stageBadge: 'Core Pillar 4',
   },
@@ -106,7 +113,8 @@ const ALL_TOOLS: ToolDefinition[] = [
     id: 'settings',
     label: 'Settings & Workspace',
     category: 'Performance',
-    description: 'Workspace member roles, Cashfree billing, credit ledger, and platform configurations.',
+    description:
+      'Workspace member roles, Cashfree billing, credit ledger, and platform configurations.',
     icon: <Settings className="w-5 h-5 text-[#64748B]" />,
     stageBadge: 'All Stages',
   },
@@ -124,7 +132,14 @@ export const AllToolsDirectoryModal: React.FC<AllToolsDirectoryModalProps> = ({
 
   if (!isOpen) return null;
 
-  const categories = ['All', 'Core', 'Intelligence', 'Brand & Creative', 'Execution', 'Performance'];
+  const categories = [
+    'All',
+    'Core',
+    'Intelligence',
+    'Brand & Creative',
+    'Execution',
+    'Performance',
+  ];
 
   const filteredTools = ALL_TOOLS.filter((tool) => {
     const matchesSearch =
@@ -161,7 +176,9 @@ export const AllToolsDirectoryModal: React.FC<AllToolsDirectoryModalProps> = ({
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#171717] text-white">
                   ALL DEPARTMENTS
                 </span>
-                <span className="text-xs text-[#686864] font-medium">Full System Directory (14 Departments)</span>
+                <span className="text-xs text-[#686864] font-medium">
+                  Full System Directory (14 Departments)
+                </span>
               </div>
               <h2 className={`${typeClass.h3} font-bold text-[#171717] mt-1`}>
                 All BrainWise Tools &amp; Features
@@ -238,9 +255,7 @@ export const AllToolsDirectoryModal: React.FC<AllToolsDirectoryModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="text-sm font-bold text-[#171717] truncate flex items-center gap-1.5">
                         <span>{tool.label}</span>
-                        {lockInfo.locked && (
-                          <Lock className="w-3 h-3 text-[#C44D00] shrink-0" />
-                        )}
+                        {lockInfo.locked && <Lock className="w-3 h-3 text-[#C44D00] shrink-0" />}
                       </h4>
                       <span
                         className={`text-[10px] font-mono-num font-semibold px-2 py-0.5 rounded-full shrink-0 border ${
@@ -274,7 +289,9 @@ export const AllToolsDirectoryModal: React.FC<AllToolsDirectoryModalProps> = ({
         <div className="p-4 border-t border-[#E6E6E2] bg-[#FAF9F8] flex items-center justify-between text-xs text-[#686864]">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#FF7417]" />
-            <span>BrainWise Stage-Driven Architecture: Zero features hidden, zero features lost.</span>
+            <span>
+              BrainWise Stage-Driven Architecture: Zero features hidden, zero features lost.
+            </span>
           </div>
           <button
             type="button"

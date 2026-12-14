@@ -58,7 +58,12 @@ export interface BrandStrategyProposal {
     logoConceptPrompt: string;
   };
   collateralOptions: Array<{
-    type: 'VECTOR_LOGO' | 'BUSINESS_CARD_SVG' | 'STATIONERY_LETTERHEAD_SVG' | 'POSTER_FLYER_SVG' | 'STATIC_CAROUSEL_SVG';
+    type:
+      | 'VECTOR_LOGO'
+      | 'BUSINESS_CARD_SVG'
+      | 'STATIONERY_LETTERHEAD_SVG'
+      | 'POSTER_FLYER_SVG'
+      | 'STATIC_CAROUSEL_SVG';
     title: string;
     description: string;
     dimensions: string;
@@ -70,7 +75,12 @@ export interface BrandStrategyProposal {
 export interface GeneratedCollateralAsset {
   assetId: string;
   workspaceId: string;
-  assetType: 'VECTOR_LOGO' | 'BUSINESS_CARD_SVG' | 'STATIONERY_LETTERHEAD_SVG' | 'POSTER_FLYER_SVG' | 'STATIC_CAROUSEL_SVG';
+  assetType:
+    | 'VECTOR_LOGO'
+    | 'BUSINESS_CARD_SVG'
+    | 'STATIONERY_LETTERHEAD_SVG'
+    | 'POSTER_FLYER_SVG'
+    | 'STATIC_CAROUSEL_SVG';
   title: string;
   svgMarkup: string;
   dimensions: { width: number; height: number };
@@ -152,12 +162,20 @@ export class BrandStudioService {
     recordStrategicAngle(initialMemory, chosenTheme, 'Economic ROI', 'BrandStudio');
 
     // 4. Synthesize Contrarian Strategy
-    const contrarianAngle = competitors.length > 0
-      ? `While incumbents (${competitors.slice(0, 2).map((c) => c.companyName).join(', ')}) compete on enterprise complexity and opaque pricing, ${brandName} wins with transparent ₹499 pricing, verifiable evidence, and zero fluff.`
-      : `Lead with deterministic economic intelligence and verifiable citations, breaking away from generic hallucinating AI assistants.`;
+    const contrarianAngle =
+      competitors.length > 0
+        ? `While incumbents (${competitors
+            .slice(0, 2)
+            .map((c) => c.companyName)
+            .join(
+              ', '
+            )}) compete on enterprise complexity and opaque pricing, ${brandName} wins with transparent ₹499 pricing, verifiable evidence, and zero fluff.`
+        : `Lead with deterministic economic intelligence and verifiable citations, breaking away from generic hallucinating AI assistants.`;
 
     const usp = `The AI Business Intelligence & Growth Operating System built for commercial founders.`;
-    const valueProposition = context.businessSummary || `Continuously understand your market, evaluate competitors, and scale with verifiable truth.`;
+    const valueProposition =
+      context.businessSummary ||
+      `Continuously understand your market, evaluate competitors, and scale with verifiable truth.`;
 
     // 5. Truth Engine Validation
     const mockBrainForCheck: any = {
@@ -184,7 +202,14 @@ export class BrandStudioService {
       personality: ['Authoritative', 'Analytical', 'Tactile', 'Empowering', 'Pragmatic'],
       voiceDirectives: {
         tone: 'Confident, clear, and mathematically grounded; avoids marketing hyperbole.',
-        wordsToEmphasize: ['Verified', 'Deterministic', 'Evidence', 'Unit Economics', 'Continuous', 'Runway'],
+        wordsToEmphasize: [
+          'Verified',
+          'Deterministic',
+          'Evidence',
+          'Unit Economics',
+          'Continuous',
+          'Runway',
+        ],
         wordsToAvoid: ['Magic', 'Effortless', 'Viral', 'Guaranteed', 'Disruptive', 'Guru'],
         approvedClaims: [
           'Grounded in your business truth',
@@ -200,12 +225,13 @@ export class BrandStudioService {
       },
       visualIdentity: {
         colorPalette: {
-          primary: '#171717',    // Charcoal Deep
-          secondary: '#252525',  // Graphite
-          accent: '#FF7417',     // Accent Orange
-          neutral: '#5C5C58',    // Muted Secondary
+          primary: '#171717', // Charcoal Deep
+          secondary: '#252525', // Graphite
+          accent: '#FF7417', // Accent Orange
+          neutral: '#5C5C58', // Muted Secondary
           background: '#FAFAF9', // Canvas Warm White
-          rationale: 'High-contrast editorial typography paired with warm charcoal and precision orange accents, communicating financial authority and modern intelligence.',
+          rationale:
+            'High-contrast editorial typography paired with warm charcoal and precision orange accents, communicating financial authority and modern intelligence.',
         },
         typographyLadder: {
           ratio: 1.25, // Strict Major Third Modular Ratio
@@ -223,37 +249,43 @@ export class BrandStudioService {
             caption: '10.2px (step -2)',
           },
         },
-        logoConceptPrompt: 'Geometric vector monogram interlocking B and W with architectural precision lines.',
+        logoConceptPrompt:
+          'Geometric vector monogram interlocking B and W with architectural precision lines.',
       },
       collateralOptions: [
         {
           type: 'VECTOR_LOGO',
           title: 'Geometric Vector Brandmark',
-          description: 'Precision SVG logo glyph and wordmark with clean responsive viewBox geometry.',
+          description:
+            'Precision SVG logo glyph and wordmark with clean responsive viewBox geometry.',
           dimensions: '512x512 SVG',
         },
         {
           type: 'BUSINESS_CARD_SVG',
           title: 'Executive Business Card Collateral',
-          description: 'Standard 3.5" x 2.0" high-DPI vector SVG business card layout with front and back styling.',
+          description:
+            'Standard 3.5" x 2.0" high-DPI vector SVG business card layout with front and back styling.',
           dimensions: '1050x600 SVG (300 DPI)',
         },
         {
           type: 'STATIONERY_LETTERHEAD_SVG',
           title: 'Corporate Stationery & Letterhead',
-          description: 'A4 print-ready vector SVG letterhead with official company coordinates and watermark grid.',
+          description:
+            'A4 print-ready vector SVG letterhead with official company coordinates and watermark grid.',
           dimensions: '1240x1754 SVG (A4 Print)',
         },
         {
           type: 'POSTER_FLYER_SVG',
           title: 'Commercial Marketing Poster',
-          description: 'High-contrast typography poster highlighting the core value wedge and transparent pricing.',
+          description:
+            'High-contrast typography poster highlighting the core value wedge and transparent pricing.',
           dimensions: '1200x1600 SVG',
         },
         {
           type: 'STATIC_CAROUSEL_SVG',
           title: 'Multi-Frame Static Carousel Slides',
-          description: '5-slide sequence explaining market sizing, problem severity, and unit economics.',
+          description:
+            '5-slide sequence explaining market sizing, problem severity, and unit economics.',
           dimensions: '1080x1080 SVG per slide',
         },
       ],
@@ -483,14 +515,7 @@ export class BrandStudioService {
     creditsDeducted: number;
     creditBalanceRemaining: number;
   }> {
-    const {
-      workspaceId,
-      userId,
-      category,
-      prompt,
-      surfaceMode = 'mixed',
-      idempotencyKey,
-    } = params;
+    const { workspaceId, userId, category, prompt, surfaceMode = 'mixed', idempotencyKey } = params;
 
     const featureId = 'FEAT-BRD-001';
     const startMs = Date.now();
@@ -512,9 +537,17 @@ export class BrandStudioService {
     try {
       const latestBook = await brandStudioRepository.getLatestBrandBook(workspaceId);
       const guidelineVersion = latestBook ? latestBook.version : 1;
-      const brandName = String(latestBook?.foundations?.brandName || params.brand?.brandName || 'BrainWise');
-      const tagline = String(latestBook?.foundations?.positioning || params.brand?.tagline || 'AI Business Intelligence & Growth');
-      const accentHex = String(latestBook?.colorSystem?.accentPalette?.accentHex || params.brand?.accentHex || '#FF7417');
+      const brandName = String(
+        latestBook?.foundations?.brandName || params.brand?.brandName || 'BrainWise'
+      );
+      const tagline = String(
+        latestBook?.foundations?.positioning ||
+          params.brand?.tagline ||
+          'AI Business Intelligence & Growth'
+      );
+      const accentHex = String(
+        latestBook?.colorSystem?.accentPalette?.accentHex || params.brand?.accentHex || '#FF7417'
+      );
 
       const variations: GeneratedCollateralVariation[] = [
         {
@@ -524,7 +557,8 @@ export class BrandStudioService {
           headlineText: `${brandName.toUpperCase()} — PRECISION ${category.toUpperCase()}`,
           subtext: prompt || tagline,
           footerNote: 'GROUNDED IN BUSINESS BRAIN • ISO 300 DPI STANDARD',
-          artDirectionNote: 'High-contrast charcoal surface with precision modular padding and 1.25 typography ratio.',
+          artDirectionNote:
+            'High-contrast charcoal surface with precision modular padding and 1.25 typography ratio.',
           darkVariant: surfaceMode !== 'light',
           svgMotif: `<svg viewBox="0 0 120 48" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="48" rx="8" fill="#171717"/><line x1="12" y1="24" x2="108" y2="24" stroke="#252525" stroke-width="1.5"/><circle cx="24" cy="24" r="6" fill="${accentHex}"/><text x="36" y="28" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">${brandName.slice(0, 8)}</text></svg>`,
         },
@@ -535,7 +569,8 @@ export class BrandStudioService {
           headlineText: 'EVIDENCE-BASED CERTAINTY',
           subtext: `${brandName} replaces guesswork with continuous market intelligence and transparent pricing.`,
           footerNote: 'CONFIDENTIAL • ASIA-SOUTH1 DPDPA RESIDENCY',
-          artDirectionNote: 'Warm white canvas with disciplined whitespace and high-legibility sans-serif typography.',
+          artDirectionNote:
+            'Warm white canvas with disciplined whitespace and high-legibility sans-serif typography.',
           darkVariant: false,
           svgMotif: `<svg viewBox="0 0 120 48" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="48" rx="8" fill="#FAFAF9" stroke="#E6E6E2"/><rect x="12" y="16" width="32" height="16" rx="4" fill="${accentHex}"/><circle cx="80" cy="24" r="5" fill="#171717"/><text x="92" y="28" font-family="JetBrains Mono, monospace" font-size="10" fill="#5C5C58">${brandName.slice(0, 8)}</text></svg>`,
         },
@@ -546,7 +581,8 @@ export class BrandStudioService {
           headlineText: 'BUILT FOR FOUNDERS WHO MEASURE RUNWAY',
           subtext: 'Transparent ₹499 unit economics and verifiable citations.',
           footerNote: 'STRICT VECTOR PURITY • ZERO VIDEO BLOAT',
-          artDirectionNote: 'Deep graphite background with high-contrast accent orange focal elements.',
+          artDirectionNote:
+            'Deep graphite background with high-contrast accent orange focal elements.',
           darkVariant: true,
           svgMotif: `<svg viewBox="0 0 120 48" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="48" rx="8" fill="#171717"/><circle cx="20" cy="24" r="8" fill="none" stroke="${accentHex}" stroke-width="2"/><circle cx="20" cy="24" r="3" fill="${accentHex}"/><text x="36" y="27" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">${brandName.slice(0, 8)}</text></svg>`,
         },
@@ -659,11 +695,13 @@ export class BrandStudioService {
     try {
       const latestBook = await brandStudioRepository.getLatestBrandBook(workspaceId);
       const guidelineVersion = latestBook ? latestBook.version : 1;
-      const brandName = String(latestBook?.foundations?.brandName || params.brand?.brandName || 'BrainWise');
+      const brandName = String(
+        latestBook?.foundations?.brandName || params.brand?.brandName || 'BrainWise'
+      );
       const accentHex = String(latestBook?.colorSystem?.accentPalette?.accentHex || '#FF7417');
 
       const slides = Array.from({ length: slideCount }, (_, idx) => {
-        const slideNum = regenerateSlideNumber ?? (idx + 1);
+        const slideNum = regenerateSlideNumber ?? idx + 1;
         const titles = [
           `Why Incumbents Overcharge & Underdeliver`,
           `The Real Cost of Opaque Enterprise Pricing`,
@@ -774,14 +812,7 @@ export class BrandStudioService {
     resourceVersion: number;
     notes?: string;
   }): Promise<BrandApprovalEntity> {
-    const {
-      workspaceId,
-      userId,
-      resourceType,
-      resourceId,
-      resourceVersion,
-      notes,
-    } = params;
+    const { workspaceId, userId, resourceType, resourceId, resourceVersion, notes } = params;
 
     const approvalId = `appr_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const now = new Date().toISOString();

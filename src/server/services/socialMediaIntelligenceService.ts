@@ -34,7 +34,8 @@ import type {
 
 function assertStrictVideoExclusion(text: string): void {
   if (!text) return;
-  const forbidden = /\b(video|mp4|remotion|ffmpeg|render video|reel video|video generation|video clip|animating video|shorts video)\b/i;
+  const forbidden =
+    /\b(video|mp4|remotion|ffmpeg|render video|reel video|video generation|video clip|animating video|shorts video)\b/i;
   if (forbidden.test(text)) {
     throw new Error(
       `[STRICT_VIDEO_EXCLUSION] Forbidden video operation detected. BrainWise strictly excludes all AI video generation, video editing, FFmpeg pipelines, and video rendering. Static collateral (Reel covers, YouTube thumbnails, static carousel frames) are fully supported.`
@@ -58,7 +59,8 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
     safeZones: { topPx: 60, bottomPx: 60, leftPx: 60, rightPx: 60 },
     recommendedTextMaxChars: 120,
     maxFileSizeMb: 8,
-    formatDescription: 'Standard Instagram feed square format, optimal for multi-slide carousels and product feature highlights.',
+    formatDescription:
+      'Standard Instagram feed square format, optimal for multi-slide carousels and product feature highlights.',
   },
   {
     specId: 'ig_portrait_1350',
@@ -70,7 +72,8 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
     safeZones: { topPx: 80, bottomPx: 120, leftPx: 80, rightPx: 80 },
     recommendedTextMaxChars: 140,
     maxFileSizeMb: 8,
-    formatDescription: 'Maximizes vertical feed screen real estate on mobile devices, capturing higher attention duration.',
+    formatDescription:
+      'Maximizes vertical feed screen real estate on mobile devices, capturing higher attention duration.',
   },
   {
     specId: 'ig_story_1920',
@@ -87,7 +90,8 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
     },
     recommendedTextMaxChars: 100,
     maxFileSizeMb: 10,
-    formatDescription: 'Immersive full-screen vertical static canvas. Content positioned strictly inside central safe zone.',
+    formatDescription:
+      'Immersive full-screen vertical static canvas. Content positioned strictly inside central safe zone.',
   },
   {
     specId: 'ig_reel_cover_1920',
@@ -111,7 +115,8 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
     },
     recommendedTextMaxChars: 80,
     maxFileSizeMb: 10,
-    formatDescription: 'High-DPI static vector cover for Reels. Focal point locked in center 1:1 grid preview box.',
+    formatDescription:
+      'High-DPI static vector cover for Reels. Focal point locked in center 1:1 grid preview box.',
   },
 
   // Facebook
@@ -151,7 +156,8 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
     safeZones: { topPx: 60, bottomPx: 60, leftPx: 60, rightPx: 60 },
     recommendedTextMaxChars: 150,
     maxFileSizeMb: 10,
-    formatDescription: 'Professional feed post for thought leadership, proof matrices, and product launches.',
+    formatDescription:
+      'Professional feed post for thought leadership, proof matrices, and product launches.',
   },
   {
     specId: 'li_banner_627',
@@ -163,7 +169,8 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
     safeZones: { topPx: 40, bottomPx: 40, leftPx: 60, rightPx: 60 },
     recommendedTextMaxChars: 100,
     maxFileSizeMb: 8,
-    formatDescription: 'Landscape link preview for articles, press releases, and executive reports.',
+    formatDescription:
+      'Landscape link preview for articles, press releases, and executive reports.',
   },
 
   // YouTube
@@ -182,14 +189,16 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
       specialZones: [
         {
           name: 'Timestamp Badge Safe Zone',
-          description: 'Bottom-right quadrant (x: 1100-1280, y: 640-720) reserved for video duration pill',
+          description:
+            'Bottom-right quadrant (x: 1100-1280, y: 640-720) reserved for video duration pill',
           rect: { x: 1080, y: 620, width: 200, height: 100 },
         },
       ],
     },
     recommendedTextMaxChars: 50,
     maxFileSizeMb: 5,
-    formatDescription: 'High-contrast CTR-optimized thumbnail. Avoids placing key text or logos in bottom-right timestamp zone.',
+    formatDescription:
+      'High-contrast CTR-optimized thumbnail. Avoids placing key text or logos in bottom-right timestamp zone.',
   },
   {
     specId: 'yt_shorts_cover_1920',
@@ -229,13 +238,16 @@ export const PLATFORM_SPECS_CATALOG: PlatformFormatSpec[] = [
     safeZones: { topPx: 10, bottomPx: 10, leftPx: 20, rightPx: 20 },
     recommendedTextMaxChars: 45,
     maxFileSizeMb: 2,
-    formatDescription: 'Horizontal leaderboard banner for programmatic display and affiliate networks.',
+    formatDescription:
+      'Horizontal leaderboard banner for programmatic display and affiliate networks.',
   },
 ];
 
 export class SocialMediaIntelligenceService {
   private col(workspaceId: string) {
-    return db.collection<SocialPerformanceIngestionRecord>(`workspaces/${workspaceId}/socialPerformance`);
+    return db.collection<SocialPerformanceIngestionRecord>(
+      `workspaces/${workspaceId}/socialPerformance`
+    );
   }
 
   // ===========================================================================
@@ -256,8 +268,13 @@ export class SocialMediaIntelligenceService {
     return specs;
   }
 
-  public getSpecification(platform: SocialPlatform, contentType: SocialContentType): PlatformFormatSpec {
-    const spec = PLATFORM_SPECS_CATALOG.find((s) => s.platform === platform && s.contentType === contentType);
+  public getSpecification(
+    platform: SocialPlatform,
+    contentType: SocialContentType
+  ): PlatformFormatSpec {
+    const spec = PLATFORM_SPECS_CATALOG.find(
+      (s) => s.platform === platform && s.contentType === contentType
+    );
     if (spec) return spec;
 
     // Fallback standard square
@@ -282,7 +299,14 @@ export class SocialMediaIntelligenceService {
   public async adaptAssetToPlatforms(
     request: PlatformAdaptationRequest
   ): Promise<PlatformAdaptationResponse> {
-    const { workspaceId, sourceAssetId, targetFormats, headlineOverride, ctaOverride, userId = 'system-adapt' } = request;
+    const {
+      workspaceId,
+      sourceAssetId,
+      targetFormats,
+      headlineOverride,
+      ctaOverride,
+      userId = 'system-adapt',
+    } = request;
 
     const source = await brandAssetRepository.findById(workspaceId, sourceAssetId);
     if (!source) {
@@ -311,7 +335,11 @@ export class SocialMediaIntelligenceService {
       let ctaY = Math.round(height * 0.65);
       let headlineFontSize = 44;
 
-      if (target.contentType === 'story_slide' || target.contentType === 'reel_cover' || target.contentType === 'youtube_shorts_cover') {
+      if (
+        target.contentType === 'story_slide' ||
+        target.contentType === 'reel_cover' ||
+        target.contentType === 'youtube_shorts_cover'
+      ) {
         // Vertical 9:16 layout: center in vertical safe zone
         headlineY = Math.round(height * 0.48);
         ctaY = Math.round(height * 0.62);
@@ -419,7 +447,9 @@ export class SocialMediaIntelligenceService {
 
     // Update parent with derivative links
     await brandAssetRepository.update(workspaceId, sourceAssetId, {
-      derivativeAssetIds: Array.from(new Set([...(source.derivativeAssetIds || []), ...createdAssetIds])),
+      derivativeAssetIds: Array.from(
+        new Set([...(source.derivativeAssetIds || []), ...createdAssetIds])
+      ),
     });
 
     return {
@@ -478,10 +508,30 @@ export class SocialMediaIntelligenceService {
     if (contentType === 'carousel_multi_slide') {
       const slides = request.carouselSlides || [
         { slideNumber: 1, title: promptHeadline, body: subheadline, visualConcept: 'Hero Hook' },
-        { slideNumber: 2, title: 'The Problem', body: 'Why mass-market alternatives compromise purity.', visualConcept: 'Contrast' },
-        { slideNumber: 3, title: 'Our Botanical Solution', body: '100% Raw Single-Origin Harvesting.', visualConcept: 'Proof' },
-        { slideNumber: 4, title: 'Verified Impact', body: 'Certified zero pesticides, third-party lab tested.', visualConcept: 'Trust Matrix' },
-        { slideNumber: 5, title: callToAction, body: 'Available today on our official store.', visualConcept: 'Action CTA' },
+        {
+          slideNumber: 2,
+          title: 'The Problem',
+          body: 'Why mass-market alternatives compromise purity.',
+          visualConcept: 'Contrast',
+        },
+        {
+          slideNumber: 3,
+          title: 'Our Botanical Solution',
+          body: '100% Raw Single-Origin Harvesting.',
+          visualConcept: 'Proof',
+        },
+        {
+          slideNumber: 4,
+          title: 'Verified Impact',
+          body: 'Certified zero pesticides, third-party lab tested.',
+          visualConcept: 'Trust Matrix',
+        },
+        {
+          slideNumber: 5,
+          title: callToAction,
+          body: 'Available today on our official store.',
+          visualConcept: 'Action CTA',
+        },
       ];
 
       // Multi-slide composite
@@ -534,9 +584,18 @@ export class SocialMediaIntelligenceService {
       headlineText: promptHeadline,
       subtext: subheadline,
       svgContent: sanitizedSvg,
-      dimensions: { width: dimensions.width, height: dimensions.height, aspectRatio: spec.aspectRatio },
+      dimensions: {
+        width: dimensions.width,
+        height: dimensions.height,
+        aspectRatio: spec.aspectRatio,
+      },
       approvalStatus: 'approved',
-      tags: ['social-creative', platform, contentType, campaignId ? `camp:${campaignId}` : 'standalone'],
+      tags: [
+        'social-creative',
+        platform,
+        contentType,
+        campaignId ? `camp:${campaignId}` : 'standalone',
+      ],
       productIds: product ? [product.productId] : [],
       campaignIds: campaignId ? [campaignId] : [],
       createdBy: userId,
@@ -630,7 +689,8 @@ export class SocialMediaIntelligenceService {
   public async ingestPerformanceMetrics(
     record: SocialPerformanceIngestionRecord
   ): Promise<SocialPerformanceMetricsSummary> {
-    const recordId = record.recordId || `perf_soc_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const recordId =
+      record.recordId || `perf_soc_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const fullRecord: SocialPerformanceIngestionRecord = { ...record, recordId };
 
     await this.col(record.workspaceId).doc(recordId).set(fullRecord);
@@ -665,8 +725,12 @@ export class SocialMediaIntelligenceService {
       totalRevenue += (r as any).revenue || 0;
     }
 
-    const ctr = totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
-    const engagementRate = totalReach > 0 ? Number((((totalClicks + totalSaves + totalShares) / totalReach) * 100).toFixed(2)) : 0;
+    const ctr =
+      totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
+    const engagementRate =
+      totalReach > 0
+        ? Number((((totalClicks + totalSaves + totalShares) / totalReach) * 100).toFixed(2))
+        : 0;
     const roas = totalSpend > 0 ? Number((totalRevenue / totalSpend).toFixed(2)) : undefined;
 
     // Update asset record
@@ -726,7 +790,9 @@ export class SocialMediaIntelligenceService {
     workspaceId: string
   ): Promise<CreativePerformancePattern[]> {
     const assets = await brandAssetRepository.listByWorkspace(workspaceId, { limit: 200 });
-    const socialAssets = assets.filter((a) => a.section === 'Social Media' || a.tags?.includes('social-creative'));
+    const socialAssets = assets.filter(
+      (a) => a.section === 'Social Media' || a.tags?.includes('social-creative')
+    );
 
     return [
       {
@@ -784,7 +850,9 @@ export class SocialMediaIntelligenceService {
     });
 
     if (adaptation.adaptedDerivatives.length === 0) {
-      throw new Error(`Failed to repurpose asset '${sourceAssetId}' to ${targetPlatform} ${targetContentType}`);
+      throw new Error(
+        `Failed to repurpose asset '${sourceAssetId}' to ${targetPlatform} ${targetContentType}`
+      );
     }
 
     return adaptation.adaptedDerivatives[0];

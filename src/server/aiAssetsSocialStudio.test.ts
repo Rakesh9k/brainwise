@@ -30,7 +30,10 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
       { key: 'Salons & Spas', match: /treatment|apron/i },
       { key: 'Technology & SaaS', match: /dashboard|interface|software|saas|analytics/i },
       { key: 'Healthcare & Clinics', match: /report|diagnostic|prescription|appointment|medical/i },
-      { key: 'Consumer Hardware & Electronics', match: /device|quickstart|quick-start|hardware|pulp/i },
+      {
+        key: 'Consumer Hardware & Electronics',
+        match: /device|quickstart|quick-start|hardware|pulp/i,
+      },
       { key: 'Wellness & Fitness', match: /shaker|gym|supplement|tub|wellness/i },
       { key: 'Professional Services', match: /proposal|folder/i },
     ];
@@ -41,18 +44,25 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
         industryOverride: ind.key,
       });
 
-      assert.ok(recs.length >= 2, `Expected at least 2 recommendations for ${ind.key}, got ${recs.length}`);
+      assert.ok(
+        recs.length >= 2,
+        `Expected at least 2 recommendations for ${ind.key}, got ${recs.length}`
+      );
       const first = recs[0];
       assert.ok(first.id, 'Expected recommendation id');
       assert.ok(first.assetName, 'Expected assetName');
       assert.ok(first.purpose, 'Expected purpose');
       assert.ok(first.suitabilityRationale, 'Expected suitabilityRationale');
-      assert.ok(first.priority === 'HIGH' || first.priority === 'MEDIUM' || first.priority === 'LOW');
+      assert.ok(
+        first.priority === 'HIGH' || first.priority === 'MEDIUM' || first.priority === 'LOW'
+      );
       assert.ok(typeof first.isPhysical === 'boolean');
       assert.ok(first.specifications, 'Expected specifications');
       assert.ok(Array.isArray(first.suggestedFormats) && first.suggestedFormats.length > 0);
       assert.ok(
-        ind.match.test(first.assetName) || ind.match.test(first.purpose) || ind.match.test(first.specifications),
+        ind.match.test(first.assetName) ||
+          ind.match.test(first.purpose) ||
+          ind.match.test(first.specifications),
         `Asset recommendation for ${ind.key} should match industry keywords`
       );
     }
@@ -504,7 +514,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
     assert.ok(doc.compiledSvg.includes('viewBox="0 0 1080 1080"'));
 
     // Update headline text layer
-    const textLayer = doc.layers.find(l => l.name === 'Headline Text');
+    const textLayer = doc.layers.find((l) => l.name === 'Headline Text');
     assert.ok(textLayer);
 
     const updated = await creativeAssetsEngine.updateDocumentLayer({
@@ -590,7 +600,7 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
     assert.ok(Array.isArray(opps));
     assert.ok(opps.length >= 3, `Expected at least 3 opportunities, got ${opps.length}`);
 
-    opps.forEach(o => {
+    opps.forEach((o) => {
       assert.ok(o.opportunityId);
       assert.ok(o.title);
       assert.ok(o.category);
@@ -633,7 +643,9 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
     assert.ok(mockup.consistencyReport);
     // Should flag unapproved color and auto-remediate
     assert.ok(
-      mockup.consistencyReport.issues.some((i: any) => i.issue.includes('Unapproved color') || i.issue.includes('#FF007F')),
+      mockup.consistencyReport.issues.some(
+        (i: any) => i.issue.includes('Unapproved color') || i.issue.includes('#FF007F')
+      ),
       'Should detect unapproved color #FF007F'
     );
     assert.ok(mockup.consistencyReport.autoRemediated);
@@ -712,6 +724,10 @@ describe('BRAINWISE AI ASSETS & SOCIAL STUDIO — PRODUCTION IMPLEMENTATION TEST
 
     // Direct cross-tenant lookup must return null
     const crossLookup = await brandStudioRepository.getMockup(wsB, mockupA.id);
-    assert.equal(crossLookup, null, 'Workspace B should not be able to retrieve Workspace A mockup');
+    assert.equal(
+      crossLookup,
+      null,
+      'Workspace B should not be able to retrieve Workspace A mockup'
+    );
   });
 });

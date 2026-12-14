@@ -128,8 +128,8 @@ export class DataIngestionService {
     const providerMap: Record<string, ConnectorHealthEntity['provider']> = {
       'google-analytics-4': 'GA4',
       'meta-instagram': 'META_ADS',
-      'stripe': 'STRIPE',
-      'shopify': 'SHOPIFY',
+      stripe: 'STRIPE',
+      shopify: 'SHOPIFY',
     };
 
     const healthProvider = providerMap[integrationId];
@@ -139,7 +139,8 @@ export class DataIngestionService {
           workspaceId,
           provider: healthProvider,
           status: dataPackage.state === 'CONNECTED' ? 'SYNCHRONIZED' : 'PARTIALLY_SYNCHRONIZED',
-          authValid: dataPackage.state !== 'PERMISSION_REQUIRED' && dataPackage.state !== 'UNCONNECTED',
+          authValid:
+            dataPackage.state !== 'PERMISSION_REQUIRED' && dataPackage.state !== 'UNCONNECTED',
           recordsReceived: dataPackage.records.length,
           recordsProcessed: ingestedCount,
           recordsRejected: 0,

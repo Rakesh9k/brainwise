@@ -50,7 +50,10 @@ describe('PHASE 5 — EXECUTION HONESTY, SANDBOX SEPARATION & GROWTH BRIEFING AP
     assert.equal(processed.executionReceipt?.isSimulated, true);
 
     const reconciled = await growthExecutionQueueService.reconcileJob(wsId, job.jobId);
-    assert.equal((reconciled.executionReceipt as any)?.reconciliationNote, 'SIMULATED_SANDBOX_RECEIPT');
+    assert.equal(
+      (reconciled.executionReceipt as any)?.reconciliationNote,
+      'SIMULATED_SANDBOX_RECEIPT'
+    );
   });
 
   it('2. Meta and LinkedIn providers remain strictly sandbox/preview until live App Review & OAuth', () => {
@@ -96,9 +99,12 @@ describe('PHASE 5 — EXECUTION HONESTY, SANDBOX SEPARATION & GROWTH BRIEFING AP
 
     const { server, baseUrl } = await startTestServer();
     try {
-      const notifRes = await fetch(`${baseUrl}/api/v1/workspaces/${wsId}/market-watch/notifications`, {
-        headers: { Authorization: `Bearer ${token}`, 'X-Workspace-Id': wsId },
-      });
+      const notifRes = await fetch(
+        `${baseUrl}/api/v1/workspaces/${wsId}/market-watch/notifications`,
+        {
+          headers: { Authorization: `Bearer ${token}`, 'X-Workspace-Id': wsId },
+        }
+      );
       assert.equal(notifRes.status, 200);
       const notifJson = (await notifRes.json()) as any;
       assert.equal(notifJson.data.length, 1);

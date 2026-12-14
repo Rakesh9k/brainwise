@@ -56,7 +56,11 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     });
 
     assert.ok(result.launchKit, 'Expected launchKit in result');
-    assert.strictEqual(result.creditsDeducted, 15, 'Unified launch kit must cost exactly 15 credits');
+    assert.strictEqual(
+      result.creditsDeducted,
+      15,
+      'Unified launch kit must cost exactly 15 credits'
+    );
 
     const finalWallet = await creditService.getWallet(ws);
     assert.strictEqual(
@@ -87,7 +91,10 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
 
     const masterLogo = result.launchKit.deliverables.masterLogo;
     assert.ok(masterLogo, 'Expected masterLogo deliverable');
-    assert.ok(masterLogo.primaryLogoSvg.includes('<svg'), 'Expected clean SVG markup for primary logo');
+    assert.ok(
+      masterLogo.primaryLogoSvg.includes('<svg'),
+      'Expected clean SVG markup for primary logo'
+    );
     assert.ok(masterLogo.primaryLogoSvg.includes('viewBox='), 'SVG must include viewBox');
     assert.strictEqual(masterLogo.variants.length, 7, 'Expected 7 logo family lockups');
 
@@ -150,9 +157,13 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     assert.ok(tokens.typography, 'Expected typography token category');
 
     // Verify Print PDF Markup
-    assert.ok(guidelines.printPdfMarkup.includes('@page'), 'Print PDF markup must include @page print CSS');
     assert.ok(
-      guidelines.printPdfMarkup.includes('A4 portrait') || guidelines.printPdfMarkup.includes('size: A4'),
+      guidelines.printPdfMarkup.includes('@page'),
+      'Print PDF markup must include @page print CSS'
+    );
+    assert.ok(
+      guidelines.printPdfMarkup.includes('A4 portrait') ||
+        guidelines.printPdfMarkup.includes('size: A4'),
       'Print PDF markup must specify A4 dimensions'
     );
   });
@@ -177,11 +188,19 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     assert.strictEqual(packaging.printResolutionDpi, 300, 'Print resolution must be 300 DPI');
 
     // Dieline must include statutory labelling and cut/fold lines
-    assert.ok(packaging.dielineSvg!.includes('CUT LINE') || packaging.dielineSvg!.includes('stroke-dasharray'), 'Dieline must include cut/fold indicators');
+    assert.ok(
+      packaging.dielineSvg!.includes('CUT LINE') ||
+        packaging.dielineSvg!.includes('stroke-dasharray'),
+      'Dieline must include cut/fold indicators'
+    );
 
     // Product Mockup
     assert.ok(packaging.mockupSvg!.includes('<svg'), 'Mockup must be clean SVG');
-    assert.ok(packaging.mockupSvg!.includes('radialGradient') || packaging.mockupSvg!.includes('linearGradient'), 'Mockup must have photorealistic gradient shading');
+    assert.ok(
+      packaging.mockupSvg!.includes('radialGradient') ||
+        packaging.mockupSvg!.includes('linearGradient'),
+      'Mockup must have photorealistic gradient shading'
+    );
     assert.ok(
       /presentation|marketing|mockup|validation/i.test(packaging.mockupDisclaimer!),
       'Mockup must contain standard disclaimer'
@@ -204,13 +223,20 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     assert.ok(campaign, 'Expected campaignVisuals deliverable');
     assert.strictEqual(campaign.heroVisual!.aspectRatio, '16:9');
     assert.ok(campaign.heroVisual!.svgContent.includes('<svg'), 'Hero visual must be valid SVG');
-    assert.strictEqual(campaign.heroVisual!.videoExcluded, true, 'Zero-video guarantee must be true');
+    assert.strictEqual(
+      campaign.heroVisual!.videoExcluded,
+      true,
+      'Zero-video guarantee must be true'
+    );
 
     assert.ok(campaign.editorialStills!.length >= 2, 'Expected at least 2 editorial stills');
     for (const still of campaign.editorialStills!) {
       assert.ok(still.svgContent.includes('<svg'), 'Editorial still must be valid SVG');
       assert.strictEqual(still.videoExcluded, true, 'Editorial still must exclude video');
-      assert.ok(!still.svgContent.toLowerCase().includes('video'), 'SVG must not contain video tags');
+      assert.ok(
+        !still.svgContent.toLowerCase().includes('video'),
+        'SVG must not contain video tags'
+      );
     }
   });
 
@@ -230,7 +256,11 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     assert.ok(social, 'Expected socialAssets deliverable');
 
     // 5-slide carousel
-    assert.strictEqual(social.launchCarousel.slidesCount, 5, 'Launch carousel must have 5 storytelling slides');
+    assert.strictEqual(
+      social.launchCarousel.slidesCount,
+      5,
+      'Launch carousel must have 5 storytelling slides'
+    );
     assert.strictEqual(social.launchCarousel.slides.length, 5, 'Slides array length must be 5');
 
     const expectedSlideRoles = ['HOOK', 'PROBLEM', 'SOLUTION', 'PROOF', 'CALL_TO_ACTION'];
@@ -248,9 +278,19 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     // Static Story / Reel Cover Still (9:16)
     assert.strictEqual(social.storyStill.aspectRatio, '9:16');
     assert.ok(social.storyStill.svgContent.includes('<svg'));
-    assert.strictEqual(social.storyStill.isStaticStillOnly, true, 'Reel cover must be strictly static still');
-    assert.ok(social.storyStill.safeInsets.topInsetPx >= 100, 'Must protect top safe inset for UI chrome');
-    assert.ok(social.storyStill.safeInsets.bottomInsetPx >= 200, 'Must protect bottom safe inset for captions');
+    assert.strictEqual(
+      social.storyStill.isStaticStillOnly,
+      true,
+      'Reel cover must be strictly static still'
+    );
+    assert.ok(
+      social.storyStill.safeInsets.topInsetPx >= 100,
+      'Must protect top safe inset for UI chrome'
+    );
+    assert.ok(
+      social.storyStill.safeInsets.bottomInsetPx >= 200,
+      'Must protect bottom safe inset for captions'
+    );
   });
 
   // ===========================================================================
@@ -298,7 +338,10 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
 
     const manifest = result.launchKit.manifest;
     assert.ok(manifest, 'Expected manifest');
-    assert.ok(manifest.totalItemCount! >= 15, `Expected at least 15 manifest items, got ${manifest.totalItemCount}`);
+    assert.ok(
+      manifest.totalItemCount! >= 15,
+      `Expected at least 15 manifest items, got ${manifest.totalItemCount}`
+    );
     assert.ok(manifest.totalSizeBytes > 0, 'Total size must be greater than zero');
     assert.ok(manifest.generatedAt, 'Expected generatedAt timestamp');
 
@@ -315,10 +358,17 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     // Verify SHA-256 integrity checksum format (64-character hex string)
     for (const item of manifest.items) {
       assert.ok(item.sha256Checksum, `Item ${item.fileName} missing checksum`);
-      assert.strictEqual(item.sha256Checksum.length, 64, `Item ${item.fileName} checksum must be 64-char SHA-256`);
+      assert.strictEqual(
+        item.sha256Checksum.length,
+        64,
+        `Item ${item.fileName} checksum must be 64-char SHA-256`
+      );
       assert.ok(item.sizeBytes > 0, `Item ${item.fileName} size must be > 0`);
       assert.ok(item.mimeType, `Item ${item.fileName} must have mimeType`);
-      assert.ok(item.path!.startsWith('/'), `Item ${item.fileName} path must be relative starting with /`);
+      assert.ok(
+        item.path!.startsWith('/'),
+        `Item ${item.fileName} path must be relative starting with /`
+      );
     }
 
     // Verify Export Bundle
@@ -329,7 +379,10 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
     });
 
     assert.strictEqual(exportBundle.launchId, result.launchKit.launchId);
-    assert.ok(exportBundle.archiveSignedUrl.includes('brainwise-storage.internal'), 'Must return valid signed download URL');
+    assert.ok(
+      exportBundle.archiveSignedUrl.includes('brainwise-storage.internal'),
+      'Must return valid signed download URL'
+    );
     assert.strictEqual(exportBundle.exportFormat, 'ZIP');
     assert.ok(exportBundle.totalSizeBytes > 0);
   });
@@ -466,6 +519,10 @@ describe('BRAINWISE BRAND LAUNCH COMMAND — CAPSTONE INTEGRATION TEST SUITE', (
 
     // Cross-tenant fetch must return null
     const crossFetch = await brandStudioRepository.getLaunchKit(wsA, launchB.launchKit.launchId);
-    assert.strictEqual(crossFetch, null, 'Workspace A must not be able to fetch Workspace B launch kit');
+    assert.strictEqual(
+      crossFetch,
+      null,
+      'Workspace A must not be able to fetch Workspace B launch kit'
+    );
   });
 });

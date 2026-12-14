@@ -31,8 +31,14 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
     assert.equal(result.geographicContext.isUserSpecified, true);
 
     // Verify key dimensions
-    assert.ok(result.potentialCustomerGroups.length >= 3, 'Must extract at least 3 customer groups');
-    assert.ok(result.possibleBusinessModels.length >= 3, 'Must recommend at least 3 business models');
+    assert.ok(
+      result.potentialCustomerGroups.length >= 3,
+      'Must extract at least 3 customer groups'
+    );
+    assert.ok(
+      result.possibleBusinessModels.length >= 3,
+      'Must recommend at least 3 business models'
+    );
     assert.ok(result.keyAssumptions.length >= 2, 'Must extract key assumptions');
     assert.ok(result.importantResearchQuestions.length >= 3, 'Must propose research questions');
     assert.ok(result.missingInformation.length >= 2, 'Must identify missing information');
@@ -63,18 +69,39 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
     // Verify 15 Substantive Sections are populated
     assert.ok(report.executiveSummary, 'Section 1: Executive Summary must exist');
     assert.ok(report.validationScorecard, 'Section 2: Validation Scorecard must exist');
-    assert.ok(report.criticalAssumptions && report.criticalAssumptions.length >= 2, 'Section 3: Critical Assumptions must exist');
+    assert.ok(
+      report.criticalAssumptions && report.criticalAssumptions.length >= 2,
+      'Section 3: Critical Assumptions must exist'
+    );
     assert.ok(report.marketOverview, 'Section 4: Market Overview must exist');
     assert.ok(report.tamSamSom, 'Section 5: TAM/SAM/SOM must exist');
     assert.ok(report.marketDemand, 'Section 6: Market Demand must exist');
-    assert.ok(report.customerSegments && report.customerSegments.length >= 2, 'Section 7: Customer Segments must exist');
-    assert.ok(report.customerPainPoints && report.customerPainPoints.length >= 2, 'Section 8: Customer Pain Points must exist');
+    assert.ok(
+      report.customerSegments && report.customerSegments.length >= 2,
+      'Section 7: Customer Segments must exist'
+    );
+    assert.ok(
+      report.customerPainPoints && report.customerPainPoints.length >= 2,
+      'Section 8: Customer Pain Points must exist'
+    );
     assert.ok(report.competitorLandscapeSummary, 'Section 9: Competitor Landscape must exist');
-    assert.ok(report.pricingAnalysis && report.pricingAnalysis.tiers.length >= 2, 'Section 10: Pricing Analysis must exist');
-    assert.ok(report.marketOpportunities && report.marketOpportunities.length >= 2, 'Section 11: Market Opportunities must exist');
-    assert.ok(report.businessModelOptions && report.businessModelOptions.length >= 2, 'Section 12: Business Model Options must exist');
+    assert.ok(
+      report.pricingAnalysis && report.pricingAnalysis.tiers.length >= 2,
+      'Section 10: Pricing Analysis must exist'
+    );
+    assert.ok(
+      report.marketOpportunities && report.marketOpportunities.length >= 2,
+      'Section 11: Market Opportunities must exist'
+    );
+    assert.ok(
+      report.businessModelOptions && report.businessModelOptions.length >= 2,
+      'Section 12: Business Model Options must exist'
+    );
     assert.ok(report.revenuePotential, 'Section 13: Revenue Potential must exist');
-    assert.ok(report.risksAndChallenges && report.risksAndChallenges.length >= 2, 'Section 14: Risks and Challenges must exist');
+    assert.ok(
+      report.risksAndChallenges && report.risksAndChallenges.length >= 2,
+      'Section 14: Risks and Challenges must exist'
+    );
     assert.ok(report.finalRecommendation, 'Section 15: Final Recommendation must exist');
 
     // Verify Sources & Provenance
@@ -123,12 +150,18 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
     // Verify mathematical composite score formula for each card:
     // Composite = Demand(30%) + Differentiation(25%) + Margin(25%) + Feasibility(20%)
     for (const opp of opportunities) {
-      const { demandScore, differentiationScore, marginScore, feasibilityScore, compositeAttractiveness } = opp.scores;
+      const {
+        demandScore,
+        differentiationScore,
+        marginScore,
+        feasibilityScore,
+        compositeAttractiveness,
+      } = opp.scores;
       const expected = Math.round(
-        demandScore * 0.30 +
-        differentiationScore * 0.25 +
-        marginScore * 0.25 +
-        feasibilityScore * 0.20
+        demandScore * 0.3 +
+          differentiationScore * 0.25 +
+          marginScore * 0.25 +
+          feasibilityScore * 0.2
       );
       assert.equal(
         compositeAttractiveness,
@@ -136,8 +169,14 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
         `Composite attractiveness score for "${opp.title}" must strictly match formula: expected ${expected}, got ${compositeAttractiveness}`
       );
       assert.ok(opp.whyItExists.length > 20, 'Why it exists must provide real market rationale');
-      assert.ok(opp.validationExperiment.name.length > 5, 'Must have concrete validation experiment name');
-      assert.ok(opp.validationExperiment.hypothesis.length > 10, 'Must have concrete validation experiment hypothesis');
+      assert.ok(
+        opp.validationExperiment.name.length > 5,
+        'Must have concrete validation experiment name'
+      );
+      assert.ok(
+        opp.validationExperiment.hypothesis.length > 10,
+        'Must have concrete validation experiment hypothesis'
+      );
     }
   });
 
@@ -184,7 +223,12 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
       query: 'What if I focus only on corporate gifting?',
     });
     assert.ok(corporateConv.reply.toLowerCase().includes('corporate'));
-    assert.ok(corporateConv.reply.includes('invoice') || corporateConv.reply.includes('margin') || corporateConv.reply.includes('B2B') || corporateConv.reply.includes('gifting'));
+    assert.ok(
+      corporateConv.reply.includes('invoice') ||
+        corporateConv.reply.includes('margin') ||
+        corporateConv.reply.includes('B2B') ||
+        corporateConv.reply.includes('gifting')
+    );
 
     // 6.2 Hyderabad territory launch
     const hyderabadConv = await ideaIntelligenceService.conductConversationalResearch({
@@ -192,7 +236,11 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
       reportId: generatedReportId,
       query: 'What if I launch in Hyderabad first?',
     });
-    assert.ok(hyderabadConv.reply.includes('Hyderabad') || hyderabadConv.reply.includes('Telangana') || hyderabadConv.reply.includes('India'));
+    assert.ok(
+      hyderabadConv.reply.includes('Hyderabad') ||
+        hyderabadConv.reply.includes('Telangana') ||
+        hyderabadConv.reply.includes('India')
+    );
 
     // 6.3 20 Emerging Competitors
     const compConv = await ideaIntelligenceService.conductConversationalResearch({
@@ -200,7 +248,12 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
       reportId: generatedReportId,
       query: 'Find 20 emerging competitors',
     });
-    assert.ok(compConv.reply.includes('competitor') || compConv.reply.includes('artisan') || compConv.reply.includes('brands') || compConv.reply.includes('market'));
+    assert.ok(
+      compConv.reply.includes('competitor') ||
+        compConv.reply.includes('artisan') ||
+        compConv.reply.includes('brands') ||
+        compConv.reply.includes('market')
+    );
 
     // 6.4 ₹1 Crore Revenue Feasibility
     const croreConv = await ideaIntelligenceService.conductConversationalResearch({
@@ -208,7 +261,12 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
       reportId: generatedReportId,
       query: 'Can I reach ₹1 crore annual revenue?',
     });
-    assert.ok(croreConv.reply.includes('crore') || croreConv.reply.includes('revenue') || croreConv.reply.includes('units') || croreConv.reply.includes('scale'));
+    assert.ok(
+      croreConv.reply.includes('crore') ||
+        croreConv.reply.includes('revenue') ||
+        croreConv.reply.includes('units') ||
+        croreConv.reply.includes('scale')
+    );
 
     // 6.5 Failure reasons
     const failConv = await ideaIntelligenceService.conductConversationalResearch({
@@ -216,7 +274,13 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
       reportId: generatedReportId,
       query: 'What is the biggest reason this business could fail?',
     });
-    assert.ok(failConv.reply.toLowerCase().includes('fail') || failConv.reply.toLowerCase().includes('cold-chain') || failConv.reply.toLowerCase().includes('cac') || failConv.reply.toLowerCase().includes('risk') || failConv.reply.toLowerCase().includes('unit economics'));
+    assert.ok(
+      failConv.reply.toLowerCase().includes('fail') ||
+        failConv.reply.toLowerCase().includes('cold-chain') ||
+        failConv.reply.toLowerCase().includes('cac') ||
+        failConv.reply.toLowerCase().includes('risk') ||
+        failConv.reply.toLowerCase().includes('unit economics')
+    );
   });
 
   it('7. Audits Idea Finalization & Business Brain Blueprint Graduation', async () => {
@@ -248,16 +312,13 @@ describe('Phase 2 Real-World Intelligence Independent Audit', () => {
     const badWs = `ws_err_${Date.now()}`;
     await creditWalletRepository.initializeWallet(badWs, 4); // Only 4 credits, needs 8
 
-    await assert.rejects(
-      async () => {
-        await ideaIntelligenceService.orchestrateResearch({
-          workspaceId: badWs,
-          userId,
-          ideaSummary: 'Fail test',
-        });
-      },
-      /BILLING_ERROR|INSUFFICIENT_CREDITS|insufficient/i
-    );
+    await assert.rejects(async () => {
+      await ideaIntelligenceService.orchestrateResearch({
+        workspaceId: badWs,
+        userId,
+        ideaSummary: 'Fail test',
+      });
+    }, /BILLING_ERROR|INSUFFICIENT_CREDITS|insufficient/i);
 
     const wallet = await creditWalletRepository.getWallet(badWs);
     assert.equal(wallet?.balance, 4, 'Balance must remain unchanged after reservation failure');

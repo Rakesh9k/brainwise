@@ -98,7 +98,10 @@ describe('BRAINWISE UNIFIED AI ASSET INTELLIGENCE ENGINE — PHASE 7 ACCEPTANCE 
     const assets = await brandAssetRepository.listByWorkspace(wsId);
     const asset = assets[0];
 
-    const initial = await unifiedAiAssetIntelligenceService.getAssetIntelligence(wsId, asset.assetId);
+    const initial = await unifiedAiAssetIntelligenceService.getAssetIntelligence(
+      wsId,
+      asset.assetId
+    );
     assert.ok(initial);
     assert.equal(initial.classification.provenance, 'AI_INFERRED');
 
@@ -202,13 +205,28 @@ describe('BRAINWISE UNIFIED AI ASSET INTELLIGENCE ENGINE — PHASE 7 ACCEPTANCE 
     const markupSlightShift = `<svg width="820" height="820"><rect fill="#FF7417"/><text>Title</text></svg>`;
     const markupTotallyDifferent = `<svg width="1920" height="1080"><circle fill="#0C0A09"/><path d="M10 20 L30 40"/></svg>`;
 
-    const hashA = unifiedAiAssetIntelligenceService.computeDHash(markupA, { width: 800, height: 800 });
-    const hashIdentical = unifiedAiAssetIntelligenceService.computeDHash(markupIdentical, { width: 800, height: 800 });
-    const hashShift = unifiedAiAssetIntelligenceService.computeDHash(markupSlightShift, { width: 820, height: 820 });
-    const hashDiff = unifiedAiAssetIntelligenceService.computeDHash(markupTotallyDifferent, { width: 1920, height: 1080 });
+    const hashA = unifiedAiAssetIntelligenceService.computeDHash(markupA, {
+      width: 800,
+      height: 800,
+    });
+    const hashIdentical = unifiedAiAssetIntelligenceService.computeDHash(markupIdentical, {
+      width: 800,
+      height: 800,
+    });
+    const hashShift = unifiedAiAssetIntelligenceService.computeDHash(markupSlightShift, {
+      width: 820,
+      height: 820,
+    });
+    const hashDiff = unifiedAiAssetIntelligenceService.computeDHash(markupTotallyDifferent, {
+      width: 1920,
+      height: 1080,
+    });
 
     // 1. Identical markup has 0 distance
-    const distIdentical = unifiedAiAssetIntelligenceService.computeHammingDistance(hashA, hashIdentical);
+    const distIdentical = unifiedAiAssetIntelligenceService.computeHammingDistance(
+      hashA,
+      hashIdentical
+    );
     assert.equal(distIdentical, 0, 'Identical artwork must have Hamming distance 0');
 
     // 2. Minor dimension variation has low Hamming distance (near match)
@@ -217,7 +235,10 @@ describe('BRAINWISE UNIFIED AI ASSET INTELLIGENCE ENGINE — PHASE 7 ACCEPTANCE 
 
     // 3. Different structure has higher distance
     const distDiff = unifiedAiAssetIntelligenceService.computeHammingDistance(hashA, hashDiff);
-    assert.ok(distDiff > 8, `Different artwork distance ${distDiff} must exceed near-match threshold`);
+    assert.ok(
+      distDiff > 8,
+      `Different artwork distance ${distDiff} must exceed near-match threshold`
+    );
   });
 
   // ===========================================================================
@@ -263,7 +284,10 @@ describe('BRAINWISE UNIFIED AI ASSET INTELLIGENCE ENGINE — PHASE 7 ACCEPTANCE 
     const packagingAsset = assets.find((a) => a.section === 'Print & Packaging');
     assert.ok(packagingAsset);
 
-    const intel = await unifiedAiAssetIntelligenceService.getAssetIntelligence(wsId, packagingAsset.assetId);
+    const intel = await unifiedAiAssetIntelligenceService.getAssetIntelligence(
+      wsId,
+      packagingAsset.assetId
+    );
     assert.ok(intel);
 
     const quality = intel.quality;
@@ -400,7 +424,8 @@ describe('BRAINWISE UNIFIED AI ASSET INTELLIGENCE ENGINE — PHASE 7 ACCEPTANCE 
       updatedAt: new Date().toISOString(),
     };
 
-    const multimodal = await unifiedAiAssetIntelligenceService.analyzeMultimodalUnderstanding(videoAsset);
+    const multimodal =
+      await unifiedAiAssetIntelligenceService.analyzeMultimodalUnderstanding(videoAsset);
     const quality = unifiedAiAssetIntelligenceService.assessAssetQuality(videoAsset, multimodal);
 
     assert.equal(quality.overallScore, 0, 'Video overall score must be 0');

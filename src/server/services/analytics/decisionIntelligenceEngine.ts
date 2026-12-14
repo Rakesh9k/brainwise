@@ -8,11 +8,7 @@ import { db } from '../../db/firestore';
 import { MetricCalculator } from './metricCalculator';
 
 export type DecisionOutcomeClassification =
-  | 'SUCCESSFUL'
-  | 'PARTIALLY_SUCCESSFUL'
-  | 'UNSUCCESSFUL'
-  | 'INCONCLUSIVE'
-  | 'NOT_MEASURED';
+  'SUCCESSFUL' | 'PARTIALLY_SUCCESSFUL' | 'UNSUCCESSFUL' | 'INCONCLUSIVE' | 'NOT_MEASURED';
 
 export interface StrategicDecisionRecord {
   decisionId: string;
@@ -103,7 +99,9 @@ export class DecisionIntelligenceEngine {
       createdAt: now,
     };
 
-    await db.doc<StrategicDecisionRecord>(`workspaces/${workspaceId}/strategicDecisions/${decisionId}`).set(record);
+    await db
+      .doc<StrategicDecisionRecord>(`workspaces/${workspaceId}/strategicDecisions/${decisionId}`)
+      .set(record);
     return record;
   }
 
@@ -131,7 +129,8 @@ export class DecisionIntelligenceEngine {
     const targetDelta = decision.targetMetricValue - decision.baselineMetricValue;
     const actualDelta = actualMetricValue - decision.baselineMetricValue;
     const varianceVal = MetricCalculator.round(actualMetricValue - decision.targetMetricValue, 2);
-    const variancePct = targetDelta !== 0 ? MetricCalculator.round((actualDelta / targetDelta) * 100, 1) : 0;
+    const variancePct =
+      targetDelta !== 0 ? MetricCalculator.round((actualDelta / targetDelta) * 100, 1) : 0;
 
     let outcome: DecisionOutcomeClassification;
     const validated = actualDelta > 0 && actualMetricValue >= decision.targetMetricValue * 0.9;

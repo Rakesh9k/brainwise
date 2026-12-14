@@ -28,8 +28,7 @@ export class ScenarioPlanningService {
     const resources = profile?.resourcesAndConstraints;
     const mb = resources?.marketingBudget;
     const verifiedBudget =
-      resources?.monthlyMarketingBudget ||
-      (typeof mb === 'number' ? mb : mb?.monthly);
+      resources?.monthlyMarketingBudget || (typeof mb === 'number' ? mb : mb?.monthly);
     const hasKnownBudget = typeof verifiedBudget === 'number' && verifiedBudget > 0;
     const baselineMonthlyBudget = hasKnownBudget ? verifiedBudget : 3000; // Baseline modeling anchor
     const avgPrice =
@@ -106,7 +105,8 @@ export class ScenarioPlanningService {
       }
 
       case 'pricing_change': {
-        const delta = typeof parameters?.priceDeltaPercent === 'number' ? parameters.priceDeltaPercent : 10;
+        const delta =
+          typeof parameters?.priceDeltaPercent === 'number' ? parameters.priceDeltaPercent : 10;
         const newPrice = Math.round(avgPrice * (1 + delta / 100));
         title = `Product Price Adjustment (${delta > 0 ? '+' : ''}${delta}%)`;
         description = `Evaluates margin expansion against price elasticity and customer drop-off at a ${delta}% price shift (avg unit price moves to $${newPrice}).`;

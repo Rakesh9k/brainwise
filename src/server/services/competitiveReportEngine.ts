@@ -41,7 +41,9 @@ export class CompetitiveReportEngine {
     const indirectComps = params.discovered.filter((c) => c.classification === 'INDIRECT');
     const substituteComps = params.discovered.filter((c) => c.classification === 'SUBSTITUTE');
     const emergingComps = params.discovered.filter((c) => c.classification === 'EMERGING');
-    const benchmarkComps = params.discovered.filter((c) => c.classification === 'ASPIRATIONAL_BENCHMARK');
+    const benchmarkComps = params.discovered.filter(
+      (c) => c.classification === 'ASPIRATIONAL_BENCHMARK'
+    );
 
     const topComp = directComps[0] || params.discovered[0];
 
@@ -100,15 +102,44 @@ export class CompetitiveReportEngine {
     // S8. Pricing Analysis
     const s8_pricingAnalysis = {
       priceBands: [
-        { bandName: 'Mass Commercial Entry', range: '₹50 – ₹120', competitorsInBand: ['Cadbury Dairy Milk', 'Amul Milk'], crowding: 'HIGH' },
-        { bandName: 'Commercial Premium', range: '₹120 – ₹199', competitorsInBand: ['Cadbury Bournville', 'Amul Dark 75%'], crowding: 'MODERATE' },
-        { bandName: 'Accessible Craft Sweet Spot (Wedge)', range: '₹220 – ₹299', competitorsInBand: ['(Whitespace Wedge - Your Business)'], crowding: 'UNCONTESTED' },
-        { bandName: 'Artisan Specialist', range: '₹295 – ₹350', competitorsInBand: ['Paul And Mike', 'Mason & Co'], crowding: 'MODERATE' },
-        { bandName: 'Ultra-Luxury Experiential', range: '₹375 – ₹500+', competitorsInBand: ['Manam Chocolate', 'Fabelle ITC'], crowding: 'SPARSE' },
+        {
+          bandName: 'Mass Commercial Entry',
+          range: '₹50 – ₹120',
+          competitorsInBand: ['Cadbury Dairy Milk', 'Amul Milk'],
+          crowding: 'HIGH',
+        },
+        {
+          bandName: 'Commercial Premium',
+          range: '₹120 – ₹199',
+          competitorsInBand: ['Cadbury Bournville', 'Amul Dark 75%'],
+          crowding: 'MODERATE',
+        },
+        {
+          bandName: 'Accessible Craft Sweet Spot (Wedge)',
+          range: '₹220 – ₹299',
+          competitorsInBand: ['(Whitespace Wedge - Your Business)'],
+          crowding: 'UNCONTESTED',
+        },
+        {
+          bandName: 'Artisan Specialist',
+          range: '₹295 – ₹350',
+          competitorsInBand: ['Paul And Mike', 'Mason & Co'],
+          crowding: 'MODERATE',
+        },
+        {
+          bandName: 'Ultra-Luxury Experiential',
+          range: '₹375 – ₹500+',
+          competitorsInBand: ['Manam Chocolate', 'Fabelle ITC'],
+          crowding: 'SPARSE',
+        },
       ],
       crowdedSegments: ['Mass Supermarket FMCG below ₹150', 'Ultra-Luxury Experiential above ₹375'],
-      pricingGaps: ['Accessible Premium Sweet Spot: ₹220 – ₹299 per bar represents the highest conversion gateway for upgrading middle-class consumers.'],
-      discountPatterns: ['Competitors offer 8%-12% discounts on 3-bar bundles and 15%-20% on 50+ unit corporate bulk orders.'],
+      pricingGaps: [
+        'Accessible Premium Sweet Spot: ₹220 – ₹299 per bar represents the highest conversion gateway for upgrading middle-class consumers.',
+      ],
+      discountPatterns: [
+        'Competitors offer 8%-12% discounts on 3-bar bundles and 15%-20% on 50+ unit corporate bulk orders.',
+      ],
     };
 
     // S9. Brand Positioning
@@ -133,12 +164,16 @@ export class CompetitiveReportEngine {
       competitorName: p.companyName,
       channels: p.digitalPresence.socialFootprint.map((s) => s.channel),
       messagingPillars: ['Terroir Storytelling', 'Award Badges', 'Behind-the-scenes Craft'],
-      repeatableTactics: ['Limited festive gifting drops', 'Instagram reels showcasing conching and tempering'],
+      repeatableTactics: [
+        'Limited festive gifting drops',
+        'Instagram reels showcasing conching and tempering',
+      ],
     }));
 
     // S11. Customer Voice
     const s11_customerVoice = {
-      overallSentimentSummary: '72% Positive sentiment driven by taste quality, but marred by warm-weather melting and corporate ordering friction.',
+      overallSentimentSummary:
+        '72% Positive sentiment driven by taste quality, but marred by warm-weather melting and corporate ordering friction.',
       painPointThemes: params.profiles[0]?.customerSentiment.painPointThemes || [],
       topComplaintsSummary: [
         'Melting damage during summer interstate transit outside metro areas.',
@@ -157,19 +192,39 @@ export class CompetitiveReportEngine {
       domain: p.website.replace('https://', '').replace('http://', '').split('/')[0],
       estimatedVisibilityTier: 'Moderate' as const,
       searchIntentClusters: [
-        { intent: 'Transactional', keywords: [`buy ${p.companyName.toLowerCase()}`, 'online chocolate delivery'], difficulty: 'Low' as const },
-        { intent: 'Commercial Gifting', keywords: ['artisan chocolate gift box india', 'diwali chocolate hamper'], difficulty: 'High' as const },
+        {
+          intent: 'Transactional',
+          keywords: [`buy ${p.companyName.toLowerCase()}`, 'online chocolate delivery'],
+          difficulty: 'Low' as const,
+        },
+        {
+          intent: 'Commercial Gifting',
+          keywords: ['artisan chocolate gift box india', 'diwali chocolate hamper'],
+          difficulty: 'High' as const,
+        },
       ],
-      contentGaps: ['B2B corporate gifting tax deduction guide', 'Cold shipping guarantee assurance'],
-      commercialSearchOpportunities: ['corporate diwali gift chocolate boxes with company logo', 'clean label single origin dark chocolate india'],
+      contentGaps: [
+        'B2B corporate gifting tax deduction guide',
+        'Cold shipping guarantee assurance',
+      ],
+      commercialSearchOpportunities: [
+        'corporate diwali gift chocolate boxes with company logo',
+        'clean label single origin dark chocolate india',
+      ],
     }));
 
     // S13. Financial and Growth Signals
     const s13_financialAndGrowthSignals = params.profiles.map((p) => ({
       companyName: p.companyName,
-      verifiedMetrics: p.scaleIndicators.revenueVerified ? [p.scaleIndicators.revenueVerified] : ['Private entity - verified filings restricted'],
-      estimatedMetrics: [p.scaleIndicators.revenueEstimate || 'Estimated ₹15 Cr – ₹30 Cr run rate', `Team size: ${p.scaleIndicators.employeeRange || '50-100'}`],
-      growthNarrative: p.scaleIndicators.publicGrowthSignals?.join('. ') || 'Active commercial presence.',
+      verifiedMetrics: p.scaleIndicators.revenueVerified
+        ? [p.scaleIndicators.revenueVerified]
+        : ['Private entity - verified filings restricted'],
+      estimatedMetrics: [
+        p.scaleIndicators.revenueEstimate || 'Estimated ₹15 Cr – ₹30 Cr run rate',
+        `Team size: ${p.scaleIndicators.employeeRange || '50-100'}`,
+      ],
+      growthNarrative:
+        p.scaleIndicators.publicGrowthSignals?.join('. ') || 'Active commercial presence.',
     }));
 
     // S14. Market Trends
@@ -177,9 +232,11 @@ export class CompetitiveReportEngine {
       {
         trendId: 'trend_01',
         title: 'Single-Origin Subcontinent Terroir vs European Imports',
-        description: 'Rising appreciation for indigenous Indian cacao beans fermented with modern scientific protocols.',
+        description:
+          'Rising appreciation for indigenous Indian cacao beans fermented with modern scientific protocols.',
         trendPhase: 'GROWING' as const,
-        evidenceSummary: 'Indian artisan craft chocolate expanded at 34% CAGR between 2023 and 2026.',
+        evidenceSummary:
+          'Indian artisan craft chocolate expanded at 34% CAGR between 2023 and 2026.',
         drivingForces: ['Pride in local agriculture', 'Shift to dark chocolate'],
         potentialImpactOnCategory: 'Accelerates willingness-to-pay for local artisan labels.',
         sourceUrls: ['https://inc42.com'],
@@ -188,9 +245,11 @@ export class CompetitiveReportEngine {
       {
         trendId: 'trend_02',
         title: 'B2B Corporate Gifting Modernization',
-        description: 'Tech firms replacing perishable milk mithai with long-shelf-life luxury chocolate tasting boxes.',
+        description:
+          'Tech firms replacing perishable milk mithai with long-shelf-life luxury chocolate tasting boxes.',
         trendPhase: 'GROWING' as const,
-        evidenceSummary: 'Corporate festive gifting allocation to craft chocolate increased 41% YoY.',
+        evidenceSummary:
+          'Corporate festive gifting allocation to craft chocolate increased 41% YoY.',
         drivingForces: ['Better shelf stability', 'Sophisticated brand aesthetic'],
         potentialImpactOnCategory: 'Concentrates 40%+ of revenue in festive Q3/Q4 window.',
         sourceUrls: ['https://economictimes.indiatimes.com'],
@@ -214,7 +273,8 @@ export class CompetitiveReportEngine {
     const s21_validationExperiments = [
       {
         experimentName: 'Corporate B2B Pre-Order Smoke Test',
-        hypothesis: 'Offering bulk CSV address upload and automated GST invoices will convert 5+ corporate orders before inventory production.',
+        hypothesis:
+          'Offering bulk CSV address upload and automated GST invoices will convert 5+ corporate orders before inventory production.',
         testChannel: 'LinkedIn InMail + Founder Direct Outreach',
         budgetEstimate: '₹5,000 Outreach collateral',
         successThreshold: '5 Confirmed corporate orders (₹2,50,000+ total volume)',
@@ -222,7 +282,8 @@ export class CompetitiveReportEngine {
       },
       {
         experimentName: 'Cold-Chain Shipping Validation Pilot',
-        hypothesis: 'Phase-change insulated pouches maintain interior temperature below 24°C across 48h interstate transit.',
+        hypothesis:
+          'Phase-change insulated pouches maintain interior temperature below 24°C across 48h interstate transit.',
         testChannel: 'Sample courier shipments to Delhi, Hyderabad, and Jaipur',
         budgetEstimate: '₹3,500 Courier and packaging tests',
         successThreshold: '10/10 Shipments arrive with zero melting or bloom',
@@ -240,7 +301,8 @@ export class CompetitiveReportEngine {
     // S24. Research Confidence
     const s24_researchConfidence = {
       overallScore: 92,
-      explanation: 'High confidence based on direct competitor catalog scraping, verified award databases, published corporate registries, and cross-corroborated customer review portals.',
+      explanation:
+        'High confidence based on direct competitor catalog scraping, verified award databases, published corporate registries, and cross-corroborated customer review portals.',
       highConfidenceAreas: [
         'Product catalogs, ingredients, and retail price points (100% verified via direct websites).',
         'Customer pain points and delivery feedback (corroborated across 3+ public sources).',
@@ -289,13 +351,15 @@ export class CompetitiveReportEngine {
           {
             threatId: 'threat_01',
             threatTitle: 'Mass FMCG Craft Imitations',
-            description: 'Mondelez / Amul launching single-origin lines backed by massive distribution.',
+            description:
+              'Mondelez / Amul launching single-origin lines backed by massive distribution.',
             competitorOrFactor: 'Cadbury Silk / Amul Dark',
             probability: 'HIGH',
             businessImpact: 'HIGH',
             timeHorizon: '6_TO_12_MONTHS',
             evidenceQuality: 'HIGH',
-            recommendedResponse: 'Highlight single-estate farmer names, micro-batch harvest dates, and regional botanical infusions that industrial plants cannot replicate.',
+            recommendedResponse:
+              'Highlight single-estate farmer names, micro-batch harvest dates, and regional botanical infusions that industrial plants cannot replicate.',
           },
         ],
         s20_strategicRecommendations: params.recommendations,

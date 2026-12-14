@@ -90,7 +90,12 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
   // Hydrate persisted market watch findings from backend on mount
   useEffect(() => {
     const wsId = state.activeWorkspaceId || state.workspaceId;
-    if (!wsId || !state.isAuthenticated || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
+    if (
+      !wsId ||
+      !state.isAuthenticated ||
+      state.isExampleWorkspace ||
+      !apiClient.getAuthTokenSync()
+    ) {
       return;
     }
     let mounted = true;
@@ -242,8 +247,8 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
             }}
             proofTelemetry={(() => {
               const hasEvents = state.marketEvents.length > 0;
-              const verifiedEventsCount = state.marketEvents.filter(
-                (e) => Boolean(e.sourceReference)
+              const verifiedEventsCount = state.marketEvents.filter((e) =>
+                Boolean(e.sourceReference)
               ).length;
               const marketConfidence = hasEvents
                 ? Math.round((verifiedEventsCount / state.marketEvents.length) * 100)
@@ -280,18 +285,14 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     label: 'Watchlist Size',
                     value: state.competitors.length,
                     subtext:
-                      state.competitors.length > 0
-                        ? 'Active surveillance'
-                        : '0 peers on radar',
+                      state.competitors.length > 0 ? 'Active surveillance' : '0 peers on radar',
                     status: state.competitors.length > 0 ? 'optimal' : 'warning',
                   },
                   {
                     label: 'Scheduled Reports',
                     value: scheduledReportsCount,
                     subtext:
-                      scheduledReportsCount > 0
-                        ? 'Automated briefing'
-                        : '0 briefings scheduled',
+                      scheduledReportsCount > 0 ? 'Automated briefing' : '0 briefings scheduled',
                     status: scheduledReportsCount > 0 ? 'verified' : 'inferred',
                   },
                   {
@@ -542,12 +543,7 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 { id: 'Market trends', label: 'Trends' },
               ]}
             />
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleRunLiveScan}
-              disabled={isScanning}
-            >
+            <Button variant="primary" size="sm" onClick={handleRunLiveScan} disabled={isScanning}>
               <Radio className={`w-3.5 h-3.5 ${isScanning ? 'animate-pulse' : ''}`} />
               {isScanning ? 'Scanning Live Web Sources…' : 'Scan Live Signals'}
             </Button>
@@ -560,7 +556,9 @@ export const MarketWatchPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
               description="Run a live Google-grounded scan for your industry & tracked competitors, or clear the category filter."
               actionLabel={isScanning ? 'Scanning Live Sources…' : 'Scan Live Signals'}
               onAction={handleRunLiveScan}
-              secondaryLabel={catFilter !== 'all' ? 'Show All Signals' : 'Add Competitor to Watchlist'}
+              secondaryLabel={
+                catFilter !== 'all' ? 'Show All Signals' : 'Add Competitor to Watchlist'
+              }
               onSecondaryAction={
                 catFilter !== 'all' ? () => setCatFilter('all') : () => setAddWatchOpen(true)
               }

@@ -22,18 +22,34 @@ describe('BRAINWISE PREPRESS, PRINT BLEED, COLOR PROFILES, FONT OUTLINING & TRAD
     // Folding Carton Default
     const cartonSpec = printPrepressEngine.getDefaultBleedSpec('FOLDING_CARTON');
     assert.strictEqual(cartonSpec.bleedMm, 3.0, 'Folding carton bleed must default to 3.0 mm');
-    assert.strictEqual(cartonSpec.safeMarginMm, 5.0, 'Folding carton safe margin must default to 5.0 mm');
+    assert.strictEqual(
+      cartonSpec.safeMarginMm,
+      5.0,
+      'Folding carton safe margin must default to 5.0 mm'
+    );
     assert.strictEqual(cartonSpec.includeCropMarks, true);
 
     // Corrugated Heavy Board
     const corrugatedSpec = printPrepressEngine.getDefaultBleedSpec('CORRUGATED_HEAVY_BOARD');
-    assert.strictEqual(corrugatedSpec.bleedMm, 5.0, 'Corrugated heavy board bleed must be 5.0 mm to accommodate fluting');
-    assert.strictEqual(corrugatedSpec.safeMarginMm, 8.0, 'Corrugated heavy board safe margin must be 8.0 mm');
+    assert.strictEqual(
+      corrugatedSpec.bleedMm,
+      5.0,
+      'Corrugated heavy board bleed must be 5.0 mm to accommodate fluting'
+    );
+    assert.strictEqual(
+      corrugatedSpec.safeMarginMm,
+      8.0,
+      'Corrugated heavy board safe margin must be 8.0 mm'
+    );
 
     // Commercial Stationery
     const stationerySpec = printPrepressEngine.getDefaultBleedSpec('COMMERCIAL_STATIONERY');
     assert.strictEqual(stationerySpec.bleedMm, 3.0, 'Commercial stationery bleed must be 3.0 mm');
-    assert.strictEqual(stationerySpec.safeMarginMm, 5.0, 'Commercial stationery safe margin must be 5.0 mm');
+    assert.strictEqual(
+      stationerySpec.safeMarginMm,
+      5.0,
+      'Commercial stationery safe margin must be 5.0 mm'
+    );
 
     // Label Sticker
     const labelSpec = printPrepressEngine.getDefaultBleedSpec('LABEL_STICKER');
@@ -48,13 +64,19 @@ describe('BRAINWISE PREPRESS, PRINT BLEED, COLOR PROFILES, FONT OUTLINING & TRAD
     // Test Fogra39 (ISO Coated v2 - India/EU default)
     const fogra39 = printPrepressEngine.convertHexToCmyk('#171717', 'FOGRA39');
     assert.ok(fogra39.profileName.includes('Fogra39'), 'Expected Fogra39 profile name');
-    assert.ok(fogra39.totalAreaCoverage <= 300, `Fogra39 TAC (${fogra39.totalAreaCoverage}%) must not exceed 300% ceiling`);
+    assert.ok(
+      fogra39.totalAreaCoverage <= 300,
+      `Fogra39 TAC (${fogra39.totalAreaCoverage}%) must not exceed 300% ceiling`
+    );
     assert.ok(fogra39.k > 80, 'Deep obsidian hex #171717 should yield high black (K) separation');
 
     // Test Fogra47 (Uncoated / Kraft paper)
     const fogra47 = printPrepressEngine.convertHexToCmyk('#000000', 'FOGRA47');
     assert.ok(fogra47.profileName.includes('Fogra47'), 'Expected Fogra47 profile name');
-    assert.ok(fogra47.totalAreaCoverage <= 260, `Fogra47 TAC (${fogra47.totalAreaCoverage}%) must not exceed 260% ceiling to prevent ink bleeding`);
+    assert.ok(
+      fogra47.totalAreaCoverage <= 260,
+      `Fogra47 TAC (${fogra47.totalAreaCoverage}%) must not exceed 260% ceiling to prevent ink bleeding`
+    );
 
     // Test GRACoL 2013 (North American Commercial)
     const gracol = printPrepressEngine.convertHexToCmyk('#FF7417', 'GRACOL_2013');
@@ -84,7 +106,10 @@ describe('BRAINWISE PREPRESS, PRINT BLEED, COLOR PROFILES, FONT OUTLINING & TRAD
     assert.ok(prepressSvg.includes('class="reg-mark"'), 'Must include registration crosshairs');
     assert.ok(prepressSvg.includes('class="bleed-box"'), 'Must include bleed boundary box');
     assert.ok(prepressSvg.includes('class="safe-box"'), 'Must include safe area boundary box');
-    assert.ok(prepressSvg.includes('id="cmyk_color_bars"'), 'Must include CMYK calibration control bars');
+    assert.ok(
+      prepressSvg.includes('id="cmyk_color_bars"'),
+      'Must include CMYK calibration control bars'
+    );
     assert.ok(prepressSvg.includes('Fogra39'), 'Metadata must indicate Fogra39 profile');
     assert.ok(prepressSvg.includes('AURA ROAST'), 'Metadata legend must include brand name');
   });
@@ -103,16 +128,31 @@ describe('BRAINWISE PREPRESS, PRINT BLEED, COLOR PROFILES, FONT OUTLINING & TRAD
     const outlined = vectorGlyphEngine.convertTextToOutlinesSvg(inputSvg, 'OUTLINED_PATHS');
 
     assert.strictEqual(outlined.originalTextNodesCount, 2, 'Must detect exactly 2 <text> nodes');
-    assert.ok(outlined.convertedPathsCount > 10, 'Must convert text characters to vector glyph paths');
+    assert.ok(
+      outlined.convertedPathsCount > 10,
+      'Must convert text characters to vector glyph paths'
+    );
     assert.strictEqual(outlined.fontMode, 'OUTLINED_PATHS');
-    assert.ok(!outlined.outlinedSvg.includes('<text'), 'Outlined SVG must have ZERO <text> elements remaining');
-    assert.ok(outlined.outlinedSvg.includes('<path d="M'), 'Outlined SVG must contain vector path definitions');
+    assert.ok(
+      !outlined.outlinedSvg.includes('<text'),
+      'Outlined SVG must have ZERO <text> elements remaining'
+    );
+    assert.ok(
+      outlined.outlinedSvg.includes('<path d="M'),
+      'Outlined SVG must contain vector path definitions'
+    );
 
     // Test Embedded Text Mode (Designer Editable Mode)
     const embedded = vectorGlyphEngine.convertTextToOutlinesSvg(inputSvg, 'EMBEDDED_TEXT');
     assert.strictEqual(embedded.fontMode, 'EMBEDDED_TEXT');
-    assert.ok(embedded.outlinedSvg.includes('<text'), 'Embedded mode must retain <text> nodes for editing in Figma/Illustrator');
-    assert.ok(embedded.outlinedSvg.includes('@import url'), 'Embedded mode must inject web font CSS declarations');
+    assert.ok(
+      embedded.outlinedSvg.includes('<text'),
+      'Embedded mode must retain <text> nodes for editing in Figma/Illustrator'
+    );
+    assert.ok(
+      embedded.outlinedSvg.includes('@import url'),
+      'Embedded mode must inject web font CSS declarations'
+    );
   });
 
   // ===========================================================================
@@ -158,7 +198,8 @@ describe('BRAINWISE PREPRESS, PRINT BLEED, COLOR PROFILES, FONT OUTLINING & TRAD
       bleedMm: 3,
       safeAreaMarginMm: 5,
       resolutionDpi: 300,
-      frontPanelSvg: '<svg width="200" height="400"><text x="100" y="200">COFFEE FRONT</text></svg>',
+      frontPanelSvg:
+        '<svg width="200" height="400"><text x="100" y="200">COFFEE FRONT</text></svg>',
       backPanelSvg: '<svg width="200" height="400"><text x="100" y="200">COFFEE BACK</text></svg>',
       completeDielineSvg: `<svg width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#171717"/><text x="300" y="200" font-size="32" fill="#FFFFFF">KAVERI RESERVE</text></svg>`,
       materialsRecommended: ['Kraft Paper with Foil Barrier'],
@@ -309,7 +350,11 @@ describe('BRAINWISE PREPRESS, PRINT BLEED, COLOR PROFILES, FONT OUTLINING & TRAD
 
     assert.strictEqual(scan.creditsDeducted, 2, 'Trademark clearance must cost exactly 2 credits');
     const postWallet = await creditService.getWallet(ws);
-    assert.strictEqual(postWallet.balance, startCredits - 2, 'Wallet balance must decrement by 2 credits');
+    assert.strictEqual(
+      postWallet.balance,
+      startCredits - 2,
+      'Wallet balance must decrement by 2 credits'
+    );
 
     // Test failure rollback
     const failurePromise = trademarkClearanceService.performPreliminaryClearance({
@@ -324,6 +369,10 @@ describe('BRAINWISE PREPRESS, PRINT BLEED, COLOR PROFILES, FONT OUTLINING & TRAD
     });
 
     const failedWallet = await creditService.getWallet(ws);
-    assert.strictEqual(failedWallet.balance, postWallet.balance, 'Failed scan must trigger full credit rollback');
+    assert.strictEqual(
+      failedWallet.balance,
+      postWallet.balance,
+      'Failed scan must trigger full credit rollback'
+    );
   });
 });

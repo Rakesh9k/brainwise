@@ -30,8 +30,14 @@ export const TeaserGatedCompetitorCard: React.FC<TeaserGatedCompetitorCardProps>
   const weaknesses = Array.isArray(competitor.weaknesses) ? competitor.weaknesses : [];
 
   // Derive 1-5 price level and feature depth scores
-  const priceLevel = Math.min(5, Math.max(1, Math.round(((competitor.xValueScore ?? 50) / 100) * 5)));
-  const featureDepth = Math.min(5, Math.max(1, Math.round(((competitor.yDiffScore ?? 50) / 100) * 5)));
+  const priceLevel = Math.min(
+    5,
+    Math.max(1, Math.round(((competitor.xValueScore ?? 50) / 100) * 5))
+  );
+  const featureDepth = Math.min(
+    5,
+    Math.max(1, Math.round(((competitor.yDiffScore ?? 50) / 100) * 5))
+  );
 
   const opportunityText = weaknesses[0]
     ? `Exploit their gap in ${weaknesses[0].toLowerCase()} by leading with our transparent outcome guarantee.`

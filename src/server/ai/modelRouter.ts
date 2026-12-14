@@ -60,7 +60,9 @@ export class GeminiProviderAdapter implements AiProvider {
       status === 404 ||
       status === 429 ||
       status === 503 ||
-      /not found|is not supported for generateContent|model.*invalid|quota|rate.?limit|overloaded/i.test(msg)
+      /not found|is not supported for generateContent|model.*invalid|quota|rate.?limit|overloaded/i.test(
+        msg
+      )
     );
   }
 
@@ -122,7 +124,8 @@ export class GeminiProviderAdapter implements AiProvider {
       }
 
       let contents: unknown = req.contents ?? req.prompt;
-      const refDataUrl = (req as unknown as { referenceImageDataUrl?: string }).referenceImageDataUrl;
+      const refDataUrl = (req as unknown as { referenceImageDataUrl?: string })
+        .referenceImageDataUrl;
       if (typeof refDataUrl === 'string') {
         const match = refDataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,(.+)$/i);
         if (match) {
@@ -224,7 +227,11 @@ export class GeminiProviderAdapter implements AiProvider {
 
       this.consecutiveFailures = 0;
       const text = response.text || '{}';
-      const parsed = JSON.parse(text) as T;
+      const cleaned = text
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```\s*$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleaned) as T;
       const latencyMs = Date.now() - startMs;
 
       return {
@@ -243,7 +250,9 @@ export class GeminiProviderAdapter implements AiProvider {
       const errMsg = err instanceof Error ? err.message : 'Upstream structured generation failure';
       this.lastErrorMessage = errMsg;
       this.recordFailure();
-      console.warn(`[GeminiProviderAdapter] generateStructured() failed, using fallback: ${errMsg}`);
+      console.warn(
+        `[GeminiProviderAdapter] generateStructured() failed, using fallback: ${errMsg}`
+      );
       const fallback = this.generateDeterministicStructuredFallback<T>(req);
       return {
         data: fallback.data,

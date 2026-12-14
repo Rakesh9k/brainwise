@@ -94,8 +94,14 @@ describe('PHASE 3 — MASTER IDEA & MARKET INTELLIGENCE SUITE', () => {
 
     assert.equal(dossier.geography, 'India');
     assert.ok(dossier.geographicOpportunities.tier1Opportunity.includes('Bengaluru'));
-    assert.ok(dossier.geographicOpportunities.infrastructureTailwinds.some((t) => t.includes('UPI')));
-    assert.ok(dossier.geographicOpportunities.regulatoryConsiderations.some((r) => r.includes('Section 44AD')));
+    assert.ok(
+      dossier.geographicOpportunities.infrastructureTailwinds.some((t) => t.includes('UPI'))
+    );
+    assert.ok(
+      dossier.geographicOpportunities.regulatoryConsiderations.some((r) =>
+        r.includes('Section 44AD')
+      )
+    );
     assert.ok(dossier.industryTrends.length >= 2);
     assert.ok(dossier.demandSignals.length >= 1);
     assert.ok(dossier.uncertaintyDisclaimer.includes('All market estimates'));

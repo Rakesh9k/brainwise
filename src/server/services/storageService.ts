@@ -124,7 +124,10 @@ export class StorageService {
   /**
    * Cryptographic magic-bytes verification ensuring file payload matches declared MIME type
    */
-  public verifyFileSignature(buffer: Buffer, declaredMimeType: string): FileSignatureVerificationResult {
+  public verifyFileSignature(
+    buffer: Buffer,
+    declaredMimeType: string
+  ): FileSignatureVerificationResult {
     if (!buffer || buffer.length === 0) {
       return { valid: false, reason: 'Empty file buffer' };
     }
@@ -397,7 +400,10 @@ export class StorageService {
     return false;
   }
 
-  public async cleanupTemporaryFiles(workspaceId?: string, olderThanMs = 24 * 60 * 60 * 1000): Promise<number> {
+  public async cleanupTemporaryFiles(
+    workspaceId?: string,
+    olderThanMs = 24 * 60 * 60 * 1000
+  ): Promise<number> {
     let cleaned = 0;
     const now = Date.now();
     const tempDir = workspaceId
@@ -412,7 +418,10 @@ export class StorageService {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           traverse(full);
-        } else if (entry.isFile() && (full.includes(`${path.sep}temp${path.sep}`) || full.includes('/temp/'))) {
+        } else if (
+          entry.isFile() &&
+          (full.includes(`${path.sep}temp${path.sep}`) || full.includes('/temp/'))
+        ) {
           const stats = fs.statSync(full);
           if (now - stats.mtimeMs > olderThanMs) {
             fs.unlinkSync(full);

@@ -29,7 +29,10 @@ describe('PHASE 6 — INTEGRATION ECOSYSTEM VERIFICATION SUITE', () => {
     db.resetForTesting();
     const wsId = `ws_p6_ing_${Date.now()}`;
     const shopify = providerRegistry.getProvider('shopify')!;
-    const pkg = await shopify.fetchData({ accessToken: 'mock_token' }, { params: { workspaceId: wsId, allowMockInTest: true } });
+    const pkg = await shopify.fetchData(
+      { accessToken: 'mock_token' },
+      { params: { workspaceId: wsId, allowMockInTest: true } }
+    );
 
     const first = await dataIngestionService.ingestRecords(wsId, 'shopify', pkg);
     assert.equal(first.ingestedCount, 1);

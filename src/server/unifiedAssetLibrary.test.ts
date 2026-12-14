@@ -32,7 +32,8 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
       category: 'Logo',
       section: 'Identity',
       mimeType: 'image/svg+xml',
-      svgContent: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#FF7417"/></svg>',
+      svgContent:
+        '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#FF7417"/></svg>',
       createdBy: testUserId,
     };
 
@@ -77,7 +78,8 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
   it('2. Allows a single asset to be accessed across multiple relevant sections without physical file duplication', async () => {
     const assetId = `ast_multisection_${Date.now()}`;
     const sharedStoragePath = `workspaces/${wsA}/brand/master_emblem.svg`;
-    const svgCode = '<svg viewBox="0 0 200 200"><polygon points="100,10 40,198 190,78 10,78 160,198" fill="#FF7417"/></svg>';
+    const svgCode =
+      '<svg viewBox="0 0 200 200"><polygon points="100,10 40,198 190,78 10,78 160,198" fill="#FF7417"/></svg>';
 
     // Approved identity asset also referenced by Social Media and Print & Packaging
     const masterEmblem = await brandAssetRepository.create({
@@ -102,11 +104,15 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
     assert.ok(identityAssets.some((a) => a.assetId === assetId));
 
     // 2. Query Social Media section -> Must return asset via secondary section matching
-    const socialAssets = await brandAssetRepository.listByWorkspace(wsA, { section: 'Social Media' });
+    const socialAssets = await brandAssetRepository.listByWorkspace(wsA, {
+      section: 'Social Media',
+    });
     assert.ok(socialAssets.some((a) => a.assetId === assetId));
 
     // 3. Query Print & Packaging section -> Must return asset via secondary section matching
-    const printAssets = await brandAssetRepository.listByWorkspace(wsA, { section: 'Print & Packaging' });
+    const printAssets = await brandAssetRepository.listByWorkspace(wsA, {
+      section: 'Print & Packaging',
+    });
     assert.ok(printAssets.some((a) => a.assetId === assetId));
 
     // Verify exactly ONE physical file path exists and no duplicate document was created
@@ -148,11 +154,17 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
 
     // MUST NOT appear in active query
     activeAssets = await brandAssetRepository.listByWorkspace(wsA);
-    assert.ok(!activeAssets.some((a) => a.assetId === assetId), 'Archived asset must be excluded from default active list');
+    assert.ok(
+      !activeAssets.some((a) => a.assetId === assetId),
+      'Archived asset must be excluded from default active list'
+    );
 
     // MUST appear in archived query
     const archivedList = await brandAssetRepository.listByWorkspace(wsA, { section: 'Archived' });
-    assert.ok(archivedList.some((a) => a.assetId === assetId), 'Archived asset must appear in archived list');
+    assert.ok(
+      archivedList.some((a) => a.assetId === assetId),
+      'Archived asset must appear in archived list'
+    );
 
     // 3. Restore asset to Active
     const restored = await brandAssetRepository.restore(wsA, assetId, 'Active', testUserId);
@@ -161,7 +173,10 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
 
     // Re-appears in active query
     activeAssets = await brandAssetRepository.listByWorkspace(wsA);
-    assert.ok(activeAssets.some((a) => a.assetId === assetId), 'Restored asset must appear in active list again');
+    assert.ok(
+      activeAssets.some((a) => a.assetId === assetId),
+      'Restored asset must appear in active list again'
+    );
   });
 
   // ===========================================================================
@@ -169,7 +184,9 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
   // ===========================================================================
   it('4. Validates actual file magic bytes signatures, computes SHA-256 checksums, and executes local fallback storage', async () => {
     // 1. Magic bytes: Valid PNG header (89 50 4E 47 0D 0A 1A 0A)
-    const validPngBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+    const validPngBuffer = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    ]);
     const pngResult = storageService.verifyFileSignature(validPngBuffer, 'image/png');
     assert.equal(pngResult.valid, true);
 
@@ -180,13 +197,17 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
     assert.ok(forgedResult.reason?.includes('PNG'));
 
     // 3. Magic bytes: SVG script injection security check
-    const maliciousSvg = Buffer.from('<svg><script>alert("xss")</script><rect width="10" height="10"/></svg>');
+    const maliciousSvg = Buffer.from(
+      '<svg><script>alert("xss")</script><rect width="10" height="10"/></svg>'
+    );
     const svgResult = storageService.verifyFileSignature(maliciousSvg, 'image/svg+xml');
     assert.equal(svgResult.valid, false);
     assert.ok(svgResult.reason?.includes('script tags'));
 
     // 4. SHA-256 Checksum computation & Deduplication Check
-    const sampleBuffer = Buffer.from('Solstice Single Origin Ratnagiri Micro-lot Packaging Artwork');
+    const sampleBuffer = Buffer.from(
+      'Solstice Single Origin Ratnagiri Micro-lot Packaging Artwork'
+    );
     const checksum = storageService.computeChecksumSha256(sampleBuffer);
     assert.ok(checksum);
     assert.equal(checksum.length, 64);
@@ -229,8 +250,10 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
   // ===========================================================================
   it('5. Manages immutable version history (v1, v2, v3), structural comparison, and point-in-time restoration', async () => {
     const assetId = `ast_versioned_${Date.now()}`;
-    const v1Svg = '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#000000"/></svg>';
-    const v2Svg = '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#FF7417"/></svg>';
+    const v1Svg =
+      '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#000000"/></svg>';
+    const v2Svg =
+      '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#FF7417"/></svg>';
 
     // 1. Create asset (implicitly creates Version 1)
     const asset = await brandAssetRepository.create({
@@ -337,14 +360,19 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
     assert.ok(refCol2!.assetIds.includes(assetId));
 
     // Query assets filtering by collectionId
-    const col1Assets = await brandAssetRepository.listByWorkspace(wsA, { collectionId: col1.collectionId });
+    const col1Assets = await brandAssetRepository.listByWorkspace(wsA, {
+      collectionId: col1.collectionId,
+    });
     assert.ok(col1Assets.some((a) => a.assetId === assetId));
 
     // Remove from Collection 1
     await brandAssetRepository.removeAssetFromCollection(wsA, assetId, col1.collectionId);
     const afterRemovalAsset = await brandAssetRepository.findById(wsA, assetId);
     assert.ok(!afterRemovalAsset!.collectionIds.includes(col1.collectionId));
-    assert.ok(afterRemovalAsset!.collectionIds.includes(col2.collectionId), 'Should remain in Collection 2');
+    assert.ok(
+      afterRemovalAsset!.collectionIds.includes(col2.collectionId),
+      'Should remain in Collection 2'
+    );
   });
 
   // ===========================================================================
@@ -364,7 +392,10 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
 
     // 2. Workspace B lists assets -> Must return 0 assets from Workspace A
     const listB = await brandAssetRepository.listByWorkspace(wsB);
-    assert.ok(!listB.some((a) => a.assetId === assetA.assetId), 'Workspace B must never see Workspace A assets');
+    assert.ok(
+      !listB.some((a) => a.assetId === assetA.assetId),
+      'Workspace B must never see Workspace A assets'
+    );
 
     // 3. Direct lookup by Workspace B must return null
     const crossLookup = await brandAssetRepository.findById(wsB, assetA.assetId);
@@ -385,6 +416,10 @@ describe('BRAINWISE UNIFIED ASSETLIBRARY ARCHITECTURE — ACCEPTANCE TEST SUITE 
     assert.equal(isValidStatusTransition('draft', 'active'), true);
     assert.equal(isValidStatusTransition('active', 'archived'), true);
     assert.equal(isValidStatusTransition('archived', 'active'), true);
-    assert.equal(isValidStatusTransition('superseded', 'under_review'), false, 'Illegal state transition must be rejected');
+    assert.equal(
+      isValidStatusTransition('superseded', 'under_review'),
+      false,
+      'Illegal state transition must be rejected'
+    );
   });
 });

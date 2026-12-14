@@ -43,10 +43,7 @@ export const ApplicationShell: React.FC<{
     prevActivationRef.current = curr;
   }, [state.brain.activationState, state.isExampleWorkspace]);
 
-  const currentLockState = useMemo(
-    () => getFeatureLockState(state.currentRoute, state),
-    [state]
-  );
+  const currentLockState = useMemo(() => getFeatureLockState(state.currentRoute, state), [state]);
 
   const [activeTour, setActiveTour] = useState<{
     key: TourKey;
@@ -75,10 +72,7 @@ export const ApplicationShell: React.FC<{
           const r = el.getBoundingClientRect();
           const style = window.getComputedStyle(el);
           return (
-            r.width > 0 &&
-            r.height > 0 &&
-            style.display !== 'none' &&
-            style.visibility !== 'hidden'
+            r.width > 0 && r.height > 0 && style.display !== 'none' && style.visibility !== 'hidden'
           );
         })
       );
@@ -146,7 +140,8 @@ export const ApplicationShell: React.FC<{
                   Sample Showcase
                 </span>
                 <span className="truncate">
-                  Viewing preloaded demonstration data for <strong>Solstice Craft Coffee</strong>. Your personal workspace is kept separate.
+                  Viewing preloaded demonstration data for <strong>Solstice Craft Coffee</strong>.
+                  Your personal workspace is kept separate.
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -177,7 +172,8 @@ export const ApplicationShell: React.FC<{
               <div className="flex items-center gap-2 min-w-0">
                 <Unlock className="w-4 h-4 text-[#10B981] shrink-0" />
                 <span className="font-semibold">
-                  Workspace Unlocked! Your Business Brain, Competitive Intelligence &amp; Market Watch are now clear to use.
+                  Workspace Unlocked! Your Business Brain, Competitive Intelligence &amp; Market
+                  Watch are now clear to use.
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -224,9 +220,7 @@ export const ApplicationShell: React.FC<{
                   <Compass className="w-3 h-3" />
                   {nextMove.badge}
                 </span>
-                <span className="font-semibold text-[#171717] truncate">
-                  {nextMove.title}
-                </span>
+                <span className="font-semibold text-[#171717] truncate">{nextMove.title}</span>
                 <span className="hidden lg:inline text-[#686864] truncate">
                   — {nextMove.reason}
                 </span>

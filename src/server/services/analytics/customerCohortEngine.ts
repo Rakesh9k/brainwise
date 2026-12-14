@@ -182,10 +182,13 @@ export class CustomerCohortEngine {
     const avgFrequency = MetricCalculator.safeRatio(transactions.length, profiles.length) ?? 0;
 
     const inPeriodNew = profiles.filter(
-      (p) => p.firstOrderDate >= reportingPeriod.startDate && p.firstOrderDate <= reportingPeriod.endDate
+      (p) =>
+        p.firstOrderDate >= reportingPeriod.startDate && p.firstOrderDate <= reportingPeriod.endDate
     ).length;
     const inPeriodReturning = profiles.filter(
-      (p) => p.firstOrderDate < reportingPeriod.startDate && p.latestOrderDate >= reportingPeriod.startDate
+      (p) =>
+        p.firstOrderDate < reportingPeriod.startDate &&
+        p.latestOrderDate >= reportingPeriod.startDate
     ).length;
 
     return {

@@ -74,7 +74,9 @@ export const IntegrationManagerView: React.FC = () => {
   const [selectedAutomation, setSelectedAutomation] = useState<any | null>(null);
   const [executions, setExecutions] = useState<any[]>([]);
 
-  const isDemoMode = Boolean(state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync());
+  const isDemoMode = Boolean(
+    state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()
+  );
 
   // Load integration data
   const loadData = async () => {
@@ -115,7 +117,9 @@ export const IntegrationManagerView: React.FC = () => {
   // Connect Flow
   const handleOpenConnect = (provider: any) => {
     if (isDemoMode) {
-      showToast('Sample Showcase is read-only. Sign in to connect external integrations.', { tone: 'info' });
+      showToast('Sample Showcase is read-only. Sign in to connect external integrations.', {
+        tone: 'info',
+      });
       return;
     }
     setSelectedProvider(provider);
@@ -397,7 +401,9 @@ export const IntegrationManagerView: React.FC = () => {
                     Live Financial &amp; Traffic Intelligence Guide
                   </h3>
                   <p className="text-xs text-[#5C5C58]">
-                    For maximum accuracy, link your Cashfree and Google Analytics 4 accounts. Connected telemetry feeds directly into Analytics &amp; Reports, replacing unverified estimates with true revenue, GMV, and verified visitor funnels.
+                    For maximum accuracy, link your Cashfree and Google Analytics 4 accounts.
+                    Connected telemetry feeds directly into Analytics &amp; Reports, replacing
+                    unverified estimates with true revenue, GMV, and verified visitor funnels.
                   </p>
                 </div>
               </div>
@@ -409,9 +415,11 @@ export const IntegrationManagerView: React.FC = () => {
                 const cfIntegration = integrations.find((i) => i.id === 'cashfree-payments');
                 const isCfConnected = cfIntegration?.connection?.status === 'connected';
                 return (
-                  <div className={`p-3.5 rounded-[10px] border flex flex-col justify-between gap-3 ${
-                    isCfConnected ? 'border-[#CDE5D7] bg-[#F7FBF9]' : 'border-[#E6E6E2] bg-white'
-                  }`}>
+                  <div
+                    className={`p-3.5 rounded-[10px] border flex flex-col justify-between gap-3 ${
+                      isCfConnected ? 'border-[#CDE5D7] bg-[#F7FBF9]' : 'border-[#E6E6E2] bg-white'
+                    }`}
+                  >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="flex items-center gap-1.5 text-xs font-bold text-[#171717]">
@@ -438,7 +446,9 @@ export const IntegrationManagerView: React.FC = () => {
                           disabled={syncingProvider === 'cashfree-payments'}
                           onClick={() => handleSync('cashfree-payments')}
                         >
-                          <RefreshCw className={`w-3.5 h-3.5 ${syncingProvider === 'cashfree-payments' ? 'animate-spin' : ''}`} />
+                          <RefreshCw
+                            className={`w-3.5 h-3.5 ${syncingProvider === 'cashfree-payments' ? 'animate-spin' : ''}`}
+                          />
                           Sync Revenue Stream
                         </Button>
                       ) : (
@@ -473,9 +483,11 @@ export const IntegrationManagerView: React.FC = () => {
                 const gaIntegration = integrations.find((i) => i.id === 'google-analytics-4');
                 const isGaConnected = gaIntegration?.connection?.status === 'connected';
                 return (
-                  <div className={`p-3.5 rounded-[10px] border flex flex-col justify-between gap-3 ${
-                    isGaConnected ? 'border-[#CDE5D7] bg-[#F7FBF9]' : 'border-[#E6E6E2] bg-white'
-                  }`}>
+                  <div
+                    className={`p-3.5 rounded-[10px] border flex flex-col justify-between gap-3 ${
+                      isGaConnected ? 'border-[#CDE5D7] bg-[#F7FBF9]' : 'border-[#E6E6E2] bg-white'
+                    }`}
+                  >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="flex items-center gap-1.5 text-xs font-bold text-[#171717]">
@@ -502,7 +514,9 @@ export const IntegrationManagerView: React.FC = () => {
                           disabled={syncingProvider === 'google-analytics-4'}
                           onClick={() => handleSync('google-analytics-4')}
                         >
-                          <RefreshCw className={`w-3.5 h-3.5 ${syncingProvider === 'google-analytics-4' ? 'animate-spin' : ''}`} />
+                          <RefreshCw
+                            className={`w-3.5 h-3.5 ${syncingProvider === 'google-analytics-4' ? 'animate-spin' : ''}`}
+                          />
                           Sync Traffic Stream
                         </Button>
                       ) : (
@@ -915,11 +929,15 @@ export const IntegrationManagerView: React.FC = () => {
               <div className="space-y-3 p-3.5 rounded-[10px] bg-[#F8F8F7] border border-[#E6E6E2]">
                 <div className="text-xs font-semibold text-[#171717] flex items-center justify-between">
                   <span>Merchant API Credentials</span>
-                  <span className="text-[10px] text-[#8E8E88] font-normal">Optional for Sandbox Test Mode</span>
+                  <span className="text-[10px] text-[#8E8E88] font-normal">
+                    Optional for Sandbox Test Mode
+                  </span>
                 </div>
                 <div className="space-y-2">
                   <div>
-                    <label className="text-[11px] font-medium text-[#5C5C58]">Cashfree App ID</label>
+                    <label className="text-[11px] font-medium text-[#5C5C58]">
+                      Cashfree App ID
+                    </label>
                     <input
                       type="text"
                       value={cashfreeAppId}
@@ -929,7 +947,9 @@ export const IntegrationManagerView: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-medium text-[#5C5C58]">Cashfree Secret Key</label>
+                    <label className="text-[11px] font-medium text-[#5C5C58]">
+                      Cashfree Secret Key
+                    </label>
                     <input
                       type="password"
                       value={cashfreeSecretKey}
@@ -940,7 +960,8 @@ export const IntegrationManagerView: React.FC = () => {
                   </div>
                 </div>
                 <p className="text-[11px] text-[#8E8E88]">
-                  Keys are stored using AES-256-GCM authenticated encryption and never exposed to client browsers.
+                  Keys are stored using AES-256-GCM authenticated encryption and never exposed to
+                  client browsers.
                 </p>
               </div>
             )}

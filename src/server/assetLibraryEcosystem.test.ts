@@ -82,7 +82,8 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       assetType: 'logo',
       section: 'Identity',
       brandIdentityVersion: 'v2.1.0',
-      svgContent: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><text x="10" y="50" fill="#FF7417" font-weight="bold">BrainWise</text></svg>',
+      svgContent:
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><text x="10" y="50" fill="#FF7417" font-weight="bold">BrainWise</text></svg>',
       tags: ['wordmark', 'primary-identity', 'vector'],
       tokens: {
         primaryColor: '#FF7417',
@@ -171,7 +172,10 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
     assert.deepEqual(col.assetIds, [approvedAsset.assetId]);
 
     // Check asset updated with campaignId and usageCount incremented
-    const updatedApproved = await brandAssetRepository.findById(TEST_WORKSPACE, approvedAsset.assetId);
+    const updatedApproved = await brandAssetRepository.findById(
+      TEST_WORKSPACE,
+      approvedAsset.assetId
+    );
     assert.ok(updatedApproved?.campaignIds.includes('camp_diwali_2026'));
     assert.equal(updatedApproved?.usageCount, 1);
 
@@ -182,7 +186,8 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
       campaignId: 'camp_diwali_2026',
       campaignName: 'Diwali Festive Mega Launch',
       creativeName: 'Diwali Special Offer Carousel Slide 1',
-      svgContent: '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080"><rect width="100%" height="100%" fill="#FF7417"/><text x="540" y="540" fill="#FAFAF9">Diwali Sale</text></svg>',
+      svgContent:
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080"><rect width="100%" height="100%" fill="#FF7417"/><text x="540" y="540" fill="#FAFAF9">Diwali Sale</text></svg>',
       dimensions: { width: 1080, height: 1080 },
     });
 
@@ -317,13 +322,21 @@ describe('PHASE 9 — AssetLibrary Ecosystem Integration Gateway', () => {
     });
 
     // 4. Check rank by CTR
-    const topByCtr = await assetEcosystemGatewayService.listTopPerformingAssets(TEST_WORKSPACE, 'ctr', 10);
+    const topByCtr = await assetEcosystemGatewayService.listTopPerformingAssets(
+      TEST_WORKSPACE,
+      'ctr',
+      10
+    );
     assert.ok(topByCtr.length >= 2);
     assert.equal(topByCtr[0].assetId, assetA.assetId); // 6% > 2%
     assert.equal(topByCtr[1].assetId, assetB.assetId);
 
     // 5. Check rank by Impressions
-    const topByImp = await assetEcosystemGatewayService.listTopPerformingAssets(TEST_WORKSPACE, 'impressions', 10);
+    const topByImp = await assetEcosystemGatewayService.listTopPerformingAssets(
+      TEST_WORKSPACE,
+      'impressions',
+      10
+    );
     assert.equal(topByImp[0].assetId, assetB.assetId); // 20k > 10k
   });
 

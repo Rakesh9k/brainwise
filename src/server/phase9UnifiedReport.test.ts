@@ -70,7 +70,9 @@ describe('PHASE 9 — MASTER UNIFIED REPORT EXPERIENCE & 7-SECTION DOSSIER SUITE
 
     // Section 4: Unit Economics (Dept 4)
     assert.equal(dossier.section4_FinancialFeasibility.monthlyPrice, 499);
-    assert.ok(dossier.section4_FinancialFeasibility.ltv > dossier.section4_FinancialFeasibility.cac);
+    assert.ok(
+      dossier.section4_FinancialFeasibility.ltv > dossier.section4_FinancialFeasibility.cac
+    );
     assert.ok(dossier.section4_FinancialFeasibility.ltvCacRatio > 3.0);
     assert.ok(dossier.section4_FinancialFeasibility.breakEvenCustomers > 0);
     assert.ok(dossier.section4_FinancialFeasibility.sixMonthRunwayRequired > 0);
@@ -161,7 +163,11 @@ describe('PHASE 9 — MASTER UNIFIED REPORT EXPERIENCE & 7-SECTION DOSSIER SUITE
     assert.ok(!serialized.includes('.mp4'));
 
     for (const format of dossier.section5_BrandBlueprint.collateralFormats) {
-      assert.ok(format.toLowerCase().includes('svg') || format.toLowerCase().includes('collateral') || format.toLowerCase().includes('carousel'));
+      assert.ok(
+        format.toLowerCase().includes('svg') ||
+          format.toLowerCase().includes('collateral') ||
+          format.toLowerCase().includes('carousel')
+      );
       assert.ok(!format.toLowerCase().includes('video'));
     }
   });

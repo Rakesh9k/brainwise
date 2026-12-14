@@ -1,13 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  Lock,
-  Sparkles,
-  Unlock,
-} from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, Lock, Sparkles, Unlock } from 'lucide-react';
 import { useBrainWise } from '../../context/BrainWiseContext';
 import { getFeatureLockState } from '../../utils/logic';
 
@@ -24,12 +17,10 @@ interface StageLockCurtainProps {
 export const StageLockCurtain: React.FC<StageLockCurtainProps> = ({ children }) => {
   const { state, navigate, updateBrain, showToast } = useBrainWise();
   const reduced = useReducedMotion();
-  const lockState = useMemo(
-    () => getFeatureLockState(state.currentRoute, state),
-    [state]
-  );
+  const lockState = useMemo(() => getFeatureLockState(state.currentRoute, state), [state]);
 
   const [fastTrackOpen, setFastTrackOpen] = useState(false);
+  const [previewedRoutes, setPreviewedRoutes] = useState<Record<string, boolean>>({});
   const [ftBusinessName, setFtBusinessName] = useState(
     state.brain.businessName &&
       state.brain.businessName !== 'Idea Exploration Workspace' &&
@@ -44,8 +35,7 @@ export const StageLockCurtain: React.FC<StageLockCurtainProps> = ({ children }) 
       : ''
   );
   const [ftAudience, setFtAudience] = useState(
-    state.brain.targetAudience &&
-      state.brain.targetAudience !== 'Target Market to be validated'
+    state.brain.targetAudience && state.brain.targetAudience !== 'Target Market to be validated'
       ? state.brain.targetAudience
       : ''
   );
@@ -76,8 +66,7 @@ export const StageLockCurtain: React.FC<StageLockCurtainProps> = ({ children }) 
       brandPositioning: `Differentiated ${cleanIndustry} offering tailored for ${cleanAudience}.`,
       businessModel: 'Direct-to-customer & recurring growth model',
       primaryGoals:
-        state.brain.primaryGoals?.length &&
-        state.brain.primaryGoals[0] !== 'Validate startup idea'
+        state.brain.primaryGoals?.length && state.brain.primaryGoals[0] !== 'Validate startup idea'
           ? state.brain.primaryGoals
           : ['Accelerate customer acquisition', 'Strengthen competitive positioning'],
     });
@@ -96,6 +85,35 @@ export const StageLockCurtain: React.FC<StageLockCurtainProps> = ({ children }) 
       >
         {children}
       </motion.div>
+    );
+  }
+
+  if (previewedRoutes[state.currentRoute]) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-[16px] border border-[#FED7AA] bg-[#FFF8F3] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-[#7C2D12]">
+            <Sparkles className="w-4 h-4 text-[#FF7417] shrink-0" />
+            <span>
+              <strong>Guided Preview:</strong> {lockState.reason}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              navigate(
+                lockState.unlockRoute,
+                lockState.targetReportId ? { reportId: lockState.targetReportId } : undefined
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FF7417] hover:bg-[#E55F08] text-white text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <span>{lockState.ctaLabel}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        {children}
+      </div>
     );
   }
 
@@ -175,6 +193,16 @@ export const StageLockCurtain: React.FC<StageLockCurtainProps> = ({ children }) 
             >
               <span>{lockState.ctaLabel}</span>
               <ArrowRight className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setPreviewedRoutes((prev) => ({ ...prev, [state.currentRoute]: true }))
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#FAF9F5] border border-[#E6E6E2] text-xs font-semibold text-[#171717] cursor-pointer transition-colors"
+            >
+              Preview Module
             </button>
 
             <button

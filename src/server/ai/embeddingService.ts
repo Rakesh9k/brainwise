@@ -48,10 +48,7 @@ export class EmbeddingService {
           return this.l2Normalize(values);
         }
       } catch (err) {
-        console.warn(
-          '[EMBEDDING_FALLBACK_WARN]',
-          err instanceof Error ? err.message : String(err)
-        );
+        console.warn('[EMBEDDING_FALLBACK_WARN]', err instanceof Error ? err.message : String(err));
       }
     }
 
@@ -63,7 +60,10 @@ export class EmbeddingService {
    */
   public deterministicEmbed(text: string): number[] {
     const vec = new Array<number>(DETERMINISTIC_DIMS).fill(0);
-    const normalized = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+    const normalized = text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .trim();
     const tokens = normalized.split(/\s+/).filter((t) => t.length >= 2);
 
     for (const tok of tokens) {

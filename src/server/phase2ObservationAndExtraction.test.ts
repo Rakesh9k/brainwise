@@ -116,7 +116,9 @@ describe('PHASE 2 — COMPETITOR EXTRACTION, 5/5 HISTORICAL RETRIEVAL & REAL AUT
       isMonitored: true,
       positioning: 'Luxury gifting',
       businessDescription: 'Artisanal chocolate',
-      pricingTiers: [{ tierName: 'Gift Box', price: 999, billingPeriod: 'monthly', features: ['12 pcs'] }],
+      pricingTiers: [
+        { tierName: 'Gift Box', price: 999, billingPeriod: 'monthly', features: ['12 pcs'] },
+      ],
       productsAndServices: [{ name: '12-Piece Box' }],
       createdAt: now,
       updatedAt: now,
@@ -142,8 +144,16 @@ describe('PHASE 2 — COMPETITOR EXTRACTION, 5/5 HISTORICAL RETRIEVAL & REAL AUT
         forceExtraction: true,
       });
       assert.equal(run.monitoredCount, 1);
-      assert.equal(run.diffsDetected.length, 0, 'Extraction failure must never produce false diffs');
-      assert.equal(run.alertsGenerated.length, 0, 'Extraction failure must never produce false alerts');
+      assert.equal(
+        run.diffsDetected.length,
+        0,
+        'Extraction failure must never produce false diffs'
+      );
+      assert.equal(
+        run.alertsGenerated.length,
+        0,
+        'Extraction failure must never produce false alerts'
+      );
       assert.equal(run.extractionStatuses[0]?.status, 'EXTRACTION_FAILED');
     } finally {
       competitorExtractorService.setProvider(new TavilyExtractionProvider());
@@ -166,11 +176,19 @@ describe('PHASE 2 — COMPETITOR EXTRACTION, 5/5 HISTORICAL RETRIEVAL & REAL AUT
       description: 'Persist notification',
       trigger: { type: 'manual' },
       sourceProviders: [],
-      action: { type: 'create_notification', category: 'B_INTERNAL', notificationTitle: 'Price Shift Alert' },
+      action: {
+        type: 'create_notification',
+        category: 'B_INTERNAL',
+        notificationTitle: 'Price Shift Alert',
+      },
       status: 'active',
     } as any);
 
-    const exec = await automationEngine.triggerExecution(wsId, autoNotif.automationId, 'MANUAL_TRIGGER');
+    const exec = await automationEngine.triggerExecution(
+      wsId,
+      autoNotif.automationId,
+      'MANUAL_TRIGGER'
+    );
     assert.ok(exec.executionId);
     // Allow microtask to complete
     await new Promise((r) => setTimeout(r, 50));

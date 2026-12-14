@@ -52,7 +52,8 @@ export interface ImpactedAssetItem {
   assetId: string;
   assetName: string;
   section: AssetSection;
-  impactReason: 'price_change' | 'name_change' | 'sku_change' | 'ingredient_reformulation' | 'pack_size_change';
+  impactReason:
+    'price_change' | 'name_change' | 'sku_change' | 'ingredient_reformulation' | 'pack_size_change';
   currentDeclaredValue: string | number;
   newProductValue: string | number;
   urgency: 'critical' | 'high' | 'medium';
@@ -255,7 +256,8 @@ export interface RedundantAssetItem {
   assetName: string;
   section: AssetSection;
   fileSizeBytes: number;
-  wasteReason: 'never_viewed' | 'orphan_lineage' | 'duplicate_hash' | 'stale_draft' | 'deprecated_brand';
+  wasteReason:
+    'never_viewed' | 'orphan_lineage' | 'duplicate_hash' | 'stale_draft' | 'deprecated_brand';
   daysInactive: number;
   reclaimableStorageBytes: number;
   recommendedAction: 'archive' | 'deduplicate' | 'purge';

@@ -14,10 +14,7 @@ import type {
   AssetLifecycleStatus,
   AssetCollectionType,
 } from '../types/assetLibrary';
-import {
-  validateUnifiedAsset,
-  isValidStatusTransition,
-} from '../types/assetLibrary';
+import { validateUnifiedAsset, isValidStatusTransition } from '../types/assetLibrary';
 
 export type {
   UnifiedBrandAssetEntity,
@@ -39,7 +36,14 @@ export class BrandAssetRepository {
     if (!input) return 'Active';
     const s = input.toLowerCase().trim();
     if (s === 'identity') return 'Identity';
-    if (s === 'packaging' || s === 'print' || s === 'print & packaging' || s === 'print & packaging' || s === 'print_packaging') return 'Print & Packaging';
+    if (
+      s === 'packaging' ||
+      s === 'print' ||
+      s === 'print & packaging' ||
+      s === 'print & packaging' ||
+      s === 'print_packaging'
+    )
+      return 'Print & Packaging';
     if (s === 'social' || s === 'social media' || s === 'social_media') return 'Social Media';
     if (s === 'archived' || s === 'archive') return 'Archived';
     return 'Active';
@@ -50,7 +54,8 @@ export class BrandAssetRepository {
    * backend BrandAssetEntity and frontend React 19 BrandAsset
    */
   private normalizeAsset(raw: any): UnifiedBrandAssetEntity {
-    const assetId = raw.assetId || raw.id || `asset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const assetId =
+      raw.assetId || raw.id || `asset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const name = raw.name || raw.title || 'Untitled Asset';
     const section: AssetSection = this.normalizeSection(raw.section || raw.folder);
     const folder = section;
@@ -65,7 +70,9 @@ export class BrandAssetRepository {
     const updatedAt = raw.updatedAt || now;
 
     // Harmonize status between 'active'/'archived' and full lifecycle enum
-    const rawStatus = String(raw.status || raw.approvalStatus || raw.lifecycleStatus || '').toLowerCase().trim();
+    const rawStatus = String(raw.status || raw.approvalStatus || raw.lifecycleStatus || '')
+      .toLowerCase()
+      .trim();
     let status: AssetLifecycleStatus = 'active';
     if (rawStatus === 'archived' || section === 'Archived') {
       status = 'archived';
@@ -114,9 +121,15 @@ export class BrandAssetRepository {
       parentAssetId: raw.parentAssetId || null,
       derivativeAssetIds: Array.isArray(raw.derivativeAssetIds) ? raw.derivativeAssetIds : [],
       status,
-      lifecycleStatus: (status === 'archived' || raw.status === 'archived' || section === 'Archived' || String(raw.lifecycleStatus).toLowerCase() === 'archived')
-        ? 'Archived'
-        : (String(raw.lifecycleStatus).toLowerCase() === 'active' || status === 'active' ? 'Active' : (raw.lifecycleStatus || (status === 'draft' ? 'Draft' : 'Active'))),
+      lifecycleStatus:
+        status === 'archived' ||
+        raw.status === 'archived' ||
+        section === 'Archived' ||
+        String(raw.lifecycleStatus).toLowerCase() === 'archived'
+          ? 'Archived'
+          : String(raw.lifecycleStatus).toLowerCase() === 'active' || status === 'active'
+            ? 'Active'
+            : raw.lifecycleStatus || (status === 'draft' ? 'Draft' : 'Active'),
       approvalStatus: raw.approvalStatus || (status === 'approved' ? 'approved' : 'pending'),
       visibility: raw.visibility || 'workspace',
       tags: Array.isArray(raw.tags) ? raw.tags : [],
@@ -134,7 +147,9 @@ export class BrandAssetRepository {
       },
       verifiedMetadata: raw.verifiedMetadata || {
         truthVerified: Boolean(raw.truthVerified ?? true),
-        checksumSha256: raw.checksumSha256 || (svgContent ? storageService.computeChecksumSha256(svgContent) : ''),
+        checksumSha256:
+          raw.checksumSha256 ||
+          (svgContent ? storageService.computeChecksumSha256(svgContent) : ''),
         integrityPassed: true,
       },
       rightsMetadata: raw.rightsMetadata || {
@@ -176,7 +191,9 @@ export class BrandAssetRepository {
 
     // Persist asset root document
     await db
-      .doc<UnifiedBrandAssetEntity>(`workspaces/${normalized.workspaceId}/brandAssets/${normalized.assetId}`)
+      .doc<UnifiedBrandAssetEntity>(
+        `workspaces/${normalized.workspaceId}/brandAssets/${normalized.assetId}`
+      )
       .set(normalized);
 
     // Automatically create immutable Version 1 in subcollection
@@ -207,7 +224,10 @@ export class BrandAssetRepository {
     return normalized;
   }
 
-  public async findById(workspaceId: string, assetId: string): Promise<UnifiedBrandAssetEntity | null> {
+  public async findById(
+    workspaceId: string,
+    assetId: string
+  ): Promise<UnifiedBrandAssetEntity | null> {
     const snap = await db
       .doc<UnifiedBrandAssetEntity>(`workspaces/${workspaceId}/brandAssets/${assetId}`)
       .get();
@@ -215,7 +235,10 @@ export class BrandAssetRepository {
     return this.normalizeAsset(snap.data());
   }
 
-  public async getById(workspaceId: string, assetId: string): Promise<UnifiedBrandAssetEntity | null> {
+  public async getById(
+    workspaceId: string,
+    assetId: string
+  ): Promise<UnifiedBrandAssetEntity | null> {
     return this.findById(workspaceId, assetId);
   }
 
@@ -238,7 +261,9 @@ export class BrandAssetRepository {
     );
 
     const snap = await query.orderBy('createdAt', 'desc').get();
-    let docs = snap.docs.map((d) => d.data()).filter((d): d is UnifiedBrandAssetEntity => Boolean(d));
+    let docs = snap.docs
+      .map((d) => d.data())
+      .filter((d): d is UnifiedBrandAssetEntity => Boolean(d));
 
     // Normalize all docs for consistent evaluation
     docs = docs.map((d) => this.normalizeAsset(d));
@@ -330,12 +355,19 @@ export class BrandAssetRepository {
     }
 
     const now = new Date().toISOString();
-    const cleanPatch = Object.fromEntries(Object.entries(patch).filter(([_, v]) => v !== undefined));
-    const patchMeta = (cleanPatch.metadata && typeof cleanPatch.metadata === 'object') ? cleanPatch.metadata : {};
+    const cleanPatch = Object.fromEntries(
+      Object.entries(patch).filter(([_, v]) => v !== undefined)
+    );
+    const patchMeta =
+      cleanPatch.metadata && typeof cleanPatch.metadata === 'object' ? cleanPatch.metadata : {};
     const updatedRaw: any = {
       ...existing,
       ...cleanPatch,
-      metadata: { ...(existing.metadata || {}), ...patchMeta, ...(userId ? { lastModifiedBy: userId } : {}) },
+      metadata: {
+        ...(existing.metadata || {}),
+        ...patchMeta,
+        ...(userId ? { lastModifiedBy: userId } : {}),
+      },
       updatedAt: now,
     };
 
@@ -359,7 +391,11 @@ export class BrandAssetRepository {
   /**
    * Controlled transition to Archived section
    */
-  public async archive(workspaceId: string, assetId: string, userId = 'system'): Promise<UnifiedBrandAssetEntity> {
+  public async archive(
+    workspaceId: string,
+    assetId: string,
+    userId = 'system'
+  ): Promise<UnifiedBrandAssetEntity> {
     return this.update(
       workspaceId,
       assetId,
@@ -405,7 +441,14 @@ export class BrandAssetRepository {
   public async updateLifecycleStatus(
     workspaceId: string,
     assetId: string,
-    status: AssetLifecycleStatus | 'draft' | 'under_review' | 'approved' | 'rejected' | 'archived' | 'superseded',
+    status:
+      | AssetLifecycleStatus
+      | 'draft'
+      | 'under_review'
+      | 'approved'
+      | 'rejected'
+      | 'archived'
+      | 'superseded',
     userId = 'system'
   ): Promise<UnifiedBrandAssetEntity> {
     return this.update(
@@ -687,7 +730,9 @@ export class BrandAssetRepository {
     };
 
     await db
-      .doc<AssetCollectionEntity>(`workspaces/${entity.workspaceId}/assetCollections/${collectionId}`)
+      .doc<AssetCollectionEntity>(
+        `workspaces/${entity.workspaceId}/assetCollections/${collectionId}`
+      )
       .set(entity);
 
     return entity;
@@ -707,7 +752,9 @@ export class BrandAssetRepository {
     workspaceId: string,
     type?: AssetCollectionType
   ): Promise<AssetCollectionEntity[]> {
-    let query: DbQuery<AssetCollectionEntity> = db.collection<AssetCollectionEntity>(`workspaces/${workspaceId}/assetCollections`);
+    let query: DbQuery<AssetCollectionEntity> = db.collection<AssetCollectionEntity>(
+      `workspaces/${workspaceId}/assetCollections`
+    );
     if (type) {
       query = query.where('type', '==', type);
     }
@@ -982,7 +1029,14 @@ export class BrandAssetRepository {
     const mime = mimeType.toLowerCase();
 
     // 1. Logo & Identity detection
-    if (fn.includes('logo') || fn.includes('wordmark') || fn.includes('emblem') || fn.includes('favicon') || fn.includes('lockup') || fn.includes('brandmark')) {
+    if (
+      fn.includes('logo') ||
+      fn.includes('wordmark') ||
+      fn.includes('emblem') ||
+      fn.includes('favicon') ||
+      fn.includes('lockup') ||
+      fn.includes('brandmark')
+    ) {
       return {
         category: 'Logo',
         section: 'Identity',
@@ -992,7 +1046,14 @@ export class BrandAssetRepository {
     }
 
     // 2. Packaging & Dielines
-    if (fn.includes('pouch') || fn.includes('pack') || fn.includes('label') || fn.includes('dieline') || fn.includes('carton') || fn.includes('sleeve')) {
+    if (
+      fn.includes('pouch') ||
+      fn.includes('pack') ||
+      fn.includes('label') ||
+      fn.includes('dieline') ||
+      fn.includes('carton') ||
+      fn.includes('sleeve')
+    ) {
       return {
         category: 'Packaging',
         section: 'Print & Packaging',
@@ -1018,7 +1079,12 @@ export class BrandAssetRepository {
         confidence: 0.9,
       };
     }
-    if (fn.includes('flyer') || fn.includes('brochure') || fn.includes('poster') || fn.includes('leaflet')) {
+    if (
+      fn.includes('flyer') ||
+      fn.includes('brochure') ||
+      fn.includes('poster') ||
+      fn.includes('leaflet')
+    ) {
       return {
         category: fn.includes('brochure') ? 'Brochure' : fn.includes('poster') ? 'Poster' : 'Flyer',
         section: 'Print & Packaging',
@@ -1028,7 +1094,15 @@ export class BrandAssetRepository {
     }
 
     // 4. Social Media Creatives
-    if (fn.includes('carousel') || fn.includes('slide') || fn.includes('story') || fn.includes('reel') || fn.includes('instagram') || fn.includes('linkedin') || fn.includes('facebook')) {
+    if (
+      fn.includes('carousel') ||
+      fn.includes('slide') ||
+      fn.includes('story') ||
+      fn.includes('reel') ||
+      fn.includes('instagram') ||
+      fn.includes('linkedin') ||
+      fn.includes('facebook')
+    ) {
       return {
         category: fn.includes('carousel') ? 'Carousel' : 'Instagram Post',
         section: 'Social Media',
@@ -1038,7 +1112,12 @@ export class BrandAssetRepository {
     }
 
     // 5. Documents
-    if (mime === 'application/pdf' || mime.includes('word') || mime.includes('document') || mime.includes('presentation')) {
+    if (
+      mime === 'application/pdf' ||
+      mime.includes('word') ||
+      mime.includes('document') ||
+      mime.includes('presentation')
+    ) {
       return {
         category: 'Document',
         section: 'Active',
@@ -1048,7 +1127,14 @@ export class BrandAssetRepository {
     }
 
     // 6. Product Photography
-    if (mime.startsWith('image/') && (fn.includes('photo') || fn.includes('shot') || fn.includes('product') || fn.includes('flatlay') || fn.includes('hero'))) {
+    if (
+      mime.startsWith('image/') &&
+      (fn.includes('photo') ||
+        fn.includes('shot') ||
+        fn.includes('product') ||
+        fn.includes('flatlay') ||
+        fn.includes('hero'))
+    ) {
       return {
         category: 'Photography',
         section: 'Active',

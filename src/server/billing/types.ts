@@ -97,6 +97,7 @@ export interface MultiPoolCreditAccount {
   workspaceId: string;
   availableBalance: number;
   reservedCredits: number;
+  reservedRefundCredits?: number;
   pools: {
     welcome: number;
     subscription: number;
@@ -165,6 +166,7 @@ export interface PaymentRecord {
   taxAmount: number; // 18% GST
   taxRate: number; // 0.18
   status: PaymentStatus;
+  refundedAmount?: number;
   type: 'subscription' | 'credit_pack';
   itemReferenceId: string; // planId or packId
   providerReference?: string;
@@ -224,8 +226,9 @@ export interface RefundRecord {
   amount: number;
   currency: Currency;
   reason: string;
-  status: 'pending' | 'successful' | 'failed';
+  status: 'processing' | 'pending' | 'successful' | 'failed';
   providerRefundId?: string;
+  creditsToReverse?: number;
   creditsReversed?: number;
   approvedBy?: string;
   createdAt: string;
@@ -278,6 +281,7 @@ export interface IBillingProvider {
     providerReference: string;
     paymentMethod: string;
     amountPaid: number;
+    currency: string;
   }>;
 
   verifyWebhookSignature(payload: string, signature: string, timestamp?: string): boolean;

@@ -449,7 +449,10 @@ export class AskYourBusinessRetrievalService {
       });
       const seenIds = new Set(evidence.map((e) => e.sourceId));
       for (const item of hybrid.items) {
-        if (!seenIds.has(item.id) && (item.type === 'decision' || item.type === 'research_report')) {
+        if (
+          !seenIds.has(item.id) &&
+          (item.type === 'decision' || item.type === 'research_report')
+        ) {
           seenIds.add(item.id);
           const recDate = (item as any).citation?.recordDate || new Date().toISOString();
           const conf = typeof item.relevanceScore === 'number' ? item.relevanceScore : 0.85;

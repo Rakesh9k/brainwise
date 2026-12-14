@@ -49,7 +49,11 @@ export class GrowthExperimentEngine {
     // 3. Threshold Violation Check
     if (killSwitch.comparison === 'GREATER_THAN') {
       // e.g. Kill if CAC > ₹800
-      if (killSwitch.stopThresholdValue && killSwitch.currentExpenditure / Math.max(1, killSwitch.currentSampleSize) > killSwitch.stopThresholdValue) {
+      if (
+        killSwitch.stopThresholdValue &&
+        killSwitch.currentExpenditure / Math.max(1, killSwitch.currentSampleSize) >
+          killSwitch.stopThresholdValue
+      ) {
         return {
           shouldKill: true,
           reason: `Kill-switch triggered: ${killSwitch.metricName} exceeded threshold of ₹${killSwitch.stopThresholdValue} after reaching required sample size of ${killSwitch.minSampleSize}.`,
@@ -57,7 +61,8 @@ export class GrowthExperimentEngine {
       }
     } else if (killSwitch.comparison === 'LESS_THAN') {
       // e.g. Kill if conversion rate < 1.0%
-      const observedRate = (killSwitch.currentSampleSize / Math.max(1, killSwitch.currentExpenditure)) * 100;
+      const observedRate =
+        (killSwitch.currentSampleSize / Math.max(1, killSwitch.currentExpenditure)) * 100;
       if (observedRate < killSwitch.stopThresholdValue) {
         return {
           shouldKill: true,

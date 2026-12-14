@@ -723,7 +723,8 @@ test('FEATURE 3 ACCEPTANCE SUITE: Ask Your Business — Contextual Business Inte
       assert.ok(createdTask);
       assert.equal(createdTask.workspaceId, wsIdA);
       assert.ok(
-        (createdTask.objective || '').includes('checkout') || (createdTask.objective || '').includes('luxury')
+        (createdTask.objective || '').includes('checkout') ||
+          (createdTask.objective || '').includes('luxury')
       );
     }
   );

@@ -5,6 +5,7 @@
 
 import { serverConfig } from '../../config/index';
 import { exchangeOAuthCode, refreshOAuthToken } from '../oauthHelper';
+import { validateSafeExternalUrl } from '../../utils/ssrfValidator';
 import type {
   IIntegrationProvider,
   ProviderMetadata,
@@ -23,11 +24,11 @@ function isTestRuntime(credentials: IntegrationCredentials, options: FetchDataOp
   if (process.env.NODE_ENV === 'production') return false;
   return Boolean(
     options.params?.allowMockInTest ||
-      credentials?.apiKey === 'mock_key' ||
-      credentials?.accessToken === 'mock_token' ||
-      process.env.TEST_MODE === 'true' ||
-      process.env.NODE_ENV === 'test' ||
-      serverConfig.isTest
+    credentials?.apiKey === 'mock_key' ||
+    credentials?.accessToken === 'mock_token' ||
+    process.env.TEST_MODE === 'true' ||
+    process.env.NODE_ENV === 'test' ||
+    serverConfig.isTest
   );
 }
 
@@ -169,7 +170,8 @@ export class ShopifyProvider extends BaseOperatingConnector {
   public readonly metadata: ProviderMetadata = {
     id: 'shopify',
     name: 'Shopify Commerce',
-    description: 'Ingest order revenue, AOV, SKU velocity, and repeat customer cohorts from Shopify.',
+    description:
+      'Ingest order revenue, AOV, SKU velocity, and repeat customer cohorts from Shopify.',
     category: 'commerce',
     authType: 'oauth2',
     requiredScopes: ['read_orders', 'read_products', 'read_customers'],
@@ -185,12 +187,90 @@ export class ShopifyProvider extends BaseOperatingConnector {
     options: FetchDataOptions
   ): Promise<ExternalDataPackage> {
     if (!credentials?.accessToken) {
-      return { records: [], summary: {}, hasMore: false, state: 'UNCONNECTED', stateReason: 'Shopify store is not connected.' };
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'UNCONNECTED',
+        stateReason: 'Shopify store is not connected.',
+      };
     }
     if (isTestRuntime(credentials, options)) {
       const now = new Date().toISOString();
       return {
-        records: [{
+        records: [
+          {
+            recordId: `rec_shopify_${Date.now()}`,
+            workspaceId: (options.params?.workspaceId as string) || 'default',
+            integrationId: this.id,
+            provider: this.id,
+            category: 'commerce',
+            retrievedAt: now,
+            sourceTimestamp: now,
+            sourceReference: 'https://admin.shopify.com/store/orders.json',
+            syncJobId: `sync_shopify_${Date.now()}`,
+            dataVersion: 1,
+            provenance: {
+              sourceType: 'TEST_FIXTURE_SHOPIFY',
+              verified: true,
+              confidenceScore: 0.9,
+            },
+            metrics: {
+              ordersCount: 142,
+              grossRevenue: 284000,
+              averageOrderValue: 2000,
+              repeatCustomerRate: 0.34,
+            },
+          },
+        ],
+        summary: { grossRevenue: 284000, averageOrderValue: 2000 },
+        hasMore: false,
+        state: 'CONNECTED',
+      };
+    }
+
+    const shopDomain = (credentials.extra?.shopDomain as string | undefined)?.trim();
+    if (!shopDomain) {
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'INSUFFICIENT_DATA',
+        stateReason: 'Missing Shopify shopDomain configuration.',
+      };
+    }
+    const domainCheck = validateSafeExternalUrl(`https://${shopDomain}`);
+    if (!domainCheck.isSafe || /[/?#@]/.test(shopDomain)) {
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'PERMISSION_REQUIRED',
+        stateReason: `Invalid or unsafe Shopify shopDomain: ${domainCheck.reason || 'malformed domain'}`,
+      };
+    }
+    const resp = await fetch(
+      `https://${shopDomain}/admin/api/2024-10/orders.json?status=any&limit=50`,
+      {
+        headers: { 'X-Shopify-Access-Token': credentials.accessToken },
+      }
+    );
+    if (!resp.ok) {
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: resp.status === 401 ? 'PERMISSION_REQUIRED' : 'PROVIDER_UNAVAILABLE',
+        stateReason: `Shopify API returned HTTP ${resp.status}`,
+      };
+    }
+    const json = (await resp.json()) as { orders?: Array<Record<string, any>> };
+    const orders = Array.isArray(json.orders) ? json.orders : [];
+    const grossRevenue = orders.reduce((s, o) => s + (Number(o.total_price) || 0), 0);
+    const now = new Date().toISOString();
+    return {
+      records: [
+        {
           recordId: `rec_shopify_${Date.now()}`,
           workspaceId: (options.params?.workspaceId as string) || 'default',
           integrationId: this.id,
@@ -198,47 +278,17 @@ export class ShopifyProvider extends BaseOperatingConnector {
           category: 'commerce',
           retrievedAt: now,
           sourceTimestamp: now,
-          sourceReference: 'https://admin.shopify.com/store/orders.json',
+          sourceReference: `https://${shopDomain}/admin/orders`,
           syncJobId: `sync_shopify_${Date.now()}`,
           dataVersion: 1,
-          provenance: { sourceType: 'TEST_FIXTURE_SHOPIFY', verified: true, confidenceScore: 0.9 },
-          metrics: { ordersCount: 142, grossRevenue: 284000, averageOrderValue: 2000, repeatCustomerRate: 0.34 },
-        }],
-        summary: { grossRevenue: 284000, averageOrderValue: 2000 },
-        hasMore: false,
-        state: 'CONNECTED',
-      };
-    }
-
-    const shopDomain = credentials.extra?.shopDomain as string | undefined;
-    if (!shopDomain) {
-      return { records: [], summary: {}, hasMore: false, state: 'INSUFFICIENT_DATA', stateReason: 'Missing Shopify shopDomain configuration.' };
-    }
-    const resp = await fetch(`https://${shopDomain}/admin/api/2024-10/orders.json?status=any&limit=50`, {
-      headers: { 'X-Shopify-Access-Token': credentials.accessToken },
-    });
-    if (!resp.ok) {
-      return { records: [], summary: {}, hasMore: false, state: resp.status === 401 ? 'PERMISSION_REQUIRED' : 'PROVIDER_UNAVAILABLE', stateReason: `Shopify API returned HTTP ${resp.status}` };
-    }
-    const json = (await resp.json()) as { orders?: Array<Record<string, any>> };
-    const orders = Array.isArray(json.orders) ? json.orders : [];
-    const grossRevenue = orders.reduce((s, o) => s + (Number(o.total_price) || 0), 0);
-    const now = new Date().toISOString();
-    return {
-      records: [{
-        recordId: `rec_shopify_${Date.now()}`,
-        workspaceId: (options.params?.workspaceId as string) || 'default',
-        integrationId: this.id,
-        provider: this.id,
-        category: 'commerce',
-        retrievedAt: now,
-        sourceTimestamp: now,
-        sourceReference: `https://${shopDomain}/admin/orders`,
-        syncJobId: `sync_shopify_${Date.now()}`,
-        dataVersion: 1,
-        provenance: { sourceType: 'SHOPIFY_ADMIN_API', verified: true, confidenceScore: 0.95 },
-        metrics: { ordersCount: orders.length, grossRevenue, averageOrderValue: orders.length ? Math.round(grossRevenue / orders.length) : 0 },
-      }],
+          provenance: { sourceType: 'SHOPIFY_ADMIN_API', verified: true, confidenceScore: 0.95 },
+          metrics: {
+            ordersCount: orders.length,
+            grossRevenue,
+            averageOrderValue: orders.length ? Math.round(grossRevenue / orders.length) : 0,
+          },
+        },
+      ],
       summary: { ordersCount: orders.length, grossRevenue },
       hasMore: false,
       state: 'CONNECTED',
@@ -275,25 +325,37 @@ export class HubSpotProvider extends BaseOperatingConnector {
     options: FetchDataOptions
   ): Promise<ExternalDataPackage> {
     if (!credentials?.accessToken) {
-      return { records: [], summary: {}, hasMore: false, state: 'UNCONNECTED', stateReason: 'HubSpot CRM is not connected.' };
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'UNCONNECTED',
+        stateReason: 'HubSpot CRM is not connected.',
+      };
     }
     if (isTestRuntime(credentials, options)) {
       const now = new Date().toISOString();
       return {
-        records: [{
-          recordId: `rec_hubspot_${Date.now()}`,
-          workspaceId: (options.params?.workspaceId as string) || 'default',
-          integrationId: this.id,
-          provider: this.id,
-          category: 'crm',
-          retrievedAt: now,
-          sourceTimestamp: now,
-          sourceReference: 'https://api.hubapi.com/crm/v3/objects/deals',
-          syncJobId: `sync_hubspot_${Date.now()}`,
-          dataVersion: 1,
-          provenance: { sourceType: 'TEST_FIXTURE_HUBSPOT', verified: true, confidenceScore: 0.9 },
-          metrics: { openDeals: 28, closedWonDeals: 9, pipelineValue: 1450000, winRate: 0.32 },
-        }],
+        records: [
+          {
+            recordId: `rec_hubspot_${Date.now()}`,
+            workspaceId: (options.params?.workspaceId as string) || 'default',
+            integrationId: this.id,
+            provider: this.id,
+            category: 'crm',
+            retrievedAt: now,
+            sourceTimestamp: now,
+            sourceReference: 'https://api.hubapi.com/crm/v3/objects/deals',
+            syncJobId: `sync_hubspot_${Date.now()}`,
+            dataVersion: 1,
+            provenance: {
+              sourceType: 'TEST_FIXTURE_HUBSPOT',
+              verified: true,
+              confidenceScore: 0.9,
+            },
+            metrics: { openDeals: 28, closedWonDeals: 9, pipelineValue: 1450000, winRate: 0.32 },
+          },
+        ],
         summary: { openDeals: 28, pipelineValue: 1450000 },
         hasMore: false,
         state: 'CONNECTED',
@@ -304,27 +366,35 @@ export class HubSpotProvider extends BaseOperatingConnector {
       headers: { Authorization: `Bearer ${credentials.accessToken}` },
     });
     if (!resp.ok) {
-      return { records: [], summary: {}, hasMore: false, state: resp.status === 401 ? 'PERMISSION_REQUIRED' : 'PROVIDER_UNAVAILABLE', stateReason: `HubSpot API returned HTTP ${resp.status}` };
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: resp.status === 401 ? 'PERMISSION_REQUIRED' : 'PROVIDER_UNAVAILABLE',
+        stateReason: `HubSpot API returned HTTP ${resp.status}`,
+      };
     }
     const json = (await resp.json()) as { results?: Array<Record<string, any>> };
     const deals = Array.isArray(json.results) ? json.results : [];
     const pipelineValue = deals.reduce((s, d) => s + (Number(d.properties?.amount) || 0), 0);
     const now = new Date().toISOString();
     return {
-      records: [{
-        recordId: `rec_hubspot_${Date.now()}`,
-        workspaceId: (options.params?.workspaceId as string) || 'default',
-        integrationId: this.id,
-        provider: this.id,
-        category: 'crm',
-        retrievedAt: now,
-        sourceTimestamp: now,
-        sourceReference: 'https://api.hubapi.com/crm/v3/objects/deals',
-        syncJobId: `sync_hubspot_${Date.now()}`,
-        dataVersion: 1,
-        provenance: { sourceType: 'HUBSPOT_CRM_API', verified: true, confidenceScore: 0.95 },
-        metrics: { totalDeals: deals.length, pipelineValue },
-      }],
+      records: [
+        {
+          recordId: `rec_hubspot_${Date.now()}`,
+          workspaceId: (options.params?.workspaceId as string) || 'default',
+          integrationId: this.id,
+          provider: this.id,
+          category: 'crm',
+          retrievedAt: now,
+          sourceTimestamp: now,
+          sourceReference: 'https://api.hubapi.com/crm/v3/objects/deals',
+          syncJobId: `sync_hubspot_${Date.now()}`,
+          dataVersion: 1,
+          provenance: { sourceType: 'HUBSPOT_CRM_API', verified: true, confidenceScore: 0.95 },
+          metrics: { totalDeals: deals.length, pipelineValue },
+        },
+      ],
       summary: { totalDeals: deals.length, pipelineValue },
       hasMore: false,
       state: 'CONNECTED',
@@ -345,11 +415,16 @@ export class ZohoBooksProvider extends BaseOperatingConnector {
   public readonly metadata: ProviderMetadata = {
     id: 'zoho-books',
     name: 'Zoho Books',
-    description: 'Sync invoices, recognized revenue, expenses, and GST cashflow metrics from Zoho Books.',
+    description:
+      'Sync invoices, recognized revenue, expenses, and GST cashflow metrics from Zoho Books.',
     category: 'payments_finance',
     authType: 'oauth2',
     requiredScopes: ['ZohoBooks.invoices.READ', 'ZohoBooks.expenses.READ'],
-    capabilities: ['Invoiced revenue tracking', 'Monthly OpEx telemetry', 'Runway & cashflow grounding'],
+    capabilities: [
+      'Invoiced revenue tracking',
+      'Monthly OpEx telemetry',
+      'Runway & cashflow grounding',
+    ],
     icon: 'Receipt',
     docsUrl: 'https://www.zoho.com/books/api/v3/',
     isApprovalRequired: false,
@@ -361,12 +436,79 @@ export class ZohoBooksProvider extends BaseOperatingConnector {
     options: FetchDataOptions
   ): Promise<ExternalDataPackage> {
     if (!credentials?.accessToken) {
-      return { records: [], summary: {}, hasMore: false, state: 'UNCONNECTED', stateReason: 'Zoho Books is not connected.' };
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'UNCONNECTED',
+        stateReason: 'Zoho Books is not connected.',
+      };
     }
     if (isTestRuntime(credentials, options)) {
       const now = new Date().toISOString();
       return {
-        records: [{
+        records: [
+          {
+            recordId: `rec_zoho_${Date.now()}`,
+            workspaceId: (options.params?.workspaceId as string) || 'default',
+            integrationId: this.id,
+            provider: this.id,
+            category: 'payments_finance',
+            retrievedAt: now,
+            sourceTimestamp: now,
+            sourceReference: 'https://www.zohoapis.in/books/v3/invoices',
+            syncJobId: `sync_zoho_${Date.now()}`,
+            dataVersion: 1,
+            provenance: {
+              sourceType: 'TEST_FIXTURE_ZOHO_BOOKS',
+              verified: true,
+              confidenceScore: 0.92,
+            },
+            metrics: {
+              monthlyInvoicedRevenue: 410000,
+              monthlyOperatingExpenses: 195000,
+              netCashflow: 215000,
+            },
+          },
+        ],
+        summary: { monthlyInvoicedRevenue: 410000, netCashflow: 215000 },
+        hasMore: false,
+        state: 'CONNECTED',
+      };
+    }
+
+    const orgId = credentials.extra?.organizationId as string | undefined;
+    if (!orgId) {
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'INSUFFICIENT_DATA',
+        stateReason: 'Missing Zoho Books organizationId.',
+      };
+    }
+    const resp = await fetch(
+      `https://www.zohoapis.in/books/v3/invoices?organization_id=${encodeURIComponent(orgId)}`,
+      {
+        headers: { Authorization: `Zoho-oauthtoken ${credentials.accessToken}` },
+      }
+    );
+    if (!resp.ok) {
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: resp.status === 401 ? 'PERMISSION_REQUIRED' : 'PROVIDER_UNAVAILABLE',
+        stateReason: `Zoho Books API returned HTTP ${resp.status}`,
+      };
+    }
+    const json = (await resp.json()) as { invoices?: Array<Record<string, any>> };
+    const invoices = Array.isArray(json.invoices) ? json.invoices : [];
+    const totalInvoiced = invoices.reduce((s, inv) => s + (Number(inv.total) || 0), 0);
+    const now = new Date().toISOString();
+    return {
+      records: [
+        {
           recordId: `rec_zoho_${Date.now()}`,
           workspaceId: (options.params?.workspaceId as string) || 'default',
           integrationId: this.id,
@@ -377,44 +519,10 @@ export class ZohoBooksProvider extends BaseOperatingConnector {
           sourceReference: 'https://www.zohoapis.in/books/v3/invoices',
           syncJobId: `sync_zoho_${Date.now()}`,
           dataVersion: 1,
-          provenance: { sourceType: 'TEST_FIXTURE_ZOHO_BOOKS', verified: true, confidenceScore: 0.92 },
-          metrics: { monthlyInvoicedRevenue: 410000, monthlyOperatingExpenses: 195000, netCashflow: 215000 },
-        }],
-        summary: { monthlyInvoicedRevenue: 410000, netCashflow: 215000 },
-        hasMore: false,
-        state: 'CONNECTED',
-      };
-    }
-
-    const orgId = credentials.extra?.organizationId as string | undefined;
-    if (!orgId) {
-      return { records: [], summary: {}, hasMore: false, state: 'INSUFFICIENT_DATA', stateReason: 'Missing Zoho Books organizationId.' };
-    }
-    const resp = await fetch(`https://www.zohoapis.in/books/v3/invoices?organization_id=${encodeURIComponent(orgId)}`, {
-      headers: { Authorization: `Zoho-oauthtoken ${credentials.accessToken}` },
-    });
-    if (!resp.ok) {
-      return { records: [], summary: {}, hasMore: false, state: resp.status === 401 ? 'PERMISSION_REQUIRED' : 'PROVIDER_UNAVAILABLE', stateReason: `Zoho Books API returned HTTP ${resp.status}` };
-    }
-    const json = (await resp.json()) as { invoices?: Array<Record<string, any>> };
-    const invoices = Array.isArray(json.invoices) ? json.invoices : [];
-    const totalInvoiced = invoices.reduce((s, inv) => s + (Number(inv.total) || 0), 0);
-    const now = new Date().toISOString();
-    return {
-      records: [{
-        recordId: `rec_zoho_${Date.now()}`,
-        workspaceId: (options.params?.workspaceId as string) || 'default',
-        integrationId: this.id,
-        provider: this.id,
-        category: 'payments_finance',
-        retrievedAt: now,
-        sourceTimestamp: now,
-        sourceReference: 'https://www.zohoapis.in/books/v3/invoices',
-        syncJobId: `sync_zoho_${Date.now()}`,
-        dataVersion: 1,
-        provenance: { sourceType: 'ZOHO_BOOKS_API', verified: true, confidenceScore: 0.95 },
-        metrics: { invoiceCount: invoices.length, totalInvoiced },
-      }],
+          provenance: { sourceType: 'ZOHO_BOOKS_API', verified: true, confidenceScore: 0.95 },
+          metrics: { invoiceCount: invoices.length, totalInvoiced },
+        },
+      ],
       summary: { invoiceCount: invoices.length, totalInvoiced },
       hasMore: false,
       state: 'CONNECTED',
@@ -435,11 +543,16 @@ export class SlackProvider extends BaseOperatingConnector {
   public readonly metadata: ProviderMetadata = {
     id: 'slack',
     name: 'Slack',
-    description: 'Deliver weekly intelligence digests, proactive alerts, and human approval cards to Slack.',
+    description:
+      'Deliver weekly intelligence digests, proactive alerts, and human approval cards to Slack.',
     category: 'communication',
     authType: 'oauth2',
     requiredScopes: ['chat:write', 'channels:read'],
-    capabilities: ['Weekly Business Digest delivery', 'Proactive risk alerts', 'Human-in-the-loop approval notifications'],
+    capabilities: [
+      'Weekly Business Digest delivery',
+      'Proactive risk alerts',
+      'Human-in-the-loop approval notifications',
+    ],
     icon: 'MessageSquare',
     docsUrl: 'https://api.slack.com/methods/chat.postMessage',
     isApprovalRequired: false,
@@ -451,12 +564,62 @@ export class SlackProvider extends BaseOperatingConnector {
     options: FetchDataOptions
   ): Promise<ExternalDataPackage> {
     if (!credentials?.accessToken) {
-      return { records: [], summary: {}, hasMore: false, state: 'UNCONNECTED', stateReason: 'Slack workspace is not connected.' };
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'UNCONNECTED',
+        stateReason: 'Slack workspace is not connected.',
+      };
     }
     if (isTestRuntime(credentials, options)) {
       const now = new Date().toISOString();
       return {
-        records: [{
+        records: [
+          {
+            recordId: `rec_slack_${Date.now()}`,
+            workspaceId: (options.params?.workspaceId as string) || 'default',
+            integrationId: this.id,
+            provider: this.id,
+            category: 'communication',
+            retrievedAt: now,
+            sourceTimestamp: now,
+            sourceReference: 'https://slack.com/api/conversations.list',
+            syncJobId: `sync_slack_${Date.now()}`,
+            dataVersion: 1,
+            provenance: { sourceType: 'TEST_FIXTURE_SLACK', verified: true, confidenceScore: 0.9 },
+            metrics: { connectedChannels: 3 },
+          },
+        ],
+        summary: { connectedChannels: 3 },
+        hasMore: false,
+        state: 'CONNECTED',
+      };
+    }
+    const resp = await fetch(
+      'https://slack.com/api/conversations.list?types=public_channel&limit=20',
+      {
+        headers: { Authorization: `Bearer ${credentials.accessToken}` },
+      }
+    );
+    const json = (await resp.json().catch(() => ({}))) as {
+      ok?: boolean;
+      channels?: any[];
+      error?: string;
+    };
+    if (!resp.ok || !json.ok) {
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'PERMISSION_REQUIRED',
+        stateReason: json.error || `Slack API HTTP ${resp.status}`,
+      };
+    }
+    const now = new Date().toISOString();
+    return {
+      records: [
+        {
           recordId: `rec_slack_${Date.now()}`,
           workspaceId: (options.params?.workspaceId as string) || 'default',
           integrationId: this.id,
@@ -467,37 +630,10 @@ export class SlackProvider extends BaseOperatingConnector {
           sourceReference: 'https://slack.com/api/conversations.list',
           syncJobId: `sync_slack_${Date.now()}`,
           dataVersion: 1,
-          provenance: { sourceType: 'TEST_FIXTURE_SLACK', verified: true, confidenceScore: 0.9 },
-          metrics: { connectedChannels: 3 },
-        }],
-        summary: { connectedChannels: 3 },
-        hasMore: false,
-        state: 'CONNECTED',
-      };
-    }
-    const resp = await fetch('https://slack.com/api/conversations.list?types=public_channel&limit=20', {
-      headers: { Authorization: `Bearer ${credentials.accessToken}` },
-    });
-    const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; channels?: any[]; error?: string };
-    if (!resp.ok || !json.ok) {
-      return { records: [], summary: {}, hasMore: false, state: 'PERMISSION_REQUIRED', stateReason: json.error || `Slack API HTTP ${resp.status}` };
-    }
-    const now = new Date().toISOString();
-    return {
-      records: [{
-        recordId: `rec_slack_${Date.now()}`,
-        workspaceId: (options.params?.workspaceId as string) || 'default',
-        integrationId: this.id,
-        provider: this.id,
-        category: 'communication',
-        retrievedAt: now,
-        sourceTimestamp: now,
-        sourceReference: 'https://slack.com/api/conversations.list',
-        syncJobId: `sync_slack_${Date.now()}`,
-        dataVersion: 1,
-        provenance: { sourceType: 'SLACK_WEB_API', verified: true, confidenceScore: 0.95 },
-        metrics: { connectedChannels: (json.channels || []).length },
-      }],
+          provenance: { sourceType: 'SLACK_WEB_API', verified: true, confidenceScore: 0.95 },
+          metrics: { connectedChannels: (json.channels || []).length },
+        },
+      ],
       summary: { connectedChannels: (json.channels || []).length },
       hasMore: false,
       state: 'CONNECTED',
@@ -522,7 +658,11 @@ export class MetaAdsProvider extends BaseOperatingConnector {
     category: 'advertising',
     authType: 'oauth2',
     requiredScopes: ['ads_read'],
-    capabilities: ['Ad spend & ROAS ingestion', 'Creative fatigue detection', 'Experiment CPA attribution'],
+    capabilities: [
+      'Ad spend & ROAS ingestion',
+      'Creative fatigue detection',
+      'Experiment CPA attribution',
+    ],
     icon: 'Megaphone',
     docsUrl: 'https://developers.facebook.com/docs/marketing-apis/',
     isApprovalRequired: true,
@@ -534,7 +674,13 @@ export class MetaAdsProvider extends BaseOperatingConnector {
     options: FetchDataOptions
   ): Promise<ExternalDataPackage> {
     if (!credentials?.accessToken) {
-      return { records: [], summary: {}, hasMore: false, state: 'UNCONNECTED', stateReason: 'Meta Ads account is not connected.' };
+      return {
+        records: [],
+        summary: {},
+        hasMore: false,
+        state: 'UNCONNECTED',
+        stateReason: 'Meta Ads account is not connected.',
+      };
     }
     if (!isTestRuntime(credentials, options)) {
       return {
@@ -547,20 +693,26 @@ export class MetaAdsProvider extends BaseOperatingConnector {
     }
     const now = new Date().toISOString();
     return {
-      records: [{
-        recordId: `rec_meta_ads_${Date.now()}`,
-        workspaceId: (options.params?.workspaceId as string) || 'default',
-        integrationId: this.id,
-        provider: this.id,
-        category: 'advertising',
-        retrievedAt: now,
-        sourceTimestamp: now,
-        sourceReference: 'https://graph.facebook.com/v19.0/act_insights',
-        syncJobId: `sync_meta_ads_${Date.now()}`,
-        dataVersion: 1,
-        provenance: { sourceType: 'TEST_FIXTURE_META_ADS', verified: true, confidenceScore: 0.88 },
-        metrics: { adSpend: 42000, clicks: 1850, conversions: 64, cpa: 656.25, roas: 3.1 },
-      }],
+      records: [
+        {
+          recordId: `rec_meta_ads_${Date.now()}`,
+          workspaceId: (options.params?.workspaceId as string) || 'default',
+          integrationId: this.id,
+          provider: this.id,
+          category: 'advertising',
+          retrievedAt: now,
+          sourceTimestamp: now,
+          sourceReference: 'https://graph.facebook.com/v19.0/act_insights',
+          syncJobId: `sync_meta_ads_${Date.now()}`,
+          dataVersion: 1,
+          provenance: {
+            sourceType: 'TEST_FIXTURE_META_ADS',
+            verified: true,
+            confidenceScore: 0.88,
+          },
+          metrics: { adSpend: 42000, clicks: 1850, conversions: 64, cpa: 656.25, roas: 3.1 },
+        },
+      ],
       summary: { adSpend: 42000, conversions: 64, roas: 3.1 },
       hasMore: false,
       state: 'CONNECTED',

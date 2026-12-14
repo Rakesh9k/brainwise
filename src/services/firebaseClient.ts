@@ -19,19 +19,21 @@ import {
  * Pulls from Vite environment variables when configured in production or Cloud Shell.
  * Gracefully operates in mock/development mode if keys are absent.
  */
+const viteEnv = (import.meta as any).env || {};
+if (viteEnv.PROD && (!viteEnv.VITE_FIREBASE_API_KEY || !viteEnv.VITE_FIREBASE_PROJECT_ID)) {
+  console.error(
+    '[BRAINWISE_CONFIG_ERROR] VITE_FIREBASE_API_KEY / VITE_FIREBASE_PROJECT_ID were not provided at build time; falling back to default Firebase project.'
+  );
+}
+
 const firebaseConfig = {
-  apiKey:
-    (import.meta as any).env?.VITE_FIREBASE_API_KEY || 'AIzaSyB4faySp9fYnSjkGW0TFt4y_9eFzn28SNE',
-  authDomain:
-    (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN ||
-    'brainwise-ai-marketing-engine.firebaseapp.com',
-  projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || 'brainwise-ai-marketing-engine',
+  apiKey: viteEnv.VITE_FIREBASE_API_KEY || 'AIzaSyB4faySp9fYnSjkGW0TFt4y_9eFzn28SNE',
+  authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN || 'brainwise-ai-marketing-engine.firebaseapp.com',
+  projectId: viteEnv.VITE_FIREBASE_PROJECT_ID || 'brainwise-ai-marketing-engine',
   storageBucket:
-    (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET ||
-    'brainwise-ai-marketing-engine.firebasestorage.app',
-  messagingSenderId: (import.meta as any).env?.VITE_FIREBASE_MESSAGING_SENDER_ID || '691254604957',
-  appId:
-    (import.meta as any).env?.VITE_FIREBASE_APP_ID || '1:691254604957:web:caf76181c86efb6a7b5074',
+    viteEnv.VITE_FIREBASE_STORAGE_BUCKET || 'brainwise-ai-marketing-engine.firebasestorage.app',
+  messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || '691254604957',
+  appId: viteEnv.VITE_FIREBASE_APP_ID || '1:691254604957:web:caf76181c86efb6a7b5074',
 };
 
 export const isFirebaseConfigured = Boolean(

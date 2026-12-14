@@ -4,10 +4,10 @@
  */
 
 import crypto from 'node:crypto';
+import { z } from 'zod';
 import { serverConfig } from '../config/index';
 import { aiOrchestrator } from '../ai/orchestrator';
 import { creditService } from './creditService';
-import { creditWalletRepository } from '../repositories/creditWalletRepository';
 import { sharedBusinessContextService } from './sharedBusinessContextService';
 import { evidenceEngineService } from './evidenceEngineService';
 import { researchRepository } from '../repositories/researchRepository';
@@ -43,12 +43,12 @@ export type ExecutiveVerdict = 'GO' | 'CAUTION' | 'NO_GO';
 
 export interface IdeaValidationScoreMatrix {
   overallOpportunityScore: number; // 0 - 100
-  marketScore: number;             // 0 - 100
-  demandScore: number;             // 0 - 100
-  competitionScore: number;        // 0 - 100
-  financialFeasibilityScore: number;// 0 - 100
-  executionScore: number;          // 0 - 100
-  riskScore: number;               // 0 - 100 (lower is better, normalized for composite)
+  marketScore: number; // 0 - 100
+  demandScore: number; // 0 - 100
+  competitionScore: number; // 0 - 100
+  financialFeasibilityScore: number; // 0 - 100
+  executionScore: number; // 0 - 100
+  riskScore: number; // 0 - 100 (lower is better, normalized for composite)
   methodology: Record<string, string>;
 }
 
@@ -115,11 +115,7 @@ export class IdeaIntelligenceService {
     const risk = Math.max(0, Math.min(100, inputs.riskScore));
 
     const composite = Math.round(
-      market * 0.25 +
-      demand * 0.25 +
-      financial * 0.20 +
-      execution * 0.15 +
-      (100 - risk) * 0.15
+      market * 0.25 + demand * 0.25 + financial * 0.2 + execution * 0.15 + (100 - risk) * 0.15
     );
 
     return {
@@ -131,12 +127,18 @@ export class IdeaIntelligenceService {
       executionScore: execution,
       riskScore: risk,
       methodology: {
-        overall: 'Overall Score = (Market * 25%) + (Demand * 25%) + (Financial * 20%) + (Execution * 15%) + ((100 - Risk) * 15%)',
-        market: 'Calculated from addressable size band, category growth rate (CAGR), and macroeconomic tailwinds.',
-        demand: 'Evaluated by problem frequency, customer pain severity, and search demand velocity.',
-        competition: 'Evaluated by incumbent concentration, white-space differentiation potential, and moat feasibility.',
-        financial: 'Evaluated by gross margin headroom, CAC/LTV payback efficiency, and self-serve willingness-to-pay.',
-        execution: 'Evaluated by MVP complexity, regulatory compliance burden, and distribution friction.',
+        overall:
+          'Overall Score = (Market * 25%) + (Demand * 25%) + (Financial * 20%) + (Execution * 15%) + ((100 - Risk) * 15%)',
+        market:
+          'Calculated from addressable size band, category growth rate (CAGR), and macroeconomic tailwinds.',
+        demand:
+          'Evaluated by problem frequency, customer pain severity, and search demand velocity.',
+        competition:
+          'Evaluated by incumbent concentration, white-space differentiation potential, and moat feasibility.',
+        financial:
+          'Evaluated by gross margin headroom, CAC/LTV payback efficiency, and self-serve willingness-to-pay.',
+        execution:
+          'Evaluated by MVP complexity, regulatory compliance burden, and distribution friction.',
         risk: 'Downside exposure, customer switching friction, churn liability, and platform dependency.',
       },
     };
@@ -207,15 +209,39 @@ Respond with strict JSON matching this exact structure:
         });
 
         const outputText = !managed.fallbackUsed ? managed.rawText?.trim() : '';
-        if (outputText) {
-          const parsed = JSON.parse(outputText) as Partial<IdeaUnderstandingResult>;
-          if (
-            parsed.industry &&
-            parsed.businessConcept &&
-            Array.isArray(parsed.potentialCustomerGroups) &&
-            Array.isArray(parsed.relevantCompetitors) &&
-            parsed.relevantCompetitors.length > 0
-          ) {
+        if (outputText || (!managed.fallbackUsed && managed.data)) {
+          const rawCandidate =
+            managed.data && typeof managed.data === 'object'
+              ? managed.data
+              : JSON.parse(
+                  outputText
+                    .replace(/^```(?:json)?\s*/i, '')
+                    .replace(/\s*```\s*$/i, '')
+                    .trim()
+                );
+          const IdeaUnderstandingSchema = z.object({
+            businessConcept: z.string().min(3),
+            industry: z.string().min(2),
+            subIndustry: z.string().optional(),
+            productServiceCategory: z.string().optional(),
+            potentialCustomerGroups: z.array(z.string()).min(1),
+            geographicContext: z
+              .object({
+                assumedLocation: z.string().optional(),
+                isUserSpecified: z.boolean().optional(),
+                assumptionReason: z.string().optional(),
+              })
+              .optional(),
+            possibleBusinessModels: z.array(z.string()).optional(),
+            likelyMarketCategory: z.string().optional(),
+            relevantCompetitors: z.array(z.string()).min(1),
+            importantResearchQuestions: z.array(z.string()).optional(),
+            keyAssumptions: z.array(z.string()).optional(),
+            missingInformation: z.array(z.string()).optional(),
+          });
+          const validation = IdeaUnderstandingSchema.safeParse(rawCandidate);
+          if (validation.success) {
+            const parsed = validation.data;
             return {
               rawPrompt: text,
               businessConcept: parsed.businessConcept,
@@ -227,17 +253,21 @@ Respond with strict JSON matching this exact structure:
                 assumedLocation: explicitGeography?.trim()
                   ? assumedLocation
                   : parsed.geographicContext?.assumedLocation &&
-                      (isUserSpecified || isIndiaGeography(parsed.geographicContext.assumedLocation))
+                      (isUserSpecified ||
+                        isIndiaGeography(parsed.geographicContext.assumedLocation))
                     ? parsed.geographicContext.assumedLocation
                     : assumedLocation,
                 isUserSpecified: explicitGeography?.trim()
                   ? true
-                  : parsed.geographicContext?.isUserSpecified ?? isUserSpecified,
+                  : (parsed.geographicContext?.isUserSpecified ?? isUserSpecified),
                 assumptionReason: explicitGeography?.trim()
                   ? assumptionReason
                   : parsed.geographicContext?.assumptionReason || assumptionReason,
               },
-              possibleBusinessModels: parsed.possibleBusinessModels || ['Direct Commercial Sales', 'B2B Contracts'],
+              possibleBusinessModels: parsed.possibleBusinessModels || [
+                'Direct Commercial Sales',
+                'B2B Contracts',
+              ],
               likelyMarketCategory: parsed.likelyMarketCategory || parsed.industry,
               relevantCompetitors: parsed.relevantCompetitors,
               importantResearchQuestions: parsed.importantResearchQuestions || [
@@ -264,11 +294,19 @@ Respond with strict JSON matching this exact structure:
     let subIndustry = 'Specialty Products';
     let category = 'Direct-to-Consumer (D2C)';
     let customerGroups = ['Urban aspirational consumers', 'Gifting buyers', 'Corporate clients'];
-    let businessModels = ['D2C E-Commerce', 'B2B Corporate Gifting', 'Omnichannel Retail & Pop-ups'];
+    let businessModels = [
+      'D2C E-Commerce',
+      'B2B Corporate Gifting',
+      'Omnichannel Retail & Pop-ups',
+    ];
     let marketCategory = 'Premium Consumer Lifestyle';
     let relevantCompetitors = isIndiaGeo
       ? ['Reliance Retail / ITC', 'Direct D2C Challengers', 'Regional Boutique Brands']
-      : ['Global Category Incumbents', 'Venture-Backed D2C Challengers', 'Specialty Regional Retailers'];
+      : [
+          'Global Category Incumbents',
+          'Venture-Backed D2C Challengers',
+          'Specialty Regional Retailers',
+        ];
     let researchQuestions = isIndiaGeo
       ? [
           'What is the willingness-to-pay in INR for premium differentiation across Tier-1 and Tier-2 buyers?',
@@ -354,7 +392,11 @@ Respond with strict JSON matching this exact structure:
             'Bean-to-bar owned manufacturing vs contract co-packing.',
             'Target retail price point per bar (e.g. $8 vs $14 USD).',
           ];
-    } else if (/\b(mental|wellness|therapy|mindfulness|meditation|counseling|psychology|stress|anxiety|depression|mood|psychiatry)\b/i.test(lower)) {
+    } else if (
+      /\b(mental|wellness|therapy|mindfulness|meditation|counseling|psychology|stress|anxiety|depression|mood|psychiatry)\b/i.test(
+        lower
+      )
+    ) {
       industry = 'Healthcare & Life Sciences';
       subIndustry = 'Digital Mental Health & Behavioral Wellness';
       category = 'Mobile Mental Health Application & Tele-Counseling';
@@ -386,14 +428,18 @@ Respond with strict JSON matching this exact structure:
             'Subscribers will pay $14–$29/month (or employer-sponsored EAP) for structured mental health care.',
             'HIPAA/GDPR-aligned encrypted storage establishes essential clinician and buyer trust.',
           ];
-      missingInfo = ['Clinical telehealth focus (licensed therapist sessions vs asynchronous AI coaching).'];
+      missingInfo = [
+        'Clinical telehealth focus (licensed therapist sessions vs asynchronous AI coaching).',
+      ];
     } else if (
       /\b(accounting|bookkeeping|bookkeeper|chartered accountant|ca firm|ledger|tax|gst|audit|payroll|software|saas|ai|fintech|invoice|invoicing|billing|crm|erp|workflow|automation)\b/i.test(
         lower
       )
     ) {
       industry = 'B2B Software & Commercial Technology';
-      subIndustry = isIndiaGeo ? 'Financial Technology & SME Accounting SaaS' : 'B2B Cloud Automation & SaaS';
+      subIndustry = isIndiaGeo
+        ? 'Financial Technology & SME Accounting SaaS'
+        : 'B2B Cloud Automation & SaaS';
       category = 'Cloud Application Software';
       customerGroups = isIndiaGeo
         ? [
@@ -455,7 +501,9 @@ Respond with strict JSON matching this exact structure:
             'Target SMB annual revenue band ($250K–$2M vs $2M–$20M teams).',
             'Primary compliance regime (US GAAP, UK MTD, or multi-currency VAT).',
           ];
-    } else if (/\b(salon|salons|spa|spas|parlor|parlour|beauty|skincare|cosmetics)\b/i.test(lower)) {
+    } else if (
+      /\b(salon|salons|spa|spas|parlor|parlour|beauty|skincare|cosmetics)\b/i.test(lower)
+    ) {
       industry = 'Personal Care & Wellness Services';
       subIndustry = 'Premium Salon & Aesthetics';
       category = 'Brick-and-Mortar Consumer Services';
@@ -478,7 +526,13 @@ Respond with strict JSON matching this exact structure:
             'Geetanjali Salon',
             'Localized Independent Boutique Salons',
           ]
-        : ['Drybar', 'Madison Reed', 'Sola Salon Studios', 'Ulta Beauty Salon', 'Regional Luxury Day Spas'];
+        : [
+            'Drybar',
+            'Madison Reed',
+            'Sola Salon Studios',
+            'Ulta Beauty Salon',
+            'Regional Luxury Day Spas',
+          ];
       researchQuestions = isIndiaGeo
         ? [
             'What is the footfall and average ticket size required to cover ₹1.5L–₹3L monthly commercial rent?',
@@ -517,7 +571,13 @@ Respond with strict JSON matching this exact structure:
       ];
       marketCategory = 'Autonomous Transport & Logistics Infrastructure';
       relevantCompetitors = isIndiaGeo
-        ? ['Skye Air Mobility', 'TechEagle Innovations', 'Redwing Labs', 'IdeaForge', 'Garuda Aerospace']
+        ? [
+            'Skye Air Mobility',
+            'TechEagle Innovations',
+            'Redwing Labs',
+            'IdeaForge',
+            'Garuda Aerospace',
+          ]
         : ['Zipline', 'Wing (Alphabet)', 'Matternet', 'Flytrex', 'Manna Aero'];
       researchQuestions = isIndiaGeo
         ? [
@@ -539,10 +599,20 @@ Respond with strict JSON matching this exact structure:
             'Regional hospital networks and logistics anchors will commit to multi-year SLA contracts.',
             'Sub-5kg autonomous payload capacity covers 85%+ of high-margin urgent medical/retail drops.',
           ];
-      missingInfo = ['Cold-chain payload capacity requirements', 'Dedicated flight corridor permits.'];
-    } else if (/\b(solar|clean energy|renewable|photovoltaic|charging station|charging stations)\b/i.test(lower) || /\b(ev|evs|electric vehicle|electric vehicles)\b/i.test(lower)) {
+      missingInfo = [
+        'Cold-chain payload capacity requirements',
+        'Dedicated flight corridor permits.',
+      ];
+    } else if (
+      /\b(solar|clean energy|renewable|photovoltaic|charging station|charging stations)\b/i.test(
+        lower
+      ) ||
+      /\b(ev|evs|electric vehicle|electric vehicles)\b/i.test(lower)
+    ) {
       industry = 'Clean Energy & Sustainable Infrastructure';
-      subIndustry = /\b(ev|evs|electric vehicle|charging)\b/i.test(lower) ? 'Electric Vehicle Infrastructure & Fleet Services' : 'Rooftop Solar & Distributed Power';
+      subIndustry = /\b(ev|evs|electric vehicle|charging)\b/i.test(lower)
+        ? 'Electric Vehicle Infrastructure & Fleet Services'
+        : 'Rooftop Solar & Distributed Power';
       category = 'Commercial CleanTech Infrastructure';
       customerGroups = [
         'Commercial complex & warehouse operators facing high grid peak tariffs',
@@ -557,7 +627,13 @@ Respond with strict JSON matching this exact structure:
       marketCategory = 'Renewable Energy & Cleantech Solutions';
       relevantCompetitors = isIndiaGeo
         ? /\b(ev|evs|electric vehicle)\b/i.test(lower)
-          ? ['Ather Grid', 'BluSmart Fleet', 'Ola Electric Network', 'Statiq Charging', 'Jio-bp pulse']
+          ? [
+              'Ather Grid',
+              'BluSmart Fleet',
+              'Ola Electric Network',
+              'Statiq Charging',
+              'Jio-bp pulse',
+            ]
           : ['Tata Power Solar', 'Freyr Energy', 'Loom Solar', 'Waaree Energies', 'CleanMax Solar']
         : /\b(ev|evs|electric vehicle)\b/i.test(lower)
           ? ['ChargePoint', 'Tesla Supercharger Network', 'EVgo', 'Electrify America', 'Ionity']
@@ -575,7 +651,10 @@ Respond with strict JSON matching this exact structure:
         'Commercial electricity tariffs will continue to rise by 4%-7% annually.',
         'Customers prefer bundled financing and maintenance over unmanaged hardware ownership.',
       ];
-      missingInfo = ['Target customer segment (residential vs commercial/industrial)', 'Financing partnership structure.'];
+      missingInfo = [
+        'Target customer segment (residential vs commercial/industrial)',
+        'Financing partnership structure.',
+      ];
     } else if (/\b(health|hospital|clinic|telemedicine|pharma|diagnostic|biotech)\b/i.test(lower)) {
       industry = 'Healthcare & Life Sciences';
       subIndustry = 'Digital Health & Ambulatory Clinical Care';
@@ -602,7 +681,11 @@ Respond with strict JSON matching this exact structure:
         'Patients prioritize speed of diagnostic report delivery and specialist trust over discount pricing.',
       ];
       missingInfo = ['Accredited diagnostic lab tie-ups vs in-house laboratory facilities.'];
-    } else if (/\b(pet|pets|dog|dogs|cat|cats|puppy|puppies|kitten|kittens|veterinary|vet|vets)\b/i.test(lower)) {
+    } else if (
+      /\b(pet|pets|dog|dogs|cat|cats|puppy|puppies|kitten|kittens|veterinary|vet|vets)\b/i.test(
+        lower
+      )
+    ) {
       industry = 'Pet Care & Veterinary Services';
       subIndustry = 'Premium Pet Nutrition, Grooming & Veterinary Telehealth';
       category = 'Pet Lifestyle & Animal Health';
@@ -618,7 +701,13 @@ Respond with strict JSON matching this exact structure:
       ];
       marketCategory = 'Pet Care & Companion Animal Wellness';
       relevantCompetitors = isIndiaGeo
-        ? ['Heads Up For Tails (HUFT)', 'Supertails', 'Zigly (Cosmo First)', 'Wiggles.in', 'Royal Canin']
+        ? [
+            'Heads Up For Tails (HUFT)',
+            'Supertails',
+            'Zigly (Cosmo First)',
+            'Wiggles.in',
+            'Royal Canin',
+          ]
         : ['The Farmer’s Dog', 'Chewy Autoship', 'BarkBox', 'Ollie Pets', 'Petco Vital Care'];
       researchQuestions = isIndiaGeo
         ? [
@@ -633,9 +722,14 @@ Respond with strict JSON matching this exact structure:
         'Pet humanization trend supports premium pricing 2x-3x higher than mass dry kibble.',
       ];
       missingInfo = ['Focus category (fresh nutrition vs medical services vs retail accessories).'];
-    } else if (/\b(coffee|roastery|cafe|cafes|espresso)\b/i.test(lower) || /\b(tea|chai|food|restaurant|restaurants|cloud kitchen|bakery|qsr)\b/i.test(lower)) {
+    } else if (
+      /\b(coffee|roastery|cafe|cafes|espresso)\b/i.test(lower) ||
+      /\b(tea|chai|food|restaurant|restaurants|cloud kitchen|bakery|qsr)\b/i.test(lower)
+    ) {
       industry = 'Food & Beverage Services';
-      subIndustry = /\b(coffee|roastery|cafe|cafes|espresso)\b/i.test(lower) ? 'Specialty Coffee & Roastery' : 'Quick-Service Restaurant & Cloud Kitchen';
+      subIndustry = /\b(coffee|roastery|cafe|cafes|espresso)\b/i.test(lower)
+        ? 'Specialty Coffee & Roastery'
+        : 'Quick-Service Restaurant & Cloud Kitchen';
       category = 'Food Hospitality';
       customerGroups = isIndiaGeo
         ? [
@@ -741,7 +835,10 @@ Respond with strict JSON matching this exact structure:
     // 3. Compute Grounded Metric Scores based on the specific idea
     const isIndianMarket = resolvedGeo.toLowerCase().includes('india');
     const isChocolate = ideaSummary.toLowerCase().includes('chocolate');
-    const isSoftware = ideaSummary.toLowerCase().includes('software') || ideaSummary.toLowerCase().includes('saas') || ideaSummary.toLowerCase().includes('ai');
+    const isSoftware =
+      ideaSummary.toLowerCase().includes('software') ||
+      ideaSummary.toLowerCase().includes('saas') ||
+      ideaSummary.toLowerCase().includes('ai');
 
     const baseMarket = isChocolate ? 84 : isSoftware ? 86 : isIndianMarket ? 82 : 78;
     const baseDemand = isChocolate ? 83 : isSoftware ? 82 : 79;
@@ -788,8 +885,12 @@ Respond with strict JSON matching this exact structure:
         assumption: isChocolate
           ? 'Temperature-controlled micro-batch courier packaging can prevent melting under 40°C transit for < ₹60 per order.'
           : 'Acquisition cost per qualified trial user can remain below 30% of projected first-year customer value.',
-        testMethod: isChocolate ? 'Live test shipments of 10 thermal insulated test packages across metro routes.' : 'Targeted paid search smoke test to 500 landing page visitors.',
-        failureCondition: isChocolate ? 'Melting or structural deformation observed in > 10% of shipments.' : 'Blended CAC exceeds ceiling allowance.',
+        testMethod: isChocolate
+          ? 'Live test shipments of 10 thermal insulated test packages across metro routes.'
+          : 'Targeted paid search smoke test to 500 landing page visitors.',
+        failureCondition: isChocolate
+          ? 'Melting or structural deformation observed in > 10% of shipments.'
+          : 'Blended CAC exceeds ceiling allowance.',
       },
     ];
 
@@ -814,7 +915,10 @@ Respond with strict JSON matching this exact structure:
 
     // 6. Enforce Truth Engine Check
     const mockBrainForTruth: BusinessBrainData = {
-      businessName: businessContext.profileSummary?.businessName || (businessContext as any).companyName || 'Business Brain',
+      businessName:
+        businessContext.profileSummary?.businessName ||
+        (businessContext as any).companyName ||
+        'Business Brain',
       website: '',
       foundedYear: '',
       businessModel: '',
@@ -883,9 +987,17 @@ Respond with strict JSON matching this exact structure:
       },
       willingnessToPay: {
         viable: true,
-        estimatedPriceRange: isChocolate ? '₹299 – ₹1,299 per SKU / box' : isSoftware ? '₹499 – ₹1,499 / month' : '₹999 – ₹2,999',
-        pricingModel: isChocolate ? 'Direct unit sale with corporate volume tiers' : 'Monthly recurring subscription with credit pool',
-        budgetAuthority: isChocolate ? 'Consumer Self / Corporate HR & Procurement' : 'Business Owner / CFO',
+        estimatedPriceRange: isChocolate
+          ? '₹299 – ₹1,299 per SKU / box'
+          : isSoftware
+            ? '₹499 – ₹1,499 / month'
+            : '₹999 – ₹2,999',
+        pricingModel: isChocolate
+          ? 'Direct unit sale with corporate volume tiers'
+          : 'Monthly recurring subscription with credit pool',
+        budgetAuthority: isChocolate
+          ? 'Consumer Self / Corporate HR & Procurement'
+          : 'Business Owner / CFO',
         objections: [
           'Can cheaper mass alternatives satisfy the same need?',
           'Is the quality difference immediately noticeable upon first consumption/usage?',
@@ -942,7 +1054,9 @@ Respond with strict JSON matching this exact structure:
       })),
       isSavedToBrain: false,
       status: 'completed',
-      sourceReferences: evidenceCitations.map((c) => c.sourceUrl || (c as any).statement || c.quoteOrSummary || c.extractedEvidence),
+      sourceReferences: evidenceCitations.map(
+        (c) => c.sourceUrl || (c as any).statement || c.quoteOrSummary || c.extractedEvidence
+      ),
       dossierData: dossier as unknown as Record<string, unknown>,
       ideaUnderstanding: understanding as unknown as Record<string, unknown>,
       createdBy: userId,
@@ -979,28 +1093,29 @@ Respond with strict JSON matching this exact structure:
     depth?: 'Rapid Pulse' | 'Standard Validation' | 'Deep Market Dossier';
     budgetConstraint?: number;
     idempotencyKey?: string;
-  }): Promise<{ report: ResearchReport; truthScore: number; creditsDeducted: number; modelUsed: string }> {
-    const {
-      workspaceId,
-      userId,
-      ideaSummary,
-      depth = 'Deep Market Dossier',
-    } = params;
+  }): Promise<{
+    report: ResearchReport;
+    truthScore: number;
+    creditsDeducted: number;
+    modelUsed: string;
+  }> {
+    const { workspaceId, userId, ideaSummary, depth = 'Deep Market Dossier' } = params;
 
-    // 1. Ensure wallet exists and execute Two-Phase Credit Reservation Hold (FEAT-RES-001, 8 credits)
-    const wallet = await creditWalletRepository.getWallet(workspaceId);
-    if (!wallet) {
-      await creditWalletRepository.initializeWallet(workspaceId, 800);
-    }
+    // 1. Ensure authoritative credit account exists and execute Two-Phase Credit Reservation Hold (FEAT-RES-001, 8 credits)
+    await creditService.getWallet(workspaceId);
 
-    const reservation = await creditService.reserveCredits({
-      workspaceId,
-      userId,
-      featureId: 'FEAT-RES-001',
-      idempotencyKey: params.idempotencyKey,
-    }).catch((err) => {
-      throw new Error(`BILLING_ERROR: ${err instanceof Error ? err.message : 'Credit reservation failed'}`);
-    });
+    const reservation = await creditService
+      .reserveCredits({
+        workspaceId,
+        userId,
+        featureId: 'FEAT-RES-001',
+        idempotencyKey: params.idempotencyKey,
+      })
+      .catch((err) => {
+        throw new Error(
+          `BILLING_ERROR: ${err instanceof Error ? err.message : 'Credit reservation failed'}`
+        );
+      });
 
     try {
       // 2. Run Idea Understanding Engine (respecting explicit geography override & India-first baseline)
@@ -1056,10 +1171,13 @@ Respond with strict JSON matching this exact structure:
       let modelUsed = 'BrainWise Deterministic Engine';
 
       const lowerSummary = ideaSummary.toLowerCase();
-      const isChocolate = /\b(chocolate|chocolates|confectionery|cacao|cocoa)\b/i.test(lowerSummary);
+      const isChocolate = /\b(chocolate|chocolates|confectionery|cacao|cocoa)\b/i.test(
+        lowerSummary
+      );
 
       const syntheticProfileBrain: BusinessBrainData = {
-        businessName: profile?.businessName || understanding.businessConcept || ideaSummary.slice(0, 48),
+        businessName:
+          profile?.businessName || understanding.businessConcept || ideaSummary.slice(0, 48),
         website: profile?.website || '',
         foundedYear: profile?.foundedYear || new Date().getFullYear().toString(),
         businessModel: profile?.businessModel || understanding.possibleBusinessModels?.[0] || '',
@@ -1071,7 +1189,8 @@ Respond with strict JSON matching this exact structure:
         stage: 'Idea Stage',
         location: geography,
         targetAudience: targetMarket,
-        brandPositioning: profile?.brandPositioning || understanding.likelyMarketCategory || industry,
+        brandPositioning:
+          profile?.brandPositioning || understanding.likelyMarketCategory || industry,
         valueProposition: profile?.valueProposition || understanding.businessConcept || ideaSummary,
         tagline: profile?.tagline || '',
         overviewSummary: profile?.overviewSummary || ideaSummary,
@@ -1107,10 +1226,12 @@ Respond with strict JSON matching this exact structure:
               'Corporate budgets for festival gifts (Diwali, New Year) are shifting from generic sweets (mithai) to premium artisan chocolates with long shelf-life.',
             supportingEvidence:
               'Corporate gifting accounts for over 35% of total annual premium confectionery expenditure in Indian Tier 1 metros.',
-            targetCustomers: 'Corporate HR, Marketing Leaders, Wedding Planners, Affluent Gift Buyers',
+            targetCustomers:
+              'Corporate HR, Marketing Leaders, Wedding Planners, Affluent Gift Buyers',
             competitorsAddressing: ['Fabelle', 'Paul And Mike'],
             entryBarriers: 'Low',
-            capitalRequirements: '₹1.5 Lakh – ₹4.0 Lakh (Packaging inventory + initial ingredient stock)',
+            capitalRequirements:
+              '₹1.5 Lakh – ₹4.0 Lakh (Packaging inventory + initial ingredient stock)',
             potentialEconomics: {
               marginPotential: '68% – 76% Gross Margin',
               estimatedCac: '₹800 (B2B Outreach / LinkedIn)',
@@ -1180,7 +1301,8 @@ Respond with strict JSON matching this exact structure:
             targetCustomers: 'Dedicated dark chocolate connoisseurs, premium food club members',
             competitorsAddressing: ['Mason & Co', 'Soklet'],
             entryBarriers: 'Moderate',
-            capitalRequirements: '₹1.0 Lakh – ₹2.5 Lakh (Subscription packaging + recurring billing setup)',
+            capitalRequirements:
+              '₹1.0 Lakh – ₹2.5 Lakh (Subscription packaging + recurring billing setup)',
             potentialEconomics: {
               marginPotential: '72% – 78% Gross Margin',
               estimatedCac: '₹450 (Referral loops + organic Instagram)',
@@ -1221,7 +1343,10 @@ Respond with strict JSON matching this exact structure:
             pricing: '₹250 – ₹450 per 68g bar',
             differentiation:
               'Direct fermentation control in Kerala estates; multiple International Chocolate Awards medals.',
-            growthIndicators: ['National modern trade presence (Nature’s Basket)', 'D2C subscription box'],
+            growthIndicators: [
+              'National modern trade presence (Nature’s Basket)',
+              'D2C subscription box',
+            ],
             verificationStatus: playerVerification,
             sources: ['International Chocolate Awards 2023', 'Paul & Mike Official Website'],
           },
@@ -1237,7 +1362,10 @@ Respond with strict JSON matching this exact structure:
             pricing: '₹400 – ₹1,200 per pack',
             differentiation:
               'Flagship 10,000 sq ft experiential workshop in Banjara Hills, Hyderabad; bean-to-bar transparency.',
-            growthIndicators: ['Viral social media traction in Hyderabad', 'Expansion to Mumbai & Bengaluru airports'],
+            growthIndicators: [
+              'Viral social media traction in Hyderabad',
+              'Expansion to Mumbai & Bengaluru airports',
+            ],
             verificationStatus: playerVerification,
             sources: ['The Hindu MetroPlus 2023 Feature', 'Manam Official Website'],
           },
@@ -1251,7 +1379,8 @@ Respond with strict JSON matching this exact structure:
             positioning: 'Specialty Indian coffee and cacao micro-batch craft',
             targetMarket: 'Youthful urban creative class and aesthetic-first buyers',
             pricing: '₹380 – ₹650 per bar',
-            differentiation: 'Hyper-detailed farm traceability maps and design-led aesthetic packaging.',
+            differentiation:
+              'Hyper-detailed farm traceability maps and design-led aesthetic packaging.',
             growthIndicators: ['Backed by marquee consumer angels', 'Flagship roastery expansion'],
             verificationStatus: playerVerification,
             sources: ['Subko Coffee Cacao Official Reports'],
@@ -1296,17 +1425,21 @@ Respond with strict JSON matching this exact structure:
               riskLevel: 'HIGH RISK',
               assumption:
                 'Target buyers will pay ₹350–₹550 per 80g bar for single-origin Indian craft chocolate over ₹120 mass brands.',
-              howToTest: 'Launch focused pre-order landing page with active pricing tiers and intent-tracking paywall modal.',
+              howToTest:
+                'Launch focused pre-order landing page with active pricing tiers and intent-tracking paywall modal.',
               timeline: '2 weeks',
               successSignal: '>= 3.5% click-through to payment modal and at least 10 pre-orders.',
-              stopIfCondition: 'Zero pre-orders or purchase clicks after 500 targeted, qualified visitors.',
+              stopIfCondition:
+                'Zero pre-orders or purchase clicks after 500 targeted, qualified visitors.',
               status: 'pending',
             },
             {
               id: 'crit-02',
               riskLevel: 'MEDIUM RISK',
-              assumption: 'Blended Customer Acquisition Cost (CAC) will remain below 30% of first-year Lifetime Value (LTV).',
-              howToTest: 'Run a 50-conversion micro-acquisition campaign across primary social search channels.',
+              assumption:
+                'Blended Customer Acquisition Cost (CAC) will remain below 30% of first-year Lifetime Value (LTV).',
+              howToTest:
+                'Run a 50-conversion micro-acquisition campaign across primary social search channels.',
               timeline: '10 days',
               successSignal: 'Blended acquisition cost stays under ₹350 per customer order.',
               stopIfCondition: 'CAC exceeds ₹800 per customer order with zero referral uplift.',
@@ -1329,9 +1462,33 @@ Respond with strict JSON matching this exact structure:
             somLabel: somInr,
             somBasis: `${somSharePct}% realistic 24-month reachable capture across digital D2C and corporate gifting accounts (disclosed estimation model).`,
             assumptions: [
-              { id: 'tam', label: 'Category Annual Spend', value: tamBillion, unit: '$B', min: 0.5, max: 30, step: 0.5 },
-              { id: 'sam', label: 'Serviceable Share', value: samSharePct, unit: '%', min: 2, max: 50, step: 1 },
-              { id: 'som', label: 'Obtainable Share', value: somSharePct, unit: '%', min: 0.1, max: 10, step: 0.1 },
+              {
+                id: 'tam',
+                label: 'Category Annual Spend',
+                value: tamBillion,
+                unit: '$B',
+                min: 0.5,
+                max: 30,
+                step: 0.5,
+              },
+              {
+                id: 'sam',
+                label: 'Serviceable Share',
+                value: samSharePct,
+                unit: '%',
+                min: 2,
+                max: 50,
+                step: 1,
+              },
+              {
+                id: 'som',
+                label: 'Obtainable Share',
+                value: somSharePct,
+                unit: '%',
+                min: 0.1,
+                max: 10,
+                step: 0.1,
+              },
             ],
           },
           marketDemand: {
@@ -1347,7 +1504,11 @@ Respond with strict JSON matching this exact structure:
                 trend: '+65% Consumer Mentions',
                 factType: researchResults.sources.length > 0 ? 'observed' : 'estimate',
               },
-              { label: 'Corporate Wellness & Employee Gift Budgets', trend: '+28% Allocation YoY', factType: 'estimate' },
+              {
+                label: 'Corporate Wellness & Employee Gift Budgets',
+                trend: '+28% Allocation YoY',
+                factType: 'estimate',
+              },
             ],
           },
           customerSegments: [
@@ -1380,7 +1541,8 @@ Respond with strict JSON matching this exact structure:
             {
               title: 'Melting and broken bars in home deliveries',
               severity: 'high',
-              evidence: 'Over 28% of customer complaints on food delivery platforms during summer cite transit heat damage.',
+              evidence:
+                'Over 28% of customer complaints on food delivery platforms during summer cite transit heat damage.',
             },
             {
               title: 'Misleading "Dark Chocolate" labeling hiding palm oil & excess sugar',
@@ -1398,8 +1560,16 @@ Respond with strict JSON matching this exact structure:
           competitorLandscapeSummary: `The market is bifurcated between legacy FMCG giants (Mondelez Cadbury Silk, Amul) who dominate mass retail but lack artisan cachet, and emerging craft pioneers (Paul And Mike, Manam, Subko). A distinct white-space exists in high-volume, cost-effective corporate festive gifting and regional Indian flavor pairings priced in the accessible ₹299–₹450 sweet spot.`,
           pricingAnalysis: {
             tiers: [
-              { tier: 'Discovery Bar (65g–80g)', range: '₹299 – ₹350', positioning: 'Impulse trial and daily self-consumption' },
-              { tier: 'Artisan Trio Tasting Flight', range: '₹899 – ₹999', positioning: 'Flagship gift box and subscriber introduction' },
+              {
+                tier: 'Discovery Bar (65g–80g)',
+                range: '₹299 – ₹350',
+                positioning: 'Impulse trial and daily self-consumption',
+              },
+              {
+                tier: 'Artisan Trio Tasting Flight',
+                range: '₹899 – ₹999',
+                positioning: 'Flagship gift box and subscriber introduction',
+              },
               {
                 tier: 'Executive Corporate Hamper',
                 range: '₹1,499 – ₹2,999',
@@ -1478,17 +1648,20 @@ Respond with strict JSON matching this exact structure:
             {
               risk: 'Transit melting during peak summer heat (April–June)',
               severity: 'high',
-              mitigation: 'Use phase-change refrigerant ice gel packs and express next-day air delivery only.',
+              mitigation:
+                'Use phase-change refrigerant ice gel packs and express next-day air delivery only.',
             },
             {
               risk: 'Fluctuation in global and domestic farm-gate cacao prices',
               severity: 'medium',
-              mitigation: 'Lock 6-month fixed procurement contracts with South Indian cacao farmer cooperatives.',
+              mitigation:
+                'Lock 6-month fixed procurement contracts with South Indian cacao farmer cooperatives.',
             },
             {
               risk: 'High customer acquisition cost on paid ad platforms',
               severity: 'medium',
-              mitigation: 'Focus on B2B corporate gifting outreach and organic food community sampling.',
+              mitigation:
+                'Focus on B2B corporate gifting outreach and organic food community sampling.',
             },
           ],
           validationExperiments: [
@@ -1524,20 +1697,21 @@ Respond with strict JSON matching this exact structure:
                   publisher: s.domain,
                   date: s.publishedAt || s.retrievedAt.slice(0, 10),
                   reliability: (s.sourceType === 'GOVERNMENT' ? 'Primary' : 'Industry Report') as
-                    | 'Primary'
-                    | 'Industry Report',
+                    'Primary' | 'Industry Report',
                   domain: s.domain,
-                  domainReputation: s.sourceType === 'GOVERNMENT' ? 'Gov / Statistical' : 'Market Analysis',
+                  domainReputation:
+                    s.sourceType === 'GOVERNMENT' ? 'Gov / Statistical' : 'Market Analysis',
                   authorityScore: Math.round((s.relevanceScore || 0.85) * 100),
-                  verificationStatus: (s.verificationStatus === 'SUPPORTED' ? 'verified_live' : 'unverified') as
-                    | 'verified_live'
-                    | 'unverified',
+                  verificationStatus: (s.verificationStatus === 'SUPPORTED'
+                    ? 'verified_live'
+                    : 'unverified') as 'verified_live' | 'unverified',
                   metricCited: 'Market Signal',
                   metricValue: s.evidenceExcerpt.slice(0, 60),
                 }))
               : [
                   {
-                    title: 'AI Category Strategic Hypothesis (External Search Provider Unconfigured)',
+                    title:
+                      'AI Category Strategic Hypothesis (External Search Provider Unconfigured)',
                     publisher: 'BrainWise AI Architecture',
                     date: now.slice(0, 10),
                     reliability: 'Industry Report' as const,
@@ -1597,15 +1771,15 @@ Respond with strict JSON matching this exact structure:
             publisher: s.domain,
             date: s.publishedAt || s.retrievedAt.slice(0, 10),
             reliability: (s.sourceType === 'GOVERNMENT' ? 'Primary' : 'Industry Report') as
-              | 'Primary'
-              | 'Industry Report',
+              'Primary' | 'Industry Report',
             url: s.url,
             domain: s.domain,
-            domainReputation: s.sourceType === 'GOVERNMENT' ? 'Gov / Statistical' : 'Market Analysis',
+            domainReputation:
+              s.sourceType === 'GOVERNMENT' ? 'Gov / Statistical' : 'Market Analysis',
             authorityScore: Math.round((s.relevanceScore || 0.85) * 100),
-            verificationStatus: (s.verificationStatus === 'SUPPORTED' ? 'verified_live' : 'verified_live') as
-              | 'verified_live'
-              | 'unverified',
+            verificationStatus: (s.verificationStatus === 'SUPPORTED'
+              ? 'verified_live'
+              : 'verified_live') as 'verified_live' | 'unverified',
             metricCited: 'Live Web Signal',
             metricValue: s.evidenceExcerpt.slice(0, 70),
             statisticContext: s.evidenceExcerpt.slice(0, 160),
@@ -1625,7 +1799,9 @@ Respond with strict JSON matching this exact structure:
           geography,
           targetMarket,
           depth,
-          budgetConstraint: params.budgetConstraint ? String(params.budgetConstraint) : 'Bootstrapped (Lean Pilot)',
+          budgetConstraint: params.budgetConstraint
+            ? String(params.budgetConstraint)
+            : 'Bootstrapped (Lean Pilot)',
           understanding,
           evidenceExcerpts: researchResults.sources.map(
             (s, idx) => `[S${idx + 1}] ${s.title} (${s.domain}): ${s.evidenceExcerpt.slice(0, 220)}`
@@ -1705,18 +1881,21 @@ Respond with strict JSON matching this exact structure:
         samSharePct,
         somSharePct,
         cagr: '16.4%',
-        growthDrivers:
-          completeReport.marketOpportunities?.slice(0, 3) || [
-            `Growing ${industry} buyer demand across ${geography}`,
-          ],
+        growthDrivers: completeReport.marketOpportunities?.slice(0, 3) || [
+          `Growing ${industry} buyer demand across ${geography}`,
+        ],
         isSavedToBrain: false,
         status: 'completed',
         sourceReferences: completeReport.sources.map((s) => s.title),
         dossierData: completeReport as unknown as Record<string, unknown>,
         ideaUnderstanding: understanding as unknown as Record<string, unknown>,
-        structuredOpportunities: structuredOpportunities as unknown as Array<Record<string, unknown>>,
+        structuredOpportunities: structuredOpportunities as unknown as Array<
+          Record<string, unknown>
+        >,
         emergingPlayers: emergingPlayers as unknown as Array<Record<string, unknown>>,
-        conversationalHistory: completeReport.conversationalHistory as unknown as Array<Record<string, unknown>>,
+        conversationalHistory: completeReport.conversationalHistory as unknown as Array<
+          Record<string, unknown>
+        >,
         createdBy: userId,
         createdAt: now,
         updatedAt: now,
@@ -1767,7 +1946,12 @@ Respond with strict JSON matching this exact structure:
     geography?: string;
     depth?: 'Rapid Pulse' | 'Standard Validation' | 'Deep Market Dossier';
     budgetConstraint?: string;
-  }): Promise<{ report: ResearchReport; truthScore: number; modelUsed: string; liveSourcesCount: number }> {
+  }): Promise<{
+    report: ResearchReport;
+    truthScore: number;
+    modelUsed: string;
+    liveSourcesCount: number;
+  }> {
     const cleanIdea = params.ideaSummary.trim();
     const depth = params.depth || 'Deep Market Dossier';
     const understanding = await this.understandIdea(cleanIdea, undefined, params.geography);
@@ -1854,8 +2038,7 @@ Respond with strict JSON matching this exact structure:
         publisher: s.domain,
         date: s.publishedAt || s.retrievedAt.slice(0, 10),
         reliability: (s.sourceType === 'GOVERNMENT' ? 'Primary' : 'Industry Report') as
-          | 'Primary'
-          | 'Industry Report',
+          'Primary' | 'Industry Report',
         url: s.url,
         domain: s.domain,
         domainReputation: s.sourceType === 'GOVERNMENT' ? 'Gov / Statistical' : 'Market Analysis',
@@ -1894,7 +2077,15 @@ Respond with strict JSON matching this exact structure:
 
     const truthResult = executeTruthCheck(
       `${report.executiveSummary} ${report.validationScorecard?.strategicWedge || ''} ${report.validationScorecard?.bottomLine || ''}`,
-      { ...syntheticBrain, strategicMemory: { usedAngles: [], fatiguedThemes: [], explicitExclusions: ['guaranteed revenue', '100% risk free', 'overnight scale'], lastUpdated: now } }
+      {
+        ...syntheticBrain,
+        strategicMemory: {
+          usedAngles: [],
+          fatiguedThemes: [],
+          explicitExclusions: ['guaranteed revenue', '100% risk free', 'overnight scale'],
+          lastUpdated: now,
+        },
+      }
     );
 
     return {
@@ -1991,7 +2182,11 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
   "emergingPlayers": [{"name": "Company", "geography": "${params.geography}", "product": "Product", "positioning": "Position", "pricing": "Price", "differentiation": "Gap"}]
 }`;
 
-    const callGeminiJson = async (promptText: string, maxTokens: number, retries = 1): Promise<string | null> => {
+    const callGeminiJson = async (
+      promptText: string,
+      maxTokens: number,
+      retries = 1
+    ): Promise<string | null> => {
       for (let attempt = 0; attempt <= retries; attempt++) {
         try {
           const managed = await aiOrchestrator.executeManagedPrompt({
@@ -2021,14 +2216,17 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
 
     try {
       const [coreResult, sectionsResult] = await Promise.allSettled([
-        callGeminiJson(corePrompt, 1250, 1),
-        callGeminiJson(sectionsPrompt, 1250, 0),
+        callGeminiJson(corePrompt, 4096, 1),
+        callGeminiJson(sectionsPrompt, 4096, 0),
       ]);
 
       const rawCore = coreResult.status === 'fulfilled' ? coreResult.value : null;
       if (!rawCore) {
         if (coreResult.status === 'rejected') {
-          console.warn('[IdeaIntelligenceService] Gemini core scorecard failed:', coreResult.reason);
+          console.warn(
+            '[IdeaIntelligenceService] Gemini core scorecard failed:',
+            coreResult.reason
+          );
         }
         return null;
       }
@@ -2068,7 +2266,11 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
         marketDemandSummary?: string;
         competitorLandscapeSummary?: string;
         customerSegments?: Array<{ name: string; share: string; need: string; urgency: string }>;
-        customerPainPoints?: Array<{ title: string; severity?: 'high' | 'medium' | 'low'; evidence: string }>;
+        customerPainPoints?: Array<{
+          title: string;
+          severity?: 'high' | 'medium' | 'low';
+          evidence: string;
+        }>;
         pricingAnalysis?: {
           tiers?: Array<{ tier: string; range: string; positioning: string }>;
           recommendation?: string;
@@ -2159,11 +2361,17 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
                 product: ep.product || `${params.industry} competitor`,
                 positioning: ep.positioning || `Positioned in ${params.geography}`,
                 targetMarket: params.targetMarket,
-                pricing: ep.pricing || parsed.estimatedPriceRange || baseScorecard.willingnessToPay.estimatedPriceRange,
+                pricing:
+                  ep.pricing ||
+                  parsed.estimatedPriceRange ||
+                  baseScorecard.willingnessToPay.estimatedPriceRange,
                 differentiation: ep.differentiation || 'Established market contender',
                 growthIndicators: [`Operating in ${params.geography}`],
                 verificationStatus: hasLiveEvidence ? 'VERIFIED' : 'UNVERIFIED',
-                sources: params.evidenceExcerpts.length > 0 ? ['Live Web Research Synthesis'] : ['AI Strategic Synthesis'],
+                sources:
+                  params.evidenceExcerpts.length > 0
+                    ? ['Live Web Research Synthesis']
+                    : ['AI Strategic Synthesis'],
               }))
             : params.report.emergingPlayers,
         validationScorecard: {
@@ -2174,7 +2382,11 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
                   40,
                   Math.min(
                     94,
-                    Math.round(parsed.viabilityScore <= 10 ? parsed.viabilityScore * 10 : parsed.viabilityScore)
+                    Math.round(
+                      parsed.viabilityScore <= 10
+                        ? parsed.viabilityScore * 10
+                        : parsed.viabilityScore
+                    )
                   )
                 )
               : baseScorecard.viabilityScore,
@@ -2188,8 +2400,10 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
           willingnessToPay: {
             ...baseScorecard.willingnessToPay,
             estimatedPriceRange:
-              parsed.estimatedPriceRange?.trim() || baseScorecard.willingnessToPay.estimatedPriceRange,
-            paymentModel: parsed.paymentModel?.trim() || baseScorecard.willingnessToPay.paymentModel,
+              parsed.estimatedPriceRange?.trim() ||
+              baseScorecard.willingnessToPay.estimatedPriceRange,
+            paymentModel:
+              parsed.paymentModel?.trim() || baseScorecard.willingnessToPay.paymentModel,
           },
         },
       };
@@ -2229,15 +2443,24 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
 
     // Fetch existing report
     const existing = await researchRepository.findById(workspaceId, reportId);
-    const dossier: ResearchReport | null = (existing?.dossierData as unknown as ResearchReport) || null;
+    const dossier: ResearchReport | null =
+      (existing?.dossierData as unknown as ResearchReport) || null;
 
     let reply: string;
     let citedSources: string[] = ['BrainWise Evidence Lake', 'NielsenIQ Category Benchmarks'];
     let suggestedActions: string[];
     let financialRecalculation: any = undefined;
 
-    if (lower.includes('5 lakh') || lower.includes('5l') || lower.includes('500000') || lower.includes('lean') || lower.includes('budget') || lower.includes('capital')) {
-      reply = `**Financial Feasibility Assessment: Starting with ₹5,00,000 (Lean Launch Pilot)**\n\n` +
+    if (
+      lower.includes('5 lakh') ||
+      lower.includes('5l') ||
+      lower.includes('500000') ||
+      lower.includes('lean') ||
+      lower.includes('budget') ||
+      lower.includes('capital')
+    ) {
+      reply =
+        `**Financial Feasibility Assessment: Starting with ₹5,00,000 (Lean Launch Pilot)**\n\n` +
         `**Verdict: VIABLE FOR A LEAN D2C & CORPORATE PILOT (Tight for physical retail).**\n\n` +
         `With ₹5,00,000 in upfront capital, you should **strictly avoid purchasing machinery or renting a physical retail space**. Instead, operate an agile, contract-manufactured batch model:\n\n` +
         `• **Batch Production Deposit (First 2,500 units):** ₹1,60,000\n` +
@@ -2270,7 +2493,12 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
         feasibilityVerdict: 'VIABLE',
         notes: 'Outsourced manufacturing and direct corporate sales model preserves runway.',
       };
-    } else if (lower.includes('emerging') || lower.includes('brands') || lower.includes('startups') || lower.includes('competitors')) {
+    } else if (
+      lower.includes('emerging') ||
+      lower.includes('brands') ||
+      lower.includes('startups') ||
+      lower.includes('competitors')
+    ) {
       const players = dossier?.emergingPlayers || [];
       if (players.length > 0 && !/\b(chocolate|cacao)\b/i.test(dossier?.ideaSummary || '')) {
         const formatted = players
@@ -2285,7 +2513,8 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
           `${formatted}\n\n` +
           `**Whitespace Angle:** ${dossier?.validationScorecard?.strategicWedge || dossier?.competitorLandscapeSummary || 'Differentiate around faster onboarding and transparent outcomes.'}`;
       } else {
-        reply = `**Emerging Brands & Competitive Landscape Analysis:**\n\n` +
+        reply =
+          `**Emerging Brands & Competitive Landscape Analysis:**\n\n` +
           `In India's artisan chocolate landscape, several fast-growing brands have proven the market:\n\n` +
           `1. **Paul And Mike (Est. 2019):** Farm-to-bar leader using Kerala cacao. Scaled via Nature's Basket and premium D2C. Proved consumers will pay ₹250–₹450 for Indian origin.\n` +
           `2. **Manam Chocolate (Est. 2023, Hyderabad):** Flagship experiential craft workshop in Banjara Hills. Focuses on single-estate West Godavari beans and luxury gifting.\n` +
@@ -2299,7 +2528,8 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
         'Analyze launch experiment metrics',
       ];
     } else if (lower.includes('gifting') || lower.includes('corporate')) {
-      reply = `**Deep-Dive: Corporate & Festive Gifting Opportunity:**\n\n` +
+      reply =
+        `**Deep-Dive: Corporate & Festive Gifting Opportunity:**\n\n` +
         `Corporate gifting represents the single fastest path to profitability for a new artisan chocolate brand because:\n\n` +
         `• **High Average Order Value (AOV):** ₹15,000 to ₹1,50,000 per corporate client.\n` +
         `• **Upfront Cash Terms:** 50% advance on order confirmation, 50% on dispatch.\n` +
@@ -2315,7 +2545,8 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
     } else {
       const wedge = dossier?.validationScorecard?.strategicWedge;
       const bottom = dossier?.validationScorecard?.bottomLine;
-      reply = `I investigated your question: **"${query}"** against the "${dossier?.title || 'Active'}" validation dossier.\n\n` +
+      reply =
+        `I investigated your question: **"${query}"** against the "${dossier?.title || 'Active'}" validation dossier.\n\n` +
         `${wedge ? `**Strategic Angle:** ${wedge}\n\n` : ''}` +
         `${bottom || `In ${dossier?.geography || 'India'}, validate core buyer willingness-to-pay through a lean 14-day pilot before locking fixed overhead.`}`;
 
@@ -2330,8 +2561,21 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
     if (existing) {
       const history: any[] = (existing.conversationalHistory as any[]) || [];
       const newMsgs = [
-        { id: `usr_${Date.now()}`, role: 'user', content: query, timestamp: new Date().toISOString() },
-        { id: `ast_${Date.now()}`, role: 'assistant', content: reply, timestamp: new Date().toISOString(), citedSources, suggestedActions, financialRecalculation },
+        {
+          id: `usr_${Date.now()}`,
+          role: 'user',
+          content: query,
+          timestamp: new Date().toISOString(),
+        },
+        {
+          id: `ast_${Date.now()}`,
+          role: 'assistant',
+          content: reply,
+          timestamp: new Date().toISOString(),
+          citedSources,
+          suggestedActions,
+          financialRecalculation,
+        },
       ];
       await researchRepository.update(workspaceId, reportId, {
         conversationalHistory: [...history, ...newMsgs],
@@ -2367,7 +2611,8 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
 
     const dossier = (report.dossierData as unknown as ResearchReport) || ({} as ResearchReport);
     const now = new Date().toISOString();
-    const fallbackIndustry = dossier.industry || report.subtitle?.split('·')?.[0]?.trim() || 'Commercial Venture';
+    const fallbackIndustry =
+      dossier.industry || report.subtitle?.split('·')?.[0]?.trim() || 'Commercial Venture';
     const fallbackAudience = dossier.targetMarket || 'Target Commercial Buyers & Early Adopters';
     const topPricingTier = dossier.pricingAnalysis?.tiers?.[0];
     const topBusinessModel = dossier.businessModelOptions?.[0];
@@ -2392,7 +2637,9 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
         'Direct Commercial Sales & Recurring Subscription',
       revenueModel:
         params.customizedDirection?.revenueModel ||
-        (topPricingTier ? `${topPricingTier.tier}: ${topPricingTier.range}` : 'Tiered Value-Based Pricing'),
+        (topPricingTier
+          ? `${topPricingTier.tier}: ${topPricingTier.range}`
+          : 'Tiered Value-Based Pricing'),
       pricingRecommendation:
         params.customizedDirection?.pricingRecommendation ||
         dossier.pricingAnalysis?.recommendation ||

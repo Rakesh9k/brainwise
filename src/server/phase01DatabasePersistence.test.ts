@@ -5,10 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import {
-  createDatabaseService,
-  InMemoryDatabase,
-} from './db/firestore';
+import { createDatabaseService, InMemoryDatabase } from './db/firestore';
 import { MigrationManager, type MigrationStep } from './db/migrations';
 import { creditWalletRepository } from './repositories/creditWalletRepository';
 
@@ -27,12 +24,9 @@ describe('PHASE 01 — Database Persistence, Integrity & Multi-Tenant Isolation'
         delete process.env.FIRESTORE_EMULATOR_HOST;
 
         // Calling factory in production mode without GCP credentials MUST throw
-        assert.throws(
-          () => {
-            createDatabaseService({ nodeEnv: 'production' });
-          },
-          /\[FATAL CONFIGURATION ERROR\] BrainWise is running in PRODUCTION mode without Google Cloud Firestore credentials/
-        );
+        assert.throws(() => {
+          createDatabaseService({ nodeEnv: 'production' });
+        }, /\[FATAL CONFIGURATION ERROR\] BrainWise is running in PRODUCTION mode without Google Cloud Firestore credentials/);
       } finally {
         process.env.NODE_ENV = originalEnv;
         if (originalGcp) process.env.GOOGLE_APPLICATION_CREDENTIALS = originalGcp;

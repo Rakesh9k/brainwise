@@ -152,12 +152,12 @@ export interface CampaignCreativeSaveRequest {
 // ==========================================
 
 export type TargetDerivativeFormat =
-  | 'square_post'       // 1080x1080
-  | 'story_vertical'    // 1080x1920
-  | 'landscape_banner'  // 1200x630
-  | 'flyer_print'       // A5 1748x2480 (300 DPI)
-  | 'poster_print'      // A3 3508x4960 (300 DPI)
-  | 'business_card'     // 1050x600 (3.5x2in @ 300 DPI)
+  | 'square_post' // 1080x1080
+  | 'story_vertical' // 1080x1920
+  | 'landscape_banner' // 1200x630
+  | 'flyer_print' // A5 1748x2480 (300 DPI)
+  | 'poster_print' // A3 3508x4960 (300 DPI)
+  | 'business_card' // 1050x600 (3.5x2in @ 300 DPI)
   | 'custom';
 
 export interface ContentDerivativeRequest {
@@ -236,8 +236,8 @@ export interface AssetPerformanceSummary {
   totalImpressions: number;
   totalClicks: number;
   totalConversions: number;
-  ctr: number;             // click-through rate %
-  conversionRate: number;  // conv rate %
+  ctr: number; // click-through rate %
+  conversionRate: number; // conv rate %
   usageCount: number;
   activeCampaigns: string[];
   roas?: number;

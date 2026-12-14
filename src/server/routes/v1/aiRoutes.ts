@@ -687,7 +687,12 @@ router.post('/weekly-plan', async (req: Request, res: Response): Promise<void> =
         `Target Audience: ${targetAudience}`,
         valueProp ? `Value Proposition: ${valueProp}` : '',
         activeReport
-          ? `Active Idea Intelligence Report: "${activeReport.title || ''}" — ${activeReport.ideaSummary || ''}. Top opportunities: ${(activeReport.opportunities || []).slice(0, 2).map((o: any) => o.title).join('; ')}`
+          ? `Active Idea Intelligence Report: "${activeReport.title || ''}" — ${activeReport.ideaSummary || ''}. Top opportunities: ${(
+              activeReport.opportunities || []
+            )
+              .slice(0, 2)
+              .map((o: any) => o.title)
+              .join('; ')}`
           : '',
         '',
         `STRICT RULES:`,
@@ -882,12 +887,13 @@ router.post('/brand-identity-chat', async (req: Request, res: Response): Promise
       'Your Brand';
     const industry = brain?.industry || profile?.industry || 'Specialty Commerce';
     const location = brain?.location || profile?.location || 'India';
-    const competitorSummary = Array.isArray(competitors) && competitors.length > 0
-      ? competitors
-          .slice(0, 5)
-          .map((c: any) => `${c.name} (${c.category || 'Peer'}: ${c.positioning || ''})`)
-          .join('; ')
-      : 'No direct competitors profiled yet';
+    const competitorSummary =
+      Array.isArray(competitors) && competitors.length > 0
+        ? competitors
+            .slice(0, 5)
+            .map((c: any) => `${c.name} (${c.category || 'Peer'}: ${c.positioning || ''})`)
+            .join('; ')
+        : 'No direct competitors profiled yet';
 
     const prompt = [
       `You are BrainWise AI Brand Director helping a founder finalize their Brand Identity effortlessly.`,
@@ -901,7 +907,10 @@ router.post('/brand-identity-chat', async (req: Request, res: Response): Promise
         palette: currentBrand?.palette || {},
       })}`,
       Array.isArray(history) && history.length > 0
-        ? `Recent Chat:\n${history.slice(-4).map((h: any) => `${h.role}: ${h.text}`).join('\n')}`
+        ? `Recent Chat:\n${history
+            .slice(-4)
+            .map((h: any) => `${h.role}: ${h.text}`)
+            .join('\n')}`
         : '',
       `Founder Request: "${userMessage}"`,
       ``,

@@ -24,7 +24,9 @@ export class GrowthOpportunityEngine {
 
     // Check if there is an awareness/acquisition bottleneck
     const hasAwarenessIssue = diagnoses.some(
-      (d) => (d.dimension === 'AWARENESS' || d.dimension === 'CAC') && d.classification !== 'INSUFFICIENT_EVIDENCE'
+      (d) =>
+        (d.dimension === 'AWARENESS' || d.dimension === 'CAC') &&
+        d.classification !== 'INSUFFICIENT_EVIDENCE'
     );
 
     // Check if there is a conversion bottleneck
@@ -50,7 +52,8 @@ export class GrowthOpportunityEngine {
       timeToResultsDays: 14,
       riskAssessment: {
         level: 'LOW',
-        mitigationStrategy: 'Enforce strict prospect filtering to ensure outreach reaches verified ICP decision-makers.',
+        mitigationStrategy:
+          'Enforce strict prospect filtering to ensure outreach reaches verified ICP decision-makers.',
       },
       evidenceQuality: 'INDEPENDENTLY_VERIFIED',
       recommendedChannels: [
@@ -81,7 +84,8 @@ export class GrowthOpportunityEngine {
       workspaceId: context.workspaceId,
       title: 'Evidence-Backed Checkout Page & Pricing Card CRO',
       category: 'CONVERSION_OPTIMIZATION',
-      summary: 'Embed transparent Evidence Badges and calculation proofs directly onto pricing cards and checkout steps to eliminate decision hesitation.',
+      summary:
+        'Embed transparent Evidence Badges and calculation proofs directly onto pricing cards and checkout steps to eliminate decision hesitation.',
       rationale: `${targetAudience} demands transparent mathematical proof before purchasing. Conversion lifts directly lower blended CAC.`,
       estimatedRevenueImpactMonthly: unitEconomics.averageOrderValue * 35,
       expectedCacReductionPercent: 22,
@@ -90,7 +94,8 @@ export class GrowthOpportunityEngine {
       timeToResultsDays: 7,
       riskAssessment: {
         level: 'LOW',
-        mitigationStrategy: 'A/B test against standard baseline before 100% rollout to verify lift.',
+        mitigationStrategy:
+          'A/B test against standard baseline before 100% rollout to verify lift.',
       },
       evidenceQuality: 'DIRECTLY_MEASURED',
       recommendedChannels: [
@@ -123,7 +128,8 @@ export class GrowthOpportunityEngine {
       timeToResultsDays: 30,
       riskAssessment: {
         level: 'MEDIUM',
-        mitigationStrategy: 'Enforce atomic credit verification to prevent artificial account creation.',
+        mitigationStrategy:
+          'Enforce atomic credit verification to prevent artificial account creation.',
       },
       evidenceQuality: 'USER_REPORTED',
       recommendedChannels: [

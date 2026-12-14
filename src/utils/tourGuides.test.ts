@@ -64,9 +64,8 @@ test('seen tour persistence cleanly tracks, deduplicates, resets, and handles co
 
 test('resolveAvailableTourSteps keeps only mounted targets in original order', () => {
   const present = new Set(['idea-prompt-box', 'exec-status-pills']);
-  const filtered = resolveAvailableTourSteps(
-    TOUR_GUIDES['idea-intelligence'].steps,
-    (id) => present.has(id)
+  const filtered = resolveAvailableTourSteps(TOUR_GUIDES['idea-intelligence'].steps, (id) =>
+    present.has(id)
   );
   assert.deepEqual(
     filtered.map((s) => s.targetId),

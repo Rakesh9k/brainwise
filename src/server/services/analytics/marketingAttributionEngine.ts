@@ -6,11 +6,7 @@
 import { MetricCalculator } from './metricCalculator';
 
 export type AttributionModelType =
-  | 'FIRST_TOUCH'
-  | 'LAST_TOUCH'
-  | 'LINEAR'
-  | 'TIME_DECAY'
-  | 'POSITION_BASED_U_SHAPED';
+  'FIRST_TOUCH' | 'LAST_TOUCH' | 'LINEAR' | 'TIME_DECAY' | 'POSITION_BASED_U_SHAPED';
 
 export interface TouchpointEvent {
   touchpointId: string;
@@ -64,7 +60,12 @@ export class MarketingAttributionEngine {
     model?: AttributionModelType;
     currency?: string;
   }): AttributionOverview {
-    const { journeys, channelSpend = {}, model = 'POSITION_BASED_U_SHAPED', currency = 'USD' } = params;
+    const {
+      journeys,
+      channelSpend = {},
+      model = 'POSITION_BASED_U_SHAPED',
+      currency = 'USD',
+    } = params;
 
     const channelMap = new Map<
       string,

@@ -43,7 +43,8 @@ const CURATED_FALLBACK_IDEAS: TrendingStartupIdea[] = [
   {
     id: 'fallback-ai-compliance',
     label: 'AI compliance copilot',
-    prompt: 'Automated regulatory compliance and audit-readiness copilot for healthcare and fintech SMBs',
+    prompt:
+      'Automated regulatory compliance and audit-readiness copilot for healthcare and fintech SMBs',
     sourcePlatform: 'Reddit',
     sourceCommunity: 'r/SaaS',
     discussionTitle: 'B2B compliance automation pain points discussed by SaaS founders',
@@ -52,7 +53,8 @@ const CURATED_FALLBACK_IDEAS: TrendingStartupIdea[] = [
   {
     id: 'fallback-vertical-crm',
     label: 'Trade contractor CRM',
-    prompt: 'WhatsApp-first quoting, scheduling, and invoice collection CRM for local HVAC and home service contractors',
+    prompt:
+      'WhatsApp-first quoting, scheduling, and invoice collection CRM for local HVAC and home service contractors',
     sourcePlatform: 'Reddit',
     sourceCommunity: 'r/Entrepreneur',
     discussionTitle: 'Underserved boring local service software opportunities',
@@ -61,7 +63,8 @@ const CURATED_FALLBACK_IDEAS: TrendingStartupIdea[] = [
   {
     id: 'fallback-rural-telehealth',
     label: 'Offline-first clinic triage',
-    prompt: 'Telemedicine triage and diagnostic booking platform for semi-urban clinics with offline sync',
+    prompt:
+      'Telemedicine triage and diagnostic booking platform for semi-urban clinics with offline sync',
     sourcePlatform: 'Quora',
     sourceCommunity: 'Quora Startups',
     discussionTitle: 'Scalable healthcare startup ideas solving Tier-2/3 access gaps',
@@ -70,7 +73,8 @@ const CURATED_FALLBACK_IDEAS: TrendingStartupIdea[] = [
   {
     id: 'fallback-smb-bookkeeping',
     label: 'AI bookkeeping for agencies',
-    prompt: 'Automated invoice reconciliation, GST/tax categorization, and cashflow forecasting for boutique agencies',
+    prompt:
+      'Automated invoice reconciliation, GST/tax categorization, and cashflow forecasting for boutique agencies',
     sourcePlatform: 'IndieHackers',
     sourceCommunity: 'IndieHackers',
     discussionTitle: 'Micro-SaaS ideas founders would pay $49/mo for today',
@@ -79,7 +83,8 @@ const CURATED_FALLBACK_IDEAS: TrendingStartupIdea[] = [
   {
     id: 'fallback-supply-waste',
     label: 'B2B surplus inventory exchange',
-    prompt: 'AI-matched B2B marketplace turning perishable food and packaging overstock into discounted wholesale lots',
+    prompt:
+      'AI-matched B2B marketplace turning perishable food and packaging overstock into discounted wholesale lots',
     sourcePlatform: 'Quora',
     sourceCommunity: 'Quora Business',
     discussionTitle: 'High-margin sustainability startup ideas gaining traction',
@@ -159,7 +164,10 @@ export class TrendingIdeasService {
     // 1. Check in-memory TTL cache (and cooldown on forceRefresh)
     if (this.memoryCache) {
       const withinCooldown = nowMs - this.memoryCache.lastRefreshedMs < REFRESH_COOLDOWN_MS;
-      if ((!forceRefresh && nowMs < this.memoryCache.expiresAt) || (forceRefresh && withinCooldown)) {
+      if (
+        (!forceRefresh && nowMs < this.memoryCache.expiresAt) ||
+        (forceRefresh && withinCooldown)
+      ) {
         return {
           ...this.memoryCache.payload,
           cached: true,
@@ -207,7 +215,9 @@ export class TrendingIdeasService {
 
   private async readPersistedCache(nowMs: number): Promise<TrendingStartupIdeasResponse | null> {
     try {
-      const snap = await db.doc<TrendingStartupIdeasResponse & { expiresAtMs?: number }>(DB_CACHE_DOC_PATH).get();
+      const snap = await db
+        .doc<TrendingStartupIdeasResponse & { expiresAtMs?: number }>(DB_CACHE_DOC_PATH)
+        .get();
       if (!snap.exists) return null;
       const data = snap.data();
       if (!data || !Array.isArray(data.ideas) || data.ideas.length === 0) return null;
@@ -240,7 +250,9 @@ export class TrendingIdeasService {
     deps: TrendingIdeasDependencies
   ): Promise<TrendingStartupIdeasResponse> {
     const isTestEnv =
-      (serverConfig.isTest || process.env.NODE_ENV === 'test' || process.env.TEST_MODE === 'true') &&
+      (serverConfig.isTest ||
+        process.env.NODE_ENV === 'test' ||
+        process.env.TEST_MODE === 'true') &&
       !deps.allowLiveInTest;
 
     const refreshedAt = new Date(nowMs).toISOString();
@@ -258,7 +270,10 @@ export class TrendingIdeasService {
     const fetchImpl = deps.fetchFn || globalThis.fetch;
 
     // Gather live forum discussions across Reddit, Quora, IndieHackers, and Hacker News
-    const { candidates, platformsQueried } = await this.collectLiveForumDiscussions(fetchImpl, deps);
+    const { candidates, platformsQueried } = await this.collectLiveForumDiscussions(
+      fetchImpl,
+      deps
+    );
 
     if (candidates.length > 0) {
       // Synthesize crisp startup ideas from live forum discussions
@@ -539,7 +554,11 @@ export class TrendingIdeasService {
         platform: 'HackerNews',
         community: 'Ask HN',
         title: hit.title.trim(),
-        snippet: (hit.story_text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 320),
+        snippet: (hit.story_text || '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 320),
         url: `https://news.ycombinator.com/item?id=${hit.objectID}`,
         engagementScore: (hit.points || 0) + (hit.num_comments || 0) * 2,
       });
@@ -663,7 +682,8 @@ Return a JSON array of ${MAX_IDEAS_RETURNED} diverse, concrete startup ideas (ex
       if (seenLabels.has(labelKey)) continue;
       seenLabels.add(labelKey);
 
-      const matchedUrl = idea.sourceUrl && validUrls.has(idea.sourceUrl.trim()) ? idea.sourceUrl.trim() : undefined;
+      const matchedUrl =
+        idea.sourceUrl && validUrls.has(idea.sourceUrl.trim()) ? idea.sourceUrl.trim() : undefined;
       const matchedCandidate = matchedUrl
         ? candidates.find((c) => c.url.trim() === matchedUrl)
         : undefined;
@@ -676,14 +696,18 @@ Return a JSON array of ${MAX_IDEAS_RETURNED} diverse, concrete startup ideas (ex
         sourceCommunity: matchedCandidate?.community || idea.sourceCommunity,
         discussionTitle: idea.discussionTitle?.trim() || matchedCandidate?.title,
         sourceUrl: matchedUrl,
-        trendSignal: idea.trendSignal?.trim() || (matchedCandidate ? `Active on ${matchedCandidate.community}` : undefined),
+        trendSignal:
+          idea.trendSignal?.trim() ||
+          (matchedCandidate ? `Active on ${matchedCandidate.community}` : undefined),
       });
     }
 
     return results;
   }
 
-  private extractIdeasDeterministically(candidates: ForumDiscussionCandidate[]): TrendingStartupIdea[] {
+  private extractIdeasDeterministically(
+    candidates: ForumDiscussionCandidate[]
+  ): TrendingStartupIdea[] {
     const selected: TrendingStartupIdea[] = [];
     const seenCommunities = new Set<string>();
 
@@ -693,12 +717,13 @@ Return a JSON array of ${MAX_IDEAS_RETURNED} diverse, concrete startup ideas (ex
       if (seenCommunities.has(cand.community) && candidates.length > MAX_IDEAS_RETURNED) continue;
       seenCommunities.add(cand.community);
 
-      const cleanTitle = cand.title.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+      const cleanTitle = cand.title
+        .replace(/\[[^\]]*\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
       const shortWords = cleanTitle.split(' ').slice(0, 5).join(' ');
       const label = normalizeIdeaLabel(shortWords);
-      const prompt = cand.snippet
-        ? `${cleanTitle} — ${cand.snippet.slice(0, 120)}`
-        : cleanTitle;
+      const prompt = cand.snippet ? `${cleanTitle} — ${cand.snippet.slice(0, 120)}` : cleanTitle;
 
       const idea: TrendingStartupIdea = {
         id: `live-${idx}-${Date.now()}`,

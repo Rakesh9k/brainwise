@@ -25,7 +25,10 @@ import { ideaIntelligenceService } from './services/ideaIntelligenceService';
 import { brandStudioService } from './services/brandStudioService';
 import { growthMissionEngine } from './services/growth/growthMissionEngine';
 import { growthExecutionQueueService } from './services/growth/growthExecutionQueueService';
-import { dataIngestionService, computeRecordFingerprint } from './integrations/dataIngestionService';
+import {
+  dataIngestionService,
+  computeRecordFingerprint,
+} from './integrations/dataIngestionService';
 import { metricCalculator } from './services/analytics/metricCalculator';
 import { unifiedReportService } from './services/unifiedReportService';
 import { CashfreeProvider } from './billing/providers/cashfreeProvider';
@@ -121,7 +124,7 @@ test('PHASE 08 — ENTERPRISE RELIABILITY, SECURITY & END-TO-END CERTIFICATION S
       workspaceId: wsIdA,
       name: 'Signature Espresso Roast 250g',
       sku: 'SKU-SOL-ESP-01',
-      price: 16.50,
+      price: 16.5,
       currency: 'USD',
       status: 'active',
       category: 'Coffee Beans',
@@ -153,20 +156,23 @@ Cupping & Sensory Workshop: $45.00 - 2-hour guided palate training.
 We cater to discerning specialty coffee lovers seeking exceptional cup clarity.`;
 
     // 1. Document Extraction
-    const extractRes = await fetch(`${baseUrl}/api/v1/workspaces/${wsIdA}/business-profile/extract-document`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authHeaderA,
-        'X-Workspace-Id': wsIdA,
-        'X-Idempotency-Key': `idem_p08_b_extract_${Date.now()}`,
-      },
-      body: JSON.stringify({
-        documentName: 'Q4_Solstice_Catalogue.txt',
-        documentType: 'TXT',
-        documentContent: rawDocument,
-      }),
-    });
+    const extractRes = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsIdA}/business-profile/extract-document`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeaderA,
+          'X-Workspace-Id': wsIdA,
+          'X-Idempotency-Key': `idem_p08_b_extract_${Date.now()}`,
+        },
+        body: JSON.stringify({
+          documentName: 'Q4_Solstice_Catalogue.txt',
+          documentType: 'TXT',
+          documentContent: rawDocument,
+        }),
+      }
+    );
     assert.equal(extractRes.status, 200);
     const extractBody = await extractRes.json();
     assert.equal(extractBody.success, true);
@@ -181,13 +187,17 @@ We cater to discerning specialty coffee lovers seeking exceptional cup clarity.`
     assert.ok(candidateNameItem);
 
     // 3. User Approves Candidate Fact
-    const confirmed = await extractionJobRepository.updateVerificationItem(wsIdA, candidateNameItem.itemId, {
-      status: 'approved',
-      provenance: 'USER_CONFIRMED',
-      requiresUserApproval: false,
-      verifiedBy: userIdA,
-      verifiedAt: new Date().toISOString(),
-    });
+    const confirmed = await extractionJobRepository.updateVerificationItem(
+      wsIdA,
+      candidateNameItem.itemId,
+      {
+        status: 'approved',
+        provenance: 'USER_CONFIRMED',
+        requiresUserApproval: false,
+        verifiedBy: userIdA,
+        verifiedAt: new Date().toISOString(),
+      }
+    );
     assert.equal(confirmed.status, 'approved');
     assert.equal(confirmed.provenance, 'USER_CONFIRMED');
 
@@ -196,15 +206,18 @@ We cater to discerning specialty coffee lovers seeking exceptional cup clarity.`
 Cold Brew Blend 1L,13.00,USD,SKU-CB-1L,Cold Brew,Slow immersion roasted blend
 Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
 
-    const bulkRes = await fetch(`${baseUrl}/api/v1/workspaces/${wsIdA}/business-profile/products/bulk`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authHeaderA,
-        'X-Workspace-Id': wsIdA,
-      },
-      body: JSON.stringify({ csv: csvData, atomic: false }),
-    });
+    const bulkRes = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsIdA}/business-profile/products/bulk`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeaderA,
+          'X-Workspace-Id': wsIdA,
+        },
+        body: JSON.stringify({ csv: csvData, atomic: false }),
+      }
+    );
     assert.ok(bulkRes.status === 200 || bulkRes.status === 201);
     const bulkBody = await bulkRes.json();
     assert.equal(bulkBody.data.summary.createdCount, 2);
@@ -216,11 +229,15 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
   // =========================================================================
   await t.test('Journey C: Idea Validation & Research Orchestration', async () => {
     // 1. Natural Idea Understanding
-    const prompt = 'Cold-chain artisan roasted coffee beans delivered within 48 hours of roasting in Bangalore';
+    const prompt =
+      'Cold-chain artisan roasted coffee beans delivered within 48 hours of roasting in Bangalore';
     const understandRes = await ideaIntelligenceService.understandIdea(prompt);
     assert.ok(understandRes.businessConcept.length > 0);
     assert.ok(understandRes.industry.length > 0);
-    assert.ok(understandRes.importantResearchQuestions.length > 0, 'Must suggest research questions');
+    assert.ok(
+      understandRes.importantResearchQuestions.length > 0,
+      'Must suggest research questions'
+    );
 
     // 2. Generate Research Dossier
     const dossier = await ideaIntelligenceService.validateIdea({
@@ -313,7 +330,14 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
     assert.equal(businessCardAsset.dimensions.height, 600);
 
     // 3. STRICT VIDEO EXCLUSION GUARANTEE
-    const disallowedTerms = ['mp4', 'ffmpeg', 'remotion', 'text-to-video', 'video_credits', 'reel_generation'];
+    const disallowedTerms = [
+      'mp4',
+      'ffmpeg',
+      'remotion',
+      'text-to-video',
+      'video_credits',
+      'reel_generation',
+    ];
     const serializedOutput = JSON.stringify(logoAsset) + JSON.stringify(businessCardAsset);
     for (const term of disallowedTerms) {
       assert.ok(
@@ -332,7 +356,8 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
     const mission = await growthMissionEngine.createMission({
       workspaceId: wsIdA,
       title: 'Launch Office Coffee Tasting Kit Outreach',
-      strategicRationale: 'Target tech companies in Indiranagar & Koramangala for recurring subscriptions.',
+      strategicRationale:
+        'Target tech companies in Indiranagar & Koramangala for recurring subscriptions.',
       department: 'Marketing',
       targetAudience: 'Office Managers & Tech Founders',
       timeHorizon: '30_DAYS',
@@ -391,8 +416,22 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
   // =========================================================================
   await t.test('Journey G: Verified Analytics Ingestion & Anti-Fake Telemetry', async () => {
     // 1. Ingest real telemetry batch with deterministic SHA-256 fingerprinting
-    const fp1 = computeRecordFingerprint(wsIdA, 'stripe', 'revenue', '2026-11-01T00:00:00Z', 'batch_01', { val: 12500 });
-    const fp2 = computeRecordFingerprint(wsIdA, 'stripe', 'revenue', '2026-11-01T00:00:00Z', 'batch_01', { val: 12500 });
+    const fp1 = computeRecordFingerprint(
+      wsIdA,
+      'stripe',
+      'revenue',
+      '2026-11-01T00:00:00Z',
+      'batch_01',
+      { val: 12500 }
+    );
+    const fp2 = computeRecordFingerprint(
+      wsIdA,
+      'stripe',
+      'revenue',
+      '2026-11-01T00:00:00Z',
+      'batch_01',
+      { val: 12500 }
+    );
     assert.equal(fp1, fp2, 'Fingerprints must match deterministically');
 
     const testPackage = {
@@ -430,8 +469,20 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
     const calculated = metricCalculator.calculateMetric({
       metricId: 'REV_NET',
       records: [
-        { recordId: 'tx_1', amount: 8000, currency: 'USD', timestamp: '2026-11-15T12:00:00Z', source: 'stripe' },
-        { recordId: 'tx_2', amount: 4500, currency: 'USD', timestamp: '2026-11-20T12:00:00Z', source: 'stripe' },
+        {
+          recordId: 'tx_1',
+          amount: 8000,
+          currency: 'USD',
+          timestamp: '2026-11-15T12:00:00Z',
+          source: 'stripe',
+        },
+        {
+          recordId: 'tx_2',
+          amount: 4500,
+          currency: 'USD',
+          timestamp: '2026-11-20T12:00:00Z',
+          source: 'stripe',
+        },
       ],
       currency: 'USD',
       reportingPeriod: { startDate: '2026-11-01T00:00:00Z', endDate: '2026-11-30T23:59:59Z' },
@@ -474,7 +525,10 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
       },
       section3_CompetitorIntelligence: {
         directCompetitorsCount: 3,
-        whitespaceOpportunities: ['Zero-Melt Summer Delivery Guarantee', 'Instant GST Corporate Invoicing'],
+        whitespaceOpportunities: [
+          'Zero-Melt Summer Delivery Guarantee',
+          'Instant GST Corporate Invoicing',
+        ],
       },
       section4_FinancialFeasibility: {
         cac: 450,
@@ -491,7 +545,13 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
         usp: 'Roasted and dispatched within 48 hours with single-origin transparency.',
         tagline: 'Artisan Micro-Lot Coffee Roasters',
         contrarianAngle: 'Zero commodity blending, pure traceable micro-lots.',
-        typographyLadder: { ratio: 1.25, headingFont: 'Space Grotesk', bodyFont: 'Inter', scaleDisplay: '36px', scaleH1: '28px' },
+        typographyLadder: {
+          ratio: 1.25,
+          headingFont: 'Space Grotesk',
+          bodyFont: 'Inter',
+          scaleDisplay: '36px',
+          scaleH1: '28px',
+        },
         colorPalette: { primary: '#171717', accent: '#FF7417', background: '#FAFAF9' },
         collateralFormats: ['SVG Stationery', 'High-DPI Vector Packaging Dieline'],
       },
@@ -511,109 +571,142 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
   // JOURNEY H: REAL CASHFREE PAYMENT & BILLING WORKFLOW
   // Order → Cryptographic Webhook → Idempotent Allocation → Billing History
   // =========================================================================
-  await t.test('Journey H: Cashfree Payment Lifecycle & Cryptographic Webhook Verification', async () => {
-    const secretKey = 'test_cashfree_secret_p08_key';
-    const appId = 'TEST_CASHFREE_APP_P08';
-    const provider = new CashfreeProvider({
-      appId,
-      secretKey,
-      apiVersion: '2023-08-01',
-      environment: 'sandbox',
-    });
-    billingManager.registerProvider(provider);
+  await t.test(
+    'Journey H: Cashfree Payment Lifecycle & Cryptographic Webhook Verification',
+    async () => {
+      const secretKey = 'test_cashfree_secret_p08_key';
+      const appId = 'TEST_CASHFREE_APP_P08';
+      const provider = new CashfreeProvider({
+        appId,
+        secretKey,
+        apiVersion: '2026-01-01',
+        environment: 'sandbox',
+      });
+      billingManager.registerProvider(provider);
 
-    provider.setCustomFetcher(async (_url: any, init: any) => {
-      const parsed = JSON.parse(init.body);
-      return new Response(
-        JSON.stringify({
-          cf_order_id: 'cf_ord_sandbox_p08_123',
-          order_id: parsed.order_id,
-          entity: 'order',
-          order_currency: 'INR',
-          order_amount: parsed.order_amount,
-          order_status: 'ACTIVE',
-          payment_session_id: 'session_cf_sandbox_p08_abc',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
-    });
+      provider.setCustomFetcher(async (_url: any, init: any) => {
+        const url = String(_url);
+        if (init?.method === 'GET' && url.endsWith('/payments')) {
+          return new Response(
+            JSON.stringify([
+              {
+                cf_payment_id: 'cf_pay_verified_p08',
+                payment_status: 'SUCCESS',
+                payment_amount: 4999.0,
+                payment_currency: 'INR',
+              },
+            ]),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (init?.method === 'GET') {
+          const orderId = url.split('/').filter(Boolean).pop();
+          return new Response(
+            JSON.stringify({
+              cf_order_id: 'cf_ord_verified_p08',
+              order_id: orderId,
+              entity: 'order',
+              order_currency: 'INR',
+              order_amount: 4999.0,
+              order_status: 'PAID',
+              payment_session_id: 'session_cf_sandbox_p08_abc',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        const parsed = JSON.parse(init.body);
+        return new Response(
+          JSON.stringify({
+            cf_order_id: 'cf_ord_sandbox_p08_123',
+            order_id: parsed.order_id,
+            entity: 'order',
+            order_currency: 'INR',
+            order_amount: parsed.order_amount,
+            order_status: 'ACTIVE',
+            payment_session_id: 'session_cf_sandbox_p08_abc',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      });
 
-    const orderId = `order_sub_p08_${Date.now()}`;
-    const session = await provider.createCheckoutSession({
-      orderId,
-      orderAmount: 4999.00,
-      orderCurrency: 'INR',
-      customerEmail: 'founder.solstice@brain-wise.com',
-      customerPhone: '9876543210',
-      customerName: 'Aarav Sharma',
-      returnUrl: 'https://app.brainwise.com/settings?tab=subscription-billing&order_id={order_id}',
-      metadata: { workspaceId: wsIdA, planId: 'professional' },
-    });
+      const orderId = `order_sub_p08_${Date.now()}`;
+      const session = await provider.createCheckoutSession({
+        orderId,
+        orderAmount: 4999.0,
+        orderCurrency: 'INR',
+        customerEmail: 'founder.solstice@brain-wise.com',
+        customerPhone: '9876543210',
+        customerName: 'Aarav Sharma',
+        returnUrl:
+          'https://app.brainwise.com/settings?tab=subscription-billing&order_id={order_id}',
+        metadata: { workspaceId: wsIdA, planId: 'professional' },
+      });
 
-    assert.equal(session.orderId, orderId);
-    assert.equal(session.paymentSessionId, 'session_cf_sandbox_p08_abc');
+      assert.equal(session.orderId, orderId);
+      assert.equal(session.paymentSessionId, 'session_cf_sandbox_p08_abc');
 
-    // Persist order in repository for webhook verification
-    await orderRepository.create({
-      orderId,
-      workspaceId: wsIdA,
-      userId: userIdA,
-      type: 'subscription',
-      itemReferenceId: 'professional',
-      amount: 4999.00,
-      baseAmount: 4236.44,
-      taxAmount: 762.56,
-      currency: 'INR',
-      status: 'PENDING',
-      paymentSessionId: session.paymentSessionId,
-      checkoutUrl: 'https://sandbox.cashfree.com/checkout',
-      customerEmail: 'founder@test.com',
-      customerName: 'Test Founder',
-      cfOrderId: session.cfOrderId || '',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+      // Persist order in repository for webhook verification
+      await orderRepository.create({
+        orderId,
+        workspaceId: wsIdA,
+        userId: userIdA,
+        type: 'subscription',
+        itemReferenceId: 'professional',
+        amount: 4999.0,
+        baseAmount: 4236.44,
+        taxAmount: 762.56,
+        currency: 'INR',
+        status: 'PENDING',
+        paymentSessionId: session.paymentSessionId,
+        checkoutUrl: 'https://sandbox.cashfree.com/checkout',
+        customerEmail: 'founder@test.com',
+        customerName: 'Test Founder',
+        cfOrderId: session.cfOrderId || '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
 
-    // Send cryptographic webhook
-    const timestamp = Date.now().toString();
-    const eventPayload = {
-      event_time: new Date().toISOString(),
-      type: 'PAYMENT_SUCCESS_WEBHOOK',
-      data: {
-        order: {
-          order_id: orderId,
-          order_amount: 4999.00,
-          order_currency: 'INR',
-          order_status: 'PAID',
+      // Send cryptographic webhook
+      const timestamp = Date.now().toString();
+      const eventPayload = {
+        event_time: new Date().toISOString(),
+        type: 'PAYMENT_SUCCESS_WEBHOOK',
+        data: {
+          order: {
+            order_id: orderId,
+            order_amount: 4999.0,
+            order_currency: 'INR',
+            order_status: 'PAID',
+          },
+          payment: {
+            cf_payment_id: `cf_pay_${Date.now()}`,
+            payment_status: 'SUCCESS',
+            payment_amount: 4999.0,
+          },
         },
-        payment: {
-          cf_payment_id: `cf_pay_${Date.now()}`,
-          payment_status: 'SUCCESS',
-          payment_amount: 4999.00,
+      };
+      const rawBody = JSON.stringify(eventPayload);
+      const signature = crypto
+        .createHmac('sha256', secretKey)
+        .update(timestamp + rawBody)
+        .digest('base64');
+
+      const webhookRes = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-webhook-timestamp': timestamp,
+          'x-webhook-signature': signature,
         },
-      },
-    };
-    const rawBody = JSON.stringify(eventPayload);
-    const signature = crypto
-      .createHmac('sha256', secretKey)
-      .update(timestamp + rawBody)
-      .digest('base64');
+        body: rawBody,
+      });
+      assert.equal(webhookRes.status, 200);
 
-    const webhookRes = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-webhook-timestamp': timestamp,
-        'x-webhook-signature': signature,
-      },
-      body: rawBody,
-    });
-    assert.equal(webhookRes.status, 200);
-
-    // Verify order was marked PAID
-    const updatedOrder = await orderRepository.findByOrderId(orderId);
-    assert.equal(updatedOrder?.status, 'PAID');
-  });
+      // Verify order was marked PAID
+      const updatedOrder = await orderRepository.findByOrderId(orderId);
+      assert.equal(updatedOrder?.status, 'PAID');
+    }
+  );
 
   // =========================================================================
   // JOURNEY I: WORKSPACE ISOLATION & MULTI-TENANCY SECURITY
@@ -701,20 +794,24 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
   });
 
   await t.test('Resilience 2: AI Provider Graceful Degradation & Credit Protection', async () => {
-    const extractRes = await fetch(`${baseUrl}/api/v1/workspaces/${wsIdA}/business-profile/extract-document`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authHeaderA,
-        'X-Workspace-Id': wsIdA,
-        'X-Idempotency-Key': `idem_resilience_${Date.now()}`,
-      },
-      body: JSON.stringify({
-        documentName: 'Resilience_Test.txt',
-        documentType: 'TXT',
-        documentContent: 'Fallback Roastery\nSignature Espresso: $15.00 - Dark chocolate notes\nArtisan Workshop: $35.00',
-      }),
-    });
+    const extractRes = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsIdA}/business-profile/extract-document`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeaderA,
+          'X-Workspace-Id': wsIdA,
+          'X-Idempotency-Key': `idem_resilience_${Date.now()}`,
+        },
+        body: JSON.stringify({
+          documentName: 'Resilience_Test.txt',
+          documentType: 'TXT',
+          documentContent:
+            'Fallback Roastery\nSignature Espresso: $15.00 - Dark chocolate notes\nArtisan Workshop: $35.00',
+        }),
+      }
+    );
     assert.equal(extractRes.status, 200);
     const body = await extractRes.json();
     assert.equal(body.success, true);
@@ -739,20 +836,17 @@ Pour Over Dripper,22.00,USD,SKU-DRIP-01,Equipment,Hand-blown ceramic dripper`;
       );
     });
 
-    await assert.rejects(
-      async () => {
-        await invalidProvider.createCheckoutSession({
-          orderId: `ord_fail_${Date.now()}`,
-          orderAmount: 1000,
-          orderCurrency: 'INR',
-          customerEmail: 'test@brain-wise.com',
-          customerPhone: '9999999999',
-          customerName: 'Test Customer',
-          returnUrl: 'https://app.brainwise.com',
-        });
-      },
-      /CASHFREE_ORDER_CREATION_FAILED/
-    );
+    await assert.rejects(async () => {
+      await invalidProvider.createCheckoutSession({
+        orderId: `ord_fail_${Date.now()}`,
+        orderAmount: 1000,
+        orderCurrency: 'INR',
+        customerEmail: 'test@brain-wise.com',
+        customerPhone: '9999999999',
+        customerName: 'Test Customer',
+        returnUrl: 'https://app.brainwise.com',
+      });
+    }, /CASHFREE_ORDER_CREATION_FAILED/);
   });
 
   await t.test('Resilience 4: Concurrent Submissions & Idempotent Guardrails', async () => {

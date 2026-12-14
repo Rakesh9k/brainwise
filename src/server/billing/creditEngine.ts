@@ -47,6 +47,7 @@ export class CreditEngine {
       workspaceId,
       availableBalance: initialWelcomeCredits,
       reservedCredits: 0,
+      reservedRefundCredits: 0,
       pools: {
         welcome: initialWelcomeCredits,
         subscription: 0,
@@ -230,7 +231,10 @@ export class CreditEngine {
 
       for (const pool of poolsPriority) {
         if (remainingDeduct <= 0) break;
-        const availableInPool = account.pools[pool] || 0;
+        const availableInPool =
+          pool === 'purchased'
+            ? Math.max(0, (account.pools.purchased || 0) - (account.reservedRefundCredits || 0))
+            : account.pools[pool] || 0;
         if (availableInPool > 0) {
           const deducted = Math.min(availableInPool, remainingDeduct);
           account.pools[pool] -= deducted;
@@ -277,6 +281,14 @@ export class CreditEngine {
 
       transaction.set(accountRef, account);
       transaction.set(reservationRef, reservation);
+      if (reservation.idempotencyKey) {
+        transaction.set(
+          db.doc<CreditReservationRecord>(
+            `workspaces/${workspaceId}/creditAccount/root/reservations/${reservation.idempotencyKey}`
+          ),
+          reservation
+        );
+      }
       transaction.set(
         db.doc<EnhancedCreditLedgerEntry>(
           `workspaces/${workspaceId}/creditAccount/root/ledger/${txId}`
@@ -352,6 +364,14 @@ export class CreditEngine {
 
       transaction.set(accountRef, account);
       transaction.set(reservationRef, reservation);
+      if (reservation.idempotencyKey) {
+        transaction.set(
+          db.doc<CreditReservationRecord>(
+            `workspaces/${workspaceId}/creditAccount/root/reservations/${reservation.idempotencyKey}`
+          ),
+          reservation
+        );
+      }
       transaction.set(
         db.doc<EnhancedCreditLedgerEntry>(
           `workspaces/${workspaceId}/creditAccount/root/ledger/${txId}`
@@ -400,6 +420,7 @@ export class CreditEngine {
               workspaceId,
               availableBalance: 0,
               reservedCredits: 0,
+              reservedRefundCredits: 0,
               pools: { welcome: 0, subscription: 0, purchased: 0, promotional: 0 },
               lifetimeGranted: 0,
               lifetimeConsumed: 0,
@@ -463,7 +484,34 @@ export class CreditEngine {
     reason: string;
     adminUserId: string;
   }): Promise<MultiPoolCreditAccount> {
-    const { workspaceId, amount, reason, adminUserId } = params;
+    return (await this.applyCreditAdjustment(params, false)).account;
+  }
+
+  public async adjustCreditsIdempotently(params: {
+    workspaceId: string;
+    amount: number;
+    reason: string;
+    adminUserId: string;
+    idempotencyKey: string;
+  }): Promise<{ account: MultiPoolCreditAccount; adjustedAmount: number }> {
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(params.idempotencyKey)) {
+      throw new Error('Credit adjustment idempotency key is invalid.');
+    }
+
+    return this.applyCreditAdjustment(params, true);
+  }
+
+  private async applyCreditAdjustment(
+    params: {
+      workspaceId: string;
+      amount: number;
+      reason: string;
+      adminUserId: string;
+      idempotencyKey?: string;
+    },
+    clampNegativeAmount: boolean
+  ): Promise<{ account: MultiPoolCreditAccount; adjustedAmount: number }> {
+    const { workspaceId, amount, reason, adminUserId, idempotencyKey } = params;
 
     if (!reason || reason.trim().length < 5) {
       throw new Error(
@@ -475,31 +523,54 @@ export class CreditEngine {
       const accountRef = db.doc<MultiPoolCreditAccount>(
         `workspaces/${workspaceId}/creditAccount/root`
       );
-      const snap = await transaction.get(accountRef);
+      const adjustmentRef = idempotencyKey
+        ? db.doc<{ idempotencyKey: string; amount: number; adjustedAt: string }>(
+            `workspaces/${workspaceId}/creditAccount/root/adjustments/${idempotencyKey}`
+          )
+        : null;
+      const [snap, adjustmentSnap] = await Promise.all([
+        transaction.get(accountRef),
+        adjustmentRef ? transaction.get(adjustmentRef) : Promise.resolve(null),
+      ]);
 
       if (!snap.exists || !snap.data()) {
         throw new Error(`Credit account not found for workspace: ${workspaceId}`);
       }
 
       const account = snap.data()!;
+      if (adjustmentSnap?.exists) {
+        return {
+          account,
+          adjustedAmount: adjustmentSnap.data()?.amount ?? 0,
+        };
+      }
+
       const balanceBefore = account.availableBalance;
 
-      if (amount < 0 && account.availableBalance < Math.abs(amount)) {
+      if (!clampNegativeAmount && amount < 0 && account.availableBalance < Math.abs(amount)) {
         throw new Error(
           `Cannot deduct ${Math.abs(amount)} credits: account only has ${account.availableBalance} credits available.`
         );
       }
 
-      account.availableBalance += amount;
-      if (amount > 0) {
-        account.pools.promotional += amount;
-        account.lifetimeGranted += amount;
+      const adjustedAmount =
+        clampNegativeAmount && amount < 0
+          ? -Math.min(account.availableBalance, Math.abs(amount))
+          : amount;
+
+      account.availableBalance += adjustedAmount;
+      if (adjustedAmount > 0) {
+        account.pools.promotional += adjustedAmount;
+        account.lifetimeGranted += adjustedAmount;
       } else {
         // Deduct from promotional/subscription/purchased
-        let toDeduct = Math.abs(amount);
+        let toDeduct = Math.abs(adjustedAmount);
         for (const pool of ['promotional', 'subscription', 'welcome', 'purchased'] as const) {
           if (toDeduct <= 0) break;
-          const avail = account.pools[pool];
+          const avail =
+            pool === 'purchased'
+              ? Math.max(0, account.pools.purchased - (account.reservedRefundCredits || 0))
+              : account.pools[pool];
           const dec = Math.min(avail, toDeduct);
           account.pools[pool] -= dec;
           toDeduct -= dec;
@@ -516,7 +587,7 @@ export class CreditEngine {
         userId: adminUserId,
         type: 'ADJUSTMENT_GRANT',
         pool: 'adjustment',
-        amount,
+        amount: adjustedAmount,
         balanceBefore,
         balanceAfter: account.availableBalance,
         notes: `Admin adjustment by ${adminUserId}: ${reason}`,
@@ -531,7 +602,15 @@ export class CreditEngine {
         ledgerEntry
       );
 
-      return account;
+      if (adjustmentRef && idempotencyKey) {
+        transaction.set(adjustmentRef, {
+          idempotencyKey,
+          amount: adjustedAmount,
+          adjustedAt: now,
+        });
+      }
+
+      return { account, adjustedAmount };
     });
   }
 
@@ -563,7 +642,8 @@ export class CreditEngine {
       }
     }
 
-    const recordedBalance = account.availableBalance + account.reservedCredits;
+    const recordedBalance =
+      account.availableBalance + account.reservedCredits + (account.reservedRefundCredits || 0);
     const difference = sum - recordedBalance;
 
     return {

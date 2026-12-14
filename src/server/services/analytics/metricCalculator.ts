@@ -19,7 +19,8 @@ export class MetricCalculator {
     if (value === null || value === undefined) return 'N/A';
     switch (unit) {
       case 'CURRENCY': {
-        const symbol = currency === 'INR' ? '₹' : currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : '$';
+        const symbol =
+          currency === 'INR' ? '₹' : currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : '$';
         return `${symbol}${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
       case 'PERCENTAGE':
@@ -139,7 +140,9 @@ export class MetricCalculator {
 
     // Check currency requirement
     if (def.validationRules.currencyMandatory && !currency) {
-      knownLimitations.push('Currency is mandatory for this financial metric but was not supplied.');
+      knownLimitations.push(
+        'Currency is mandatory for this financial metric but was not supplied.'
+      );
     }
 
     // Branch 1: Computed from records
@@ -166,7 +169,11 @@ export class MetricCalculator {
         const positiveNumeratorCount = validRecords.filter((r) => (r.amount ?? 0) > 0).length;
         numVal = numVal ?? positiveNumeratorCount;
         denVal = denVal ?? validRecords.length;
-        calculatedValue = MetricCalculator.safeRatio(numVal, denVal, def.unit === 'PERCENTAGE' ? 100 : 1);
+        calculatedValue = MetricCalculator.safeRatio(
+          numVal,
+          denVal,
+          def.unit === 'PERCENTAGE' ? 100 : 1
+        );
       }
     } else if (directValue !== undefined && directValue !== null) {
       // Branch 2: Direct value provided
@@ -174,10 +181,16 @@ export class MetricCalculator {
     } else if (numVal !== null && denVal !== null) {
       // Branch 3: Direct numerator & denominator provided
       if (denVal === 0 && def.validationRules.requiresPositiveDenominator) {
-        knownLimitations.push('Denominator was zero; ratio computation aborted to avoid division by zero.');
+        knownLimitations.push(
+          'Denominator was zero; ratio computation aborted to avoid division by zero.'
+        );
         calculatedValue = null;
       } else {
-        calculatedValue = MetricCalculator.safeRatio(numVal, denVal, def.unit === 'PERCENTAGE' ? 100 : 1);
+        calculatedValue = MetricCalculator.safeRatio(
+          numVal,
+          denVal,
+          def.unit === 'PERCENTAGE' ? 100 : 1
+        );
       }
     }
 
@@ -189,13 +202,23 @@ export class MetricCalculator {
       knownLimitations.push('Missing essential numerator, denominator, or record data.');
     } else {
       // Validate boundaries
-      if (def.validationRules.minPossible !== undefined && calculatedValue < def.validationRules.minPossible) {
+      if (
+        def.validationRules.minPossible !== undefined &&
+        calculatedValue < def.validationRules.minPossible
+      ) {
         verificationStatus = 'INVALID';
-        knownLimitations.push(`Value ${calculatedValue} violated min boundary ${def.validationRules.minPossible}`);
+        knownLimitations.push(
+          `Value ${calculatedValue} violated min boundary ${def.validationRules.minPossible}`
+        );
       }
-      if (def.validationRules.maxPossible !== undefined && calculatedValue > def.validationRules.maxPossible) {
+      if (
+        def.validationRules.maxPossible !== undefined &&
+        calculatedValue > def.validationRules.maxPossible
+      ) {
         verificationStatus = 'INVALID';
-        knownLimitations.push(`Value ${calculatedValue} violated max boundary ${def.validationRules.maxPossible}`);
+        knownLimitations.push(
+          `Value ${calculatedValue} violated max boundary ${def.validationRules.maxPossible}`
+        );
       }
     }
 
@@ -208,7 +231,9 @@ export class MetricCalculator {
       );
       if (freshnessHours > def.freshnessMaxHours && verificationStatus === 'VERIFIED') {
         verificationStatus = 'STALE';
-        knownLimitations.push(`Data freshness (${freshnessHours}h) exceeds maximum allowed SLA (${def.freshnessMaxHours}h).`);
+        knownLimitations.push(
+          `Data freshness (${freshnessHours}h) exceeds maximum allowed SLA (${def.freshnessMaxHours}h).`
+        );
       }
     }
 

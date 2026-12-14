@@ -75,11 +75,14 @@ test('PHASE 02 — BUILD STABILITY, API ROUTING & CONTRACT REPAIR TEST SUITE', a
     assert.equal(unauthBody.error.code, 'UNAUTHENTICATED');
 
     // Calling protected workspace route for non-existent workspace must return 404 WORKSPACE_NOT_FOUND
-    const notFoundRes = await fetch(`${baseUrl}/api/v1/workspaces/ws_non_existent_${Date.now()}/business-profile`, {
-      headers: {
-        Authorization: authHeader,
-      },
-    });
+    const notFoundRes = await fetch(
+      `${baseUrl}/api/v1/workspaces/ws_non_existent_${Date.now()}/business-profile`,
+      {
+        headers: {
+          Authorization: authHeader,
+        },
+      }
+    );
     assert.equal(notFoundRes.status, 404);
     const notFoundBody = await notFoundRes.json();
     assert.equal(notFoundBody.success, false);
@@ -147,7 +150,10 @@ We serve specialty coffee aficionados and quality-conscious home brewers seeking
     assert.ok(extractJson.data, 'Must return data envelope');
 
     const data = extractJson.data;
-    assert.ok(typeof data.documentId === 'string' && data.documentId.startsWith('doc_'), 'Must include documentId');
+    assert.ok(
+      typeof data.documentId === 'string' && data.documentId.startsWith('doc_'),
+      'Must include documentId'
+    );
     assert.ok(Array.isArray(data.products), 'products must be an array');
     assert.ok(data.products.length >= 2, 'Must extract at least 2 products');
     assert.ok(Array.isArray(data.services), 'services must be an array');
@@ -170,7 +176,10 @@ We serve specialty coffee aficionados and quality-conscious home brewers seeking
 
     // Verify verification items were persisted in extractionJobRepository
     const pendingItems = await extractionJobRepository.listVerificationItems(wsId, 'pending');
-    assert.ok(pendingItems.length >= data.verificationItems.length, 'Verification items must persist in DB');
+    assert.ok(
+      pendingItems.length >= data.verificationItems.length,
+      'Verification items must persist in DB'
+    );
 
     // Verify document record was persisted in documentRepository
     const persistedDoc = await documentRepository.getDocument(wsId, data.documentId);
@@ -179,23 +188,20 @@ We serve specialty coffee aficionados and quality-conscious home brewers seeking
     assert.equal(persistedDoc?.status, 'processed');
 
     // Verify alias route /documents/extract also works identically
-    const aliasRes = await fetch(
-      `${baseUrl}/api/v1/workspaces/${wsId}/documents/extract`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: authHeader,
-          'X-Workspace-Id': wsId,
-          'X-Idempotency-Key': `idem_doc_alias_${Date.now()}`,
-        },
-        body: JSON.stringify({
-          documentName: 'Menu Alias.txt',
-          documentType: 'TXT',
-          documentContent: rawDocument,
-        }),
-      }
-    );
+    const aliasRes = await fetch(`${baseUrl}/api/v1/workspaces/${wsId}/documents/extract`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: authHeader,
+        'X-Workspace-Id': wsId,
+        'X-Idempotency-Key': `idem_doc_alias_${Date.now()}`,
+      },
+      body: JSON.stringify({
+        documentName: 'Menu Alias.txt',
+        documentType: 'TXT',
+        documentContent: rawDocument,
+      }),
+    });
     assert.equal(aliasRes.status, 200);
     const aliasJson = await aliasRes.json();
     assert.equal(aliasJson.success, true);
@@ -238,7 +244,7 @@ Filter Papers Pack of 100,6.50,USD,SKU-FP-03,Merchandise,Oxygen bleached cone co
     // Verify products exist in database
     const dbProduct = await productRepository.findByNameOrSku(wsId, 'Cold Brew Bottle 1L');
     assert.ok(dbProduct, 'Product must be persisted in database');
-    assert.equal(dbProduct?.price, 12.50);
+    assert.equal(dbProduct?.price, 12.5);
     assert.equal(dbProduct?.sku, 'SKU-CB-01');
   });
 
@@ -264,7 +270,7 @@ Filter Papers Pack of 100,6.50,USD,SKU-FP-03,Merchandise,Oxygen bleached cone co
             },
             {
               name: 'Hario V60 Plastic Dripper 02',
-              price: 11.50,
+              price: 11.5,
               currency: 'USD',
               sku: 'SKU-V60-02',
               category: 'Equipment',
@@ -284,63 +290,74 @@ Filter Papers Pack of 100,6.50,USD,SKU-FP-03,Merchandise,Oxygen bleached cone co
     // Verify products exist in database
     const v60 = await productRepository.findByNameOrSku(wsId, 'Hario V60 Plastic Dripper 02');
     assert.ok(v60);
-    assert.equal(v60?.price, 11.50);
+    assert.equal(v60?.price, 11.5);
   });
 
-  await t.test('6. Product Bulk Import API — Deduplication & Partial Success Reporting', async () => {
-    // Attempt to import batch containing:
-    // 1. Duplicate by Name (Cold Brew Bottle 1L, already exists)
-    // 2. Duplicate by SKU (SKU-CHMX-06, already exists)
-    // 3. Intra-batch duplicate
-    // 4. Invalid price (negative number)
-    // 5. Missing required name
-    // 6. Valid new item (AeroPress Original)
-    const mixedBatch = [
-      { name: 'Cold Brew Bottle 1L', price: 13.00, currency: 'USD', sku: 'SKU-NEW-01' },
-      { name: 'Duplicate SKU Item', price: 20.00, currency: 'USD', sku: 'SKU-CHMX-06' },
-      { name: 'Intra Duplicate', price: 15.00, currency: 'USD', sku: 'SKU-INTRA-01' },
-      { name: 'Intra Duplicate', price: 15.00, currency: 'USD', sku: 'SKU-INTRA-02' },
-      { name: 'Invalid Price Item', price: -10.00, currency: 'USD', sku: 'SKU-NEG-01' },
-      { price: 25.00, currency: 'USD', sku: 'SKU-NONAME-01' },
-      { name: 'AeroPress Original Coffee Maker', price: 39.95, currency: 'USD', sku: 'SKU-AERO-01' },
-    ];
-
-    const partialRes = await fetch(
-      `${baseUrl}/api/v1/workspaces/${wsId}/business-profile/products/bulk`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: authHeader,
-          'X-Workspace-Id': wsId,
+  await t.test(
+    '6. Product Bulk Import API — Deduplication & Partial Success Reporting',
+    async () => {
+      // Attempt to import batch containing:
+      // 1. Duplicate by Name (Cold Brew Bottle 1L, already exists)
+      // 2. Duplicate by SKU (SKU-CHMX-06, already exists)
+      // 3. Intra-batch duplicate
+      // 4. Invalid price (negative number)
+      // 5. Missing required name
+      // 6. Valid new item (AeroPress Original)
+      const mixedBatch = [
+        { name: 'Cold Brew Bottle 1L', price: 13.0, currency: 'USD', sku: 'SKU-NEW-01' },
+        { name: 'Duplicate SKU Item', price: 20.0, currency: 'USD', sku: 'SKU-CHMX-06' },
+        { name: 'Intra Duplicate', price: 15.0, currency: 'USD', sku: 'SKU-INTRA-01' },
+        { name: 'Intra Duplicate', price: 15.0, currency: 'USD', sku: 'SKU-INTRA-02' },
+        { name: 'Invalid Price Item', price: -10.0, currency: 'USD', sku: 'SKU-NEG-01' },
+        { price: 25.0, currency: 'USD', sku: 'SKU-NONAME-01' },
+        {
+          name: 'AeroPress Original Coffee Maker',
+          price: 39.95,
+          currency: 'USD',
+          sku: 'SKU-AERO-01',
         },
-        body: JSON.stringify({
-          products: mixedBatch,
-          atomic: false,
-        }),
-      }
-    );
+      ];
 
-    assert.ok(partialRes.status === 200 || partialRes.status === 201, 'Expected 200 or 201 status');
-    const partialBody = await partialRes.json();
-    assert.equal(partialBody.success, true);
+      const partialRes = await fetch(
+        `${baseUrl}/api/v1/workspaces/${wsId}/business-profile/products/bulk`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: authHeader,
+            'X-Workspace-Id': wsId,
+          },
+          body: JSON.stringify({
+            products: mixedBatch,
+            atomic: false,
+          }),
+        }
+      );
 
-    // 2 items should be created: 'Intra Duplicate' (first occurrence) and 'AeroPress Original Coffee Maker'
-    assert.equal(partialBody.data.summary.createdCount, 2);
-    // 5 items rejected: 1 existing name duplicate, 1 existing SKU duplicate, 1 intra-batch duplicate, 1 negative price, 1 missing name
-    assert.equal(partialBody.data.summary.rejectedCount, 5);
-    assert.equal(partialBody.data.rejected.length, 5);
+      assert.ok(
+        partialRes.status === 200 || partialRes.status === 201,
+        'Expected 200 or 201 status'
+      );
+      const partialBody = await partialRes.json();
+      assert.equal(partialBody.success, true);
 
-    const aero = await productRepository.findByNameOrSku(wsId, 'AeroPress Original Coffee Maker');
-    assert.ok(aero, 'Valid item must be created');
-    assert.equal(aero?.price, 39.95);
-  });
+      // 2 items should be created: 'Intra Duplicate' (first occurrence) and 'AeroPress Original Coffee Maker'
+      assert.equal(partialBody.data.summary.createdCount, 2);
+      // 5 items rejected: 1 existing name duplicate, 1 existing SKU duplicate, 1 intra-batch duplicate, 1 negative price, 1 missing name
+      assert.equal(partialBody.data.summary.rejectedCount, 5);
+      assert.equal(partialBody.data.rejected.length, 5);
+
+      const aero = await productRepository.findByNameOrSku(wsId, 'AeroPress Original Coffee Maker');
+      assert.ok(aero, 'Valid item must be created');
+      assert.equal(aero?.price, 39.95);
+    }
+  );
 
   await t.test('7. Product Bulk Import API — Atomic Mode Abort & Rollback', async () => {
     // In atomic mode (atomic: true), any validation or duplicate failure MUST reject the entire batch
     const atomicBatch = [
-      { name: 'Fellow Ode Brew Grinder Gen 2', price: 345.00, currency: 'USD', sku: 'SKU-ODE-02' },
-      { name: 'Defective Product Row', price: -50.00, currency: 'USD', sku: 'SKU-BAD-01' },
+      { name: 'Fellow Ode Brew Grinder Gen 2', price: 345.0, currency: 'USD', sku: 'SKU-ODE-02' },
+      { name: 'Defective Product Row', price: -50.0, currency: 'USD', sku: 'SKU-BAD-01' },
     ];
 
     const atomicRes = await fetch(

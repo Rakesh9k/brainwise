@@ -27,11 +27,7 @@ import type {
   AiAssetJobEntity,
   AiAssetJobType,
 } from '../types/assetIntelligence';
-import type {
-  AssetCategory,
-  AssetSection,
-  UnifiedBrandAssetEntity,
-} from '../types/assetLibrary';
+import type { AssetCategory, AssetSection, UnifiedBrandAssetEntity } from '../types/assetLibrary';
 
 export class UnifiedAiAssetIntelligenceService {
   private col(workspaceId: string) {
@@ -60,9 +56,9 @@ export class UnifiedAiAssetIntelligenceService {
     // Row 0: Aspect ratio & scale
     const aspect = width / (height || 1);
     grid[0][0] = Math.round(aspect * 80) % 256;
-    grid[0][1] = Math.round((width / 10)) % 256;
-    grid[0][2] = Math.round((height / 10)) % 256;
-    grid[0][3] = Math.round((width * height / 10000)) % 256;
+    grid[0][1] = Math.round(width / 10) % 256;
+    grid[0][2] = Math.round(height / 10) % 256;
+    grid[0][3] = Math.round((width * height) / 10000) % 256;
 
     // Row 1: Structural tags
     const rectCount = (clean.match(/<rect/gi) || []).length;
@@ -117,7 +113,7 @@ export class UnifiedAiAssetIntelligenceService {
 
     // Row 7: Mixed visual signature
     for (let c = 0; c < 8; c++) {
-      grid[7][c] = (grid[c % 7][c] ^ (grid[(c + 1) % 7][(c + 2) % 8])) % 256;
+      grid[7][c] = (grid[c % 7][c] ^ grid[(c + 1) % 7][(c + 2) % 8]) % 256;
     }
 
     // Compute difference bits (64 bits)
@@ -162,9 +158,22 @@ export class UnifiedAiAssetIntelligenceService {
   public computeSemanticEmbedding(text: string, tags: string[] = []): number[] {
     const fullText = `${text} ${tags.join(' ')}`.toLowerCase();
     const concepts = [
-      'product', 'luxury', 'organic', 'packaging', 'social', 'minimalist',
-      'festive', 'sale', 'editorial', 'typography', 'logo', 'clean',
-      'vibrant', 'corporate', 'botanical', 'print'
+      'product',
+      'luxury',
+      'organic',
+      'packaging',
+      'social',
+      'minimalist',
+      'festive',
+      'sale',
+      'editorial',
+      'typography',
+      'logo',
+      'clean',
+      'vibrant',
+      'corporate',
+      'botanical',
+      'print',
     ];
 
     const rawVector = concepts.map((concept) => {
@@ -190,12 +199,16 @@ export class UnifiedAiAssetIntelligenceService {
   // 2. MULTIMODAL ASSET UNDERSTANDING & OCR
   // ===========================================================================
 
-  public async analyzeMultimodalUnderstanding(asset: UnifiedBrandAssetEntity): Promise<MultimodalAssetUnderstanding> {
+  public async analyzeMultimodalUnderstanding(
+    asset: UnifiedBrandAssetEntity
+  ): Promise<MultimodalAssetUnderstanding> {
     const textContent = `${asset.name} ${asset.headlineText || ''} ${asset.subtext || ''} ${asset.svgContent || ''}`;
 
     // Extract OCR text blocks
     const ocrBlocks: Array<{ text: string; confidence: number }> = [];
-    const svgTextMatches = asset.svgContent ? Array.from(asset.svgContent.matchAll(/<text[^>]*>([^<]+)<\/text>/gi)) : [];
+    const svgTextMatches = asset.svgContent
+      ? Array.from(asset.svgContent.matchAll(/<text[^>]*>([^<]+)<\/text>/gi))
+      : [];
     for (const match of svgTextMatches) {
       const clean = match[1].trim();
       if (clean) ocrBlocks.push({ text: clean, confidence: 0.98 });
@@ -203,13 +216,16 @@ export class UnifiedAiAssetIntelligenceService {
 
     if (ocrBlocks.length === 0 && (asset.headlineText || asset.subtext)) {
       if (asset.headlineText) ocrBlocks.push({ text: asset.headlineText, confidence: 0.95 });
-      if (asset.subtext) ocrBlocks.push({ text: asset.subtext, confidence: 0.90 });
+      if (asset.subtext) ocrBlocks.push({ text: asset.subtext, confidence: 0.9 });
     }
 
-    const extractedText = ocrBlocks.map((b) => b.text).join(' ').trim();
+    const extractedText = ocrBlocks
+      .map((b) => b.text)
+      .join(' ')
+      .trim();
 
     // Color extraction
-    const hexMatches = asset.svgContent ? (asset.svgContent.match(/#[0-9a-fA-F]{6}\b/g) || []) : [];
+    const hexMatches = asset.svgContent ? asset.svgContent.match(/#[0-9a-fA-F]{6}\b/g) || [] : [];
     const uniqueHexes = Array.from(new Set(hexMatches.map((h) => h.toUpperCase())));
     const dominantColors: ColorPaletteItem[] = uniqueHexes.slice(0, 5).map((hex, index) => ({
       hex,
@@ -225,7 +241,9 @@ export class UnifiedAiAssetIntelligenceService {
     // Background color detection
     let backgroundColorHex = '#FFFFFF';
     if (asset.svgContent) {
-      const rectBgMatch = asset.svgContent.match(/<rect[^>]*fill="(#[0-9a-fA-F]{6})"[^>]*width="100%"/i);
+      const rectBgMatch = asset.svgContent.match(
+        /<rect[^>]*fill="(#[0-9a-fA-F]{6})"[^>]*width="100%"/i
+      );
       if (rectBgMatch) backgroundColorHex = rectBgMatch[1].toUpperCase();
     }
 
@@ -238,13 +256,29 @@ export class UnifiedAiAssetIntelligenceService {
     // Visual style classification
     let visualStyle: MultimodalAssetUnderstanding['visualStyle'] = 'Minimalist';
     const lowerText = textContent.toLowerCase();
-    if (lowerText.includes('luxury') || lowerText.includes('botanical') || lowerText.includes('gold')) {
+    if (
+      lowerText.includes('luxury') ||
+      lowerText.includes('botanical') ||
+      lowerText.includes('gold')
+    ) {
       visualStyle = 'Luxury & Editorial';
-    } else if (lowerText.includes('bold') || lowerText.includes('sale') || lowerText.includes('vibrant')) {
+    } else if (
+      lowerText.includes('bold') ||
+      lowerText.includes('sale') ||
+      lowerText.includes('vibrant')
+    ) {
       visualStyle = 'Bold & Vibrant';
-    } else if (lowerText.includes('organic') || lowerText.includes('artisanal') || lowerText.includes('natural')) {
+    } else if (
+      lowerText.includes('organic') ||
+      lowerText.includes('artisanal') ||
+      lowerText.includes('natural')
+    ) {
       visualStyle = 'Artisanal & Organic';
-    } else if (lowerText.includes('corporate') || lowerText.includes('report') || lowerText.includes('business')) {
+    } else if (
+      lowerText.includes('corporate') ||
+      lowerText.includes('report') ||
+      lowerText.includes('business')
+    ) {
       visualStyle = 'Corporate';
     }
 
@@ -253,7 +287,10 @@ export class UnifiedAiAssetIntelligenceService {
       detectedMimeType: asset.mimeType,
       extractedText,
       ocrBlocks,
-      detectedObjects: asset.category === 'Packaging' ? ['Carton Box', 'Product Label', 'Barcode'] : ['Typography Block', 'Graphic Mark'],
+      detectedObjects:
+        asset.category === 'Packaging'
+          ? ['Carton Box', 'Product Label', 'Barcode']
+          : ['Typography Block', 'Graphic Mark'],
       dominantColors,
       backgroundColorHex,
       isDarkTheme,
@@ -272,7 +309,8 @@ export class UnifiedAiAssetIntelligenceService {
     asset: UnifiedBrandAssetEntity,
     multimodal: MultimodalAssetUnderstanding
   ): Promise<AssetAutomaticClassification> {
-    const textPool = `${asset.name} ${asset.title || ''} ${asset.originalFileName || ''} ${multimodal.extractedText}`.toLowerCase();
+    const textPool =
+      `${asset.name} ${asset.title || ''} ${asset.originalFileName || ''} ${multimodal.extractedText}`.toLowerCase();
 
     // 1. Determine Category
     let category: AssetCategory = asset.category || 'Collateral';
@@ -281,17 +319,35 @@ export class UnifiedAiAssetIntelligenceService {
     if (textPool.includes('logo') || textPool.includes('brandmark') || textPool.includes('icon')) {
       category = 'Logo';
       section = 'Identity';
-    } else if (textPool.includes('box') || textPool.includes('carton') || textPool.includes('packaging') || textPool.includes('dieline') || textPool.includes('label')) {
+    } else if (
+      textPool.includes('box') ||
+      textPool.includes('carton') ||
+      textPool.includes('packaging') ||
+      textPool.includes('dieline') ||
+      textPool.includes('label')
+    ) {
       category = 'Packaging';
       section = 'Print & Packaging';
     } else if (textPool.includes('carousel') || asset.slides?.length) {
       category = 'Carousel';
       section = 'Social Media';
-    } else if (textPool.includes('instagram') || textPool.includes('social') || textPool.includes('post')) {
+    } else if (
+      textPool.includes('instagram') ||
+      textPool.includes('social') ||
+      textPool.includes('post')
+    ) {
       category = 'Instagram Post';
       section = 'Social Media';
-    } else if (textPool.includes('flyer') || textPool.includes('brochure') || textPool.includes('business card')) {
-      category = textPool.includes('business card') ? 'Business Card' : textPool.includes('brochure') ? 'Brochure' : 'Flyer';
+    } else if (
+      textPool.includes('flyer') ||
+      textPool.includes('brochure') ||
+      textPool.includes('business card')
+    ) {
+      category = textPool.includes('business card')
+        ? 'Business Card'
+        : textPool.includes('brochure')
+          ? 'Brochure'
+          : 'Flyer';
       section = 'Print & Packaging';
     }
 
@@ -299,7 +355,10 @@ export class UnifiedAiAssetIntelligenceService {
     const products = await productRepository.listProducts(asset.workspaceId);
     let productAssociation: AssetAutomaticClassification['productAssociation'];
     for (const p of products) {
-      if (textPool.includes(p.name.toLowerCase()) || (p.sku && textPool.includes(p.sku.toLowerCase()))) {
+      if (
+        textPool.includes(p.name.toLowerCase()) ||
+        (p.sku && textPool.includes(p.sku.toLowerCase()))
+      ) {
         productAssociation = {
           productId: p.productId,
           productName: p.name,
@@ -312,8 +371,10 @@ export class UnifiedAiAssetIntelligenceService {
 
     // 3. Platform & Usage
     let platform: AssetAutomaticClassification['platform'] = 'Omnichannel';
-    if (section === 'Social Media' || category === 'Instagram Post' || category === 'Carousel') platform = 'Instagram';
-    else if (section === 'Print & Packaging') platform = category === 'Packaging' ? 'Packaging' : 'Print';
+    if (section === 'Social Media' || category === 'Instagram Post' || category === 'Carousel')
+      platform = 'Instagram';
+    else if (section === 'Print & Packaging')
+      platform = category === 'Packaging' ? 'Packaging' : 'Print';
 
     let contentSubject: AssetAutomaticClassification['contentSubject'] = 'Collateral';
     if (category === 'Logo') contentSubject = 'Brand Logo';
@@ -322,7 +383,8 @@ export class UnifiedAiAssetIntelligenceService {
 
     let intendedUsage: AssetAutomaticClassification['intendedUsage'] = 'Internal';
     if (section === 'Social Media') intendedUsage = 'Social Feed';
-    else if (section === 'Print & Packaging') intendedUsage = category === 'Packaging' ? 'Packaging Production' : 'Print Collateral';
+    else if (section === 'Print & Packaging')
+      intendedUsage = category === 'Packaging' ? 'Packaging Production' : 'Print Collateral';
     else if (section === 'Identity') intendedUsage = 'Brand Standards';
 
     return {
@@ -330,8 +392,14 @@ export class UnifiedAiAssetIntelligenceService {
       category,
       relevantSection: section,
       productAssociation,
-      brandAssociation: { brandId: `brand_${asset.workspaceId}`, brandName: 'BrainWise Verified Brand', confidence: 1.0 },
-      campaignAssociation: textPool.includes('diwali') ? { campaignTheme: 'Diwali Festive', seasonalTag: 'Festive' } : undefined,
+      brandAssociation: {
+        brandId: `brand_${asset.workspaceId}`,
+        brandName: 'BrainWise Verified Brand',
+        confidence: 1.0,
+      },
+      campaignAssociation: textPool.includes('diwali')
+        ? { campaignTheme: 'Diwali Festive', seasonalTag: 'Festive' }
+        : undefined,
       platform,
       visualStyle: multimodal.visualStyle,
       contentSubject,
@@ -370,7 +438,9 @@ export class UnifiedAiAssetIntelligenceService {
     const keywords = [
       ...tags,
       ...multimodal.ocrBlocks.map((b) => b.text.toLowerCase()),
-      ...(classification.productAssociation ? [classification.productAssociation.productName.toLowerCase()] : []),
+      ...(classification.productAssociation
+        ? [classification.productAssociation.productName.toLowerCase()]
+        : []),
     ];
 
     const visualConcepts = [
@@ -419,7 +489,8 @@ export class UnifiedAiAssetIntelligenceService {
         code: 'VIDEO_EXCLUSION_VIOLATION',
         severity: 'critical',
         message: 'Video assets are strictly prohibited by BrainWise architectural directives.',
-        suggestedFix: 'Convert collateral into multi-frame SVG vector carousels or print collateral.',
+        suggestedFix:
+          'Convert collateral into multi-frame SVG vector carousels or print collateral.',
       });
       return {
         overallScore: 0,
@@ -488,7 +559,9 @@ export class UnifiedAiAssetIntelligenceService {
   // 6. ASSET RELATIONSHIP GRAPH
   // ===========================================================================
 
-  public async buildRelationshipGraph(asset: UnifiedBrandAssetEntity): Promise<AssetRelationshipGraph> {
+  public async buildRelationshipGraph(
+    asset: UnifiedBrandAssetEntity
+  ): Promise<AssetRelationshipGraph> {
     const products = await productRepository.listProducts(asset.workspaceId);
     const connectedProducts = products
       .filter((p) => asset.productIds?.includes(p.productId))
@@ -505,8 +578,13 @@ export class UnifiedAiAssetIntelligenceService {
       assetId: asset.assetId,
       workspaceId: asset.workspaceId,
       connectedProducts,
-      connectedBrands: [{ brandId: `brand_${asset.workspaceId}`, brandName: 'BrainWise Verified Brand' }],
-      connectedCampaigns: asset.campaignIds.map((cId) => ({ campaignId: cId, campaignName: `Campaign ${cId}` })),
+      connectedBrands: [
+        { brandId: `brand_${asset.workspaceId}`, brandName: 'BrainWise Verified Brand' },
+      ],
+      connectedCampaigns: asset.campaignIds.map((cId) => ({
+        campaignId: cId,
+        campaignName: `Campaign ${cId}`,
+      })),
       connectedVersions,
       visuallySimilarAssetIds: [],
       derivedAssetIds: [],
@@ -556,12 +634,13 @@ export class UnifiedAiAssetIntelligenceService {
 
       // Respect existing USER_CONFIRMED fields
       const existingIntelligence = await this.getAssetIntelligence(workspaceId, assetId);
-      const classification: AssetAutomaticClassification = existingIntelligence?.classification?.provenance === 'USER_CONFIRMED'
-        ? {
-            ...existingIntelligence.classification,
-            humanOverrideApplied: true,
-          }
-        : autoClassification;
+      const classification: AssetAutomaticClassification =
+        existingIntelligence?.classification?.provenance === 'USER_CONFIRMED'
+          ? {
+              ...existingIntelligence.classification,
+              humanOverrideApplied: true,
+            }
+          : autoClassification;
 
       // 4. AI Metadata extraction
       const metadata = this.extractAiMetadata(asset, multimodal, classification);
@@ -570,7 +649,10 @@ export class UnifiedAiAssetIntelligenceService {
       const quality = this.assessAssetQuality(asset, multimodal);
 
       // 6. Perceptual Fingerprinting
-      const dHashHex = this.computeDHash(asset.svgContent || multimodal.extractedText, asset.dimensions);
+      const dHashHex = this.computeDHash(
+        asset.svgContent || multimodal.extractedText,
+        asset.dimensions
+      );
       const colorVector: [number, number, number] = [
         parseInt(multimodal.dominantColors[0]?.hex?.slice(1, 3) || 'FF', 16) / 255,
         parseInt(multimodal.dominantColors[0]?.hex?.slice(3, 5) || '74', 16) / 255,
@@ -621,13 +703,15 @@ export class UnifiedAiAssetIntelligenceService {
       await this.col(workspaceId).doc(assetId).set(result);
 
       // Update asset record in DAM repository while preserving human confirmed tags
-      const updatedTags = classification.provenance === 'USER_CONFIRMED'
-        ? asset.tags
-        : Array.from(new Set([...asset.tags, ...metadata.tags]));
+      const updatedTags =
+        classification.provenance === 'USER_CONFIRMED'
+          ? asset.tags
+          : Array.from(new Set([...asset.tags, ...metadata.tags]));
 
       await brandAssetRepository.update(workspaceId, assetId, {
         tags: updatedTags,
-        description: classification.provenance === 'USER_CONFIRMED' ? asset.description : metadata.description,
+        description:
+          classification.provenance === 'USER_CONFIRMED' ? asset.description : metadata.description,
         category: classification.category,
         section: classification.relevantSection,
         aiMetadata: {
@@ -651,7 +735,10 @@ export class UnifiedAiAssetIntelligenceService {
     }
   }
 
-  public async getAssetIntelligence(workspaceId: string, assetId: string): Promise<AssetAnalysisResult | null> {
+  public async getAssetIntelligence(
+    workspaceId: string,
+    assetId: string
+  ): Promise<AssetAnalysisResult | null> {
     const doc = await this.col(workspaceId).doc(assetId).get();
     return doc.exists && doc.data() ? (doc.data() as AssetAnalysisResult) : null;
   }
@@ -727,12 +814,27 @@ export class UnifiedAiAssetIntelligenceService {
   // 9. HYBRID SEMANTIC SEARCH & NATURAL LANGUAGE RETRIEVAL
   // ===========================================================================
 
-  public async semanticSearch(params: SemanticAssetSearchQuery): Promise<SemanticAssetSearchResultItem[]> {
+  public async semanticSearch(
+    params: SemanticAssetSearchQuery
+  ): Promise<SemanticAssetSearchResultItem[]> {
     const { workspaceId, query, limit = 20 } = params;
     const queryLower = (query || '').toLowerCase().trim();
     const queryTokens = queryLower.split(/\s+/).filter(Boolean);
 
-    const stopWords = new Set(['find', 'all', 'with', 'a', 'the', 'for', 'show', 'and', 'or', 'in', 'on', 'of']);
+    const stopWords = new Set([
+      'find',
+      'all',
+      'with',
+      'a',
+      'the',
+      'for',
+      'show',
+      'and',
+      'or',
+      'in',
+      'on',
+      'of',
+    ]);
     const meaningfulTokens = queryTokens.filter((t) => !stopWords.has(t));
     const tokensToMatch = meaningfulTokens.length > 0 ? meaningfulTokens : queryTokens;
 
@@ -749,7 +851,8 @@ export class UnifiedAiAssetIntelligenceService {
 
     for (const asset of assets) {
       const matchReasons: string[] = [];
-      const textPool = `${asset.name} ${asset.headlineText || ''} ${asset.subtext || ''} ${asset.tags.join(' ')} ${asset.description || ''}`.toLowerCase();
+      const textPool =
+        `${asset.name} ${asset.headlineText || ''} ${asset.subtext || ''} ${asset.tags.join(' ')} ${asset.description || ''}`.toLowerCase();
 
       // Factor 1: Keyword & Meaningful Token Match (0.0 to 1.0)
       let textScore = 0;
@@ -761,25 +864,40 @@ export class UnifiedAiAssetIntelligenceService {
       }
       if (tokensToMatch.length > 0) {
         textScore = matchedTokenCount / tokensToMatch.length;
-        if (textScore > 0) matchReasons.push(`Matched ${matchedTokenCount}/${tokensToMatch.length} key query tokens`);
+        if (textScore > 0)
+          matchReasons.push(
+            `Matched ${matchedTokenCount}/${tokensToMatch.length} key query tokens`
+          );
       }
 
       // Factor 2: Semantic Concept Embedding Cosine Similarity (0.0 to 1.0)
       const assetEmbedding = this.computeSemanticEmbedding(textPool, asset.tags);
       const semanticScore = this.cosineSimilarity(queryEmbedding, assetEmbedding);
       if (semanticScore > 0.6) {
-        matchReasons.push(`High conceptual semantic alignment (${Math.round(semanticScore * 100)}%)`);
+        matchReasons.push(
+          `High conceptual semantic alignment (${Math.round(semanticScore * 100)}%)`
+        );
       }
 
       // Factor 3: Visual & Color Heuristic (0.0 to 1.0)
       let visualScore = 0.5;
       if (queryLower.includes('white background') || queryLower.includes('light')) {
-        const hasDarkBg = asset.darkVariant || (asset.svgContent?.includes('fill="#0C0A09"') && asset.svgContent?.includes('width="100%"'));
-        const hasWhiteBg = !hasDarkBg && (asset.svgContent?.includes('fill="#FFFFFF"') || asset.svgContent?.includes('fill="#FAFAF9"') || !asset.darkVariant);
+        const hasDarkBg =
+          asset.darkVariant ||
+          (asset.svgContent?.includes('fill="#0C0A09"') &&
+            asset.svgContent?.includes('width="100%"'));
+        const hasWhiteBg =
+          !hasDarkBg &&
+          (asset.svgContent?.includes('fill="#FFFFFF"') ||
+            asset.svgContent?.includes('fill="#FAFAF9"') ||
+            !asset.darkVariant);
         visualScore = hasWhiteBg ? 1.0 : 0.0;
         if (hasWhiteBg) matchReasons.push('Verified white/light visual background');
       } else if (queryLower.includes('dark') || queryLower.includes('black')) {
-        const isDark = asset.darkVariant || asset.svgContent?.includes('#0C0A09') || asset.svgContent?.includes('#1A1A1A');
+        const isDark =
+          asset.darkVariant ||
+          asset.svgContent?.includes('#0C0A09') ||
+          asset.svgContent?.includes('#1A1A1A');
         visualScore = isDark ? 1.0 : 0.0;
         if (isDark) matchReasons.push('Verified dark visual theme');
       }
@@ -790,15 +908,24 @@ export class UnifiedAiAssetIntelligenceService {
         metadataScore += 0.3;
         matchReasons.push('Associated with verified product');
       }
-      if (queryLower.includes('approved') && (asset.approvalStatus === 'approved' || asset.status === 'approved')) {
+      if (
+        queryLower.includes('approved') &&
+        (asset.approvalStatus === 'approved' || asset.status === 'approved')
+      ) {
         metadataScore += 0.3;
         matchReasons.push('Approved production status');
       }
-      if (queryLower.includes('packaging') && (asset.section === 'Print & Packaging' || asset.category === 'Packaging')) {
+      if (
+        queryLower.includes('packaging') &&
+        (asset.section === 'Print & Packaging' || asset.category === 'Packaging')
+      ) {
         metadataScore += 0.3;
         matchReasons.push('Matched Packaging department section');
       }
-      if (queryLower.includes('instagram') && (asset.category === 'Instagram Post' || asset.category === 'Carousel')) {
+      if (
+        queryLower.includes('instagram') &&
+        (asset.category === 'Instagram Post' || asset.category === 'Carousel')
+      ) {
         metadataScore += 0.3;
         matchReasons.push('Matched Instagram creative format');
       }
@@ -814,7 +941,12 @@ export class UnifiedAiAssetIntelligenceService {
 
       // Weighted combination
       const relevanceScore = Number(
-        (0.35 * textScore + 0.35 * semanticScore + 0.15 * visualScore + 0.15 * metadataScore).toFixed(3)
+        (
+          0.35 * textScore +
+          0.35 * semanticScore +
+          0.15 * visualScore +
+          0.15 * metadataScore
+        ).toFixed(3)
       );
 
       if (relevanceScore >= 0.25 || textScore > 0) {
@@ -850,7 +982,10 @@ export class UnifiedAiAssetIntelligenceService {
     const targetAsset = await brandAssetRepository.getById(workspaceId, targetAssetId);
     if (!targetAsset) return [];
 
-    const targetDHash = this.computeDHash(targetAsset.svgContent || targetAsset.name, targetAsset.dimensions);
+    const targetDHash = this.computeDHash(
+      targetAsset.svgContent || targetAsset.name,
+      targetAsset.dimensions
+    );
     const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
 
     const matches: VisualSimilarityMatch[] = [];
@@ -863,7 +998,12 @@ export class UnifiedAiAssetIntelligenceService {
 
       if (distance <= maxDistance) {
         const similarityScore = Number((1.0 - distance / 64).toFixed(3));
-        const matchType = distance === 0 ? 'IDENTICAL_CHECKSUM' : distance <= 8 ? 'PERCEPTUAL_NEAR_MATCH' : 'STYLE_SIMILAR';
+        const matchType =
+          distance === 0
+            ? 'IDENTICAL_CHECKSUM'
+            : distance <= 8
+              ? 'PERCEPTUAL_NEAR_MATCH'
+              : 'STYLE_SIMILAR';
         matches.push({
           assetId: other.assetId,
           name: other.name,
@@ -948,7 +1088,9 @@ export class UnifiedAiAssetIntelligenceService {
   // 11. ASSET RECOMMENDATION ENGINE
   // ===========================================================================
 
-  public async recommendAssets(params: AssetRecommendationRequest): Promise<AssetRecommendationItem[]> {
+  public async recommendAssets(
+    params: AssetRecommendationRequest
+  ): Promise<AssetRecommendationItem[]> {
     const { workspaceId, campaignBrief = '', productId, targetChannel, limit = 5 } = params;
     const briefTokens = campaignBrief.toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -959,14 +1101,16 @@ export class UnifiedAiAssetIntelligenceService {
       // Exclude archived
       if (asset.section === 'Archived' || asset.status === 'archived') continue;
 
-      const textPool = `${asset.name} ${asset.tags.join(' ')} ${asset.description || ''}`.toLowerCase();
+      const textPool =
+        `${asset.name} ${asset.tags.join(' ')} ${asset.description || ''}`.toLowerCase();
 
       // 1. Relevance to brief (0 to 100)
       let matchedTokens = 0;
       for (const t of briefTokens) {
         if (textPool.includes(t)) matchedTokens++;
       }
-      const relevance = briefTokens.length > 0 ? Math.round((matchedTokens / briefTokens.length) * 100) : 70;
+      const relevance =
+        briefTokens.length > 0 ? Math.round((matchedTokens / briefTokens.length) * 100) : 70;
 
       // 2. Product alignment (0 to 100)
       let productScore = 60;
@@ -977,9 +1121,14 @@ export class UnifiedAiAssetIntelligenceService {
       // 3. Channel suitability (0 to 100)
       let channelScore = 70;
       if (targetChannel === 'Instagram') {
-        channelScore = asset.category === 'Instagram Post' || asset.category === 'Carousel' ? 100 : 50;
+        channelScore =
+          asset.category === 'Instagram Post' || asset.category === 'Carousel' ? 100 : 50;
       } else if (targetChannel === 'Print') {
-        channelScore = asset.section === 'Print & Packaging' || (asset.resolution?.dpi && asset.resolution.dpi >= 300) ? 100 : 40;
+        channelScore =
+          asset.section === 'Print & Packaging' ||
+          (asset.resolution?.dpi && asset.resolution.dpi >= 300)
+            ? 100
+            : 40;
       } else if (targetChannel === 'Packaging') {
         channelScore = asset.category === 'Packaging' ? 100 : 30;
       }
@@ -1001,18 +1150,23 @@ export class UnifiedAiAssetIntelligenceService {
       recommendations.push({
         asset,
         recommendationScore: totalScore,
-        rationale: rationaleParts.join('; ') || 'Suitable candidate based on brand visual standards.',
+        rationale:
+          rationaleParts.join('; ') || 'Suitable candidate based on brand visual standards.',
         scoringBreakdown: {
           relevance,
           brandAlignment: productScore,
           channelSuitability: channelScore,
           quality: qualityScore,
         },
-        suggestedPlacements: targetChannel ? [targetChannel] : ['Social Media', 'Marketing Collateral'],
+        suggestedPlacements: targetChannel
+          ? [targetChannel]
+          : ['Social Media', 'Marketing Collateral'],
       });
     }
 
-    return recommendations.sort((a, b) => b.recommendationScore - a.recommendationScore).slice(0, limit);
+    return recommendations
+      .sort((a, b) => b.recommendationScore - a.recommendationScore)
+      .slice(0, limit);
   }
 
   // ===========================================================================
@@ -1052,7 +1206,9 @@ export class UnifiedAiAssetIntelligenceService {
       creditsConsumed: 1,
       modelUsed: 'gemini-2.5-flash-intelligence',
       inputPayload: { assetId, jobType, userId },
-      logs: [{ timestamp: now, level: 'info', message: `Job ${jobId} queued for asset ${assetId}.` }],
+      logs: [
+        { timestamp: now, level: 'info', message: `Job ${jobId} queued for asset ${assetId}.` },
+      ],
       createdAt: now,
       updatedAt: now,
     };
@@ -1078,12 +1234,17 @@ export class UnifiedAiAssetIntelligenceService {
     const { workspaceId, jobId, assetId } = job;
     const now = new Date().toISOString();
 
-    await this.jobsCol(workspaceId).doc(jobId).update({
-      status: 'processing',
-      attempts: job.attempts + 1,
-      updatedAt: now,
-      logs: [...job.logs, { timestamp: now, level: 'info', message: 'Analysis processing commenced.' }],
-    });
+    await this.jobsCol(workspaceId)
+      .doc(jobId)
+      .update({
+        status: 'processing',
+        attempts: job.attempts + 1,
+        updatedAt: now,
+        logs: [
+          ...job.logs,
+          { timestamp: now, level: 'info', message: 'Analysis processing commenced.' },
+        ],
+      });
 
     try {
       const result = await this.analyzeAsset({
@@ -1094,26 +1255,34 @@ export class UnifiedAiAssetIntelligenceService {
       });
 
       const completionTime = new Date().toISOString();
-      await this.jobsCol(workspaceId).doc(jobId).update({
-        status: 'completed',
-        result,
-        updatedAt: completionTime,
-        logs: [
-          ...job.logs,
-          { timestamp: completionTime, level: 'info', message: 'Asset analysis completed successfully.' },
-        ],
-      });
+      await this.jobsCol(workspaceId)
+        .doc(jobId)
+        .update({
+          status: 'completed',
+          result,
+          updatedAt: completionTime,
+          logs: [
+            ...job.logs,
+            {
+              timestamp: completionTime,
+              level: 'info',
+              message: 'Asset analysis completed successfully.',
+            },
+          ],
+        });
     } catch (err: any) {
       const failTime = new Date().toISOString();
-      await this.jobsCol(workspaceId).doc(jobId).update({
-        status: 'failed',
-        error: err?.message || 'Processing failed',
-        updatedAt: failTime,
-        logs: [
-          ...job.logs,
-          { timestamp: failTime, level: 'error', message: `Execution failed: ${err?.message}` },
-        ],
-      });
+      await this.jobsCol(workspaceId)
+        .doc(jobId)
+        .update({
+          status: 'failed',
+          error: err?.message || 'Processing failed',
+          updatedAt: failTime,
+          logs: [
+            ...job.logs,
+            { timestamp: failTime, level: 'error', message: `Execution failed: ${err?.message}` },
+          ],
+        });
     }
   }
 }

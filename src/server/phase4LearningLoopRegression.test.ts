@@ -27,7 +27,10 @@ describe('PHASE 4 LEARNING ENGINE — EXPERIMENT-DRIVEN CHANNEL & BUDGET SELECTI
     assert.equal((rec.withLearning as any).evidenceStatus, 'HYPOTHESIS');
     assert.equal((rec.withLearning as any).insufficientData, true);
     assert.equal(rec.withLearning.primaryChannel, 'LinkedIn');
-    const totalAllocated = Object.values(rec.withLearning.budgetAllocation).reduce((a, b) => a + b, 0);
+    const totalAllocated = Object.values(rec.withLearning.budgetAllocation).reduce(
+      (a, b) => a + b,
+      0
+    );
     assert.equal(totalAllocated, 10000);
     assert.ok(rec.withLearning.rationale.includes('Insufficient historical experiment data'));
   });
@@ -83,7 +86,10 @@ describe('PHASE 4 LEARNING ENGINE — EXPERIMENT-DRIVEN CHANNEL & BUDGET SELECTI
       rec.withLearning.tacticsToAvoid.some((t) => t.includes('Meta Ads')),
       'Expected failed Meta Ads channel in tacticsToAvoid'
     );
-    const totalAllocated = Object.values(rec.withLearning.budgetAllocation).reduce((a, b) => a + b, 0);
+    const totalAllocated = Object.values(rec.withLearning.budgetAllocation).reduce(
+      (a, b) => a + b,
+      0
+    );
     assert.equal(totalAllocated, 20000);
   });
 

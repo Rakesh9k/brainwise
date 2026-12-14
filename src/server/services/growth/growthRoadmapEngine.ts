@@ -68,7 +68,8 @@ export class GrowthRoadmapEngine {
         targetValue: 4.5,
         unit: '%',
       },
-      completionCriteria: 'Evidence badges visible on 100% of live pricing tiers with telemetry tracking clicks.',
+      completionCriteria:
+        'Evidence badges visible on 100% of live pricing tiers with telemetry tracking clicks.',
       estimatedDurationMinutes: 180,
       requiredBudget: 1500,
       requiredSkills: ['Frontend React', 'Analytics'],
@@ -132,7 +133,8 @@ export class GrowthRoadmapEngine {
       horizon: 'IMMEDIATE_7_DAYS',
       title: 'Immediate Validation & Conversion Instrumentation',
       strategicObjective: `Eliminate primary conversion friction and test outbound demand against ${nearestComp}.`,
-      expectedBusinessOutcome: 'Validate willingness to pay and lift initial funnel conversion rate.',
+      expectedBusinessOutcome:
+        'Validate willingness to pay and lift initial funnel conversion rate.',
       keyMilestones: [
         'Deploy Evidence Badges on pricing tiers',
         'Complete 50 ICP outbound contacts with zero video collateral',
@@ -226,7 +228,8 @@ export class GrowthRoadmapEngine {
         targetValue: 45.0,
         unit: '%',
       },
-      completionCriteria: '100% of newly onboarded workspaces trigger the milestone banner upon report generation.',
+      completionCriteria:
+        '100% of newly onboarded workspaces trigger the milestone banner upon report generation.',
       estimatedDurationMinutes: 360,
       requiredBudget: 2500,
       requiredSkills: ['Full-Stack TypeScript', 'Analytics'],
@@ -243,7 +246,8 @@ export class GrowthRoadmapEngine {
       phaseId: 'phase_st_30d',
       horizon: 'SHORT_TERM_30_DAYS',
       title: 'Customer Acquisition & Evidence Distribution',
-      strategicObjective: 'Establish predictable inbound traffic through organic vector collateral and positioning.',
+      strategicObjective:
+        'Establish predictable inbound traffic through organic vector collateral and positioning.',
       expectedBusinessOutcome: 'Double monthly qualified lead volume and lower blended CAC.',
       keyMilestones: [
         'Distribute 3 high-authority static SVG carousels',
@@ -285,14 +289,16 @@ export class GrowthRoadmapEngine {
         goalAlignmentScore: 8,
         isResourceFeasible: true,
       }),
-      expectedOutcome: 'Lower blended CAC by 35% and achieve a sustained referral coefficient of K = 0.25.',
+      expectedOutcome:
+        'Lower blended CAC by 35% and achieve a sustained referral coefficient of K = 0.25.',
       successMetrics: {
         metricName: 'Viral Referral Coefficient (K-factor)',
         baselineValue: 0.05,
         targetValue: 0.25,
         unit: 'k-factor',
       },
-      completionCriteria: 'Atomic credit transaction verifies zero double-credit issuance and automatically updates user credit ledger balance.',
+      completionCriteria:
+        'Atomic credit transaction verifies zero double-credit issuance and automatically updates user credit ledger balance.',
       estimatedDurationMinutes: 510,
       requiredBudget: 6000,
       requiredSkills: ['Backend Architecture', 'Firestore Transactions'],
@@ -309,8 +315,10 @@ export class GrowthRoadmapEngine {
       phaseId: 'phase_mt_60d',
       horizon: 'MEDIUM_TERM_60_DAYS',
       title: 'Compounding Retention & Referral Virality',
-      strategicObjective: 'Implement automated two-sided referral loops and Day-14 milestone retention sequences.',
-      expectedBusinessOutcome: 'Increase Day-60 retention by 25% and generate organic founder referral loop.',
+      strategicObjective:
+        'Implement automated two-sided referral loops and Day-14 milestone retention sequences.',
+      expectedBusinessOutcome:
+        'Increase Day-60 retention by 25% and generate organic founder referral loop.',
       keyMilestones: [
         'Deploy automated milestone satisfaction survey on Day 14',
         'Activate two-sided bonus credit referral link',
@@ -329,7 +337,8 @@ export class GrowthRoadmapEngine {
       phaseId: 'phase_lt_90d',
       horizon: 'LONG_TERM_90_DAYS',
       title: 'Scale Proven Channels & Unit Economics Hardening',
-      strategicObjective: 'Expand highest-ROI validated channels and achieve sustainable cash-flow positive flywheel.',
+      strategicObjective:
+        'Expand highest-ROI validated channels and achieve sustainable cash-flow positive flywheel.',
       expectedBusinessOutcome: `Scale ${context.businessName} to steady-state MRR with LTV:CAC >= 4.0x.`,
       keyMilestones: [
         'Scale top 2 validated acquisition channels with dedicated budget',
@@ -370,7 +379,10 @@ export class GrowthRoadmapEngine {
             ? `Total estimated workload (${totalHours}h) exceeds monthly founder availability.`
             : undefined,
       },
-      changeSummary: version > 1 ? `Refreshed roadmap version ${version} adapting to latest diagnosis.` : 'Initial dynamic roadmap generation.',
+      changeSummary:
+        version > 1
+          ? `Refreshed roadmap version ${version} adapting to latest diagnosis.`
+          : 'Initial dynamic roadmap generation.',
       approvedAt: now,
       createdAt: now,
       updatedAt: now,

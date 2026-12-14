@@ -50,7 +50,10 @@ export function calculateBrainCompleteness(brain: BusinessBrainData): BrainCompl
     },
     {
       section: 'Products & Services',
-      ok: Array.isArray(brain.products) ? brain.products.length > 0 : Array.isArray((brain as any).productsAndServices) && (brain as any).productsAndServices.length > 0,
+      ok: Array.isArray(brain.products)
+        ? brain.products.length > 0
+        : Array.isArray((brain as any).productsAndServices) &&
+          (brain as any).productsAndServices.length > 0,
       prompt: 'Define at least one flagship product or service offering.',
     },
     {
@@ -60,7 +63,10 @@ export function calculateBrainCompleteness(brain: BusinessBrainData): BrainCompl
     },
     {
       section: 'Customer Personas',
-      ok: Array.isArray(brain.personas) ? brain.personas.length > 0 : Array.isArray((brain as any).customerPersonas) && (brain as any).customerPersonas.length > 0,
+      ok: Array.isArray(brain.personas)
+        ? brain.personas.length > 0
+        : Array.isArray((brain as any).customerPersonas) &&
+          (brain as any).customerPersonas.length > 0,
       prompt: 'Add at least one customer persona with pain points.',
     },
     {
@@ -207,7 +213,8 @@ export function estimateMarketSizing(
 
   return {
     tamBand: formatUsdRange(safeTam, 'B'),
-    samBand: samBillion >= 1 ? formatUsdRange(samBillion, 'B') : formatUsdRange(samBillion * 1000, 'M'),
+    samBand:
+      samBillion >= 1 ? formatUsdRange(samBillion, 'B') : formatUsdRange(samBillion * 1000, 'M'),
     somBand: formatUsdRange(somMillion, 'M'),
     somMidpointMillion: Number(somMillion.toFixed(2)),
   };
@@ -555,30 +562,30 @@ function deriveJourneyFlags(state: BrainWiseState) {
     state.brain?.activationState !== 'DORMANT_SANDBOX' &&
     Boolean(
       state.brain?.businessName &&
-        state.brain.businessName !== 'Idea Exploration Workspace' &&
-        state.brain.businessName !== 'New Venture Workspace' &&
-        state.brain.businessName !== 'My Venture'
+      state.brain.businessName !== 'Idea Exploration Workspace' &&
+      state.brain.businessName !== 'New Venture Workspace' &&
+      state.brain.businessName !== 'My Venture'
     );
 
   const hasApprovedIdea = Boolean(approvedReport || isBrainActive);
   const brainComp = calculateBrainCompleteness(state.brain);
   const hasConfirmedBrain = Boolean(
     isBrainActive &&
-      brainComp.percentage >= 60 &&
-      ((state.brain?.products?.length || 0) > 0 || Boolean(state.brain?.targetAudience?.trim()))
+    brainComp.percentage >= 60 &&
+    ((state.brain?.products?.length || 0) > 0 || Boolean(state.brain?.targetAudience?.trim()))
   );
 
   const hasCompetitorsAndMoat = Boolean(
     (state.competitors?.length || 0) >= 2 &&
-      (state.competitiveStrategy?.whereToDifferentiate ||
-        (state.gapAnalysis?.length || 0) > 0 ||
-        isBrainActive)
+    (state.competitiveStrategy?.whereToDifferentiate ||
+      (state.gapAnalysis?.length || 0) > 0 ||
+      isBrainActive)
   );
 
   const hasBrandReady = Boolean(
     (state.brand?.concepts?.length || 0) > 0 ||
-      (state.assets?.length || 0) > 0 ||
-      state.brand?.status === 'Approved'
+    (state.assets?.length || 0) > 0 ||
+    state.brand?.status === 'Approved'
   );
 
   const hasGrowthStarted = Boolean(
@@ -599,16 +606,18 @@ function deriveJourneyFlags(state: BrainWiseState) {
   };
 }
 
-const ROUTE_LOCK_META: Partial<
-  Record<AppRoute, { title: string; benefits: string[] }>
-> = {
+const ROUTE_LOCK_META: Partial<Record<AppRoute, { title: string; benefits: string[] }>> = {
   'business-brain': {
     title: 'Business Brain',
     benefits: ['Verified Audience & ICP', 'Locked Pricing Guardrails', 'Persistent Product Truths'],
   },
   'competitive-intelligence': {
     title: 'Competitive Intelligence',
-    benefits: ['Real Competitor Benchmarks', 'Pricing & Positioning Gaps', 'Automated SWOT Contrast'],
+    benefits: [
+      'Real Competitor Benchmarks',
+      'Pricing & Positioning Gaps',
+      'Automated SWOT Contrast',
+    ],
   },
   'market-watch': {
     title: 'Market Watch Radar',
@@ -616,11 +625,19 @@ const ROUTE_LOCK_META: Partial<
   },
   'brand-studio': {
     title: 'AI Brand Studio',
-    benefits: ['Tailored Vector Logo Marks', 'Brand Color & Type Tokens', 'Static Launch Carousels'],
+    benefits: [
+      'Tailored Vector Logo Marks',
+      'Brand Color & Type Tokens',
+      'Static Launch Carousels',
+    ],
   },
   'asset-library': {
     title: 'Asset Library & Collateral',
-    benefits: ['Print-Ready Dielines & PDFs', 'Consistent Brand Collateral', 'Versioned Asset Locker'],
+    benefits: [
+      'Print-Ready Dielines & PDFs',
+      'Consistent Brand Collateral',
+      'Versioned Asset Locker',
+    ],
   },
   'growth-director': {
     title: 'Growth Planner',
@@ -640,11 +657,10 @@ const ROUTE_LOCK_META: Partial<
   },
 };
 
-export function getFeatureLockState(
-  route: AnyRoute,
-  state: BrainWiseState
-): FeatureLockState {
-  const meta = (ROUTE_LOCK_META as Record<string, (typeof ROUTE_LOCK_META)[AppRoute] | undefined>)[route];
+export function getFeatureLockState(route: AnyRoute, state: BrainWiseState): FeatureLockState {
+  const meta = (ROUTE_LOCK_META as Record<string, (typeof ROUTE_LOCK_META)[AppRoute] | undefined>)[
+    route
+  ];
   const unlockedBase: FeatureLockState = {
     locked: false,
     route: route as AppRoute,
@@ -817,7 +833,8 @@ export function computeNextBestMove(state: BrainWiseState): NextBestMoveResult {
           completedCount,
           badge: 'Step 1 of 6 · Idea Validation',
           title: 'Validate your first business idea',
-          reason: 'Test demand, TAM/SAM/SOM, and unit economics before committing to a Business Brain.',
+          reason:
+            'Test demand, TAM/SAM/SOM, and unit economics before committing to a Business Brain.',
           ctaLabel: 'Validate an Idea',
           targetRoute: 'idea-intelligence',
           milestones,
@@ -914,7 +931,9 @@ export function computeNextBestMove(state: BrainWiseState): NextBestMoveResult {
       completedCount,
       badge: 'Live Signal · Market Watch',
       title: `${unreadHighEvents.length} high-impact competitor alert${unreadHighEvents.length === 1 ? '' : 's'} detected`,
-      reason: unreadHighEvents[0].detectedChange || 'Review market shifts and convert them into experiments.',
+      reason:
+        unreadHighEvents[0].detectedChange ||
+        'Review market shifts and convert them into experiments.',
       ctaLabel: 'Inspect Market Watch',
       targetRoute: 'market-watch',
       milestones,
@@ -1697,22 +1716,8 @@ export function deriveExecutionPulseSeries(state: BrainWiseState): GrowthTrendSe
   const nowDate = new Date(now);
   const m2Date = new Date(nowDate.getFullYear(), nowDate.getMonth() - 2, 1);
   const m1Date = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, 1);
-  const endOfM2 = new Date(
-    m2Date.getFullYear(),
-    m2Date.getMonth() + 1,
-    0,
-    23,
-    59,
-    59
-  ).getTime();
-  const endOfM1 = new Date(
-    m1Date.getFullYear(),
-    m1Date.getMonth() + 1,
-    0,
-    23,
-    59,
-    59
-  ).getTime();
+  const endOfM2 = new Date(m2Date.getFullYear(), m2Date.getMonth() + 1, 0, 23, 59, 59).getTime();
+  const endOfM1 = new Date(m1Date.getFullYear(), m1Date.getMonth() + 1, 0, 23, 59, 59).getTime();
 
   const doneM2 = countCompletedBefore(endOfM2);
   const rateM2 = Math.min(100, Math.round((doneM2 / total) * 100));
@@ -1788,7 +1793,9 @@ export function buildDynamicDossier(params: {
     (c) => c && !/craft artisan pioneer|incumbent mass/i.test(c)
   );
   const competitorHeadline =
-    knownCompetitors.length > 0 ? knownCompetitors.slice(0, 3).join(', ') : `established ${cleanIndustry} incumbents`;
+    knownCompetitors.length > 0
+      ? knownCompetitors.slice(0, 3).join(', ')
+      : `established ${cleanIndustry} incumbents`;
   const modelHeadline =
     understanding?.possibleBusinessModels?.[0] || `Direct outcome-focused ${cleanIndustry} offer`;
   const keyQuestion =
@@ -1807,15 +1814,19 @@ export function buildDynamicDossier(params: {
       ));
 
   const isChocolate =
-    /\b(chocolate|chocolates|cacao|cocoa|confectionery|truffle|praline|bean[- ]to[- ]bar)\b/i.test(combined);
+    /\b(chocolate|chocolates|cacao|cocoa|confectionery|truffle|praline|bean[- ]to[- ]bar)\b/i.test(
+      combined
+    );
   const isCoffee =
     /\b(coffee|roaster|roastery|espresso|cold brew|brewery|cafe|tea|chai|matcha)\b/i.test(combined);
   const isBeauty =
-    /\b(skincare|cosmetic|cosmetics|serum|beauty|haircare|lotion|perfume|fragrance|cream)\b/i.test(combined);
-  const isFitness =
-    /\b(fitness|gym|yoga|pilates|crossfit|workout|personal train)\b/i.test(combined);
-  const isSalon =
-    /\b(salon|salons|spa|spas|parlor|parlour|grooming)\b/i.test(combined);
+    /\b(skincare|cosmetic|cosmetics|serum|beauty|haircare|lotion|perfume|fragrance|cream)\b/i.test(
+      combined
+    );
+  const isFitness = /\b(fitness|gym|yoga|pilates|crossfit|workout|personal train)\b/i.test(
+    combined
+  );
+  const isSalon = /\b(salon|salons|spa|spas|parlor|parlour|grooming)\b/i.test(combined);
   const isLogisticsSaas =
     /\b(logistics|cold[- ]?chain|supply chain|fleet|freight|shipping|warehouse|compliance)\b/i.test(
       combined
@@ -1825,14 +1836,16 @@ export function buildDynamicDossier(params: {
     /\b(health|healthcare|hospital|clinic|telemedicine|diagnostic|mental health|therapy|counseling|wellness)\b/i.test(
       combined
     );
-  const isPetCare =
-    /\b(pet|pets|dog|dogs|cat|cats|puppy|kitten|veterinary|vet)\b/i.test(combined);
-  const isDroneLogistics =
-    /\b(drone|drones|uav|aerial|aviation|drone delivery)\b/i.test(combined);
+  const isPetCare = /\b(pet|pets|dog|dogs|cat|cats|puppy|kitten|veterinary|vet)\b/i.test(combined);
+  const isDroneLogistics = /\b(drone|drones|uav|aerial|aviation|drone delivery)\b/i.test(combined);
   const isCleanTech =
-    /\b(solar|clean energy|renewable|photovoltaic|ev|electric vehicle|charging station)\b/i.test(combined);
+    /\b(solar|clean energy|renewable|photovoltaic|ev|electric vehicle|charging station)\b/i.test(
+      combined
+    );
   const isApparel =
-    /\b(clothing|apparel|fashion|footwear|sneaker|streetwear|textile|linen|jewelry)\b/i.test(combined);
+    /\b(clothing|apparel|fashion|footwear|sneaker|streetwear|textile|linen|jewelry)\b/i.test(
+      combined
+    );
   const isBakeryFood =
     /\b(bakery|pastry|cake|cookie|snack|gourmet food|dessert|cloud kitchen|kitchen|catering|restaurant|bistro|dining)\b/i.test(
       combined
@@ -1927,7 +1940,8 @@ export function buildDynamicDossier(params: {
   let executiveSummary = `Structured ${params.depth.toLowerCase()} evaluating "${cleanIdea}" inside ${cleanIndustry} across ${cleanGeo}. Commercial traction depends on differentiating against ${competitorHeadline} for ${cleanMarket} via ${modelHeadline}, while validating: ${keyQuestion}`;
   let verdictLabel = 'Promising — validate core willingness-to-pay before full build';
   let viabilityScore = Math.min(89, 70 + specificityBoost);
-  let overallConfidence: ResearchReport['overallConfidence'] = params.depth === 'Deep Market Dossier' ? 'High' : 'Moderate';
+  let overallConfidence: ResearchReport['overallConfidence'] =
+    params.depth === 'Deep Market Dossier' ? 'High' : 'Moderate';
   let viabilitySignal: ResearchReport['viabilitySignal'] = 'Promising with Niche Focus';
   let goodNews = `Clear underserved demand signal among ${cleanMarket} in ${cleanGeo} where incumbents (${competitorHeadline}) under-serve specialized needs. An initial lean pilot can test demand in 14–21 days.`;
   let badNews = `Existing alternatives (${competitorHeadline}) capture top-of-mind awareness in ${cleanGeo}, meaning generic messaging will inflate paid CAC without sharp positioning.`;
@@ -1937,7 +1951,9 @@ export function buildDynamicDossier(params: {
     viable: true,
     estimatedPriceRange: isIndianContext ? '₹999 – ₹2,499' : '$19 – $49/mo',
     targetBuyer: cleanMarket,
-    paymentModel: understanding?.possibleBusinessModels?.[0] || (isIndianContext ? 'Direct UPI / Card purchase' : 'Self-serve / Credit-backed monthly'),
+    paymentModel:
+      understanding?.possibleBusinessModels?.[0] ||
+      (isIndianContext ? 'Direct UPI / Card purchase' : 'Self-serve / Credit-backed monthly'),
   };
   let bottomLine = `Run a disciplined 14-day pre-order or pilot validation for "${titleText}" focused strictly on ${cleanMarket} in ${cleanGeo} before committing fixed overhead.`;
 
@@ -1958,9 +1974,13 @@ export function buildDynamicDossier(params: {
     theCatch = `Courier dwell times in unconditioned delivery vehicles can trigger fat or sugar bloom (whitish surface crystal haze) and melting. Validated cold-chain thermal packaging is mandatory before scaling warm-weather campaigns.`;
     willingnessToPay = {
       viable: true,
-      estimatedPriceRange: isIndianContext ? '₹350 – ₹550 per 80g bar · ₹1,250 – ₹3,500 per gift box' : '$9.50 – $14.00 per 80g bar · $35.00 – $85.00 per gift box',
-      targetBuyer: 'Affluent urban gift shoppers, single-origin dark chocolate purists, and corporate procurement heads',
-      paymentModel: 'Direct unit purchase + Seasonal Corporate Bulk Invoicing + Bi-Monthly Connoisseur Reserve Subscription',
+      estimatedPriceRange: isIndianContext
+        ? '₹350 – ₹550 per 80g bar · ₹1,250 – ₹3,500 per gift box'
+        : '$9.50 – $14.00 per 80g bar · $35.00 – $85.00 per gift box',
+      targetBuyer:
+        'Affluent urban gift shoppers, single-origin dark chocolate purists, and corporate procurement heads',
+      paymentModel:
+        'Direct unit purchase + Seasonal Corporate Bulk Invoicing + Bi-Monthly Connoisseur Reserve Subscription',
     };
     bottomLine = `Mass-market incumbents cannot replicate single-origin small-batch roast profiles or farm-level traceability without compromising their low-cost industrial supply chains. Validate customer intent with a 14-day pre-order corporate gifting campaign before committing to large commercial factory leases.`;
   } else if (isCoffee) {
@@ -1976,7 +1996,8 @@ export function buildDynamicDossier(params: {
     willingnessToPay = {
       viable: true,
       estimatedPriceRange: isIndianContext ? '₹450 – ₹750 per 250g bag' : '$18 – $26 per 12oz bag',
-      targetBuyer: 'Specialty coffee drinkers, remote professionals, and quality-focused corporate studios',
+      targetBuyer:
+        'Specialty coffee drinkers, remote professionals, and quality-focused corporate studios',
       paymentModel: 'Bi-weekly / Monthly automated subscription + Cafe wholesale invoicing',
     };
     bottomLine = `Win early market share through localized tasting flights and high-touch subscription personalization before expanding to physical retail capex.`;
@@ -1992,7 +2013,9 @@ export function buildDynamicDossier(params: {
     theCatch = `Instructor churn can cause member attrition; requires structured profit-sharing and career pathways for top coaches.`;
     willingnessToPay = {
       viable: true,
-      estimatedPriceRange: isIndianContext ? '₹900 – ₹1,600 per class · ₹8,500 – ₹14,000 / mo' : '$32 – $45 per class · $190 – $290 / mo',
+      estimatedPriceRange: isIndianContext
+        ? '₹900 – ₹1,600 per class · ₹8,500 – ₹14,000 / mo'
+        : '$32 – $45 per class · $190 – $290 / mo',
       targetBuyer: 'Urban professionals and fitness enthusiasts seeking premium guided instruction',
       paymentModel: 'Recurring auto-renew membership + Flexible class credits',
     };
@@ -2010,7 +2033,8 @@ export function buildDynamicDossier(params: {
     willingnessToPay = {
       viable: true,
       estimatedPriceRange: isIndianContext ? '₹850 – ₹2,400 per SKU' : '$32 – $68 per unit',
-      targetBuyer: 'Ingredient-conscious urban consumers seeking visible clinical skincare outcomes',
+      targetBuyer:
+        'Ingredient-conscious urban consumers seeking visible clinical skincare outcomes',
       paymentModel: 'Direct D2C purchase with 60-day auto-replenishment discount',
     };
     bottomLine = `Formulate with certified clean actives and launch through dermatological community seeding before expanding to broad multi-brand retailers.`;
@@ -2026,9 +2050,13 @@ export function buildDynamicDossier(params: {
     theCatch = `Clinical liability and supply-side practitioner availability during peak hours require strict verification SLAs before scaling consumer marketing.`;
     willingnessToPay = {
       viable: true,
-      estimatedPriceRange: isIndianContext ? '₹399 – ₹1,499 / consult or plan' : '$35 – $120 / visit or care plan',
+      estimatedPriceRange: isIndianContext
+        ? '₹399 – ₹1,499 / consult or plan'
+        : '$35 – $120 / visit or care plan',
       targetBuyer: cleanMarket,
-      paymentModel: understanding?.possibleBusinessModels?.[0] || 'Annual care plan + partner diagnostic bundling',
+      paymentModel:
+        understanding?.possibleBusinessModels?.[0] ||
+        'Annual care plan + partner diagnostic bundling',
     };
     bottomLine = `Pilot "${titleText}" with a tight cohort of verified partner clinics serving ${cleanMarket} in ${cleanGeo} and prove 30-day care adherence before expanding regions.`;
   } else if (isDroneLogistics) {
@@ -2043,7 +2071,9 @@ export function buildDynamicDossier(params: {
     theCatch = `Unit economics fail if fleet utilization drops below 12–15 sorties per drone per day or regulatory approvals stall corridor expansion.`;
     willingnessToPay = {
       viable: true,
-      estimatedPriceRange: isIndianContext ? '₹150 – ₹450 / sortie or retainer' : '$18 – $45 / sortie or fleet SLA',
+      estimatedPriceRange: isIndianContext
+        ? '₹150 – ₹450 / sortie or retainer'
+        : '$18 – $45 / sortie or fleet SLA',
       targetBuyer: cleanMarket,
       paymentModel: 'Recurring per-corridor B2B / institutional SLA contracts',
     };
@@ -2060,7 +2090,9 @@ export function buildDynamicDossier(params: {
     theCatch = `Payback stretches past 6 years if site capacity factor or charging kWh throughput falls short of initial underwriting assumptions.`;
     willingnessToPay = {
       viable: true,
-      estimatedPriceRange: isIndianContext ? '₹6 – ₹18 / kWh or ₹45k/kW PPA' : '$0.28 – $0.55 / kWh or SaaS PPA',
+      estimatedPriceRange: isIndianContext
+        ? '₹6 – ₹18 / kWh or ₹45k/kW PPA'
+        : '$0.28 – $0.55 / kWh or SaaS PPA',
       targetBuyer: cleanMarket,
       paymentModel: 'Zero-CapEx PPA / Usage-based fleet settlement contracts',
     };
@@ -2147,7 +2179,9 @@ export function buildDynamicDossier(params: {
       viable: true,
       estimatedPriceRange: isIndianContext ? '₹299 – ₹999 / month' : '$15 – $39 / month',
       targetBuyer: cleanMarket,
-      paymentModel: isIndianContext ? 'Monthly UPI study pass / Academic term bundle' : 'Monthly or term exam pass',
+      paymentModel: isIndianContext
+        ? 'Monthly UPI study pass / Academic term bundle'
+        : 'Monthly or term exam pass',
     };
     bottomLine = `Pilot "${titleText}" with a cohort of 50 students or 3 coaching teachers in ${cleanGeo} to prove Day-14 test-score lift before building secondary subjects.`;
   } else if (isSoftware) {
@@ -2177,30 +2211,39 @@ export function buildDynamicDossier(params: {
       id: 'crit-01',
       riskLevel: 'HIGH RISK',
       assumption: `Target buyers (${cleanMarket.slice(0, 36)}) will pay ${willingnessToPay.estimatedPriceRange} for specialized outcomes over generic alternatives.`,
-      howToTest: 'Launch a focused pre-order landing page with active pricing tiers and intent-tracking paywall modal.',
+      howToTest:
+        'Launch a focused pre-order landing page with active pricing tiers and intent-tracking paywall modal.',
       timeline: '2 weeks',
-      successSignal: '>= 3.0% click-through to payment modal and at least 6 verified deposit pre-orders.',
+      successSignal:
+        '>= 3.0% click-through to payment modal and at least 6 verified deposit pre-orders.',
       stopIfCondition: 'Zero pre-orders or purchase clicks after 400 targeted, qualified visitors.',
       status: 'pending',
     },
     {
       id: 'crit-02',
       riskLevel: 'MEDIUM RISK',
-      assumption: 'Blended CAC will remain below 1/3 of first-year LTV to ensure sustainable contribution margins.',
-      howToTest: 'Run a 40-conversion micro-acquisition campaign across primary organic and targeted paid channels.',
+      assumption:
+        'Blended CAC will remain below 1/3 of first-year LTV to ensure sustainable contribution margins.',
+      howToTest:
+        'Run a 40-conversion micro-acquisition campaign across primary organic and targeted paid channels.',
       timeline: '10 days',
       successSignal: 'Blended acquisition cost stays under allowable margin ceiling.',
-      stopIfCondition: 'CAC exceeds unit lifetime gross margin with zero organic or referral uplift.',
+      stopIfCondition:
+        'CAC exceeds unit lifetime gross margin with zero organic or referral uplift.',
       status: 'pending',
     },
     {
       id: 'crit-03',
       riskLevel: 'MEDIUM RISK',
-      assumption: 'Core product formulation or delivery workflows operate smoothly without prohibitive regulatory or supplier bottlenecks.',
-      howToTest: 'Conduct an operational audit against category compliance standards and supplier SLAs.',
+      assumption:
+        'Core product formulation or delivery workflows operate smoothly without prohibitive regulatory or supplier bottlenecks.',
+      howToTest:
+        'Conduct an operational audit against category compliance standards and supplier SLAs.',
       timeline: '2 weeks',
-      successSignal: 'Advisors and supplier agreements confirm launch feasibility within target unit costs.',
-      stopIfCondition: 'Regulatory clearances or minimum batch sizes require prohibitive upfront capital.',
+      successSignal:
+        'Advisors and supplier agreements confirm launch feasibility within target unit costs.',
+      stopIfCondition:
+        'Regulatory clearances or minimum batch sizes require prohibitive upfront capital.',
       status: 'pending',
     },
   ];
@@ -2211,30 +2254,39 @@ export function buildDynamicDossier(params: {
         id: 'crit-01',
         riskLevel: 'HIGH RISK',
         assumption: `Target buyers in ${cleanGeo} will reliably pay ${isIndianContext ? '₹350–₹550' : '$9.50–$14.00'} per 80g craft bar over mass-market commercial candy bars.`,
-        howToTest: '14-day pre-order tasting flight landing page test with paid ad intent and mock checkout.',
+        howToTest:
+          '14-day pre-order tasting flight landing page test with paid ad intent and mock checkout.',
         timeline: '14 days',
         successSignal: '>= 2.8% click-through to checkout and at least 8 verified pre-orders.',
-        stopIfCondition: 'Less than 1.0% conversion or zero pre-orders after 400 targeted qualified visitors.',
+        stopIfCondition:
+          'Less than 1.0% conversion or zero pre-orders after 400 targeted qualified visitors.',
         status: 'pending',
       },
       {
         id: 'crit-02',
         riskLevel: 'HIGH RISK',
         assumption: `Thermal barrier insulated packaging with phase-change gel packs can keep internal transit temperature < 24°C under 38°C ambient conditions for under ${isIndianContext ? '₹70' : '$6.00'} per package.`,
-        howToTest: '12 live test packages shipped across national metro courier routes with USB temperature data loggers.',
+        howToTest:
+          '12 live test packages shipped across national metro courier routes with USB temperature data loggers.',
         timeline: '10 days',
-        successSignal: 'Zero fat bloom or melting across all test routes; internal temp holds below 24°C.',
-        stopIfCondition: 'Melting, surface deformation, or bloom observed in > 1.5% of delivered test units.',
+        successSignal:
+          'Zero fat bloom or melting across all test routes; internal temp holds below 24°C.',
+        stopIfCondition:
+          'Melting, surface deformation, or bloom observed in > 1.5% of delivered test units.',
         status: 'pending',
       },
       {
         id: 'crit-03',
         riskLevel: 'MEDIUM RISK',
-        assumption: 'Direct-trade farm partnerships can supply specialty-grade fermented cacao beans (moisture < 7%, bean count < 100/100g) consistently without middleman broker markups.',
-        howToTest: 'Laboratory cut-tests and ICP-MS heavy metal screening across 3 farm harvest micro-lots.',
+        assumption:
+          'Direct-trade farm partnerships can supply specialty-grade fermented cacao beans (moisture < 7%, bean count < 100/100g) consistently without middleman broker markups.',
+        howToTest:
+          'Laboratory cut-tests and ICP-MS heavy metal screening across 3 farm harvest micro-lots.',
         timeline: '3 weeks',
-        successSignal: 'Lead and cadmium concentrations well within FDA / California Prop 65 / EU regulatory ceilings; flavor profile approved by head roaster.',
-        stopIfCondition: 'Cadmium/lead levels exceed food safety limits or fermentation variability causes unpalatable astringency.',
+        successSignal:
+          'Lead and cadmium concentrations well within FDA / California Prop 65 / EU regulatory ceilings; flavor profile approved by head roaster.',
+        stopIfCondition:
+          'Cadmium/lead levels exceed food safety limits or fermentation variability causes unpalatable astringency.',
         status: 'pending',
       },
     ];
@@ -2254,7 +2306,8 @@ export function buildDynamicDossier(params: {
           factType: 'observed' as const,
         },
         {
-          label: 'Clean-label consumer rejection of palm oil, soy lecithin, and artificial vanillin',
+          label:
+            'Clean-label consumer rejection of palm oil, soy lecithin, and artificial vanillin',
           trend: 'High urgency positioning wedge',
           factType: 'estimate' as const,
         },
@@ -2319,24 +2372,31 @@ export function buildDynamicDossier(params: {
   const customerPainPoints = isChocolate
     ? [
         {
-          title: 'Mass-market chocolates overloaded with 50%+ refined sugar, palm oil, and artificial flavorings',
+          title:
+            'Mass-market chocolates overloaded with 50%+ refined sugar, palm oil, and artificial flavorings',
           severity: 'high' as PriorityLevel,
-          evidence: 'Creates synthetic mouthfeel and throat burn; rejected by quality-conscious consumers.',
+          evidence:
+            'Creates synthetic mouthfeel and throat burn; rejected by quality-conscious consumers.',
         },
         {
-          title: 'Gourmet chocolates melting or arriving bloomed (chalky white fat separation) due to unconditioned shipping',
+          title:
+            'Gourmet chocolates melting or arriving bloomed (chalky white fat separation) due to unconditioned shipping',
           severity: 'high' as PriorityLevel,
           evidence: 'Primary cause of customer churn and 1-star reviews for online confectionery.',
         },
         {
-          title: 'Opaque supply chains masking farmer exploitation behind generic corporate blend labels',
+          title:
+            'Opaque supply chains masking farmer exploitation behind generic corporate blend labels',
           severity: 'high' as PriorityLevel,
-          evidence: 'Consumers actively demand fair-trade, direct-trade, and child-labor-free proof.',
+          evidence:
+            'Consumers actively demand fair-trade, direct-trade, and child-labor-free proof.',
         },
         {
-          title: 'Exorbitant retail markups on stale European imports with months of warehouse dwell time',
+          title:
+            'Exorbitant retail markups on stale European imports with months of warehouse dwell time',
           severity: 'medium' as PriorityLevel,
-          evidence: 'Creates immediate positioning space for freshly roasted, batch-dated local craft bars.',
+          evidence:
+            'Creates immediate positioning space for freshly roasted, batch-dated local craft bars.',
         },
       ]
     : [
@@ -2356,7 +2416,7 @@ export function buildDynamicDossier(params: {
   const competitorLandscapeSummary = isChocolate
     ? isIndianContext
       ? 'The Indian chocolate landscape is polarized between industrial giants (Mondelez/Cadbury, Nestlé, Amul, Ferrero Rocher) dominating mass retail with price-cutting and palm oil blends, and pioneer craft labels (Paul And Mike, Subko Cacao, Pascati, Mason & Co, Kocoatrait). Incumbents leave an open positioning whitespace in single-origin tasting flights with transparent harvest terroir notes and bespoke corporate gifting concierge.'
-      : 'The confectionery market is bifurcated between industrial giants (Hershey, Mars, Ferrero, Lindt) dominating supermarket aisles with ultra-processed ingredients, and pioneer craft labels (Tony\'s Chocolonely, Valrhona, Dandelion Chocolate, Vosges Haut-Chocolat, Mast Brothers, Hu Kitchen, Raaka). Incumbents leave an open positioning whitespace in hyper-transparent single-origin tasting flights with guaranteed thermal delivery and bespoke executive gifting.'
+      : "The confectionery market is bifurcated between industrial giants (Hershey, Mars, Ferrero, Lindt) dominating supermarket aisles with ultra-processed ingredients, and pioneer craft labels (Tony's Chocolonely, Valrhona, Dandelion Chocolate, Vosges Haut-Chocolat, Mast Brothers, Hu Kitchen, Raaka). Incumbents leave an open positioning whitespace in hyper-transparent single-origin tasting flights with guaranteed thermal delivery and bespoke executive gifting."
     : `Incumbents in ${cleanIndustry} skew toward broad awareness messaging while leaving a clear gap in high-clarity starter experiences and fast feedback loops.`;
 
   // 7. Pricing Analysis
@@ -2384,7 +2444,8 @@ export function buildDynamicDossier(params: {
             positioning: 'High-Retention Collector Tasting Club (Predictable MRR)',
           },
         ],
-        recommendation: 'Lead with the Curated 4-Origin Tasting Flight as the digital hero acquisition product, supported by a 1-click corporate bulk gifting inquiry engine.',
+        recommendation:
+          'Lead with the Curated 4-Origin Tasting Flight as the digital hero acquisition product, supported by a 1-click corporate bulk gifting inquiry engine.',
       }
     : {
         tiers: [
@@ -2404,22 +2465,31 @@ export function buildDynamicDossier(params: {
             positioning: 'High-LTV group expansion',
           },
         ],
-        recommendation: 'Lead with a low-risk starter package that credits toward the Core Plan within 14 days.',
+        recommendation:
+          'Lead with a low-risk starter package that credits toward the Core Plan within 14 days.',
       };
 
   // 8. Revenue Potential
   const revenuePotential = isChocolate
     ? {
-        year1Conservative: isIndianContext ? '₹45 Lakhs – ₹75 Lakhs (modelled across D2C store and 15 corporate gifting accounts)' : '$125,000 – $185,000 (modelled across D2C store and 15 corporate gifting accounts)',
-        year1Target: isIndianContext ? '₹1.2 Cr – ₹1.8 Cr (modelled with Q4 festive expansion and 30 boutique stockists)' : '$280,000 – $420,000 (modelled with Q4 festive scaling and 40 specialty retail stockists)',
+        year1Conservative: isIndianContext
+          ? '₹45 Lakhs – ₹75 Lakhs (modelled across D2C store and 15 corporate gifting accounts)'
+          : '$125,000 – $185,000 (modelled across D2C store and 15 corporate gifting accounts)',
+        year1Target: isIndianContext
+          ? '₹1.2 Cr – ₹1.8 Cr (modelled with Q4 festive expansion and 30 boutique stockists)'
+          : '$280,000 – $420,000 (modelled with Q4 festive scaling and 40 specialty retail stockists)',
         unitEconomicsNote: isIndianContext
           ? 'Direct farm sourcing at ₹420/kg fermented beans yields ₹72/bar COGS. At ₹450 retail, contribution margin is ₹285 even after thermal packaging (₹65).'
           : 'Direct-trade bean sourcing at $9,500/MT yields $2.35 manufacturing COGS per 80g bar. At $11.50 D2C retail, contribution margin is $6.15 after thermal packaging ($5.20).',
         factType: 'estimate' as const,
       }
     : {
-        year1Conservative: isIndianContext ? '₹35 Lakhs – ₹60 Lakhs (modelled)' : '$48,000 – $76,000 ARR (modelled)',
-        year1Target: isIndianContext ? '₹85 Lakhs – ₹1.4 Cr (modelled)' : '$110,000 – $165,000 ARR (modelled)',
+        year1Conservative: isIndianContext
+          ? '₹35 Lakhs – ₹60 Lakhs (modelled)'
+          : '$48,000 – $76,000 ARR (modelled)',
+        year1Target: isIndianContext
+          ? '₹85 Lakhs – ₹1.4 Cr (modelled)'
+          : '$110,000 – $165,000 ARR (modelled)',
         unitEconomicsNote: `Modelled payback within 2–3 billing cycles for ${cleanIndustry} starter-to-core funnel.`,
         factType: 'estimate' as const,
       };
@@ -2477,17 +2547,20 @@ export function buildDynamicDossier(params: {
         {
           risk: 'Summer transit temperature spikes causing fat bloom and customer dissatisfaction',
           severity: 'critical' as PriorityLevel,
-          mitigation: 'Use certified phase-change thermal liners, express 48h transit, and summer dispatch temperature thresholds.',
+          mitigation:
+            'Use certified phase-change thermal liners, express 48h transit, and summer dispatch temperature thresholds.',
         },
         {
           risk: 'Volatile farm-gate cacao harvest prices',
           severity: 'high' as PriorityLevel,
-          mitigation: 'Lock multi-season forward pricing agreements directly with smallholder farmer cooperatives.',
+          mitigation:
+            'Lock multi-season forward pricing agreements directly with smallholder farmer cooperatives.',
         },
         {
           risk: 'Regulatory compliance on heavy metal thresholds (cadmium and lead)',
           severity: 'high' as PriorityLevel,
-          mitigation: 'Require third-party laboratory ICP-MS certificates of analysis for all raw bean lots prior to roasting.',
+          mitigation:
+            'Require third-party laboratory ICP-MS certificates of analysis for all raw bean lots prior to roasting.',
         },
       ]
     : [
@@ -2508,7 +2581,9 @@ export function buildDynamicDossier(params: {
     ? [
         {
           title: '14-Day Corporate Gifting Pre-Order Campaign',
-          metric: isIndianContext ? '>= 5 paid corporate bookings (₹25,000+ AOV)' : '>= 5 paid corporate bookings ($500+ AOV)',
+          metric: isIndianContext
+            ? '>= 5 paid corporate bookings (₹25,000+ AOV)'
+            : '>= 5 paid corporate bookings ($500+ AOV)',
           timeframe: '14 days',
         },
         {
@@ -2558,7 +2633,10 @@ export function buildDynamicDossier(params: {
     id: `rep-${Date.now()}`,
     title: titleText,
     ideaSummary: cleanIdea,
-    industry: isChocolate && cleanIndustry === 'Modern Consumer & B2B' ? 'Artisanal Confectionery & Specialty Cacao' : cleanIndustry,
+    industry:
+      isChocolate && cleanIndustry === 'Modern Consumer & B2B'
+        ? 'Artisanal Confectionery & Specialty Cacao'
+        : cleanIndustry,
     targetMarket: cleanMarket,
     geography: cleanGeo,
     depth: params.depth,
@@ -2701,11 +2779,17 @@ export function buildDynamicDossier(params: {
     finalRecommendation,
     sources: [
       {
-        title: isChocolate ? 'Specialty Cacao & Fine Flavor Confectionery Market Index' : `${cleanIndustry} Market Sizing & Demand Velocity Index`,
-        publisher: isChocolate ? 'International Cocoa Organization (ICCO)' : 'Ministry of Commerce / Official Statistical Archive',
+        title: isChocolate
+          ? 'Specialty Cacao & Fine Flavor Confectionery Market Index'
+          : `${cleanIndustry} Market Sizing & Demand Velocity Index`,
+        publisher: isChocolate
+          ? 'International Cocoa Organization (ICCO)'
+          : 'Ministry of Commerce / Official Statistical Archive',
         date: new Date().toISOString().slice(0, 7),
         reliability: 'Primary',
-        url: isChocolate ? 'https://www.icco.org/statistics/' : 'https://commerce.gov.in/trade-statistics/',
+        url: isChocolate
+          ? 'https://www.icco.org/statistics/'
+          : 'https://commerce.gov.in/trade-statistics/',
         domain: isChocolate ? 'icco.org' : 'commerce.gov.in',
         domainReputation: isChocolate ? 'Industry Leader' : 'Gov / Statistical',
         authorityScore: 94,
@@ -2715,11 +2799,17 @@ export function buildDynamicDossier(params: {
         statisticContext: `Broad category expenditure across ${cleanGeo} with modeled baseline bounds`,
       },
       {
-        title: isChocolate ? 'Fine Chocolate Industry Global Trade & Growth Study' : `${cleanIndustry} Category Spending & Retention Benchmarks`,
-        publisher: isChocolate ? 'Fine Chocolate Industry Association (FCIA)' : 'Statista Industry Intelligence',
+        title: isChocolate
+          ? 'Fine Chocolate Industry Global Trade & Growth Study'
+          : `${cleanIndustry} Category Spending & Retention Benchmarks`,
+        publisher: isChocolate
+          ? 'Fine Chocolate Industry Association (FCIA)'
+          : 'Statista Industry Intelligence',
         date: new Date().toISOString().slice(0, 7),
         reliability: 'Industry Report',
-        url: isChocolate ? 'https://www.finechocolateindustry.org/research' : 'https://www.statista.com/markets/macroeconomic/',
+        url: isChocolate
+          ? 'https://www.finechocolateindustry.org/research'
+          : 'https://www.statista.com/markets/macroeconomic/',
         domain: isChocolate ? 'finechocolateindustry.org' : 'statista.com',
         domainReputation: 'Primary Benchmark',
         authorityScore: 92,
@@ -2745,7 +2835,9 @@ export function buildDynamicDossier(params: {
         statisticContext: `${somSharePct}% realistic 24-month capture inside priority ${cleanGeo} accounts — validate externally with customer pre-orders`,
       },
       {
-        title: isChocolate ? 'Artisanal Confectionery Unit Economics & Cold Chain Study' : `${cleanGeo} Unit Economics & Customer Acquisition Study`,
+        title: isChocolate
+          ? 'Artisanal Confectionery Unit Economics & Cold Chain Study'
+          : `${cleanGeo} Unit Economics & Customer Acquisition Study`,
         publisher: 'Harvard Business Review / Bain Macro Study',
         date: new Date().toISOString().slice(0, 7),
         reliability: 'Market Estimate',
@@ -2764,7 +2856,9 @@ export function buildDynamicDossier(params: {
     scenarios: [
       {
         id: `scen-regional-${Date.now()}`,
-        name: isChocolate ? 'Corporate Gifting Blitz (4-City Metro Reach)' : 'Regional Expansion (4-City Rollout)',
+        name: isChocolate
+          ? 'Corporate Gifting Blitz (4-City Metro Reach)'
+          : 'Regional Expansion (4-City Rollout)',
         tamBillion: Number((tamBillion * 1.35).toFixed(1)),
         samSharePct: Math.min(35, Math.round(samSharePct * 1.4)),
         somSharePct: Math.min(8, Number((somSharePct * 1.5).toFixed(1))),
@@ -2777,7 +2871,9 @@ export function buildDynamicDossier(params: {
       },
       {
         id: `scen-vc-${Date.now()}`,
-        name: isChocolate ? 'Omnichannel Flagship & Subscription Scale' : 'Accelerated Scale (Seed Round Case)',
+        name: isChocolate
+          ? 'Omnichannel Flagship & Subscription Scale'
+          : 'Accelerated Scale (Seed Round Case)',
         tamBillion: Number((tamBillion * 1.8).toFixed(1)),
         samSharePct: Math.min(45, Math.round(samSharePct * 1.8)),
         somSharePct: Math.min(12, Number((somSharePct * 2.2).toFixed(1))),
@@ -2795,22 +2891,35 @@ export function buildDynamicDossier(params: {
           {
             id: 'opp-choc-01',
             title: 'Luxury Corporate & Festive Gifting Hampers',
-            description: 'Bespoke presentation wooden & velvet gift caskets featuring single-origin flight bars, tasting guides, and personalized company wax seals.',
-            whyItExists: 'Corporate HR and executive procurement teams are abandoning generic branded junk in favor of memorable gourmet consumable luxuries.',
-            supportingEvidence: 'Corporate gifting accounts for 42%+ of premium confectionery revenue between September and January.',
-            targetCustomers: 'Executive assistants, HR heads, wealth management advisory firms, and luxury brand agencies',
-            competitorsAddressing: isIndianContext ? ['Paul And Mike', 'Smoor', 'Fabelle'] : ['Vosges Haut-Chocolat', 'Godiva', 'Valrhona'],
+            description:
+              'Bespoke presentation wooden & velvet gift caskets featuring single-origin flight bars, tasting guides, and personalized company wax seals.',
+            whyItExists:
+              'Corporate HR and executive procurement teams are abandoning generic branded junk in favor of memorable gourmet consumable luxuries.',
+            supportingEvidence:
+              'Corporate gifting accounts for 42%+ of premium confectionery revenue between September and January.',
+            targetCustomers:
+              'Executive assistants, HR heads, wealth management advisory firms, and luxury brand agencies',
+            competitorsAddressing: isIndianContext
+              ? ['Paul And Mike', 'Smoor', 'Fabelle']
+              : ['Vosges Haut-Chocolat', 'Godiva', 'Valrhona'],
             entryBarriers: 'Low',
-            capitalRequirements: isIndianContext ? '₹1.5L – ₹3.0L initial rigid packaging pilot' : '$2,000 – $4,500 initial rigid packaging run',
+            capitalRequirements: isIndianContext
+              ? '₹1.5L – ₹3.0L initial rigid packaging pilot'
+              : '$2,000 – $4,500 initial rigid packaging run',
             potentialEconomics: {
               marginPotential: '76% – 82% Gross Margin on bulk orders',
-              estimatedCac: isIndianContext ? '₹450 blended corporate lead CAC' : '$18 blended B2B outreach CAC',
-              expectedLtv: isIndianContext ? '₹45,000 corporate annual account value' : '$1,800 annual corporate client repeat',
+              estimatedCac: isIndianContext
+                ? '₹450 blended corporate lead CAC'
+                : '$18 blended B2B outreach CAC',
+              expectedLtv: isIndianContext
+                ? '₹45,000 corporate annual account value'
+                : '$1,800 annual corporate client repeat',
             },
             risks: ['Q4 revenue seasonality requiring disciplined inventory build-up by August'],
             validationExperiment: {
               name: 'Executive Gifting Lookbook Smoke Test',
-              hypothesis: 'Direct digital lookbook outreach to 35 corporate HR/Admin heads yields at least 3 paid sample tasting bookings.',
+              hypothesis:
+                'Direct digital lookbook outreach to 35 corporate HR/Admin heads yields at least 3 paid sample tasting bookings.',
               budget: isIndianContext ? '₹3,000' : '$50',
               duration: '10 Days',
               successCriteria: '>= 3 paid sample tasting hampers dispatched.',
@@ -2826,22 +2935,33 @@ export function buildDynamicDossier(params: {
           {
             id: 'opp-choc-02',
             title: 'Bi-Monthly Single-Origin Connoisseur Club',
-            description: 'Direct-to-consumer micro-batch subscription delivering 3 rare single-estate bars every 60 days with roast master sensory tasting notes.',
-            whyItExists: 'Enthusiasts want exclusive access to limited-harvest micro-lots before they sell out, replicating wine club dynamics.',
-            supportingEvidence: 'Specialty culinary subscription boxes retain 62%+ of subscribers beyond month 6 when unboxing storytelling is exceptional.',
-            targetCustomers: 'Dark chocolate connoisseurs, third-wave coffee drinkers, and culinary home experimenters',
+            description:
+              'Direct-to-consumer micro-batch subscription delivering 3 rare single-estate bars every 60 days with roast master sensory tasting notes.',
+            whyItExists:
+              'Enthusiasts want exclusive access to limited-harvest micro-lots before they sell out, replicating wine club dynamics.',
+            supportingEvidence:
+              'Specialty culinary subscription boxes retain 62%+ of subscribers beyond month 6 when unboxing storytelling is exceptional.',
+            targetCustomers:
+              'Dark chocolate connoisseurs, third-wave coffee drinkers, and culinary home experimenters',
             competitorsAddressing: ['Supermarket luxury bars', 'Specialty importers'],
             entryBarriers: 'Moderate',
-            capitalRequirements: isIndianContext ? '₹80k e-commerce platform & thermal test packs' : '$1,200 store setup & initial thermal shippers',
+            capitalRequirements: isIndianContext
+              ? '₹80k e-commerce platform & thermal test packs'
+              : '$1,200 store setup & initial thermal shippers',
             potentialEconomics: {
               marginPotential: '74% Gross Margin after insulated packaging',
-              estimatedCac: isIndianContext ? '₹380 via Instagram tasting reels' : '$22 via Meta video ads',
-              expectedLtv: isIndianContext ? '₹4,800 12-month subscriber LTV' : '$160 12-month subscriber LTV',
+              estimatedCac: isIndianContext
+                ? '₹380 via Instagram tasting reels'
+                : '$22 via Meta video ads',
+              expectedLtv: isIndianContext
+                ? '₹4,800 12-month subscriber LTV'
+                : '$160 12-month subscriber LTV',
             },
             risks: ['Summer shipping temperature control requiring cold-pack liners'],
             validationExperiment: {
               name: '100-Member Founding Connoisseur Waitlist',
-              hypothesis: 'A single-origin pre-launch landing page with 10% founding discount converts >= 8% of visitors to paid pre-orders.',
+              hypothesis:
+                'A single-origin pre-launch landing page with 10% founding discount converts >= 8% of visitors to paid pre-orders.',
               budget: isIndianContext ? '₹4,000' : '$75',
               duration: '14 Days',
               successCriteria: '>= 100 verified waitlist signups with phone/email verification.',
@@ -2863,13 +2983,22 @@ export function buildDynamicDossier(params: {
             whyItExists: `Buyers in ${cleanGeo} hesitate on high-friction commitments from legacy providers (${competitorHeadline}) when outcome proof is slow.`,
             supportingEvidence: `Grounded in ${cleanIndustry} early-adopter conversion behavior; verify with 14-day pilot test.`,
             targetCustomers: cleanMarket,
-            competitorsAddressing: knownCompetitors.length > 0 ? knownCompetitors.slice(0, 3) : [`${cleanIndustry} Incumbents`],
+            competitorsAddressing:
+              knownCompetitors.length > 0
+                ? knownCompetitors.slice(0, 3)
+                : [`${cleanIndustry} Incumbents`],
             entryBarriers: 'Low',
-            capitalRequirements: isIndianContext ? '₹75k – ₹2.0L lean pilot validation setup' : '$1,200 – $3,000 lean pilot setup',
+            capitalRequirements: isIndianContext
+              ? '₹75k – ₹2.0L lean pilot validation setup'
+              : '$1,200 – $3,000 lean pilot setup',
             potentialEconomics: {
               marginPotential: isSoftware ? '78% – 85% Gross Margin' : '62% – 74% Gross Margin',
-              estimatedCac: isIndianContext ? '₹450 – ₹850 blended pilot CAC' : '$18 – $35 blended CAC',
-              expectedLtv: isIndianContext ? '₹8,500 – ₹18,000 12-month LTV' : '$280 – $650 12-month LTV',
+              estimatedCac: isIndianContext
+                ? '₹450 – ₹850 blended pilot CAC'
+                : '$18 – $35 blended CAC',
+              expectedLtv: isIndianContext
+                ? '₹8,500 – ₹18,000 12-month LTV'
+                : '$280 – $650 12-month LTV',
             },
             risks: [`Early churn if ${cleanMarket} does not see fast initial value`],
             validationExperiment: {
@@ -2901,8 +3030,12 @@ export function buildDynamicDossier(params: {
               positioning: 'International award-winning Indian fine cacao',
               targetMarket: 'Gourmet Indian consumers & festive gifting',
               pricing: '₹275 – ₹450 per 68g bar',
-              differentiation: 'Growing and fermenting own cacao in Kerala; won International Chocolate Awards.',
-              growthIndicators: ['Modern trade presence in Foodhall/Nature Basket', 'Strong festive e-commerce traction'],
+              differentiation:
+                'Growing and fermenting own cacao in Kerala; won International Chocolate Awards.',
+              growthIndicators: [
+                'Modern trade presence in Foodhall/Nature Basket',
+                'Strong festive e-commerce traction',
+              ],
               verificationStatus: 'VERIFIED',
               sources: ['Industry Benchmark Database 2024'],
             },
@@ -2913,11 +3046,16 @@ export function buildDynamicDossier(params: {
               geography: 'Mumbai, India',
               foundedYear: '2022',
               product: 'Craft bean-to-bar chocolates and craft pod-to-bar confectionery',
-              positioning: 'South Asian specialty origin storytelling & brutalist aesthetic packaging',
+              positioning:
+                'South Asian specialty origin storytelling & brutalist aesthetic packaging',
               targetMarket: 'Aspirational urban millennials & design-conscious culinary consumers',
               pricing: '₹395 – ₹650 per bar',
-              differentiation: 'Direct estate single-origin bean traceability with bespoke culinary fermentation.',
-              growthIndicators: ['Flagship specialty roastery retail traffic', 'High D2C sell-out velocity'],
+              differentiation:
+                'Direct estate single-origin bean traceability with bespoke culinary fermentation.',
+              growthIndicators: [
+                'Flagship specialty roastery retail traffic',
+                'High D2C sell-out velocity',
+              ],
               verificationStatus: 'VERIFIED',
               sources: ['Industry Benchmark Database 2024'],
             },
@@ -2930,17 +3068,22 @@ export function buildDynamicDossier(params: {
               geography: 'San Francisco, CA',
               foundedYear: '2010',
               product: 'Single-origin 70% bean-to-bar craft chocolate bars and hot chocolate',
-              positioning: 'Pure two-ingredient chocolate (cacao + organic sugar) with zero vanilla or cocoa butter added',
+              positioning:
+                'Pure two-ingredient chocolate (cacao + organic sugar) with zero vanilla or cocoa butter added',
               targetMarket: 'Craft chocolate purists and luxury culinary gifters',
               pricing: '$12 – $16 per 56g bar',
-              differentiation: 'Complete farm-gate sourcing transparency with annual sourcing reports.',
-              growthIndicators: ['Flagship factory tasting rooms in SF and Tokyo', 'High-end specialty wholesale'],
+              differentiation:
+                'Complete farm-gate sourcing transparency with annual sourcing reports.',
+              growthIndicators: [
+                'Flagship factory tasting rooms in SF and Tokyo',
+                'High-end specialty wholesale',
+              ],
               verificationStatus: 'VERIFIED',
               sources: ['Specialty Food Association 2024'],
             },
             {
               id: 'emp-choc-02',
-              name: 'Tony\'s Chocolonely',
+              name: "Tony's Chocolonely",
               website: 'https://tonyschocolonely.com',
               geography: 'Amsterdam / Global',
               foundedYear: '2005',
@@ -2948,32 +3091,37 @@ export function buildDynamicDossier(params: {
               positioning: 'Mission-driven ethical chocolate ending modern slavery in West Africa',
               targetMarket: 'Ethical consumer mainstream and socially conscious grocery shoppers',
               pricing: '$5.50 – $7.50 per 180g bar',
-              differentiation: 'Direct bean traceability with 5 sourcing principles and open-source supply chain.',
-              growthIndicators: ['Over €150M annual revenue', 'Fastest growing chocolate brand in US specialty retail'],
+              differentiation:
+                'Direct bean traceability with 5 sourcing principles and open-source supply chain.',
+              growthIndicators: [
+                'Over €150M annual revenue',
+                'Fastest growing chocolate brand in US specialty retail',
+              ],
               verificationStatus: 'VERIFIED',
               sources: ['Impact Report 2024'],
             },
           ]
-      : (knownCompetitors.length > 0 ? knownCompetitors.slice(0, 3) : [`${cleanIndustry} Leader (${cleanGeo})`]).map(
-          (compName, idx) => ({
-            id: `emp-dyn-${idx + 1}`,
-            name: compName,
-            website: '',
-            geography: cleanGeo,
-            foundedYear: 'Established',
-            product: `${cleanIndustry} incumbent solution`,
-            positioning: `Competing for ${cleanMarket} in ${cleanGeo}`,
-            targetMarket: cleanMarket,
-            pricing: willingnessToPay.estimatedPriceRange,
-            differentiation:
-              idx === 0
-                ? 'Broad incumbent distribution and brand recall'
-                : 'Category-specific alternative targeting active segment share',
-            growthIndicators: [`Active category presence across ${cleanGeo}`],
-            verificationStatus: 'UNVERIFIED' as const,
-            sources: ['Idea Understanding & Market Benchmark'],
-          })
-        ),
+      : (knownCompetitors.length > 0
+          ? knownCompetitors.slice(0, 3)
+          : [`${cleanIndustry} Leader (${cleanGeo})`]
+        ).map((compName, idx) => ({
+          id: `emp-dyn-${idx + 1}`,
+          name: compName,
+          website: '',
+          geography: cleanGeo,
+          foundedYear: 'Established',
+          product: `${cleanIndustry} incumbent solution`,
+          positioning: `Competing for ${cleanMarket} in ${cleanGeo}`,
+          targetMarket: cleanMarket,
+          pricing: willingnessToPay.estimatedPriceRange,
+          differentiation:
+            idx === 0
+              ? 'Broad incumbent distribution and brand recall'
+              : 'Category-specific alternative targeting active segment share',
+          growthIndicators: [`Active category presence across ${cleanGeo}`],
+          verificationStatus: 'UNVERIFIED' as const,
+          sources: ['Idea Understanding & Market Benchmark'],
+        })),
     conversationalHistory: [
       {
         id: 'msg-init',
@@ -2984,13 +3132,17 @@ export function buildDynamicDossier(params: {
         timestamp: new Date().toISOString(),
         suggestedActions: isChocolate
           ? [
-              isIndianContext ? 'Can I start this chocolate business with ₹5 lakh?' : 'Can I launch this chocolate brand with $10,000?',
+              isIndianContext
+                ? 'Can I start this chocolate business with ₹5 lakh?'
+                : 'Can I launch this chocolate brand with $10,000?',
               'Explore corporate gifting & festive hamper pricing',
               'Review thermal cold-chain packaging stress tests',
               'Compare direct bean-to-bar vs co-packing economics',
             ]
           : [
-              isIndianContext ? 'Can I start this business with ₹5 lakh?' : 'Can I start this with $5,000?',
+              isIndianContext
+                ? 'Can I start this business with ₹5 lakh?'
+                : 'Can I start this with $5,000?',
               'Explore premium gifting opportunities',
               'Compare B2B vs D2C models',
             ],
@@ -3004,7 +3156,6 @@ export function buildDynamicDossier(params: {
 
   return report;
 }
-
 
 export interface DynamicWeeklyPlan {
   week: string;
@@ -3540,8 +3691,13 @@ export function deriveSwotAnalysis(report: ResearchReport): SwotAnalysisReport {
     {
       id: 's-1',
       category: 'strength',
-      statement: report.validationScorecard?.strategicWedge || report.marketOpportunities[0] || 'Differentiated value proposition with clear focus',
-      detail: report.validationScorecard?.goodNews || 'High product relevance with strong intent from initial target customer archetype.',
+      statement:
+        report.validationScorecard?.strategicWedge ||
+        report.marketOpportunities[0] ||
+        'Differentiated value proposition with clear focus',
+      detail:
+        report.validationScorecard?.goodNews ||
+        'High product relevance with strong intent from initial target customer archetype.',
       isAssumption: false,
       confidence: 88,
       importance: 'high',
@@ -3561,7 +3717,9 @@ export function deriveSwotAnalysis(report: ResearchReport): SwotAnalysisReport {
       id: 's-3',
       category: 'strength',
       statement: 'High Organic Problem Urgency',
-      detail: report.customerPainPoints?.[0]?.title ? `Directly relieves: ${report.customerPainPoints[0].title}` : 'Unlocks high pain reduction compared to current manual alternatives.',
+      detail: report.customerPainPoints?.[0]?.title
+        ? `Directly relieves: ${report.customerPainPoints[0].title}`
+        : 'Unlocks high pain reduction compared to current manual alternatives.',
       isAssumption: false,
       confidence: 80,
       importance: 'medium',
@@ -3573,18 +3731,25 @@ export function deriveSwotAnalysis(report: ResearchReport): SwotAnalysisReport {
     {
       id: 'w-1',
       category: 'weakness',
-      statement: report.risksAndChallenges?.[0]?.risk || 'Early lack of brand awareness against established category players',
-      detail: report.validationScorecard?.theCatch || 'Customer acquisition costs may spike if initial organic wedge does not convert.',
+      statement:
+        report.risksAndChallenges?.[0]?.risk ||
+        'Early lack of brand awareness against established category players',
+      detail:
+        report.validationScorecard?.theCatch ||
+        'Customer acquisition costs may spike if initial organic wedge does not convert.',
       isAssumption: true,
       confidence: 75,
       importance: 'high',
-      counterAction: report.risksAndChallenges?.[0]?.mitigation || 'Leverage hyper-targeted niche channels and founder-led content before paid spend.',
+      counterAction:
+        report.risksAndChallenges?.[0]?.mitigation ||
+        'Leverage hyper-targeted niche channels and founder-led content before paid spend.',
     },
     {
       id: 'w-2',
       category: 'weakness',
       statement: 'Lean Operational Bandwidth',
-      detail: 'Single founder / small team capacity restricts multi-channel execution simultaneously.',
+      detail:
+        'Single founder / small team capacity restricts multi-channel execution simultaneously.',
       isAssumption: false,
       confidence: 90,
       importance: 'medium',
@@ -3596,7 +3761,9 @@ export function deriveSwotAnalysis(report: ResearchReport): SwotAnalysisReport {
     {
       id: 'o-1',
       category: 'opportunity',
-      statement: report.marketOpportunities?.[0] || 'Underserved niche segment overlooked by legacy incumbents',
+      statement:
+        report.marketOpportunities?.[0] ||
+        'Underserved niche segment overlooked by legacy incumbents',
       detail: 'Incumbents are slow to personalize and charge high enterprise minimums.',
       isAssumption: false,
       confidence: 85,
@@ -3606,7 +3773,9 @@ export function deriveSwotAnalysis(report: ResearchReport): SwotAnalysisReport {
     {
       id: 'o-2',
       category: 'opportunity',
-      statement: report.marketOpportunities?.[1] || 'Expansion into recurring membership or subscription tier',
+      statement:
+        report.marketOpportunities?.[1] ||
+        'Expansion into recurring membership or subscription tier',
       detail: 'Customers seek reliable continuity rather than repetitive one-off ordering.',
       isAssumption: true,
       confidence: 78,
@@ -3619,12 +3788,16 @@ export function deriveSwotAnalysis(report: ResearchReport): SwotAnalysisReport {
     {
       id: 't-1',
       category: 'threat',
-      statement: report.risksAndChallenges?.[1]?.risk || 'Aggressive incumbent price discounting or copycat feature launch',
+      statement:
+        report.risksAndChallenges?.[1]?.risk ||
+        'Aggressive incumbent price discounting or copycat feature launch',
       detail: 'Established brands have greater capital reserves for customer subsidization.',
       isAssumption: true,
       confidence: 72,
       importance: 'high',
-      counterAction: report.risksAndChallenges?.[1]?.mitigation || 'Compete on specialized customer trust, speed, and craftsmanship rather than race-to-bottom pricing.',
+      counterAction:
+        report.risksAndChallenges?.[1]?.mitigation ||
+        'Compete on specialized customer trust, speed, and craftsmanship rather than race-to-bottom pricing.',
     },
     {
       id: 't-2',
@@ -3654,15 +3827,22 @@ export function derivePorterForces(report: ResearchReport): PorterForcesReport {
   }
 
   const isStrongSignal = report.viabilitySignal === 'Strong Fit';
-  const competitorIntensity = report.competitorLandscapeSummary?.toLowerCase().includes('saturated') ? 4 : isStrongSignal ? 2 : 3;
+  const competitorIntensity = report.competitorLandscapeSummary?.toLowerCase().includes('saturated')
+    ? 4
+    : isStrongSignal
+      ? 2
+      : 3;
 
   const competitiveRivalry: PorterForceItem = {
     id: 'pf-1',
     name: 'Competitive Rivalry',
     intensity: competitorIntensity >= 4 ? 'High' : competitorIntensity === 3 ? 'Medium' : 'Low',
     score: competitorIntensity,
-    summary: report.competitorLandscapeSummary || 'Established players dominate top search queries, but lack hyper-personalized offerings.',
-    strategicDefense: 'Differentiate with distinct brand personality, speed of delivery, and transparent pricing.',
+    summary:
+      report.competitorLandscapeSummary ||
+      'Established players dominate top search queries, but lack hyper-personalized offerings.',
+    strategicDefense:
+      'Differentiate with distinct brand personality, speed of delivery, and transparent pricing.',
   };
 
   const threatOfNewEntrants: PorterForceItem = {
@@ -3670,8 +3850,10 @@ export function derivePorterForces(report: ResearchReport): PorterForcesReport {
     name: 'Threat of New Entrants',
     intensity: 'Medium',
     score: 3,
-    summary: 'Low barrier to basic entry, but moderate-to-high moat in customer retention and brand equity.',
-    strategicDefense: 'Build defensibility through proprietary customer data, community loyalty, and superior product experience.',
+    summary:
+      'Low barrier to basic entry, but moderate-to-high moat in customer retention and brand equity.',
+    strategicDefense:
+      'Build defensibility through proprietary customer data, community loyalty, and superior product experience.',
   };
 
   const threatOfSubstitutes: PorterForceItem = {
@@ -3679,7 +3861,8 @@ export function derivePorterForces(report: ResearchReport): PorterForcesReport {
     name: 'Threat of Substitutes',
     intensity: isStrongSignal ? 'Low' : 'Medium',
     score: isStrongSignal ? 2 : 3,
-    summary: 'Generic alternatives and DIY workarounds exist, but lack the dedicated end-to-end outcome.',
+    summary:
+      'Generic alternatives and DIY workarounds exist, but lack the dedicated end-to-end outcome.',
     strategicDefense: 'Clearly demonstrate ROI or time savings over manual workarounds.',
   };
 
@@ -3688,7 +3871,8 @@ export function derivePorterForces(report: ResearchReport): PorterForcesReport {
     name: 'Supplier Power',
     intensity: 'Low',
     score: 2,
-    summary: 'Multiple commoditized upstream vendors and service providers exist with low switching costs.',
+    summary:
+      'Multiple commoditized upstream vendors and service providers exist with low switching costs.',
     strategicDefense: 'Maintain multiple supplier relationships to negotiate volume-based pricing.',
   };
 
@@ -3697,12 +3881,20 @@ export function derivePorterForces(report: ResearchReport): PorterForcesReport {
     name: 'Buyer Power',
     intensity: 'Medium',
     score: 3,
-    summary: 'Buyers have easy access to price comparison, but demonstrate high willingness-to-pay for authentic quality.',
-    strategicDefense: 'Offer a risk-free trial or starter kit to eliminate initial decision friction.',
+    summary:
+      'Buyers have easy access to price comparison, but demonstrate high willingness-to-pay for authentic quality.',
+    strategicDefense:
+      'Offer a risk-free trial or starter kit to eliminate initial decision friction.',
   };
 
   const overallThreatScore = Math.round(
-    ((competitiveRivalry.score + threatOfNewEntrants.score + threatOfSubstitutes.score + supplierPower.score + buyerPower.score) / 25) * 100
+    ((competitiveRivalry.score +
+      threatOfNewEntrants.score +
+      threatOfSubstitutes.score +
+      supplierPower.score +
+      buyerPower.score) /
+      25) *
+      100
   );
 
   return {
@@ -3745,8 +3937,10 @@ export function derivePestleAnalysis(report: ResearchReport): PestleReport {
       category: 'Social',
       impact: 'Favorable',
       title: 'Consumer Shift Toward Quality & Craftsmanship',
-      summary: 'Strong demographic trend toward premium, transparent, and ethically-sourced brands.',
-      strategicAction: 'Highlight origin transparency and customer stories across brand collateral.',
+      summary:
+        'Strong demographic trend toward premium, transparent, and ethically-sourced brands.',
+      strategicAction:
+        'Highlight origin transparency and customer stories across brand collateral.',
     },
     {
       id: 'pestle-t',
@@ -3754,7 +3948,8 @@ export function derivePestleAnalysis(report: ResearchReport): PestleReport {
       impact: 'Favorable',
       title: 'Low-Cost Digital Infrastructure & Automation',
       summary: 'Cloud commerce and AI tools significantly lower Day-1 operational overhead.',
-      strategicAction: 'Leverage automated workflows to maintain lean overhead and rapid iteration.',
+      strategicAction:
+        'Leverage automated workflows to maintain lean overhead and rapid iteration.',
     },
     {
       id: 'pestle-l',
@@ -3770,7 +3965,8 @@ export function derivePestleAnalysis(report: ResearchReport): PestleReport {
       impact: 'Favorable',
       title: 'Sustainable Packaging & Footprint Preference',
       summary: 'Growing customer expectation for recyclable materials and conscious logistics.',
-      strategicAction: 'Use plastic-free or minimal recyclable packaging as a distinctive marketing hook.',
+      strategicAction:
+        'Use plastic-free or minimal recyclable packaging as a distinctive marketing hook.',
     },
   ];
 

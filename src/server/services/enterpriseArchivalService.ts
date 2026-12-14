@@ -6,9 +6,7 @@
 import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 import { brandAssetRepository } from '../repositories/brandAssetRepository';
-import type {
-  UnifiedBrandAssetEntity,
-} from '../types/assetLibrary';
+import type { UnifiedBrandAssetEntity } from '../types/assetLibrary';
 import type {
   RetentionScheduleType,
   RetentionPolicyEntity,
@@ -35,31 +33,36 @@ export class EnterpriseArchivalService {
       days: 2555, // 7 years
       name: 'Statutory Tax & Financial Records',
       legalBasis: 'Indian Income Tax Act 1961 Sec 44AA / Companies Act 2013 Sec 128',
-      description: 'Preserves all commercial invoices, price tags, packaging dielines with statutory MRP declarations, and financial collateral for 7 years.',
+      description:
+        'Preserves all commercial invoices, price tags, packaging dielines with statutory MRP declarations, and financial collateral for 7 years.',
     },
     IP_TRADEMARK: {
       days: 3650, // 10 years
       name: 'Registered Trademarks & Brand Identifiers',
       legalBasis: 'Trade Marks Act 1999 (Sec 25) / Design Registration Rules',
-      description: 'Maintains master vector marks, registered brand logotypes, and core brand guidelines across the standard 10-year registration term.',
+      description:
+        'Maintains master vector marks, registered brand logotypes, and core brand guidelines across the standard 10-year registration term.',
     },
     CONTRACT_RIGHTS: {
       days: 1095, // 3 years
       name: 'Contractual Licenses & Talent Rights',
       legalBasis: 'Indian Limitation Act 1963 / Commercial Rights Agreements',
-      description: 'Protects commercial marketing collateral, influencer assets, and licensed photography for limitation period post-term.',
+      description:
+        'Protects commercial marketing collateral, influencer assets, and licensed photography for limitation period post-term.',
     },
     GENERAL_MARKETING: {
       days: 730, // 2 years
       name: 'General Marketing & Social Campaigns',
       legalBasis: 'Enterprise Brand Governance & Digital Hygiene Policy',
-      description: 'Sunsets seasonal social campaigns, expired promotions, and routine advertising collateral after 2 years.',
+      description:
+        'Sunsets seasonal social campaigns, expired promotions, and routine advertising collateral after 2 years.',
     },
     PERMANENT_HISTORICAL: {
       days: -1, // Never purges
       name: 'Permanent Historical Master Archive',
       legalBasis: 'Corporate Heritage & Master IP Repository Policy',
-      description: 'Indefinitely preserves founding identity marks, origin story assets, and landmark milestone collateral. Never eligible for automated purging.',
+      description:
+        'Indefinitely preserves founding identity marks, origin story assets, and landmark milestone collateral. Never eligible for automated purging.',
     },
   };
 
@@ -90,7 +93,9 @@ export class EnterpriseArchivalService {
         updatedAt: now,
       };
 
-      await db.doc<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies/${policyId}`).set(policy);
+      await db
+        .doc<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies/${policyId}`)
+        .set(policy);
       seeded.push(policy);
     }
 
@@ -102,7 +107,8 @@ export class EnterpriseArchivalService {
     policyData: Partial<RetentionPolicyEntity>
   ): Promise<RetentionPolicyEntity> {
     const now = new Date().toISOString();
-    const policyId = policyData.policyId || `pol_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const policyId =
+      policyData.policyId || `pol_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const scheduleType = policyData.scheduleType || 'GENERAL_MARKETING';
     const defaultDays = this.DEFAULT_STATUTORY_SCHEDULES[scheduleType]?.days ?? 730;
 
@@ -111,26 +117,39 @@ export class EnterpriseArchivalService {
       workspaceId,
       name: policyData.name || `${scheduleType} Policy`,
       scheduleType,
-      retentionPeriodDays: policyData.retentionPeriodDays !== undefined ? policyData.retentionPeriodDays : defaultDays,
+      retentionPeriodDays:
+        policyData.retentionPeriodDays !== undefined ? policyData.retentionPeriodDays : defaultDays,
       description: policyData.description || 'Custom workspace retention policy',
       autoPurgeAfterRetention: Boolean(policyData.autoPurgeAfterRetention),
-      requiresReviewBeforePurge: policyData.requiresReviewBeforePurge !== undefined ? Boolean(policyData.requiresReviewBeforePurge) : true,
+      requiresReviewBeforePurge:
+        policyData.requiresReviewBeforePurge !== undefined
+          ? Boolean(policyData.requiresReviewBeforePurge)
+          : true,
       legalBasis: policyData.legalBasis || 'Enterprise Archival Schedule',
       createdAt: now,
       updatedAt: now,
     };
 
-    await db.doc<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies/${policyId}`).set(policy);
+    await db
+      .doc<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies/${policyId}`)
+      .set(policy);
     return policy;
   }
 
   public async listRetentionPolicies(workspaceId: string): Promise<RetentionPolicyEntity[]> {
-    const snap = await db.collection<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies`).get();
+    const snap = await db
+      .collection<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies`)
+      .get();
     return snap.docs.map((d) => d.data()).filter((d): d is RetentionPolicyEntity => Boolean(d));
   }
 
-  public async getRetentionPolicy(workspaceId: string, policyId: string): Promise<RetentionPolicyEntity | null> {
-    const snap = await db.doc<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies/${policyId}`).get();
+  public async getRetentionPolicy(
+    workspaceId: string,
+    policyId: string
+  ): Promise<RetentionPolicyEntity | null> {
+    const snap = await db
+      .doc<RetentionPolicyEntity>(`workspaces/${workspaceId}/retentionPolicies/${policyId}`)
+      .get();
     if (!snap.exists || !snap.data()) return null;
     return snap.data() ?? null;
   }
@@ -151,7 +170,9 @@ export class EnterpriseArchivalService {
 
     const policies = await this.getOrSeedDefaultPolicies(workspaceId);
     const policy = policies.find((p) => p.scheduleType === scheduleType);
-    const retentionDays = policy ? policy.retentionPeriodDays : this.DEFAULT_STATUTORY_SCHEDULES[scheduleType].days;
+    const retentionDays = policy
+      ? policy.retentionPeriodDays
+      : this.DEFAULT_STATUTORY_SCHEDULES[scheduleType].days;
 
     let retentionExpiresAt: string | null;
     if (retentionDays > 0) {
@@ -176,7 +197,9 @@ export class EnterpriseArchivalService {
       actorId,
       actorRole: 'compliance_officer',
       reason: `Assigned statutory retention policy ${scheduleType} (${retentionDays === -1 ? 'Indefinite' : `${retentionDays} days`})`,
-      assetChecksumSha256: asset.verifiedMetadata?.checksumSha256 || this.calculateSha256(asset.svgContent || asset.name),
+      assetChecksumSha256:
+        asset.verifiedMetadata?.checksumSha256 ||
+        this.calculateSha256(asset.svgContent || asset.name),
       metadataSnapshot: {
         scheduleType,
         retentionExpiresAt,
@@ -243,7 +266,9 @@ export class EnterpriseArchivalService {
       actorId: placedByUserId,
       actorRole: 'legal_counsel',
       reason: `Litigation Hold applied for matter: ${matterReference} (${reason})`,
-      assetChecksumSha256: asset.verifiedMetadata?.checksumSha256 || this.calculateSha256(asset.svgContent || asset.name),
+      assetChecksumSha256:
+        asset.verifiedMetadata?.checksumSha256 ||
+        this.calculateSha256(asset.svgContent || asset.name),
       metadataSnapshot: {
         holdId,
         reason,
@@ -268,7 +293,9 @@ export class EnterpriseArchivalService {
     const holdRef = db.doc<LegalHoldRecord>(`workspaces/${workspaceId}/legalHolds/${holdId}`);
     const snap = await holdRef.get();
     if (!snap.exists || !snap.data()) {
-      throw new Error(`LEGAL_HOLD_NOT_FOUND: Legal hold ${holdId} does not exist in workspace ${workspaceId}`);
+      throw new Error(
+        `LEGAL_HOLD_NOT_FOUND: Legal hold ${holdId} does not exist in workspace ${workspaceId}`
+      );
     }
 
     const hold = snap.data()!;
@@ -320,7 +347,9 @@ export class EnterpriseArchivalService {
         actorId: releasedByUserId,
         actorRole: 'legal_counsel',
         reason: `Litigation Hold released: ${releaseReason} (Matter: ${hold.matterReference})`,
-        assetChecksumSha256: asset.verifiedMetadata?.checksumSha256 || this.calculateSha256(asset.svgContent || asset.name),
+        assetChecksumSha256:
+          asset.verifiedMetadata?.checksumSha256 ||
+          this.calculateSha256(asset.svgContent || asset.name),
         metadataSnapshot: {
           holdId,
           releaseReason,
@@ -345,7 +374,9 @@ export class EnterpriseArchivalService {
       query = query.where('status', '==', status);
     }
     const snap = await query.get();
-    return snap.docs.map((d: any) => d.data() as LegalHoldRecord).filter((d: any): d is LegalHoldRecord => Boolean(d));
+    return snap.docs
+      .map((d: any) => d.data() as LegalHoldRecord)
+      .filter((d: any): d is LegalHoldRecord => Boolean(d));
   }
 
   public async hasActiveLegalHold(workspaceId: string, assetId: string): Promise<boolean> {
@@ -369,17 +400,24 @@ export class EnterpriseArchivalService {
       ...event,
     };
 
-    await db.doc<ChainOfCustodyEvent>(`workspaces/${event.workspaceId}/chainOfCustody/${eventId}`).set(fullEvent);
+    await db
+      .doc<ChainOfCustodyEvent>(`workspaces/${event.workspaceId}/chainOfCustody/${eventId}`)
+      .set(fullEvent);
     return fullEvent;
   }
 
-  public async getChainOfCustody(workspaceId: string, assetId: string): Promise<ChainOfCustodyEvent[]> {
+  public async getChainOfCustody(
+    workspaceId: string,
+    assetId: string
+  ): Promise<ChainOfCustodyEvent[]> {
     const snap = await db
       .collection<ChainOfCustodyEvent>(`workspaces/${workspaceId}/chainOfCustody`)
       .where('assetId', '==', assetId)
       .get();
 
-    const events = snap.docs.map((d) => d.data()).filter((d): d is ChainOfCustodyEvent => Boolean(d));
+    const events = snap.docs
+      .map((d) => d.data())
+      .filter((d): d is ChainOfCustodyEvent => Boolean(d));
     return events.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   }
 
@@ -388,8 +426,8 @@ export class EnterpriseArchivalService {
   // ===========================================================================
 
   private readonly STORAGE_CLASS_RATES_PER_GB_MONTH: Record<CloudStorageClass, number> = {
-    STANDARD: 0.020, // 2.0 cents
-    NEARLINE: 0.010, // 1.0 cent (50% reduction)
+    STANDARD: 0.02, // 2.0 cents
+    NEARLINE: 0.01, // 1.0 cent (50% reduction)
     COLDLINE: 0.004, // 0.4 cents (80% reduction)
     ARCHIVE: 0.0012, // 0.12 cents (94% reduction)
   };
@@ -441,7 +479,9 @@ export class EnterpriseArchivalService {
       actorId,
       actorRole: 'storage_orchestrator',
       reason: `Tiered storage class from ${currentClass} to ${targetStorageClass} (Est. Monthly Cost: $${(monthlyCostEstimatedCents / 100).toFixed(4)})`,
-      assetChecksumSha256: asset.verifiedMetadata?.checksumSha256 || this.calculateSha256(asset.svgContent || asset.name),
+      assetChecksumSha256:
+        asset.verifiedMetadata?.checksumSha256 ||
+        this.calculateSha256(asset.svgContent || asset.name),
       metadataSnapshot: {
         previousClass: currentClass,
         targetClass: targetStorageClass,
@@ -500,7 +540,10 @@ export class EnterpriseArchivalService {
     } else if (isExpired) {
       recommendedAction = 'ELIGIBLE_FOR_DESTRUCTION';
       eligibleForPurge = true;
-    } else if (asset.section === 'Archived' && (!asset.storageClass || asset.storageClass === 'STANDARD')) {
+    } else if (
+      asset.section === 'Archived' &&
+      (!asset.storageClass || asset.storageClass === 'STANDARD')
+    ) {
       recommendedAction = 'TIER_TO_COLDLINE';
       eligibleForPurge = false;
     }
@@ -522,7 +565,9 @@ export class EnterpriseArchivalService {
   /**
    * Evaluates all archived assets across the workspace for compliance, legal holds, and storage costs
    */
-  public async evaluateWorkspaceRetention(workspaceId: string): Promise<WorkspaceRetentionAuditSummary> {
+  public async evaluateWorkspaceRetention(
+    workspaceId: string
+  ): Promise<WorkspaceRetentionAuditSummary> {
     const assets = await brandAssetRepository.listByWorkspace(workspaceId, {
       section: 'Archived',
       limit: 1000,
@@ -585,7 +630,9 @@ export class EnterpriseArchivalService {
     reason = 'Statutory Retention Expiration'
   ): Promise<DisposalCertificate> {
     if (!assetIds || assetIds.length === 0) {
-      throw new Error('NO_ASSETS_SPECIFIED: Cannot execute disposal certificate without asset identifiers.');
+      throw new Error(
+        'NO_ASSETS_SPECIFIED: Cannot execute disposal certificate without asset identifiers.'
+      );
     }
 
     const purgedAssetsInfo: DisposalCertificate['purgedAssets'] = [];
@@ -606,7 +653,8 @@ export class EnterpriseArchivalService {
       if (!asset) continue;
 
       const checksumSha256 =
-        asset.verifiedMetadata?.checksumSha256 || this.calculateSha256(asset.svgContent || asset.name);
+        asset.verifiedMetadata?.checksumSha256 ||
+        this.calculateSha256(asset.svgContent || asset.name);
       const schedule: RetentionScheduleType =
         (asset.retentionSchedule as RetentionScheduleType) || 'GENERAL_MARKETING';
 
@@ -665,7 +713,9 @@ export class EnterpriseArchivalService {
     };
 
     // Store disposal certificate immutably
-    await db.doc<DisposalCertificate>(`workspaces/${workspaceId}/disposalCertificates/${certificateId}`).set(certificate);
+    await db
+      .doc<DisposalCertificate>(`workspaces/${workspaceId}/disposalCertificates/${certificateId}`)
+      .set(certificate);
 
     return certificate;
   }
@@ -674,13 +724,17 @@ export class EnterpriseArchivalService {
     workspaceId: string,
     certificateId: string
   ): Promise<DisposalCertificate | null> {
-    const snap = await db.doc<DisposalCertificate>(`workspaces/${workspaceId}/disposalCertificates/${certificateId}`).get();
+    const snap = await db
+      .doc<DisposalCertificate>(`workspaces/${workspaceId}/disposalCertificates/${certificateId}`)
+      .get();
     if (!snap.exists || !snap.data()) return null;
     return snap.data() ?? null;
   }
 
   public async listDisposalCertificates(workspaceId: string): Promise<DisposalCertificate[]> {
-    const snap = await db.collection<DisposalCertificate>(`workspaces/${workspaceId}/disposalCertificates`).get();
+    const snap = await db
+      .collection<DisposalCertificate>(`workspaces/${workspaceId}/disposalCertificates`)
+      .get();
     return snap.docs.map((d) => d.data()).filter((d): d is DisposalCertificate => Boolean(d));
   }
 

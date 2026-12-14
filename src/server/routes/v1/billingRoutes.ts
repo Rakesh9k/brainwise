@@ -5,6 +5,7 @@
 
 import { Router, Request, Response } from 'express';
 import { db } from '../../db/firestore';
+import { serverConfig } from '../../config/index';
 import { authenticateToken } from '../../middleware/auth';
 import { requireWorkspaceMember, requireWorkspaceRole } from '../../middleware/workspace';
 import {
@@ -24,25 +25,28 @@ import { billingManager } from '../../billing/billingManager';
 import { orderRepository, type BillingOrderEntity } from '../../repositories/orderRepository';
 import type { PaymentRecord } from '../../billing/types';
 
-export const billingRouter = Router({ mergeParams: true });
-export const billingRoutes = billingRouter;
-
-// -------------------------------------------------------------
-// 1. PUBLIC CATALOG ENDPOINTS
-// -------------------------------------------------------------
-billingRouter.get('/plans', (_req: Request, res: Response) => {
+export const billingCatalogRouter = Router();
+billingCatalogRouter.get('/plans', (_req: Request, res: Response) => {
   res.json({
     status: 'success',
     data: { plans: getAllPlans() },
   });
 });
 
-billingRouter.get('/credit-packs', (_req: Request, res: Response) => {
+billingCatalogRouter.get('/credit-packs', (_req: Request, res: Response) => {
   res.json({
     status: 'success',
     data: { packs: getAllCreditPacks() },
   });
 });
+
+export const billingRouter = Router({ mergeParams: true });
+export const billingRoutes = billingRouter;
+
+// -------------------------------------------------------------
+// 1. PUBLIC CATALOG ENDPOINTS
+// -------------------------------------------------------------
+billingRouter.use(billingCatalogRouter);
 
 // -------------------------------------------------------------
 // 2. WORKSPACE CHECKOUT & PAYMENT VERIFICATION (AUTHENTICATED + WORKSPACE SCOPED)
@@ -50,144 +54,214 @@ billingRouter.get('/credit-packs', (_req: Request, res: Response) => {
 billingRouter.use(authenticateToken);
 billingRouter.use(requireWorkspaceMember);
 
+function resolveSafeReturnUrl(rawReturnUrl: unknown): string {
+  const appBaseUrl = process.env.VITE_APP_URL || 'http://localhost:5173';
+  const defaultReturnUrl = `${appBaseUrl}/settings?tab=subscription-billing`;
+  if (typeof rawReturnUrl !== 'string' || !rawReturnUrl.trim()) {
+    return defaultReturnUrl;
+  }
+
+  const allowedOrigins = new Set<string>(serverConfig.corsOrigins);
+  try {
+    allowedOrigins.add(new URL(appBaseUrl).origin);
+  } catch {
+    // Ignore malformed VITE_APP_URL fallback
+  }
+
+  try {
+    const parsed = new URL(rawReturnUrl.trim());
+    if (
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      allowedOrigins.has(parsed.origin)
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to defaultReturnUrl on malformed URLs
+  }
+  return defaultReturnUrl;
+}
+
 billingRouter.post(
   '/checkout',
   requireWorkspaceRole(['owner', 'admin']),
   async (req: Request, res: Response): Promise<void> => {
     try {
       const workspaceId = req.workspace!.workspaceId;
-    const {
-      type,
-      planId,
-      billingCycle = 'monthly',
-      packId,
-      currency = 'INR',
-      customerEmail = 'founder@workspace.com',
-      customerName = 'Founder',
-      customerPhone,
-      customerGstin,
-      returnUrl = 'http://localhost:5173/settings?tab=subscription-billing',
-    } = req.body;
+      const {
+        type,
+        planId,
+        billingCycle = 'monthly',
+        packId,
+        currency = 'INR',
+        customerEmail = 'founder@workspace.com',
+        customerName = 'Founder',
+        customerPhone,
+        customerGstin,
+        returnUrl: rawReturnUrl,
+      } = req.body;
+      const returnUrl = resolveSafeReturnUrl(rawReturnUrl);
 
-    if (!workspaceId) {
-      res.status(400).json({ status: 'error', error: { message: 'Workspace ID required' } });
-      return;
-    }
+      if (!workspaceId) {
+        res.status(400).json({ status: 'error', error: { message: 'Workspace ID required' } });
+        return;
+      }
 
-    if (type === 'credit_pack') {
-      if (!packId) {
+      if (type === 'credit_pack') {
+        if (!packId) {
+          res.status(400).json({
+            status: 'error',
+            error: { message: 'packId required for credit_pack checkout' },
+          });
+          return;
+        }
+        const session = await creditPackService.createPackOrder({
+          workspaceId,
+          packId,
+          customerEmail,
+          customerName,
+          customerPhone,
+          customerGstin,
+          returnUrl,
+        });
+        res.status(200).json({ status: 'success', data: session });
+        return;
+      }
+
+      // Default: Subscription checkout
+      const requestedPlanId =
+        typeof planId === 'string' && planId.trim() ? planId.trim().toLowerCase() : 'professional';
+      if (requestedPlanId === 'free') {
         res.status(400).json({
           status: 'error',
-          error: { message: 'packId required for credit_pack checkout' },
+          error: {
+            code: 'INVALID_PLAN_FOR_CHECKOUT',
+            message: 'Free plan does not require payment checkout.',
+          },
         });
         return;
       }
-      const session = await creditPackService.createPackOrder({
+      if (billingCycle !== 'monthly' && billingCycle !== 'annual') {
+        res.status(400).json({
+          status: 'error',
+          error: {
+            code: 'INVALID_BILLING_CYCLE',
+            message: 'billingCycle must be monthly or annual.',
+          },
+        });
+        return;
+      }
+      if (currency !== 'INR' && currency !== 'USD') {
+        res.status(400).json({
+          status: 'error',
+          error: { code: 'INVALID_CURRENCY', message: 'currency must be INR or USD.' },
+        });
+        return;
+      }
+
+      let plan;
+      try {
+        plan = getPlan(requestedPlanId);
+      } catch {
+        res.status(400).json({
+          status: 'error',
+          error: { code: 'PLAN_NOT_FOUND', message: `Unknown planId: ${requestedPlanId}` },
+        });
+        return;
+      }
+      const { totalAmount } = calculatePlanAmount(plan.planId, billingCycle, currency);
+      const taxAmount = Number((totalAmount * GST_RATE).toFixed(2));
+      const grandTotal = Number((totalAmount + taxAmount).toFixed(2));
+
+      const orderId = `order_sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const paymentId = `pay_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+      const provider = billingManager.getProvider();
+      const session = await provider.createCheckoutSession({
+        orderId,
+        orderAmount: grandTotal,
+        orderCurrency: currency,
+        customerEmail,
+        customerPhone,
+        customerName,
+        returnUrl,
+        metadata: {
+          workspaceId,
+          planId: plan.planId,
+          billingCycle,
+        },
+      });
+
+      const now = new Date().toISOString();
+      const paymentRecord: PaymentRecord = {
+        paymentId,
+        orderId,
         workspaceId,
-        packId,
+        amount: grandTotal,
+        currency,
+        baseAmount: totalAmount,
+        taxAmount,
+        taxRate: GST_RATE,
+        status: 'created',
+        type: 'subscription',
+        itemReferenceId: plan.planId,
+        providerName: 'cashfree',
+        customerEmail,
+        customerPhone,
+        customerGstin,
+        createdAt: now,
+      };
+
+      await db
+        .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${paymentId}`)
+        .set(paymentRecord);
+
+      const orderEntity: BillingOrderEntity = {
+        orderId,
+        cfOrderId: (session as any).cfOrderId,
+        workspaceId,
+        userId: (req as any).user?.uid,
+        type: 'subscription',
+        itemReferenceId: plan.planId,
+        billingCycle,
+        amount: grandTotal,
+        baseAmount: totalAmount,
+        taxAmount,
+        currency,
+        status: 'CREATED',
+        paymentSessionId: session.paymentSessionId,
+        checkoutUrl: session.checkoutUrl,
         customerEmail,
         customerName,
         customerPhone,
         customerGstin,
-        returnUrl,
+        metadata: {
+          planId: plan.planId,
+          billingCycle,
+          paymentId,
+        },
+        createdAt: now,
+        updatedAt: now,
+      };
+      await orderRepository.create(orderEntity);
+
+      res.status(200).json({
+        status: 'success',
+        data: {
+          paymentSessionId: session.paymentSessionId,
+          checkoutUrl: session.checkoutUrl,
+          orderId,
+          paymentId,
+          totalAmount: grandTotal,
+          environment: (provider as { environment?: string }).environment || 'sandbox',
+        },
       });
-      res.status(200).json({ status: 'success', data: session });
-      return;
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      res.status(500).json({ status: 'error', error: { message: errorMsg } });
     }
-
-    // Default: Subscription checkout
-    const plan = getPlan(planId || 'professional');
-    const { totalAmount } = calculatePlanAmount(plan.planId, billingCycle, currency);
-    const taxAmount = Number((totalAmount * GST_RATE).toFixed(2));
-    const grandTotal = Number((totalAmount + taxAmount).toFixed(2));
-
-    const orderId = `order_sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const paymentId = `pay_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-
-    const provider = billingManager.getProvider();
-    const session = await provider.createCheckoutSession({
-      orderId,
-      orderAmount: grandTotal,
-      orderCurrency: currency,
-      customerEmail,
-      customerPhone,
-      customerName,
-      returnUrl,
-      metadata: {
-        workspaceId,
-        planId: plan.planId,
-        billingCycle,
-      },
-    });
-
-    const now = new Date().toISOString();
-    const paymentRecord: PaymentRecord = {
-      paymentId,
-      orderId,
-      workspaceId,
-      amount: grandTotal,
-      currency,
-      baseAmount: totalAmount,
-      taxAmount,
-      taxRate: GST_RATE,
-      status: 'created',
-      type: 'subscription',
-      itemReferenceId: plan.planId,
-      providerName: 'cashfree',
-      customerEmail,
-      customerPhone,
-      customerGstin,
-      createdAt: now,
-    };
-
-    await db
-      .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${paymentId}`)
-      .set(paymentRecord);
-
-    const orderEntity: BillingOrderEntity = {
-      orderId,
-      cfOrderId: (session as any).cfOrderId,
-      workspaceId,
-      userId: (req as any).user?.uid,
-      type: 'subscription',
-      itemReferenceId: plan.planId,
-      billingCycle,
-      amount: grandTotal,
-      baseAmount: totalAmount,
-      taxAmount,
-      currency,
-      status: 'CREATED',
-      paymentSessionId: session.paymentSessionId,
-      checkoutUrl: session.checkoutUrl,
-      customerEmail,
-      customerName,
-      customerPhone,
-      customerGstin,
-      metadata: {
-        planId: plan.planId,
-        billingCycle,
-        paymentId,
-      },
-      createdAt: now,
-      updatedAt: now,
-    };
-    await orderRepository.create(orderEntity);
-
-    res.status(200).json({
-      status: 'success',
-      data: {
-        paymentSessionId: session.paymentSessionId,
-        checkoutUrl: session.checkoutUrl,
-        orderId,
-        paymentId,
-        totalAmount: grandTotal,
-      },
-    });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ status: 'error', error: { message: errorMsg } });
   }
-});
+);
 
 billingRouter.post(
   '/verify',
@@ -195,192 +269,230 @@ billingRouter.post(
   async (req: Request, res: Response): Promise<void> => {
     try {
       const workspaceId = req.workspace!.workspaceId;
-    const { orderId, customerBillingAddress } = req.body;
+      const { orderId, customerBillingAddress } = req.body;
 
-    if (!workspaceId || !orderId) {
-      res
-        .status(400)
-        .json({ status: 'error', error: { message: 'workspaceId and orderId required' } });
-      return;
-    }
+      if (!workspaceId || !orderId) {
+        res
+          .status(400)
+          .json({ status: 'error', error: { message: 'workspaceId and orderId required' } });
+        return;
+      }
 
-    // Find payment record by orderId
-    const paymentsSnap = await db
-      .collection<PaymentRecord>(`workspaces/${workspaceId}/payments`)
-      .where('orderId', '==', orderId)
-      .limit(1)
-      .get();
+      // Find payment record by orderId
+      const paymentsSnap = await db
+        .collection<PaymentRecord>(`workspaces/${workspaceId}/payments`)
+        .where('orderId', '==', orderId)
+        .limit(1)
+        .get();
 
-    if (paymentsSnap.empty) {
-      res
-        .status(404)
-        .json({ status: 'error', error: { message: `Payment not found for order: ${orderId}` } });
-      return;
-    }
+      if (paymentsSnap.empty) {
+        res
+          .status(404)
+          .json({ status: 'error', error: { message: `Payment not found for order: ${orderId}` } });
+        return;
+      }
 
-    const paymentDoc = paymentsSnap.docs[0];
-    const payment = paymentDoc?.data();
+      const paymentDoc = paymentsSnap.docs[0];
+      const payment = paymentDoc?.data();
 
-    if (!payment) {
-      res.status(404).json({
-        status: 'error',
-        error: { message: `Payment data not found for order: ${orderId}` },
-      });
-      return;
-    }
+      if (!payment) {
+        res.status(404).json({
+          status: 'error',
+          error: { message: `Payment data not found for order: ${orderId}` },
+        });
+        return;
+      }
 
-    // Idempotent return if already fulfilled
-    if (payment.status === 'successful') {
-      const subscription = await subscriptionEngine.getSubscription(workspaceId);
-      const invoices = await invoiceService.listInvoices(workspaceId);
-      const invoice = invoices.find((inv) => inv.paymentId === payment.paymentId) || null;
-      res.status(200).json({
-        status: 'success',
-        data: {
-          subscription,
-          payment,
-          invoice,
-          alreadyFulfilled: true,
-        },
-      });
-      return;
-    }
-
-    if (payment.type === 'credit_pack') {
-      const result = await creditPackService.completePackPurchase({
-        workspaceId,
-        orderId,
-        customerBillingAddress,
-      });
-      res.status(200).json({ status: 'success', data: result });
-      return;
-    }
-
-    // Fulfill subscription
-    const provider = billingManager.getProvider(payment.providerName);
-    const verification = await provider.verifyPayment(orderId);
-
-    if (!verification.isPaid) {
-      if (verification.paymentStatus === 'pending') {
-        payment.status = 'pending';
-        await db
-          .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${payment.paymentId}`)
-          .set(payment);
-        await orderRepository
-          .update(workspaceId, orderId, { status: 'PENDING' })
-          .catch(() => {});
+      // Idempotent return if already fulfilled
+      if (payment.status === 'successful') {
+        const subscription = await subscriptionEngine.getSubscription(workspaceId);
+        const invoices = await invoiceService.listInvoices(workspaceId);
+        const invoice = invoices.find((inv) => inv.paymentId === payment.paymentId) || null;
         res.status(200).json({
-          status: 'pending',
+          status: 'success',
           data: {
-            orderId,
-            paymentStatus: 'pending',
-            message:
-              'Payment is pending confirmation from gateway. Please wait or check your payment app.',
+            subscription,
+            payment,
+            invoice,
+            alreadyFulfilled: true,
           },
         });
         return;
       }
 
-      payment.status = verification.paymentStatus || 'failed';
-      await db
-        .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${payment.paymentId}`)
-        .set(payment);
+      if (payment.type === 'credit_pack') {
+        const result = await creditPackService.completePackPurchase({
+          workspaceId,
+          orderId,
+          customerBillingAddress,
+        });
+        res.status(200).json({ status: 'success', data: result });
+        return;
+      }
+
+      // Fulfill subscription
+      const provider = billingManager.getProvider(payment.providerName);
+      const verification = await provider.verifyPayment(orderId);
+
+      if (!verification.isPaid) {
+        if (verification.paymentStatus === 'pending') {
+          payment.status = 'pending';
+          await db
+            .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${payment.paymentId}`)
+            .set(payment);
+          await orderRepository.update(workspaceId, orderId, { status: 'PENDING' }).catch(() => {});
+          res.status(200).json({
+            status: 'pending',
+            data: {
+              orderId,
+              paymentStatus: 'pending',
+              message:
+                'Payment is pending confirmation from gateway. Please wait or check your payment app.',
+            },
+          });
+          return;
+        }
+
+        payment.status = verification.paymentStatus || 'failed';
+        await db
+          .doc<PaymentRecord>(`workspaces/${workspaceId}/payments/${payment.paymentId}`)
+          .set(payment);
+        await orderRepository
+          .update(workspaceId, orderId, {
+            status: 'FAILED',
+            failureReason: `Payment verification returned status: ${verification.paymentStatus}`,
+          })
+          .catch(() => {});
+        res.status(400).json({
+          status: 'error',
+          error: {
+            code: 'PAYMENT_VERIFICATION_FAILED',
+            message: `Payment verification failed (status: ${verification.paymentStatus})`,
+          },
+        });
+        return;
+      }
+
+      if (
+        !Number.isFinite(verification.amountPaid) ||
+        Math.round(verification.amountPaid * 100) !== Math.round(payment.amount * 100)
+      ) {
+        res.status(400).json({
+          status: 'error',
+          error: {
+            code: 'PAYMENT_AMOUNT_MISMATCH',
+            message: 'Verified payment amount does not match order amount.',
+          },
+        });
+        return;
+      }
+
+      if (verification.currency.toUpperCase() !== payment.currency.toUpperCase()) {
+        res.status(400).json({
+          status: 'error',
+          error: {
+            code: 'PAYMENT_CURRENCY_MISMATCH',
+            message: 'Verified payment currency does not match order currency.',
+          },
+        });
+        return;
+      }
+
+      if (verification.paymentStatus !== 'successful') {
+        res.status(400).json({
+          status: 'error',
+          error: {
+            code: 'PAYMENT_VERIFICATION_FAILED',
+            message: 'Provider did not confirm the payment as successful.',
+          },
+        });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const paymentRef = db.doc<PaymentRecord>(
+        `workspaces/${workspaceId}/payments/${payment.paymentId}`
+      );
+
+      // Atomically claim subscription fulfillment inside a Firestore transaction
+      const claim = await db.runTransaction(async (tx) => {
+        const freshSnap = await tx.get(paymentRef);
+        const current = freshSnap.exists && freshSnap.data() ? freshSnap.data()! : payment;
+        if (current.status === 'successful') {
+          return { alreadyFulfilled: true, claimedPayment: current };
+        }
+        const nextPayment: PaymentRecord = {
+          ...current,
+          status: 'successful',
+          providerReference: verification.providerReference,
+          paymentMethod: verification.paymentMethod,
+          completedAt: now,
+        };
+        tx.set(paymentRef, nextPayment);
+        return { alreadyFulfilled: false, claimedPayment: nextPayment };
+      });
+
+      if (claim.alreadyFulfilled) {
+        const subscription = await subscriptionEngine.getSubscription(workspaceId);
+        const invoices = await invoiceService.listInvoices(workspaceId);
+        const invoice = invoices.find((inv) => inv.paymentId === payment.paymentId) || null;
+        res.status(200).json({
+          status: 'success',
+          data: {
+            subscription,
+            payment: claim.claimedPayment,
+            invoice,
+            alreadyFulfilled: true,
+          },
+        });
+        return;
+      }
+
+      const claimedPayment = claim.claimedPayment;
+
       await orderRepository
         .update(workspaceId, orderId, {
-          status: 'FAILED',
-          failureReason: `Payment verification returned status: ${verification.paymentStatus}`,
+          status: 'PAID',
+          paidAt: now,
+          providerPaymentId: verification.providerReference,
+          paymentMethod: verification.paymentMethod,
         })
         .catch(() => {});
-      res.status(400).json({
-        status: 'error',
-        error: {
-          code: 'PAYMENT_VERIFICATION_FAILED',
-          message: `Payment verification failed (status: ${verification.paymentStatus})`,
-        },
-      });
-      return;
-    }
 
-    const now = new Date().toISOString();
-    const paymentRef = db.doc<PaymentRecord>(
-      `workspaces/${workspaceId}/payments/${payment.paymentId}`
-    );
+      const existingOrder = await orderRepository.findById(workspaceId, orderId);
+      const resolvedBillingCycle = existingOrder?.billingCycle || 'monthly';
 
-    // Atomically claim subscription fulfillment inside a Firestore transaction
-    const claim = await db.runTransaction(async (tx) => {
-      const freshSnap = await tx.get(paymentRef);
-      const current = freshSnap.exists && freshSnap.data() ? freshSnap.data()! : payment;
-      if (current.status === 'successful') {
-        return { alreadyFulfilled: true, claimedPayment: current };
-      }
-      const nextPayment: PaymentRecord = {
-        ...current,
-        status: 'successful',
-        providerReference: verification.providerReference,
+      const subscription = await subscriptionEngine.activateSubscription({
+        workspaceId,
+        planId: claimedPayment.itemReferenceId,
+        billingCycle: resolvedBillingCycle,
+        currency: claimedPayment.currency,
+        providerSubscriptionId: orderId,
         paymentMethod: verification.paymentMethod,
-        completedAt: now,
-      };
-      tx.set(paymentRef, nextPayment);
-      return { alreadyFulfilled: false, claimedPayment: nextPayment };
-    });
+        paymentId: claimedPayment.paymentId,
+      });
 
-    if (claim.alreadyFulfilled) {
-      const subscription = await subscriptionEngine.getSubscription(workspaceId);
-      const invoices = await invoiceService.listInvoices(workspaceId);
-      const invoice = invoices.find((inv) => inv.paymentId === payment.paymentId) || null;
+      const invoice = await invoiceService.generateInvoice({
+        payment: claimedPayment,
+        customerName: claimedPayment.customerEmail.split('@')[0],
+        customerBillingAddress,
+        customerGstin: claimedPayment.customerGstin,
+      });
+
       res.status(200).json({
         status: 'success',
         data: {
           subscription,
-          payment: claim.claimedPayment,
+          payment: claimedPayment,
           invoice,
-          alreadyFulfilled: true,
         },
       });
-      return;
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      res.status(500).json({ status: 'error', error: { message: errorMsg } });
     }
-
-    const claimedPayment = claim.claimedPayment;
-
-    await orderRepository
-      .update(workspaceId, orderId, {
-        status: 'PAID',
-        paidAt: now,
-        providerPaymentId: verification.providerReference,
-        paymentMethod: verification.paymentMethod,
-      })
-      .catch(() => {});
-
-    const subscription = await subscriptionEngine.activateSubscription({
-      workspaceId,
-      planId: claimedPayment.itemReferenceId,
-      billingCycle: 'monthly', // default monthly unless stored in metadata
-      currency: claimedPayment.currency,
-      providerSubscriptionId: orderId,
-      paymentMethod: verification.paymentMethod,
-      paymentId: claimedPayment.paymentId,
-    });
-
-    const invoice = await invoiceService.generateInvoice({
-      payment: claimedPayment,
-      customerName: claimedPayment.customerEmail.split('@')[0],
-      customerBillingAddress,
-      customerGstin: claimedPayment.customerGstin,
-    });
-
-    res.status(200).json({
-      status: 'success',
-      data: {
-        subscription,
-        payment: claimedPayment,
-        invoice,
-      },
-    });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ status: 'error', error: { message: errorMsg } });
   }
-});
+);
 
 billingRouter.get('/orders', async (req: Request, res: Response): Promise<void> => {
   try {
@@ -421,18 +533,19 @@ billingRouter.post(
   async (req: Request, res: Response): Promise<void> => {
     try {
       const workspaceId = req.workspace!.workspaceId;
-    const { newPlanId, billingCycle } = req.body;
-    const result = await subscriptionEngine.upgradeSubscription({
-      workspaceId,
-      newPlanId,
-      billingCycle,
-    });
-    res.json({ status: 'success', data: result });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ status: 'error', error: { message: errorMsg } });
+      const { newPlanId, billingCycle } = req.body;
+      const result = await subscriptionEngine.upgradeSubscription({
+        workspaceId,
+        newPlanId,
+        billingCycle,
+      });
+      res.json({ status: 'success', data: result });
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      res.status(500).json({ status: 'error', error: { message: errorMsg } });
+    }
   }
-});
+);
 
 billingRouter.post(
   '/subscription/downgrade',
@@ -459,18 +572,19 @@ billingRouter.post(
   async (req: Request, res: Response): Promise<void> => {
     try {
       const workspaceId = req.workspace!.workspaceId;
-    const { immediately, reason } = req.body;
-    const subscription = await subscriptionEngine.cancelSubscription({
-      workspaceId,
-      immediately,
-      reason,
-    });
-    res.json({ status: 'success', data: { subscription } });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ status: 'error', error: { message: errorMsg } });
+      const { immediately, reason } = req.body;
+      const subscription = await subscriptionEngine.cancelSubscription({
+        workspaceId,
+        immediately,
+        reason,
+      });
+      res.json({ status: 'success', data: { subscription } });
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      res.status(500).json({ status: 'error', error: { message: errorMsg } });
+    }
   }
-});
+);
 
 billingRouter.post(
   '/subscription/reactivate',
@@ -655,9 +769,11 @@ adminBillingRouter.post('/refund', async (req: Request, res: Response): Promise<
     const refund = await refundService.processRefund({
       workspaceId,
       paymentId,
-      refundAmount: refundAmount ? Number(refundAmount) : undefined,
+      refundAmount:
+        refundAmount === undefined || refundAmount === null ? undefined : Number(refundAmount),
       reason,
       approvedBy,
+      idempotencyKey: req.get('Idempotency-Key') || undefined,
     });
 
     res.json({ status: 'success', data: { refund } });

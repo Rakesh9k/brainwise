@@ -25,15 +25,21 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
   // ===========================================================================
   it('Test 1: Simple Idea Input — Automatically extracts dimensions and produces complete 15-section report', async () => {
     // 1. Idea Understanding Engine
-    const understanding = await ideaIntelligenceService.understandIdea('I want to start a chocolate business in India.');
-    
+    const understanding = await ideaIntelligenceService.understandIdea(
+      'I want to start a chocolate business in India.'
+    );
+
     assert.equal(understanding.industry, 'Specialty Food & Confectionery');
     assert.equal(understanding.subIndustry, 'Artisan & Premium Chocolate');
     assert.equal(understanding.geographicContext.isUserSpecified, true);
     assert.ok(understanding.geographicContext.assumedLocation.includes('India'));
     assert.ok(understanding.potentialCustomerGroups.length >= 2);
     assert.ok(understanding.possibleBusinessModels.some((m) => m.includes('D2C')));
-    assert.ok(understanding.relevantCompetitors.some((c) => c.includes('Paul And Mike') || c.includes('Amul') || c.includes('Cadbury')));
+    assert.ok(
+      understanding.relevantCompetitors.some(
+        (c) => c.includes('Paul And Mike') || c.includes('Amul') || c.includes('Cadbury')
+      )
+    );
     assert.ok(understanding.importantResearchQuestions.length >= 2);
 
     // 2. Full Research Orchestration (8 Logical Capabilities)
@@ -48,7 +54,7 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.ok(report.id.startsWith('rep_'));
     assert.equal(report.industry, 'Specialty Food & Confectionery');
     assert.ok(report.executiveSummary.includes('chocolate'));
-    
+
     // Verify 15 Core Sections
     assert.ok(report.executiveSummary.length > 50, 'Section 01: Executive Summary');
     assert.ok(report.marketOverview.text.length > 50, 'Section 02: Market Overview');
@@ -60,7 +66,10 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.ok(report.pricingAnalysis.tiers.length >= 3, 'Section 08: Pricing Analysis');
     assert.ok(report.marketOpportunities.length >= 3, 'Section 09: Market Opportunities');
     assert.ok(report.businessModelOptions.length >= 2, 'Section 10: Business Model Options');
-    assert.ok(report.revenuePotential.year1Conservative.length > 0, 'Section 11: Revenue Potential');
+    assert.ok(
+      report.revenuePotential.year1Conservative.length > 0,
+      'Section 11: Revenue Potential'
+    );
     assert.ok(report.startupCostEstimates.length >= 4, 'Section 12: Startup Costs');
     assert.ok(report.risksAndChallenges.length >= 2, 'Section 13: Risks & Challenges');
     assert.ok(report.validationExperiments.length >= 2, 'Section 14: Validation Experiments');
@@ -70,20 +79,26 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.ok(report.structuredOpportunities && report.structuredOpportunities.length >= 2);
     assert.ok(report.structuredOpportunities[0].scores.compositeAttractiveness >= 75);
     assert.ok(report.emergingPlayers && report.emergingPlayers.length >= 2);
-    assert.ok(report.emergingPlayers.some((p) => p.name === 'Paul And Mike' || p.name === 'Manam Chocolate'));
+    assert.ok(
+      report.emergingPlayers.some((p) => p.name === 'Paul And Mike' || p.name === 'Manam Chocolate')
+    );
   });
 
   // ===========================================================================
   // TEST 2: Technology Startup ("I want to build an AI accounting software for small businesses.")
   // ===========================================================================
   it('Test 2: Technology Startup — Identifies software domain, SaaS economics, India-first default, and competitors', async () => {
-    const understanding = await ideaIntelligenceService.understandIdea('I want to build an AI accounting software for small businesses.');
-    
+    const understanding = await ideaIntelligenceService.understandIdea(
+      'I want to build an AI accounting software for small businesses.'
+    );
+
     assert.equal(understanding.industry, 'B2B Software & Commercial Technology');
     assert.equal(understanding.productServiceCategory, 'Cloud Application Software');
     assert.equal(understanding.geographicContext.assumedLocation, 'India (Pan-India)');
     assert.equal(understanding.geographicContext.isUserSpecified, false);
-    assert.ok(understanding.relevantCompetitors.some((c) => c.includes('Zoho') || c.includes('Tally')));
+    assert.ok(
+      understanding.relevantCompetitors.some((c) => c.includes('Zoho') || c.includes('Tally'))
+    );
     assert.ok(understanding.possibleBusinessModels.some((m) => m.includes('SaaS Subscription')));
     assert.ok(understanding.potentialCustomerGroups.some((g) => g.includes('MSME')));
   });
@@ -92,21 +107,33 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
   // TEST 3: Local Business ("I want to open a premium salon in Hyderabad.")
   // ===========================================================================
   it('Test 3: Local Business — Accurately sets Hyderabad as geography and assesses salon economics', async () => {
-    const understanding = await ideaIntelligenceService.understandIdea('I want to open a premium salon in Hyderabad.');
-    
+    const understanding = await ideaIntelligenceService.understandIdea(
+      'I want to open a premium salon in Hyderabad.'
+    );
+
     assert.equal(understanding.industry, 'Personal Care & Wellness Services');
     assert.equal(understanding.geographicContext.isUserSpecified, true);
     assert.ok(understanding.geographicContext.assumedLocation.includes('Hyderabad'));
-    assert.ok(understanding.relevantCompetitors.some((c) => c.includes('Bounce') || c.includes('Toni & Guy')));
-    assert.ok(understanding.importantResearchQuestions.some((q) => q.includes('rent') || q.includes('ticket size')));
+    assert.ok(
+      understanding.relevantCompetitors.some(
+        (c) => c.includes('Bounce') || c.includes('Toni & Guy')
+      )
+    );
+    assert.ok(
+      understanding.importantResearchQuestions.some(
+        (q) => q.includes('rent') || q.includes('ticket size')
+      )
+    );
   });
 
   // ===========================================================================
   // TEST 4: Unclear Idea ("I want to start something in food.")
   // ===========================================================================
   it('Test 4: Unclear / Category Discovery Idea — Begins useful category discovery without blocking user', async () => {
-    const understanding = await ideaIntelligenceService.understandIdea('I want to start something in food.');
-    
+    const understanding = await ideaIntelligenceService.understandIdea(
+      'I want to start something in food.'
+    );
+
     assert.equal(understanding.industry, 'Food & Beverage Services');
     assert.ok(understanding.possibleBusinessModels.length >= 2);
     assert.ok(understanding.missingInformation.length >= 1);
@@ -132,7 +159,9 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     });
 
     assert.ok(conversation.reply.includes('Corporate') || conversation.reply.includes('gifting'));
-    assert.ok(conversation.reply.includes('Average Order Value') || conversation.reply.includes('AOV'));
+    assert.ok(
+      conversation.reply.includes('Average Order Value') || conversation.reply.includes('AOV')
+    );
     assert.ok(conversation.suggestedActions.length >= 2);
     assert.ok(conversation.citedSources.length >= 1);
   });
@@ -251,7 +280,8 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     };
 
     // 1. Text with prohibited claims
-    const badContent = 'This business offers guaranteed revenue and 100% risk free profits with overnight scale.';
+    const badContent =
+      'This business offers guaranteed revenue and 100% risk free profits with overnight scale.';
     const truthResult = executeTruthCheck(badContent, mockBrain);
 
     assert.equal(truthResult.isValid, false);
@@ -259,7 +289,8 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.ok(truthResult.truthScore < 100);
 
     // 2. Grounded honest range content
-    const goodContent = 'Specialty chocolate confectionery in Tier 1 Indian metros targeting 68% gross margin through corporate festive gifting.';
+    const goodContent =
+      'Specialty chocolate confectionery in Tier 1 Indian metros targeting 68% gross margin through corporate festive gifting.';
     const goodTruth = executeTruthCheck(goodContent, mockBrain);
 
     assert.equal(goodTruth.isValid, true);
@@ -278,7 +309,9 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.equal(defaultGeo.geographicContext.assumedLocation, 'India (Pan-India)');
     assert.equal(defaultGeo.geographicContext.isUserSpecified, false);
     assert.ok(
-      defaultGeo.relevantCompetitors.some((c) => c.includes('Blue Tokai') || c.includes('Third Wave'))
+      defaultGeo.relevantCompetitors.some(
+        (c) => c.includes('Blue Tokai') || c.includes('Third Wave')
+      )
     );
 
     // Switching explicitly to Global recalibrates competitors & context
@@ -290,7 +323,9 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.equal(globalGeo.geographicContext.assumedLocation, 'Global');
     assert.equal(globalGeo.geographicContext.isUserSpecified, true);
     assert.ok(
-      globalGeo.relevantCompetitors.some((c) => c.includes('Blue Bottle') || c.includes('Trade Coffee'))
+      globalGeo.relevantCompetitors.some(
+        (c) => c.includes('Blue Bottle') || c.includes('Trade Coffee')
+      )
     );
 
     // Explicit custom city works seamlessly
@@ -348,7 +383,9 @@ describe('IDEA INTELLIGENCE — MASTER COMPREHENSIVE VERIFICATION SUITE', () => 
     assert.ok(scorecard.bottomLine.length > 25);
     assert.equal(res.report.industry, 'Healthcare & Life Sciences');
     assert.ok(
-      res.report.emergingPlayers?.some((p) => /Practo|1mg|Apollo|PharmEasy|HealthifyMe/i.test(p.name))
+      res.report.emergingPlayers?.some((p) =>
+        /Practo|1mg|Apollo|PharmEasy|HealthifyMe/i.test(p.name)
+      )
     );
   });
 

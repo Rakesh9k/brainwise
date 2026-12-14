@@ -60,22 +60,28 @@ test('4B1-03: Feature routes enforce competitorsMax, activeAutomationsMax, and s
     assert.equal(body3.error?.details?.limit, 2);
 
     // 2. Free Starter blocks automations (activeAutomationsMax = 0)
-    const autoFree = await fetch(`${baseUrl}/api/v1/workspaces/${wsId}/integrations/automations/create`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ name: 'Auto Digest', trigger: 'weekly', action: 'notify' }),
-    });
+    const autoFree = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsId}/integrations/automations/create`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'Auto Digest', trigger: 'weekly', action: 'notify' }),
+      }
+    );
     assert.equal(autoFree.status, 403);
     const autoFreeBody = (await autoFree.json()) as any;
     assert.equal(autoFreeBody.error?.code, 'ENTITLEMENT_RESTRICTED');
     assert.equal(autoFreeBody.error?.details?.featureKey, 'activeAutomationsMax');
 
     // 3. Free Starter blocks scheduled weekly digest (scheduledReports = false)
-    const digestFree = await fetch(`${baseUrl}/api/v1/workspaces/${wsId}/market-watch/digest/weekly`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({}),
-    });
+    const digestFree = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsId}/market-watch/digest/weekly`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({}),
+      }
+    );
     assert.equal(digestFree.status, 403);
     const digestFreeBody = (await digestFree.json()) as any;
     assert.equal(digestFreeBody.error?.code, 'ENTITLEMENT_RESTRICTED');
@@ -96,20 +102,26 @@ test('4B1-03: Feature routes enforce competitorsMax, activeAutomationsMax, and s
     });
     assert.equal(r3Upgraded.status, 201);
 
-    const autoUpgraded = await fetch(`${baseUrl}/api/v1/workspaces/${wsId}/integrations/automations/from-template`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        templateId: 'tmpl_daily_business_intel',
-      }),
-    });
+    const autoUpgraded = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsId}/integrations/automations/from-template`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          templateId: 'tmpl_daily_business_intel',
+        }),
+      }
+    );
     assert.equal(autoUpgraded.status, 201);
 
-    const digestUpgraded = await fetch(`${baseUrl}/api/v1/workspaces/${wsId}/market-watch/digest/weekly`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({}),
-    });
+    const digestUpgraded = await fetch(
+      `${baseUrl}/api/v1/workspaces/${wsId}/market-watch/digest/weekly`,
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({}),
+      }
+    );
     assert.equal(digestUpgraded.status, 200);
   } finally {
     await close();

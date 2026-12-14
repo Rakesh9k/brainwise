@@ -149,7 +149,9 @@ export class AutomationEngine {
     automationId: string,
     updates: Partial<AutomationEntity>
   ): Promise<AutomationEntity> {
-    const autoRef = db.doc<AutomationEntity>(`workspaces/${workspaceId}/automations/${automationId}`);
+    const autoRef = db.doc<AutomationEntity>(
+      `workspaces/${workspaceId}/automations/${automationId}`
+    );
     const subRef = db.doc<SubscriptionRecord>(`workspaces/${workspaceId}/subscription/current`);
     const quotaRef = db.doc<EntitlementQuotaState>(
       `workspaces/${workspaceId}/entitlementQuota/state`
@@ -264,7 +266,9 @@ export class AutomationEngine {
    * Deletes an automation and decrements active quota atomically in a single transaction.
    */
   public async deleteAutomation(workspaceId: string, automationId: string): Promise<void> {
-    const autoRef = db.doc<AutomationEntity>(`workspaces/${workspaceId}/automations/${automationId}`);
+    const autoRef = db.doc<AutomationEntity>(
+      `workspaces/${workspaceId}/automations/${automationId}`
+    );
     const subRef = db.doc<SubscriptionRecord>(`workspaces/${workspaceId}/subscription/current`);
     const quotaRef = db.doc<EntitlementQuotaState>(
       `workspaces/${workspaceId}/entitlementQuota/state`
@@ -408,12 +412,10 @@ export class AutomationEngine {
       switch (automation.action.type) {
         case 'generate_intelligence_report':
         case 'analyze_performance': {
-          const { scheduledIntelligenceService } = await import(
-            '../services/scheduledIntelligenceService'
-          );
-          const { proactiveIntelligenceService } = await import(
-            '../services/proactiveIntelligenceService'
-          );
+          const { scheduledIntelligenceService } =
+            await import('../services/scheduledIntelligenceService');
+          const { proactiveIntelligenceService } =
+            await import('../services/proactiveIntelligenceService');
           const [insights, report] = await Promise.all([
             proactiveIntelligenceService.evaluateTriggers(workspaceId),
             scheduledIntelligenceService.generateReport({
@@ -431,12 +433,10 @@ export class AutomationEngine {
         }
 
         case 'run_competitor_research': {
-          const { competitiveIntelligenceService } = await import(
-            '../services/competitiveIntelligenceService'
-          );
-          const watchRun = await competitiveIntelligenceService.executeCompetitorWatchRun(
-            workspaceId
-          );
+          const { competitiveIntelligenceService } =
+            await import('../services/competitiveIntelligenceService');
+          const watchRun =
+            await competitiveIntelligenceService.executeCompetitorWatchRun(workspaceId);
           resultSummary = `Monitored ${watchRun.monitoredCount} competitors; detected ${watchRun.diffsDetected.length} structural diffs and ${watchRun.alertsGenerated.length} alerts.`;
           resultPayload.competitorCount = watchRun.monitoredCount;
           resultPayload.detectedShifts = watchRun.diffsDetected.length;

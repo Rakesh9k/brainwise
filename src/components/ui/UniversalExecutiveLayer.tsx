@@ -306,7 +306,13 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
                       false));
                 const statusBadge =
                   proofTelemetry.statusBadge ||
-                  (isStandby ? 'STANDBY' : score >= 80 ? 'PASS' : score >= 50 ? 'OPTIMAL' : 'REVIEW');
+                  (isStandby
+                    ? 'STANDBY'
+                    : score >= 80
+                      ? 'PASS'
+                      : score >= 50
+                        ? 'OPTIMAL'
+                        : 'REVIEW');
                 const badgeTone = isStandby
                   ? 'border-[#D4D4D0] bg-[#F4F4F2] text-[#52524E]'
                   : statusBadge === 'PASS' || statusBadge === 'OPTIMAL'
@@ -483,18 +489,16 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
                     <span className="text-[11px] font-mono font-semibold text-[#C44D00] uppercase tracking-wider">
                       {departmentCode} · System Telemetry Audit
                     </span>
-                    <h4 className="text-sm font-semibold text-[#18181B] mt-0.5">
-                      {sectionTitle}
-                    </h4>
+                    <h4 className="text-sm font-semibold text-[#18181B] mt-0.5">{sectionTitle}</h4>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${
-                      proofTelemetry.isStandby || (proofTelemetry.confidenceScore === 0)
+                      proofTelemetry.isStandby || proofTelemetry.confidenceScore === 0
                         ? 'bg-[#F4F4F2] text-[#52524E] border-[#D4D4D0]'
                         : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                     }`}
                   >
-                    {proofTelemetry.isStandby || (proofTelemetry.confidenceScore === 0)
+                    {proofTelemetry.isStandby || proofTelemetry.confidenceScore === 0
                       ? 'Standby Calibration'
                       : 'Live Operational State'}
                   </span>
@@ -528,7 +532,9 @@ export const UniversalExecutiveLayer: React.FC<UniversalExecutiveLayerProps> = (
                         `System Telemetry & Architecture (${departmentCode})`,
                         {
                           series: Object.entries(proofTelemetry.rawJson || {}).map(([k, v]) => ({
-                            label: k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase()),
+                            label: k
+                              .replace(/([A-Z])/g, ' $1')
+                              .replace(/^./, (s) => s.toUpperCase()),
                             value: typeof v === 'number' ? v : 100,
                             detail: String(v),
                           })),

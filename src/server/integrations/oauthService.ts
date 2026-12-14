@@ -6,7 +6,7 @@
 import crypto from 'node:crypto';
 import { db } from '../db/firestore';
 
-interface OAuthStateRecord {
+export interface OAuthStateRecord {
   state: string;
   workspaceId: string;
   providerId: string;
@@ -15,6 +15,7 @@ interface OAuthStateRecord {
   expiresAt?: number;
   codeVerifier?: string;
   reservationId?: string;
+  actorId?: string;
 }
 
 /**
@@ -33,7 +34,8 @@ export class OAuthService {
     workspaceId: string,
     providerId: string,
     redirectUri: string,
-    reservationId?: string
+    reservationId?: string,
+    actorId?: string
   ): { state: string; codeVerifier?: string } {
     this.cleanExpiredStates();
 
@@ -49,6 +51,7 @@ export class OAuthService {
       expiresAt: now + this.STATE_TTL_MS,
       codeVerifier,
       ...(reservationId ? { reservationId } : {}),
+      ...(actorId ? { actorId } : {}),
     };
 
     this.stateCache.set(state, record);
@@ -72,7 +75,9 @@ export class OAuthService {
       return null;
     }
     this.stateCache.delete(state);
-    db.doc(`system_oauth_states/${state}`).delete().catch(() => {});
+    db.doc(`system_oauth_states/${state}`)
+      .delete()
+      .catch(() => {});
     return record;
   }
 

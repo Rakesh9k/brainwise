@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  FileText,
-  BarChart3,
-  Globe,
-  DollarSign,
-  Compass,
-  Building,
-  Target,
-} from 'lucide-react';
+import { FileText, BarChart3, Globe, DollarSign, Compass, Building, Target } from 'lucide-react';
 
 export type ValidationTabKey =
   | 'summary'
@@ -40,22 +32,82 @@ interface TabDef {
 }
 
 export const FRAMEWORK_TABS: TabDef[] = [
-  { key: 'summary', label: 'Decision', icon: FileText, stepNum: '01', targetAnchor: 'section-verdict', fallbackAnchor: 'section-00' },
-  { key: 'signals', label: 'Go/Stop', icon: BarChart3, stepNum: '02', targetAnchor: 'section-gostop', fallbackAnchor: 'section-GS' },
-  { key: 'tamsamsom', label: 'TAM/SAM', icon: Globe, stepNum: '03', targetAnchor: 'section-tamsamsom', fallbackAnchor: 'section-03' },
+  {
+    key: 'summary',
+    label: 'Decision',
+    icon: FileText,
+    stepNum: '01',
+    targetAnchor: 'section-verdict',
+    fallbackAnchor: 'section-00',
+  },
+  {
+    key: 'signals',
+    label: 'Go/Stop',
+    icon: BarChart3,
+    stepNum: '02',
+    targetAnchor: 'section-gostop',
+    fallbackAnchor: 'section-GS',
+  },
+  {
+    key: 'tamsamsom',
+    label: 'TAM/SAM',
+    icon: Globe,
+    stepNum: '03',
+    targetAnchor: 'section-tamsamsom',
+    fallbackAnchor: 'section-03',
+  },
   { key: 'swot', label: 'SWOT', icon: Target, stepNum: '04', targetAnchor: 'section-swot' },
-  { key: 'porter', label: 'Porter 5', icon: Building, stepNum: '05', targetAnchor: 'section-porter' },
+  {
+    key: 'porter',
+    label: 'Porter 5',
+    icon: Building,
+    stepNum: '05',
+    targetAnchor: 'section-porter',
+  },
   { key: 'pestle', label: 'PESTLE', icon: Compass, stepNum: '06', targetAnchor: 'section-pestle' },
 ];
 
 export const VALIDATION_TABS: TabDef[] = [
-  { key: 'summary', label: 'Summary', icon: FileText, stepNum: '01', targetAnchor: 'section-00', fallbackAnchor: 'section-verdict' },
-  { key: 'scores', label: 'Scores', icon: BarChart3, stepNum: '02', targetAnchor: 'section-04', fallbackAnchor: 'section-gostop' },
-  { key: 'market', label: 'Market', icon: Globe, stepNum: '03', targetAnchor: 'section-02', fallbackAnchor: 'section-tamsamsom' },
-  { key: 'financials', label: 'Financials', icon: DollarSign, stepNum: '04', targetAnchor: 'section-08' },
+  {
+    key: 'summary',
+    label: 'Summary',
+    icon: FileText,
+    stepNum: '01',
+    targetAnchor: 'section-00',
+    fallbackAnchor: 'section-verdict',
+  },
+  {
+    key: 'scores',
+    label: 'Scores',
+    icon: BarChart3,
+    stepNum: '02',
+    targetAnchor: 'section-04',
+    fallbackAnchor: 'section-gostop',
+  },
+  {
+    key: 'market',
+    label: 'Market',
+    icon: Globe,
+    stepNum: '03',
+    targetAnchor: 'section-02',
+    fallbackAnchor: 'section-tamsamsom',
+  },
+  {
+    key: 'financials',
+    label: 'Financials',
+    icon: DollarSign,
+    stepNum: '04',
+    targetAnchor: 'section-08',
+  },
   { key: 'roadmap', label: 'Roadmap', icon: Compass, stepNum: '05', targetAnchor: 'section-13' },
   { key: 'investor', label: 'Investor', icon: Building, stepNum: '06', targetAnchor: 'section-15' },
-  { key: 'journey', label: 'Journey', icon: Target, stepNum: '07', targetAnchor: 'section-journey' },
+  {
+    key: 'journey',
+    label: 'Journey',
+    icon: Target,
+    stepNum: '07',
+    targetAnchor: 'section-journey',
+  },
 ];
 
 export const ValidationTabNavigation: React.FC<ValidationTabNavigationProps> = ({
@@ -83,7 +135,8 @@ export const ValidationTabNavigation: React.FC<ValidationTabNavigationProps> = (
               type="button"
               onClick={() => {
                 onSelectTab(tab.key);
-                const el = document.getElementById(tab.targetAnchor) ||
+                const el =
+                  document.getElementById(tab.targetAnchor) ||
                   (tab.fallbackAnchor ? document.getElementById(tab.fallbackAnchor) : null);
                 if (el) {
                   const yOffset = -140; // clear sticky banner + tab bar
@@ -112,7 +165,9 @@ export const ValidationTabNavigation: React.FC<ValidationTabNavigationProps> = (
               type="button"
               onClick={() => onToggleViewMode('frameworks')}
               className={`px-2 py-0.5 rounded-[6px] transition-all cursor-pointer ${
-                viewMode === 'frameworks' ? 'bg-[#FF7417] text-white' : 'text-[#888884] hover:text-white'
+                viewMode === 'frameworks'
+                  ? 'bg-[#FF7417] text-white'
+                  : 'text-[#888884] hover:text-white'
               }`}
             >
               Frameworks
@@ -121,7 +176,9 @@ export const ValidationTabNavigation: React.FC<ValidationTabNavigationProps> = (
               type="button"
               onClick={() => onToggleViewMode('dossier')}
               className={`px-2 py-0.5 rounded-[6px] transition-all cursor-pointer ${
-                viewMode === 'dossier' ? 'bg-[#333333] text-white' : 'text-[#888884] hover:text-white'
+                viewMode === 'dossier'
+                  ? 'bg-[#333333] text-white'
+                  : 'text-[#888884] hover:text-white'
               }`}
             >
               15-Section

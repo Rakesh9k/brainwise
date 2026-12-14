@@ -28,7 +28,12 @@ export function useAnalyticsIntelligence(workspaceId?: string, enabled: boolean 
   const [error, setError] = useState<string | null>(null);
 
   const fetchOverview = useCallback(async () => {
-    if (!workspaceId || workspaceId === 'default' || workspaceId === 'ws_vishesh_growth' || !enabled) {
+    if (
+      !workspaceId ||
+      workspaceId === 'default' ||
+      workspaceId === 'ws_vishesh_growth' ||
+      !enabled
+    ) {
       return;
     }
     setLoading(true);
@@ -49,7 +54,8 @@ export function useAnalyticsIntelligence(workspaceId?: string, enabled: boolean 
   }, [fetchOverview]);
 
   const askAssistant = async (question: string) => {
-    if (!workspaceId || workspaceId === 'default' || workspaceId === 'ws_vishesh_growth') return null;
+    if (!workspaceId || workspaceId === 'default' || workspaceId === 'ws_vishesh_growth')
+      return null;
     return apiClient.askAnalyticsAssistant(workspaceId, question);
   };
 

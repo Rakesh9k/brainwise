@@ -354,7 +354,10 @@ export class MemoryService {
       userId = 'system',
     } = params;
 
-    const activityMap: Record<'RESEARCH' | 'DECISION' | 'EXPERIMENT', EpisodicMemoryEntity['activityType']> = {
+    const activityMap: Record<
+      'RESEARCH' | 'DECISION' | 'EXPERIMENT',
+      EpisodicMemoryEntity['activityType']
+    > = {
       RESEARCH: 'research',
       DECISION: 'decision',
       EXPERIMENT: 'experiment',

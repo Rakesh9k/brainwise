@@ -448,7 +448,7 @@ export class CentralOrchestrationService {
               department: task.department,
               agent: task.assignedAgent,
               consequentialDetails: {
-                budgetImpact: ((task.inputPayload?.budget as number) || task.costEstimate),
+                budgetImpact: (task.inputPayload?.budget as number) || task.costEstimate,
                 currency: (task.inputPayload?.currency as string) || workflow.currency,
                 targetChannel: (task.inputPayload?.channel as string) || 'Digital Ads',
                 contentPreview:
@@ -517,7 +517,9 @@ export class CentralOrchestrationService {
         while (!result.success && (task.retryCount ?? 0) < maxRetries) {
           task.retryCount = (task.retryCount ?? 0) + 1;
           // Exponential backoff simulation
-          await new Promise((resolve) => setTimeout(resolve, 50 * Math.pow(2, task.retryCount || 1)));
+          await new Promise((resolve) =>
+            setTimeout(resolve, 50 * Math.pow(2, task.retryCount || 1))
+          );
           result = await toolPermissionService.executeTool({
             agentType: task.assignedAgent as AgentType,
             toolId: toolToRun,

@@ -9,7 +9,9 @@ interface InteractiveSwotMatrixProps {
 }
 
 export const InteractiveSwotMatrix: React.FC<InteractiveSwotMatrixProps> = ({ swot }) => {
-  const [activeCategory, setActiveCategory] = useState<'all' | 'strength' | 'weakness' | 'opportunity' | 'threat'>('all');
+  const [activeCategory, setActiveCategory] = useState<
+    'all' | 'strength' | 'weakness' | 'opportunity' | 'threat'
+  >('all');
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
 
   const toggleExpand = (id: string) => {
@@ -83,9 +85,8 @@ export const InteractiveSwotMatrix: React.FC<InteractiveSwotMatrixProps> = ({ sw
     },
   ];
 
-  const visibleSections = activeCategory === 'all'
-    ? sections
-    : sections.filter((s) => s.key === activeCategory);
+  const visibleSections =
+    activeCategory === 'all' ? sections : sections.filter((s) => s.key === activeCategory);
 
   return (
     <div className="rounded-[16px] border border-[#E6E6E2] bg-[#FFFFFF] p-5 sm:p-7 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-6">
@@ -102,7 +103,8 @@ export const InteractiveSwotMatrix: React.FC<InteractiveSwotMatrixProps> = ({ sw
             SWOT Analysis &amp; Action Plays
           </h3>
           <p className="text-xs text-[#686864]">
-            Internal capabilities versus external market forces. Tap any card to reveal the AI strategic countermeasure.
+            Internal capabilities versus external market forces. Tap any card to reveal the AI
+            strategic countermeasure.
           </p>
         </div>
 
@@ -126,21 +128,27 @@ export const InteractiveSwotMatrix: React.FC<InteractiveSwotMatrixProps> = ({ sw
       </div>
 
       {/* 2x2 Grid of Quadrants */}
-      <div className={`grid gap-5 ${activeCategory === 'all' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+      <div
+        className={`grid gap-5 ${activeCategory === 'all' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}
+      >
         {visibleSections.map((section) => (
           <div
             key={section.key}
             className={`rounded-[14px] border ${section.tone.border} ${section.tone.bg} overflow-hidden shadow-2xs transition-all`}
           >
             {/* Quadrant Header */}
-            <div className={`px-4 py-3 flex items-center justify-between border-b ${section.tone.border} ${section.tone.headerBg}`}>
+            <div
+              className={`px-4 py-3 flex items-center justify-between border-b ${section.tone.border} ${section.tone.headerBg}`}
+            >
               <div className="flex items-center gap-2">
                 {section.icon}
                 <span className="text-xs font-bold uppercase tracking-wider text-[#171717]">
                   {section.title}
                 </span>
               </div>
-              <span className={`text-[10px] font-mono-num font-bold px-2 py-0.5 rounded-full border ${section.tone.badge}`}>
+              <span
+                className={`text-[10px] font-mono-num font-bold px-2 py-0.5 rounded-full border ${section.tone.badge}`}
+              >
                 {section.items.length} points
               </span>
             </div>
@@ -188,7 +196,8 @@ export const InteractiveSwotMatrix: React.FC<InteractiveSwotMatrixProps> = ({ sw
                               <span>AI Tactical Play</span>
                             </div>
                             <p className="text-xs text-[#2A2A28] font-medium leading-relaxed">
-                              {item.counterAction || 'Ground pricing and verified proof points in all marketing touchpoints to reinforce this advantage.'}
+                              {item.counterAction ||
+                                'Ground pricing and verified proof points in all marketing touchpoints to reinforce this advantage.'}
                             </p>
                           </div>
                         </motion.div>

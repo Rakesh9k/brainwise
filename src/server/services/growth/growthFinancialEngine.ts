@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  GrowthScenarioProjection,
-  GrowthScenarioSimulationResult,
-} from './growthTypes';
+import type { GrowthScenarioProjection, GrowthScenarioSimulationResult } from './growthTypes';
 
 export interface FinancialCalculationParams {
   totalMarketingSpend: number;
@@ -129,9 +126,10 @@ export class GrowthFinancialEngine {
       const projectedRevenue = baselineRevenue + incrementalRevenue;
       const grossProfit = Math.round(projectedRevenue * marginFrac);
       const roas = budget > 0 ? Number((incrementalRevenue / budget).toFixed(2)) : 0;
-      const breakEvenCustomers = averageOrderValue * marginFrac > 0
-        ? Math.ceil(budget / (averageOrderValue * marginFrac))
-        : 0;
+      const breakEvenCustomers =
+        averageOrderValue * marginFrac > 0
+          ? Math.ceil(budget / (averageOrderValue * marginFrac))
+          : 0;
 
       return {
         scenarioName: name,

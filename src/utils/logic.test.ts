@@ -594,13 +594,30 @@ test('buildDynamicDossier generates deep authentic domain research for premium c
 
   assert.equal(dossier.title, 'premium chocolate');
   assert.ok(dossier.validationScorecard?.verdictLabel.includes('Artisanal Gifting'));
-  assert.ok(dossier.validationScorecard?.willingnessToPay.estimatedPriceRange.includes('$9.50 – $14.00'));
+  assert.ok(
+    dossier.validationScorecard?.willingnessToPay.estimatedPriceRange.includes('$9.50 – $14.00')
+  );
   assert.ok(dossier.executiveSummary.includes('bean-to-bar'));
-  assert.ok(dossier.customerPainPoints.some((p) => p.title.includes('bloomed') || p.title.includes('melting')));
+  assert.ok(
+    dossier.customerPainPoints.some(
+      (p) => p.title.includes('bloomed') || p.title.includes('melting')
+    )
+  );
   assert.ok(dossier.pricingAnalysis.tiers[0].tier.includes('Single-Origin'));
-  assert.ok(dossier.competitorLandscapeSummary.includes('Tony\'s Chocolonely') || dossier.competitorLandscapeSummary.includes('Valrhona'));
-  assert.ok(dossier.validationExperiments.some((e) => e.title.includes('Corporate Gifting') || e.title.includes('Thermal')));
-  assert.ok(dossier.criticalAssumptions?.some((a) => a.assumption.includes('Thermal barrier') || a.assumption.includes('craft bar')));
+  assert.ok(
+    dossier.competitorLandscapeSummary.includes("Tony's Chocolonely") ||
+      dossier.competitorLandscapeSummary.includes('Valrhona')
+  );
+  assert.ok(
+    dossier.validationExperiments.some(
+      (e) => e.title.includes('Corporate Gifting') || e.title.includes('Thermal')
+    )
+  );
+  assert.ok(
+    dossier.criticalAssumptions?.some(
+      (a) => a.assumption.includes('Thermal barrier') || a.assumption.includes('craft bar')
+    )
+  );
 });
 
 test('deriveExecutionPulseSeries derives authentic historical telemetry without static offsets', () => {
@@ -767,7 +784,10 @@ test('getFeatureLockState progressively unlocks modules across founder stages an
 
 test('createCleanWorkspaceState starts completely free of Solstice dummy brand concepts or paid plans', async () => {
   const { createCleanWorkspaceState } = await import('../data/mockData.ts');
-  const clean = createCleanWorkspaceState({ firstName: 'Asha', email: 'asha@example.com' }, 'NewCo');
+  const clean = createCleanWorkspaceState(
+    { firstName: 'Asha', email: 'asha@example.com' },
+    'NewCo'
+  );
 
   assert.equal(clean.isExampleWorkspace, false);
   assert.equal(clean.brain.activationState, 'DORMANT_SANDBOX');
@@ -786,5 +806,3 @@ test('createCleanWorkspaceState starts completely free of Solstice dummy brand c
   assert.deepEqual(clean.assets, []);
   assert.equal(computeNextBestMove(clean).id, 'validate-idea');
 });
-
-

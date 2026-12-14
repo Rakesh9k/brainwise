@@ -96,6 +96,7 @@ export class ContextEngine {
 
     // Department & Workflow specific relevance filtering
     const relevantFields = this.filterRelevantFields(profile, department, workflow);
+    relevantFields.historicalMemory = [];
 
     // Hybrid historical retrieval (past experiments, decisions, episodes, research)
     if (params.userPrompt && params.userPrompt.trim()) {
@@ -107,15 +108,38 @@ export class ContextEngine {
           tokenBudget: 1200,
           includeRelationships: false,
           includeDocuments: false,
+          filters: { verificationStatus: 'VERIFIED' },
         });
         if (hybridRes.items.length > 0) {
-          relevantFields.historicalMemory = hybridRes.items.map((item) => ({
-            id: item.id,
-            type: item.type,
-            title: item.title,
-            summary: item.content.slice(0, 260),
-            verificationStatus: item.verificationStatus,
-          }));
+          const businessName = String(profile?.businessName || '')
+            .toLowerCase()
+            .trim();
+          const industry = String((profile as any)?.industry || '')
+            .toLowerCase()
+            .trim();
+          const location = String(profile?.location || '')
+            .toLowerCase()
+            .trim();
+          relevantFields.historicalMemory = hybridRes.items
+            .filter((item) => item.verificationStatus === 'VERIFIED')
+            .filter((item) => {
+              const haystack = `${item.title} ${item.content} ${(item.relationships || [])
+                .map((relation) => relation.targetName)
+                .join(' ')}`.toLowerCase();
+              const anchors = [businessName, industry, location].filter(
+                (anchor) => anchor.length >= 4
+              );
+              return anchors.length === 0 || anchors.some((anchor) => haystack.includes(anchor));
+            })
+            .map((item) => ({
+              id: item.id,
+              type: item.type,
+              title: item.title,
+              summary: item.content.slice(0, 260),
+              verificationStatus: item.verificationStatus,
+            }));
+        } else {
+          relevantFields.historicalMemory = [];
         }
       } catch {
         // Non-fatal: proceed with profile context

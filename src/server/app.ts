@@ -21,6 +21,8 @@ export function createApp(): Express {
     res.setHeader('X-XSS-Protection', '1; mode=block');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
   });
 
@@ -46,8 +48,9 @@ export function createApp(): Express {
     res.status(200).json({ status: 'UP', check: 'readiness', timestamp: new Date().toISOString() });
   });
 
-  // Global Rate Limiting
-  app.use('/api', rateLimiter({ windowMs: 60 * 1000, max: 200 }));
+  // Global Rate Limiting (in-memory per-instance to avoid per-request Firestore transactions;
+  // sensitive auth/AI/billing routes retain distributed Firestore rate limiting)
+  app.use('/api', rateLimiter({ windowMs: 60 * 1000, max: 200, distributed: false }));
 
   // Mount API Router
   app.use('/api', createApiRouter());

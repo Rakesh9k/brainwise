@@ -120,8 +120,10 @@ export class AiOrchestrationService {
         modelUsed = managed.modelUsed;
         const parsed = managed.data || {};
         const hasTam = Number.isFinite(Number(parsed.tamBillion)) && Number(parsed.tamBillion) > 0;
-        const hasSam = Number.isFinite(Number(parsed.samSharePct)) && Number(parsed.samSharePct) > 0;
-        const hasSom = Number.isFinite(Number(parsed.somSharePct)) && Number(parsed.somSharePct) > 0;
+        const hasSam =
+          Number.isFinite(Number(parsed.samSharePct)) && Number(parsed.samSharePct) > 0;
+        const hasSom =
+          Number.isFinite(Number(parsed.somSharePct)) && Number(parsed.somSharePct) > 0;
 
         reportData = {
           title: parsed.title || `${ideaSummary} Commercial Validation`,
@@ -132,7 +134,9 @@ export class AiOrchestrationService {
           tamBillion: hasTam ? Number(parsed.tamBillion) : undefined,
           samSharePct: hasSam ? Number(parsed.samSharePct) : undefined,
           somSharePct: hasSom ? Number(parsed.somSharePct) : undefined,
-          tamValue: hasTam ? `$${Number(parsed.tamBillion).toFixed(1)}B (Est.)` : 'UNCERTAIN (Insufficient Evidence)',
+          tamValue: hasTam
+            ? `$${Number(parsed.tamBillion).toFixed(1)}B (Est.)`
+            : 'UNCERTAIN (Insufficient Evidence)',
           samValue:
             hasTam && hasSam
               ? `$${(Number(parsed.tamBillion) * (Number(parsed.samSharePct) / 100) * 1000).toFixed(0)}M (Est.)`

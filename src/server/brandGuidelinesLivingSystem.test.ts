@@ -48,18 +48,22 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     const ws = `ws_guide_gen_${Date.now()}`;
 
     // Seed Business Brain
-    await db.collection(`workspaces/${ws}/brandProfiles`).doc('prof_1').set({
-      profileId: 'prof_1',
-      workspaceId: ws,
-      brandName: 'Artisan Terra',
-      industry: 'Direct-to-Consumer Organic Ceramics',
-      pricePositioning: 'Heirloom Tier (₹2,400 per piece)',
-      targetAudience: 'Conscious homeowners, architects, and fine dining restaurateurs',
-      valueProposition: 'Hand-thrown stoneware with non-toxic botanical glazes and verifiable batch tracing.',
-      brandPersonality: ['Earthy', 'Tactile', 'Minimalist', 'Timeless'],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+    await db
+      .collection(`workspaces/${ws}/brandProfiles`)
+      .doc('prof_1')
+      .set({
+        profileId: 'prof_1',
+        workspaceId: ws,
+        brandName: 'Artisan Terra',
+        industry: 'Direct-to-Consumer Organic Ceramics',
+        pricePositioning: 'Heirloom Tier (₹2,400 per piece)',
+        targetAudience: 'Conscious homeowners, architects, and fine dining restaurateurs',
+        valueProposition:
+          'Hand-thrown stoneware with non-toxic botanical glazes and verifiable batch tracing.',
+        brandPersonality: ['Earthy', 'Tactile', 'Minimalist', 'Timeless'],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
 
     const book = await brandGuidelinesEngine.generateCompleteBrandBook({
       workspaceId: ws,
@@ -127,7 +131,10 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     });
 
     const tokens = await brandStudioRepository.listLivingTokens(ws);
-    assert.ok(tokens.length >= 15, `Must generate at least 15 comprehensive tokens (got ${tokens.length})`);
+    assert.ok(
+      tokens.length >= 15,
+      `Must generate at least 15 comprehensive tokens (got ${tokens.length})`
+    );
 
     const paths = tokens.map((t) => t.semanticPath);
     assert.ok(paths.includes('color.brand.primary'), 'Must include color.brand.primary');
@@ -135,7 +142,10 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     assert.ok(paths.includes('color.surface.primary'), 'Must include color.surface.primary');
     assert.ok(paths.includes('spacing.modular.base'), 'Must include spacing.modular.base');
     assert.ok(paths.includes('spacing.modular.large'), 'Must include spacing.modular.large');
-    assert.ok(paths.includes('typography.family.primary'), 'Must include typography.family.primary');
+    assert.ok(
+      paths.includes('typography.family.primary'),
+      'Must include typography.family.primary'
+    );
     assert.ok(paths.includes('typography.scale.ratio'), 'Must include typography.scale.ratio');
     assert.ok(paths.includes('logo.clearspace.ratio'), 'Must include logo.clearspace.ratio');
     assert.ok(paths.includes('voice.tone.primary'), 'Must include voice.tone.primary');
@@ -163,7 +173,10 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     });
 
     const rules = await brandStudioRepository.listDesignRules(ws);
-    assert.ok(rules.length >= 7, `Must generate at least 7 comprehensive design rules (got ${rules.length})`);
+    assert.ok(
+      rules.length >= 7,
+      `Must generate at least 7 comprehensive design rules (got ${rules.length})`
+    );
 
     const severities = rules.map((r) => r.severity);
     assert.ok(severities.includes('MANDATORY'), 'Must include MANDATORY rules');
@@ -237,7 +250,9 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
       assetType: 'COPY',
       assetContent: forbiddenContent,
     });
-    const claimViolation = forbiddenReport.violations.find((v) => v.ruleCode === 'CHECK_FORBIDDEN_CLAIMS');
+    const claimViolation = forbiddenReport.violations.find(
+      (v) => v.ruleCode === 'CHECK_FORBIDDEN_CLAIMS'
+    );
     assert.ok(claimViolation, 'Must flag forbidden deceptive claims');
 
     // D. Auto-Remediation of unapproved hex color in SVG
@@ -256,10 +271,13 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     });
     assert.ok(remediatedReport.remediatedContent, 'Must produce autoRemediated content');
     // #00FF00 (unapproved lime) should be replaced with approved accent or primary
-    assert.ok(!remediatedReport.remediatedContent.includes('#00FF00'), 'Unapproved lime hex must be remediated');
+    assert.ok(
+      !remediatedReport.remediatedContent.includes('#00FF00'),
+      'Unapproved lime hex must be remediated'
+    );
     assert.ok(
       remediatedReport.remediatedContent.includes('#FF7417') ||
-      remediatedReport.remediatedContent.includes('#171717'),
+        remediatedReport.remediatedContent.includes('#171717'),
       'Must replace with approved brand token'
     );
     // Comic Sans MS should be replaced with Plus Jakarta Sans
@@ -279,27 +297,33 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
     });
 
     // Seed mock library assets in Firestore
-    await db.collection(`workspaces/${ws}/brandAssets`).doc('asset_1').set({
-      assetId: 'asset_1',
-      workspaceId: ws,
-      title: 'Legacy Business Card',
-      category: 'stationery',
-      status: 'active',
-      metadata: { colorHexes: ['#171717', '#FF7417'], fonts: ['Plus Jakarta Sans'] },
-      version: 1,
-      createdAt: new Date().toISOString(),
-    });
+    await db
+      .collection(`workspaces/${ws}/brandAssets`)
+      .doc('asset_1')
+      .set({
+        assetId: 'asset_1',
+        workspaceId: ws,
+        title: 'Legacy Business Card',
+        category: 'stationery',
+        status: 'active',
+        metadata: { colorHexes: ['#171717', '#FF7417'], fonts: ['Plus Jakarta Sans'] },
+        version: 1,
+        createdAt: new Date().toISOString(),
+      });
 
-    await db.collection(`workspaces/${ws}/brandAssets`).doc('asset_2').set({
-      assetId: 'asset_2',
-      workspaceId: ws,
-      title: 'Old Promotional Poster',
-      category: 'collateral',
-      status: 'active',
-      metadata: { colorHexes: ['#FF7417', '#E6E6E2'], fonts: ['Plus Jakarta Sans'] },
-      version: 1,
-      createdAt: new Date().toISOString(),
-    });
+    await db
+      .collection(`workspaces/${ws}/brandAssets`)
+      .doc('asset_2')
+      .set({
+        assetId: 'asset_2',
+        workspaceId: ws,
+        title: 'Old Promotional Poster',
+        category: 'collateral',
+        status: 'active',
+        metadata: { colorHexes: ['#FF7417', '#E6E6E2'], fonts: ['Plus Jakarta Sans'] },
+        version: 1,
+        createdAt: new Date().toISOString(),
+      });
 
     // Analyze impact if accent color changes to #E05A00
     const impact = await brandGuidelinesEngine.analyzeGuidelineImpact({
@@ -380,7 +404,9 @@ describe('BRAND GUIDELINES — LIVING DESIGN SYSTEM & PRODUCTION IMPLEMENTATION 
       createdBy: testUserId,
     });
 
-    const w3cTokens = (await brandGuidelinesEngine.exportDesignTokensJson({ workspaceId: ws })) as any;
+    const w3cTokens = (await brandGuidelinesEngine.exportDesignTokensJson({
+      workspaceId: ws,
+    })) as any;
 
     assert.equal(w3cTokens.$schema, 'https://design-tokens.github.io/community-group/format/');
     assert.ok(w3cTokens.color);

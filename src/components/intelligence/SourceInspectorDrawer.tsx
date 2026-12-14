@@ -101,8 +101,12 @@ export const SourceInspectorDrawer: React.FC<SourceInspectorDrawerProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(finding.extractedMetrics).map(([k, v]) => (
                   <div key={k} className="p-2.5 rounded-lg border border-[#E6E6E2] bg-white">
-                    <span className="block text-[11px] font-mono text-[#858585] uppercase">{k}</span>
-                    <span className="block text-sm font-semibold text-[#171717] mt-0.5">{String(v)}</span>
+                    <span className="block text-[11px] font-mono text-[#858585] uppercase">
+                      {k}
+                    </span>
+                    <span className="block text-sm font-semibold text-[#171717] mt-0.5">
+                      {String(v)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -120,7 +124,9 @@ export const SourceInspectorDrawer: React.FC<SourceInspectorDrawerProps> = ({
                 <span className="flex items-center gap-2 text-[#5C5C58]">
                   <Globe className="w-4 h-4 text-[#858585]" /> Geographic Scope
                 </span>
-                <span className="font-mono font-medium text-[#171717]">{finding.geographicRelevance}</span>
+                <span className="font-mono font-medium text-[#171717]">
+                  {finding.geographicRelevance}
+                </span>
               </div>
 
               {finding.publicationDate && (
@@ -147,7 +153,9 @@ export const SourceInspectorDrawer: React.FC<SourceInspectorDrawerProps> = ({
                 <span className="flex items-center gap-2 text-[#5C5C58]">
                   <Tag className="w-4 h-4 text-[#858585]" /> Department Target
                 </span>
-                <span className="font-mono text-[#FF7417] font-medium">{finding.relatedDepartment}</span>
+                <span className="font-mono text-[#FF7417] font-medium">
+                  {finding.relatedDepartment}
+                </span>
               </div>
 
               <div className="flex items-center justify-between py-1.5 border-b border-[#F1F1EF]">

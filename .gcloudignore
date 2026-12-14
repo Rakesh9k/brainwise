@@ -12,4 +12,13 @@ playwright-report/
 tests/
 docs/
 public/assets/aistudio/
+.brainwise_local_storage/
+.env
+.env.*
+!.env.example
 *.log
+*.pdf
+*.csv
+*.xlsx
+*.png
+brainwise_*.html

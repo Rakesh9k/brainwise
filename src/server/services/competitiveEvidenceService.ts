@@ -85,8 +85,9 @@ export class CompetitiveEvidenceService {
       collectionDate: now,
       publicationDate: params.publicationDate,
       evidenceExcerpt: params.evidenceExcerpt,
-      verificationStatus: params.verificationStatus || (authority >= 90 ? 'VERIFIED' : 'SUPPORTED' as any),
-      confidence: Math.round((authority * 0.7 + freshness * 0.3)) / 100,
+      verificationStatus:
+        params.verificationStatus || (authority >= 90 ? 'VERIFIED' : ('SUPPORTED' as any)),
+      confidence: Math.round(authority * 0.7 + freshness * 0.3) / 100,
       sourceAuthority: authority,
       freshnessScore: freshness,
     };

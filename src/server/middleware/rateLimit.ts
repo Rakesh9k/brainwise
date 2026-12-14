@@ -100,9 +100,9 @@ export function rateLimiter(options: RateLimiterOptions = {}) {
   const max = options.max ?? 120;
   const prefix = options.prefix ?? 'global';
   const useDistributed =
-    options.distributed ?? (process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE));
-  const productionMode =
-    process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
+    options.distributed ??
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE));
+  const productionMode = process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
   const failClosed = options.failClosed ?? productionMode;
   const store: RateLimitStore =
     options.store ?? (useDistributed ? defaultDistributedStore : defaultLocalStore);

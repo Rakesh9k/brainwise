@@ -33,6 +33,14 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Execute Full Validation Gate
+        env:
+          VITE_APP_URL: https://brainwise-ai-marketing-engine.web.app
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || 'brainwise-ai-marketing-engine.firebaseapp.com' }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || 'brainwise-ai-marketing-engine' }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || 'brainwise-ai-marketing-engine.firebasestorage.app' }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || '' }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
         run: npm run validate
 
       - name: Authenticate to Google Cloud Platform
@@ -57,6 +65,14 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          build-args: |
+            VITE_APP_URL=https://brainwise-ai-marketing-engine.web.app
+            VITE_FIREBASE_API_KEY=${{ secrets.VITE_FIREBASE_API_KEY }}
+            VITE_FIREBASE_AUTH_DOMAIN=${{ vars.VITE_FIREBASE_AUTH_DOMAIN || 'brainwise-ai-marketing-engine.firebaseapp.com' }}
+            VITE_FIREBASE_PROJECT_ID=${{ vars.VITE_FIREBASE_PROJECT_ID || 'brainwise-ai-marketing-engine' }}
+            VITE_FIREBASE_STORAGE_BUCKET=${{ vars.VITE_FIREBASE_STORAGE_BUCKET || 'brainwise-ai-marketing-engine.firebasestorage.app' }}
+            VITE_FIREBASE_MESSAGING_SENDER_ID=${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || '' }}
+            VITE_FIREBASE_APP_ID=${{ secrets.VITE_FIREBASE_APP_ID }}
           tags: |
             asia-south1-docker.pkg.dev/brainwise-ai-marketing-engine/brainwise/brainwise-backend:${{ github.sha }}
             asia-south1-docker.pkg.dev/brainwise-ai-marketing-engine/brainwise/brainwise-backend:staging-latest
@@ -74,14 +90,14 @@ jobs:
             --concurrency=80 \
             --cpu=1 \
             --memory=512Mi \
-            --set-env-vars="NODE_ENV=staging,PROJECT_ID=brainwise-ai-marketing-engine,GCP_REGION=asia-south1" \
-            --set-secrets="GEMINI_API_KEY=GEMINI_API_KEY:latest,CASHFREE_APP_ID=CASHFREE_APP_ID:latest,CASHFREE_SECRET_KEY=CASHFREE_SECRET_KEY:latest,CASHFREE_WEBHOOK_SECRET=CASHFREE_WEBHOOK_SECRET:latest" \
+            --set-env-vars="NODE_ENV=staging,USE_FIRESTORE_DEV=true,PROJECT_ID=brainwise-ai-marketing-engine,FIREBASE_PROJECT_ID=brainwise-ai-marketing-engine,GOOGLE_CLOUD_PROJECT=brainwise-ai-marketing-engine,GCP_REGION=asia-south1,CASHFREE_ENV=sandbox,CLOUD_TASKS_LOCATION=asia-south1,CLOUD_TASKS_QUEUE=brainwise-ai-jobs,CLOUD_TASKS_HANDLER_URL=https://brainwise-ai-marketing-engine.web.app/api/v1/internal/tasks/execute,VITE_APP_URL=https://brainwise-ai-marketing-engine.web.app" \
+            --set-secrets="GEMINI_API_KEY=GEMINI_API_KEY:latest,CASHFREE_APP_ID=CASHFREE_APP_ID:latest,CASHFREE_SECRET_KEY=CASHFREE_SECRET_KEY:latest,CASHFREE_WEBHOOK_SECRET=CASHFREE_WEBHOOK_SECRET:latest,SESSION_SIGNING_SECRET=SESSION_SIGNING_SECRET:latest,CREDENTIAL_MASTER_KEY=CREDENTIAL_MASTER_KEY:latest,INTERNAL_WORKER_SECRET=INTERNAL_WORKER_SECRET:latest,TAVILY_API_KEY=TAVILY_API_KEY:latest,RESEND_API_KEY=RESEND_API_KEY:latest" \
             --project=brainwise-ai-marketing-engine
 
       - name: Deploy Firebase Hosting, Security Rules & Indexes
         run: |
           npx firebase-tools deploy \
-            --only hosting:app,firestore:rules,firestore:indexes,storage \
+            --only hosting,firestore:rules,firestore:indexes,storage \
             --project brainwise-ai-marketing-engine \
             --non-interactive
 

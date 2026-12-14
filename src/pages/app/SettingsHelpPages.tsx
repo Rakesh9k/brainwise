@@ -337,16 +337,14 @@ export const SettingsPage: React.FC = () => {
       const wsId =
         state.activeWorkspaceId ||
         `ws_${state.brain.businessName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-      const res = await apiClient
-        .createWorkspaceInvite(wsId, { role: inviteRole })
-        .catch(() => ({
-          inviteToken: `inv_${Date.now()}`,
-          inviteLink: `${window.location.origin}/join?inviteToken=inv_${Date.now()}&ws=${wsId}`,
-          workspaceId: wsId,
-          workspaceName: state.brain.businessName,
-          role: inviteRole,
-          expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
-        }));
+      const res = await apiClient.createWorkspaceInvite(wsId, { role: inviteRole }).catch(() => ({
+        inviteToken: `inv_${Date.now()}`,
+        inviteLink: `${window.location.origin}/join?inviteToken=inv_${Date.now()}&ws=${wsId}`,
+        workspaceId: wsId,
+        workspaceName: state.brain.businessName,
+        role: inviteRole,
+        expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+      }));
       setGeneratedInviteLink(res.inviteLink);
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(res.inviteLink);
@@ -537,7 +535,8 @@ export const SettingsPage: React.FC = () => {
                 timestamp: 'Active',
                 confidence: 1.0,
                 type: 'GUARDRAIL' as any,
-                details: 'Credits are held in atomic escrow and automatically released if AI truth check rejects output.',
+                details:
+                  'Credits are held in atomic escrow and automatically released if AI truth check rejects output.',
               },
               {
                 title: 'Multi-Tenant Isolation Protocol',
@@ -967,7 +966,8 @@ export const SettingsPage: React.FC = () => {
                     Explore Preloaded Example (Solstice Craft Coffee)
                   </div>
                   <div className="text-xs text-[#686864]">
-                    Inspect how a fully populated business looks across all 14 departments without modifying your personal data.
+                    Inspect how a fully populated business looks across all 14 departments without
+                    modifying your personal data.
                   </div>
                 </div>
                 {state.isExampleWorkspace ? (
@@ -990,7 +990,11 @@ export const SettingsPage: React.FC = () => {
                     Clear local entries and start with a clean, unpopulated venture workspace.
                   </div>
                 </div>
-                <Button variant="secondary" size="sm" onClick={() => setResetCleanConfirmOpen(true)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setResetCleanConfirmOpen(true)}
+                >
                   Reset Workspace
                 </Button>
               </div>
@@ -1076,7 +1080,8 @@ export const SettingsPage: React.FC = () => {
                     Team Webhook Integrations (Slack / Discord)
                   </div>
                   <p className="text-xs text-[#686864] mt-0.5">
-                    Stream daily action briefs and competitor alerts directly into your team channels.
+                    Stream daily action briefs and competitor alerts directly into your team
+                    channels.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1345,9 +1350,7 @@ export const SettingsPage: React.FC = () => {
                         Purged categories:{' '}
                         {dpdpaSuccessResult.purgedCategories?.join(', ') || 'All operational data'}.
                       </div>
-                      <div className="text-[#686864] mt-0.5">
-                        {dpdpaSuccessResult.legalNotice}
-                      </div>
+                      <div className="text-[#686864] mt-0.5">{dpdpaSuccessResult.legalNotice}</div>
                     </div>
                   )}
                 </div>
@@ -1770,9 +1773,15 @@ export const HelpSupportPage: React.FC = () => {
                   return;
                 }
                 setSupportError(null);
-                if (state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()) {
+                if (
+                  state.isDemoWorkspace ||
+                  state.isExampleWorkspace ||
+                  !apiClient.getAuthTokenSync()
+                ) {
                   setSupportError('Sign in with a verified account to submit a support ticket.');
-                  showToast('Sign in with a verified account to submit a support ticket.', { tone: 'info' });
+                  showToast('Sign in with a verified account to submit a support ticket.', {
+                    tone: 'info',
+                  });
                   return;
                 }
                 setIsSubmittingSupport(true);
@@ -1791,7 +1800,8 @@ export const HelpSupportPage: React.FC = () => {
                   );
                 } catch (err: any) {
                   setSupportError(
-                    err?.message || 'Failed to submit support ticket. Please check connection and try again.'
+                    err?.message ||
+                      'Failed to submit support ticket. Please check connection and try again.'
                   );
                   showToast('Unable to submit support ticket.', { tone: 'error' });
                 } finally {
@@ -1855,7 +1865,11 @@ export const HelpSupportPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="rounded-[12px] border border-[#E6E6E2] bg-[#FAFAF9] p-6 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <img src="/brainwise-logo.png" alt="BrainWise" className="h-8 w-auto object-contain" />
+                  <img
+                    src="/brainwise-logo.png"
+                    alt="BrainWise"
+                    className="h-8 w-auto object-contain"
+                  />
                   <div className="text-[11px] font-mono-num text-[#858585] border-l border-[#E6E6E2] pl-3">
                     OFFICIAL HORIZONTAL LOGO
                   </div>

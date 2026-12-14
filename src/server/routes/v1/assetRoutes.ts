@@ -47,7 +47,9 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
   const folder = req.query.folder as string | undefined;
   const status = req.query.status as string | undefined;
   const collectionId = req.query.collectionId as string | undefined;
-  const tags = req.query.tags ? (req.query.tags as string).split(',').map((t) => t.trim()) : undefined;
+  const tags = req.query.tags
+    ? (req.query.tags as string).split(',').map((t) => t.trim())
+    : undefined;
   const search = req.query.search as string | undefined;
   const limit = req.query.limit ? Number(req.query.limit) : undefined;
   const offset = req.query.offset ? Number(req.query.offset) : undefined;
@@ -73,153 +75,163 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
  * POST /api/v1/workspaces/:workspaceId/assets/direct-upload
  * Local dev & fallback direct upload endpoint with HMAC verification
  */
-router.post(
-  '/direct-upload',
-  async (req: Request, res: Response): Promise<void> => {
-    const storagePath = req.query.path as string;
-    const expires = req.query.expires as string;
-    const sig = req.query.sig as string;
+router.post('/direct-upload', async (req: Request, res: Response): Promise<void> => {
+  const storagePath = req.query.path as string;
+  const expires = req.query.expires as string;
+  const sig = req.query.sig as string;
 
-    if (!storagePath || !expires || !sig) {
-      res.status(400).json({
-        success: false,
-        error: { code: 'MISSING_PARAMETERS', message: 'path, expires, and sig query parameters are required' },
-      });
-      return;
-    }
-
-    if (new Date(expires) < new Date()) {
-      res.status(401).json({
-        success: false,
-        error: { code: 'URL_EXPIRED', message: 'Upload URL has expired' },
-      });
-      return;
-    }
-
-    // Verify workspace tenancy in path
-    if (!storagePath.startsWith(`workspaces/${req.workspace!.workspaceId}/`)) {
-      res.status(403).json({
-        success: false,
-        error: { code: 'CROSS_TENANT_ACCESS_DENIED', message: 'Cannot upload outside workspace tenancy boundary' },
-      });
-      return;
-    }
-
-    const mimeType = req.body?.mimeType || (req.headers['content-type'] as string) || 'application/octet-stream';
-
-    // Verify HMAC signature
-    const isValidSig = storageService.verifySignature(`${storagePath}:${mimeType}:${expires}`, sig);
-    if (!isValidSig) {
-      res.status(403).json({
-        success: false,
-        error: { code: 'INVALID_SIGNATURE', message: 'HMAC signature verification failed' },
-      });
-      return;
-    }
-
-    let buffer: Buffer;
-    if (req.body?.fileBase64) {
-      buffer = Buffer.from(req.body.fileBase64, 'base64');
-    } else if (typeof req.body === 'string') {
-      buffer = Buffer.from(req.body, 'utf8');
-    } else if (Buffer.isBuffer(req.body)) {
-      buffer = req.body;
-    } else if (req.body?.content) {
-      buffer = Buffer.from(req.body.content, 'utf8');
-    } else {
-      buffer = Buffer.from(JSON.stringify(req.body), 'utf8');
-    }
-
-    // Magic bytes verification
-    const sigCheck = storageService.verifyFileSignature(buffer, mimeType);
-    if (!sigCheck.valid) {
-      res.status(400).json({
-        success: false,
-        error: { code: 'INVALID_FILE_SIGNATURE', message: sigCheck.reason || 'File signature mismatch' },
-      });
-      return;
-    }
-
-    const checksumSha256 = storageService.computeChecksumSha256(buffer);
-    await storageService.saveLocalFile(storagePath, buffer);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        storagePath,
-        fileSize: buffer.length,
-        checksumSha256,
-        uploadedAt: new Date().toISOString(),
+  if (!storagePath || !expires || !sig) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'MISSING_PARAMETERS',
+        message: 'path, expires, and sig query parameters are required',
       },
     });
+    return;
   }
-);
+
+  if (new Date(expires) < new Date()) {
+    res.status(401).json({
+      success: false,
+      error: { code: 'URL_EXPIRED', message: 'Upload URL has expired' },
+    });
+    return;
+  }
+
+  // Verify workspace tenancy in path
+  if (!storagePath.startsWith(`workspaces/${req.workspace!.workspaceId}/`)) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'CROSS_TENANT_ACCESS_DENIED',
+        message: 'Cannot upload outside workspace tenancy boundary',
+      },
+    });
+    return;
+  }
+
+  const mimeType =
+    req.body?.mimeType || (req.headers['content-type'] as string) || 'application/octet-stream';
+
+  // Verify HMAC signature
+  const isValidSig = storageService.verifySignature(`${storagePath}:${mimeType}:${expires}`, sig);
+  if (!isValidSig) {
+    res.status(403).json({
+      success: false,
+      error: { code: 'INVALID_SIGNATURE', message: 'HMAC signature verification failed' },
+    });
+    return;
+  }
+
+  let buffer: Buffer;
+  if (req.body?.fileBase64) {
+    buffer = Buffer.from(req.body.fileBase64, 'base64');
+  } else if (typeof req.body === 'string') {
+    buffer = Buffer.from(req.body, 'utf8');
+  } else if (Buffer.isBuffer(req.body)) {
+    buffer = req.body;
+  } else if (req.body?.content) {
+    buffer = Buffer.from(req.body.content, 'utf8');
+  } else {
+    buffer = Buffer.from(JSON.stringify(req.body), 'utf8');
+  }
+
+  // Magic bytes verification
+  const sigCheck = storageService.verifyFileSignature(buffer, mimeType);
+  if (!sigCheck.valid) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_FILE_SIGNATURE',
+        message: sigCheck.reason || 'File signature mismatch',
+      },
+    });
+    return;
+  }
+
+  const checksumSha256 = storageService.computeChecksumSha256(buffer);
+  await storageService.saveLocalFile(storagePath, buffer);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      storagePath,
+      fileSize: buffer.length,
+      checksumSha256,
+      uploadedAt: new Date().toISOString(),
+    },
+  });
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/stream
  * Local dev & fallback stream endpoint with HMAC verification
  */
-router.get(
-  '/stream',
-  async (req: Request, res: Response): Promise<void> => {
-    const storagePath = req.query.path as string;
-    const expires = req.query.expires as string;
-    const sig = req.query.sig as string;
+router.get('/stream', async (req: Request, res: Response): Promise<void> => {
+  const storagePath = req.query.path as string;
+  const expires = req.query.expires as string;
+  const sig = req.query.sig as string;
 
-    if (!storagePath || !expires || !sig) {
-      res.status(400).json({
-        success: false,
-        error: { code: 'MISSING_PARAMETERS', message: 'path, expires, and sig query parameters are required' },
-      });
-      return;
-    }
-
-    if (new Date(expires) < new Date()) {
-      res.status(401).json({
-        success: false,
-        error: { code: 'URL_EXPIRED', message: 'Download URL has expired' },
-      });
-      return;
-    }
-
-    // Verify workspace tenancy in path
-    if (!storagePath.startsWith(`workspaces/${req.workspace!.workspaceId}/`)) {
-      res.status(403).json({
-        success: false,
-        error: { code: 'CROSS_TENANT_ACCESS_DENIED', message: 'Cannot access outside workspace tenancy boundary' },
-      });
-      return;
-    }
-
-    const isValidSig = storageService.verifySignature(`${storagePath}:read:${expires}`, sig);
-    if (!isValidSig) {
-      res.status(403).json({
-        success: false,
-        error: { code: 'INVALID_SIGNATURE', message: 'HMAC signature verification failed' },
-      });
-      return;
-    }
-
-    const buffer = await storageService.readLocalFile(storagePath);
-    if (!buffer) {
-      res.status(404).json({
-        success: false,
-        error: { code: 'FILE_NOT_FOUND', message: 'Asset file not found in storage' },
-      });
-      return;
-    }
-
-    let contentType = 'application/octet-stream';
-    if (storagePath.endsWith('.svg')) contentType = 'image/svg+xml';
-    else if (storagePath.endsWith('.png')) contentType = 'image/png';
-    else if (storagePath.endsWith('.pdf')) contentType = 'application/pdf';
-    else if (storagePath.endsWith('.json')) contentType = 'application/json';
-
-    res.setHeader('Content-Type', contentType);
-    res.setHeader('Content-Length', buffer.length);
-    res.end(buffer);
+  if (!storagePath || !expires || !sig) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'MISSING_PARAMETERS',
+        message: 'path, expires, and sig query parameters are required',
+      },
+    });
+    return;
   }
-);
+
+  if (new Date(expires) < new Date()) {
+    res.status(401).json({
+      success: false,
+      error: { code: 'URL_EXPIRED', message: 'Download URL has expired' },
+    });
+    return;
+  }
+
+  // Verify workspace tenancy in path
+  if (!storagePath.startsWith(`workspaces/${req.workspace!.workspaceId}/`)) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'CROSS_TENANT_ACCESS_DENIED',
+        message: 'Cannot access outside workspace tenancy boundary',
+      },
+    });
+    return;
+  }
+
+  const isValidSig = storageService.verifySignature(`${storagePath}:read:${expires}`, sig);
+  if (!isValidSig) {
+    res.status(403).json({
+      success: false,
+      error: { code: 'INVALID_SIGNATURE', message: 'HMAC signature verification failed' },
+    });
+    return;
+  }
+
+  const buffer = await storageService.readLocalFile(storagePath);
+  if (!buffer) {
+    res.status(404).json({
+      success: false,
+      error: { code: 'FILE_NOT_FOUND', message: 'Asset file not found in storage' },
+    });
+    return;
+  }
+
+  let contentType = 'application/octet-stream';
+  if (storagePath.endsWith('.svg')) contentType = 'image/svg+xml';
+  else if (storagePath.endsWith('.png')) contentType = 'image/png';
+  else if (storagePath.endsWith('.pdf')) contentType = 'application/pdf';
+  else if (storagePath.endsWith('.json')) contentType = 'application/json';
+
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Content-Length', buffer.length);
+  res.end(buffer);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/upload-url
@@ -380,13 +392,22 @@ router.post(
     try {
       const { assetIds } = req.body;
       if (!Array.isArray(assetIds) || assetIds.length === 0) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' },
+        });
         return;
       }
-      const result = await brandAssetRepository.bulkArchive(req.workspace!.workspaceId, assetIds, req.user!.uid);
+      const result = await brandAssetRepository.bulkArchive(
+        req.workspace!.workspaceId,
+        assetIds,
+        req.user!.uid
+      );
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'BULK_ARCHIVE_FAILED', message: err.message } });
+      res
+        .status(400)
+        .json({ success: false, error: { code: 'BULK_ARCHIVE_FAILED', message: err.message } });
     }
   }
 );
@@ -401,13 +422,23 @@ router.post(
     try {
       const { assetIds, targetSection } = req.body;
       if (!Array.isArray(assetIds) || assetIds.length === 0) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' },
+        });
         return;
       }
-      const result = await brandAssetRepository.bulkRestore(req.workspace!.workspaceId, assetIds, targetSection || 'Active', req.user!.uid);
+      const result = await brandAssetRepository.bulkRestore(
+        req.workspace!.workspaceId,
+        assetIds,
+        targetSection || 'Active',
+        req.user!.uid
+      );
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'BULK_RESTORE_FAILED', message: err.message } });
+      res
+        .status(400)
+        .json({ success: false, error: { code: 'BULK_RESTORE_FAILED', message: err.message } });
     }
   }
 );
@@ -422,13 +453,23 @@ router.post(
     try {
       const { assetIds, tagsToAdd, tagsToRemove } = req.body;
       if (!Array.isArray(assetIds) || assetIds.length === 0) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' },
+        });
         return;
       }
-      const result = await brandAssetRepository.bulkTag(req.workspace!.workspaceId, assetIds, tagsToAdd || [], tagsToRemove || []);
+      const result = await brandAssetRepository.bulkTag(
+        req.workspace!.workspaceId,
+        assetIds,
+        tagsToAdd || [],
+        tagsToRemove || []
+      );
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'BULK_TAG_FAILED', message: err.message } });
+      res
+        .status(400)
+        .json({ success: false, error: { code: 'BULK_TAG_FAILED', message: err.message } });
     }
   }
 );
@@ -443,13 +484,26 @@ router.post(
     try {
       const { assetIds, targetSection } = req.body;
       if (!Array.isArray(assetIds) || !targetSection) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_PARAMETERS', message: 'assetIds array and targetSection are required' } });
+        res.status(400).json({
+          success: false,
+          error: {
+            code: 'INVALID_PARAMETERS',
+            message: 'assetIds array and targetSection are required',
+          },
+        });
         return;
       }
-      const result = await brandAssetRepository.bulkMove(req.workspace!.workspaceId, assetIds, targetSection, req.user!.uid);
+      const result = await brandAssetRepository.bulkMove(
+        req.workspace!.workspaceId,
+        assetIds,
+        targetSection,
+        req.user!.uid
+      );
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'BULK_MOVE_FAILED', message: err.message } });
+      res
+        .status(400)
+        .json({ success: false, error: { code: 'BULK_MOVE_FAILED', message: err.message } });
     }
   }
 );
@@ -464,13 +518,21 @@ router.post(
     try {
       const { assetIds } = req.body;
       if (!Array.isArray(assetIds) || assetIds.length === 0) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ASSET_IDS', message: 'assetIds must be a non-empty array' },
+        });
         return;
       }
-      const result = await brandAssetRepository.bulkDeletePermanently(req.workspace!.workspaceId, assetIds);
+      const result = await brandAssetRepository.bulkDeletePermanently(
+        req.workspace!.workspaceId,
+        assetIds
+      );
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'BULK_DELETE_FAILED', message: err.message } });
+      res
+        .status(400)
+        .json({ success: false, error: { code: 'BULK_DELETE_FAILED', message: err.message } });
     }
   }
 );
@@ -485,7 +547,10 @@ router.post(
   async (req: Request, res: Response): Promise<void> => {
     const { fileName, mimeType, content } = req.body;
     if (!fileName || !mimeType) {
-      res.status(400).json({ success: false, error: { code: 'MISSING_PARAMETERS', message: 'fileName and mimeType are required' } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'MISSING_PARAMETERS', message: 'fileName and mimeType are required' },
+      });
       return;
     }
     const classification = brandAssetRepository.classifyAssetHeuristic(fileName, mimeType, content);
@@ -586,10 +651,7 @@ router.delete(
   requireWorkspaceRole(['owner', 'admin']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      await brandAssetRepository.deletePermanently(
-        req.workspace!.workspaceId,
-        req.params.assetId
-      );
+      await brandAssetRepository.deletePermanently(req.workspace!.workspaceId, req.params.assetId);
       res.json({
         success: true,
         data: { deletedPermanently: true, assetId: req.params.assetId },
@@ -607,26 +669,23 @@ router.delete(
  * GET /api/v1/workspaces/:workspaceId/assets/:assetId/versions
  * Lists all historical versions of an asset
  */
-router.get(
-  '/:assetId/versions',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const versions = await brandAssetRepository.listVersions(
-        req.workspace!.workspaceId,
-        req.params.assetId
-      );
-      res.json({
-        success: true,
-        data: versions,
-      });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'VERSIONS_LIST_FAILED', message: err.message },
-      });
-    }
+router.get('/:assetId/versions', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const versions = await brandAssetRepository.listVersions(
+      req.workspace!.workspaceId,
+      req.params.assetId
+    );
+    res.json({
+      success: true,
+      data: versions,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'VERSIONS_LIST_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/:assetId/versions
@@ -637,7 +696,15 @@ router.post(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { changeSummary, storagePath, fileSize, mimeType, checksumSha256, svgContent, dimensions } = req.body;
+      const {
+        changeSummary,
+        storagePath,
+        fileSize,
+        mimeType,
+        checksumSha256,
+        svgContent,
+        dimensions,
+      } = req.body;
       const version = await brandAssetRepository.createVersion(
         req.workspace!.workspaceId,
         req.params.assetId,
@@ -697,27 +764,24 @@ router.post(
  * GET /api/v1/workspaces/:workspaceId/assets/collections
  * Lists asset collections in the workspace
  */
-router.get(
-  '/collections',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const type = req.query.type as any;
-      const collections = await brandAssetRepository.listCollections(
-        req.workspace!.workspaceId,
-        type
-      );
-      res.json({
-        success: true,
-        data: collections,
-      });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'COLLECTIONS_LIST_FAILED', message: err.message },
-      });
-    }
+router.get('/collections', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const type = req.query.type as any;
+    const collections = await brandAssetRepository.listCollections(
+      req.workspace!.workspaceId,
+      type
+    );
+    res.json({
+      success: true,
+      data: collections,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'COLLECTIONS_LIST_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/collections
@@ -749,23 +813,20 @@ router.post(
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/collections/:collectionId
  */
-router.get(
-  '/collections/:collectionId',
-  async (req: Request, res: Response): Promise<void> => {
-    const col = await brandAssetRepository.getCollection(
-      req.workspace!.workspaceId,
-      req.params.collectionId
-    );
-    if (!col) {
-      res.status(404).json({
-        success: false,
-        error: { code: 'COLLECTION_NOT_FOUND', message: 'Collection not found' },
-      });
-      return;
-    }
-    res.json({ success: true, data: col });
+router.get('/collections/:collectionId', async (req: Request, res: Response): Promise<void> => {
+  const col = await brandAssetRepository.getCollection(
+    req.workspace!.workspaceId,
+    req.params.collectionId
+  );
+  if (!col) {
+    res.status(404).json({
+      success: false,
+      error: { code: 'COLLECTION_NOT_FOUND', message: 'Collection not found' },
+    });
+    return;
   }
-);
+  res.json({ success: true, data: col });
+});
 
 /**
  * PATCH /api/v1/workspaces/:workspaceId/assets/collections/:collectionId
@@ -823,7 +884,10 @@ router.post(
     try {
       const { assetId } = req.body;
       if (!assetId) {
-        res.status(400).json({ success: false, error: { code: 'MISSING_ASSET_ID', message: 'assetId is required' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'MISSING_ASSET_ID', message: 'assetId is required' },
+        });
         return;
       }
       await brandAssetRepository.addAssetToCollection(
@@ -831,7 +895,10 @@ router.post(
         assetId,
         req.params.collectionId
       );
-      res.json({ success: true, data: { added: true, assetId, collectionId: req.params.collectionId } });
+      res.json({
+        success: true,
+        data: { added: true, assetId, collectionId: req.params.collectionId },
+      });
     } catch (err: any) {
       res.status(400).json({
         success: false,
@@ -855,7 +922,10 @@ router.delete(
         req.params.assetId,
         req.params.collectionId
       );
-      res.json({ success: true, data: { removed: true, assetId: req.params.assetId, collectionId: req.params.collectionId } });
+      res.json({
+        success: true,
+        data: { removed: true, assetId: req.params.assetId, collectionId: req.params.collectionId },
+      });
     } catch (err: any) {
       res.status(400).json({
         success: false,
@@ -954,7 +1024,9 @@ router.get('/brand-identity', async (req: Request, res: Response): Promise<void>
  */
 router.get('/brand-identity/authoritative', async (req: Request, res: Response): Promise<void> => {
   try {
-    const identity = await brandGuardianService.getAuthoritativeIdentity(req.workspace!.workspaceId);
+    const identity = await brandGuardianService.getAuthoritativeIdentity(
+      req.workspace!.workspaceId
+    );
     res.json({ success: true, data: identity });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -1001,7 +1073,9 @@ router.get('/brand-identity/versions', async (req: Request, res: Response): Prom
  */
 router.get('/brand-identity/tokens.json', async (req: Request, res: Response): Promise<void> => {
   try {
-    const tokensJson = await brandGuardianService.exportDesignTokensJson(req.workspace!.workspaceId);
+    const tokensJson = await brandGuardianService.exportDesignTokensJson(
+      req.workspace!.workspaceId
+    );
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', 'attachment; filename="brand-tokens.json"');
     res.send(tokensJson);
@@ -1031,14 +1105,20 @@ router.post(
  * POST /api/v1/workspaces/:workspaceId/assets/brand-identity/impact-analysis
  * Analyzes which assets are affected by proposed guideline/identity modifications
  */
-router.post('/brand-identity/impact-analysis', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const impact = await brandGuardianService.analyzeIdentityImpact(req.workspace!.workspaceId, req.body);
-    res.json({ success: true, data: impact });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+router.post(
+  '/brand-identity/impact-analysis',
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const impact = await brandGuardianService.analyzeIdentityImpact(
+        req.workspace!.workspaceId,
+        req.body
+      );
+      res.json({ success: true, data: impact });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
   }
-});
+);
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/brand-guardian/evaluate
@@ -1100,7 +1180,10 @@ router.post(
  */
 router.get('/packaging', async (req: Request, res: Response): Promise<void> => {
   try {
-    const assets = await printPackagingService.listPackagingAssets(req.workspace!.workspaceId, req.query as any);
+    const assets = await printPackagingService.listPackagingAssets(
+      req.workspace!.workspaceId,
+      req.query as any
+    );
     res.json({ success: true, data: assets });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -1113,7 +1196,10 @@ router.get('/packaging', async (req: Request, res: Response): Promise<void> => {
  */
 router.get('/packaging/:assetId', async (req: Request, res: Response): Promise<void> => {
   try {
-    const asset = await printPackagingService.getPackagingAsset(req.workspace!.workspaceId, req.params.assetId);
+    const asset = await printPackagingService.getPackagingAsset(
+      req.workspace!.workspaceId,
+      req.params.assetId
+    );
     if (!asset) {
       res.status(404).json({ success: false, error: 'Packaging asset not found' });
       return;
@@ -1130,7 +1216,10 @@ router.get('/packaging/:assetId', async (req: Request, res: Response): Promise<v
  */
 router.post('/packaging/:assetId/readiness', async (req: Request, res: Response): Promise<void> => {
   try {
-    const report = await printPackagingService.evaluatePrintReadiness(req.workspace!.workspaceId, req.params.assetId);
+    const report = await printPackagingService.evaluatePrintReadiness(
+      req.workspace!.workspaceId,
+      req.params.assetId
+    );
     res.json({ success: true, data: report });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -1141,18 +1230,21 @@ router.post('/packaging/:assetId/readiness', async (req: Request, res: Response)
  * POST /api/v1/workspaces/:workspaceId/assets/packaging/:assetId/content-intelligence
  * Extracts packaging content via OCR/NLP & cross-checks with Business Brain
  */
-router.post('/packaging/:assetId/content-intelligence', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const report = await printPackagingService.extractPackagingContentIntelligence(
-      req.workspace!.workspaceId,
-      req.params.assetId,
-      req.body?.rawText
-    );
-    res.json({ success: true, data: report });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+router.post(
+  '/packaging/:assetId/content-intelligence',
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const report = await printPackagingService.extractPackagingContentIntelligence(
+        req.workspace!.workspaceId,
+        req.params.assetId,
+        req.body?.rawText
+      );
+      res.json({ success: true, data: report });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
   }
-});
+);
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/packaging/:assetId/workflow
@@ -1190,7 +1282,13 @@ router.get('/packaging/dieline/:type', (req: Request, res: Response): void => {
     const depthMm = Number(req.query.depthMm) || 40;
     const bleedMm = Number(req.query.bleedMm) || 3.0;
 
-    const svg = printPackagingService.generateDielineSvg(type as any, widthMm, heightMm, depthMm, bleedMm);
+    const svg = printPackagingService.generateDielineSvg(
+      type as any,
+      widthMm,
+      heightMm,
+      depthMm,
+      bleedMm
+    );
     res.setHeader('Content-Type', 'image/svg+xml');
     res.send(svg);
   } catch (err: any) {
@@ -1784,7 +1882,9 @@ router.get(
   requireWorkspaceRole(['owner', 'admin', 'member', 'viewer']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const campaigns = await brandStudioRepository.listCampaignPackages(req.workspace!.workspaceId);
+      const campaigns = await brandStudioRepository.listCampaignPackages(
+        req.workspace!.workspaceId
+      );
       res.json({ success: true, data: campaigns });
     } catch (err: any) {
       res.status(500).json({
@@ -1829,7 +1929,8 @@ router.post(
         assetType: req.body?.assetType || 'campaign',
         assetId: req.body?.assetId || (req.body?.assetIds?.[0] ?? ''),
         format: req.body?.format || req.body?.formats?.[0] || 'svg',
-        resolutionTier: req.body?.resolutionTier || (req.body?.targetDpi === 300 ? 'PRINT_300DPI' : '2x'),
+        resolutionTier:
+          req.body?.resolutionTier || (req.body?.targetDpi === 300 ? 'PRINT_300DPI' : '2x'),
       });
       res.json({ success: true, data: pkg });
     } catch (err: any) {
@@ -1922,7 +2023,11 @@ router.post(
           logoDirection: { prompt: 'Monogram mark', archetype: 'Geometric', reasoning: 'Scalable' },
           packagingDirection: { prompt: 'Matte sleeve', finish: 'Matte', reasoning: 'Tactile' },
           photographyDirection: { tone: 'Authentic', lighting: 'Natural', reasoning: 'Direct' },
-          socialContentDirection: { gridStyle: 'Editorial', themes: ['ROI'], reasoning: 'Reference' },
+          socialContentDirection: {
+            gridStyle: 'Editorial',
+            themes: ['ROI'],
+            reasoning: 'Reference',
+          },
         },
         userAnglePreference,
       });
@@ -2485,20 +2590,24 @@ router.post(
   async (req: Request, res: Response): Promise<void> => {
     try {
       const { width = 512, height = 512, transparent = true } = req.body;
-      const buf = createTransparentPngBuffer(Number(width), Number(height), (x: number, y: number) => {
-        if (!transparent) {
-          return [250, 250, 249, 255]; // Off-white canvas
+      const buf = createTransparentPngBuffer(
+        Number(width),
+        Number(height),
+        (x: number, y: number) => {
+          if (!transparent) {
+            return [250, 250, 249, 255]; // Off-white canvas
+          }
+          const cx = width / 2;
+          const cy = height / 2;
+          const radius = Math.min(width, height) * 0.25;
+          const dx = x - cx;
+          const dy = y - cy;
+          if (dx * dx + dy * dy < radius * radius) {
+            return [23, 23, 23, 255]; // Charcoal mark
+          }
+          return [0, 0, 0, 0]; // Genuine alpha
         }
-        const cx = width / 2;
-        const cy = height / 2;
-        const radius = Math.min(width, height) * 0.25;
-        const dx = x - cx;
-        const dy = y - cy;
-        if (dx * dx + dy * dy < radius * radius) {
-          return [23, 23, 23, 255]; // Charcoal mark
-        }
-        return [0, 0, 0, 0]; // Genuine alpha
-      });
+      );
 
       res.setHeader('Content-Type', 'image/png');
       res.setHeader(
@@ -2845,7 +2954,9 @@ router.post(
       );
       res.json({ success: true, data: { wrappedSvg } });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'PREPRESS_WRAP_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'PREPRESS_WRAP_FAILED', message: err.message } });
     }
   }
 );
@@ -2867,7 +2978,9 @@ router.post(
       const result = vectorGlyphEngine.convertTextToOutlinesSvg(svgContent, fontMode);
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'FONT_OUTLINING_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'FONT_OUTLINING_FAILED', message: err.message } });
     }
   }
 );
@@ -2907,7 +3020,10 @@ router.post(
       });
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'TRADEMARK_CLEARANCE_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'TRADEMARK_CLEARANCE_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -2927,7 +3043,10 @@ router.post(
     try {
       const assetId = req.body?.assetId;
       if (!assetId) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' },
+        });
         return;
       }
       const result = await unifiedAiAssetIntelligenceService.analyzeAsset({
@@ -2938,7 +3057,9 @@ router.post(
       });
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'AI_ANALYSIS_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'AI_ANALYSIS_FAILED', message: err.message } });
     }
   }
 );
@@ -2957,12 +3078,18 @@ router.get(
         req.params.assetId
       );
       if (!result) {
-        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Intelligence record not found.' } });
+        res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Intelligence record not found.' },
+        });
         return;
       }
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'FETCH_INTELLIGENCE_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'FETCH_INTELLIGENCE_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -2978,7 +3105,10 @@ router.post(
     try {
       const { assetId, category, section, productId, tags } = req.body || {};
       if (!assetId) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' },
+        });
         return;
       }
       const result = await unifiedAiAssetIntelligenceService.applyHumanClassificationOverride({
@@ -2992,7 +3122,9 @@ router.post(
       });
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'OVERRIDE_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'OVERRIDE_FAILED', message: err.message } });
     }
   }
 );
@@ -3019,7 +3151,9 @@ router.post(
       });
       res.status(200).json({ success: true, data: results });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'SEMANTIC_SEARCH_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'SEMANTIC_SEARCH_FAILED', message: err.message } });
     }
   }
 );
@@ -3035,7 +3169,10 @@ router.post(
     try {
       const { assetId, maxDistance, limit } = req.body || {};
       if (!assetId) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' },
+        });
         return;
       }
       const matches = await unifiedAiAssetIntelligenceService.findVisuallySimilarAssets(
@@ -3045,7 +3182,9 @@ router.post(
       );
       res.status(200).json({ success: true, data: matches });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'SIMILARITY_CHECK_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'SIMILARITY_CHECK_FAILED', message: err.message } });
     }
   }
 );
@@ -3069,7 +3208,9 @@ router.post(
       });
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'DUPLICATE_CHECK_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'DUPLICATE_CHECK_FAILED', message: err.message } });
     }
   }
 );
@@ -3093,7 +3234,9 @@ router.post(
       });
       res.status(200).json({ success: true, data: recommendations });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'RECOMMENDATION_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'RECOMMENDATION_FAILED', message: err.message } });
     }
   }
 );
@@ -3109,7 +3252,10 @@ router.post(
     try {
       const { assetId, jobType, idempotencyKey } = req.body || {};
       if (!assetId || !jobType) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'assetId and jobType are required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'assetId and jobType are required.' },
+        });
         return;
       }
       const job = await unifiedAiAssetIntelligenceService.createJob({
@@ -3121,7 +3267,9 @@ router.post(
       });
       res.status(202).json({ success: true, data: job });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'JOB_CREATION_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'JOB_CREATION_FAILED', message: err.message } });
     }
   }
 );
@@ -3140,12 +3288,16 @@ router.get(
         req.params.jobId
       );
       if (!job) {
-        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Job not found.' } });
+        res
+          .status(404)
+          .json({ success: false, error: { code: 'NOT_FOUND', message: 'Job not found.' } });
         return;
       }
       res.status(200).json({ success: true, data: job });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'FETCH_JOB_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'FETCH_JOB_FAILED', message: err.message } });
     }
   }
 );
@@ -3165,7 +3317,10 @@ router.post(
     try {
       const { query, conversationId, confirmationToken, context } = req.body || {};
       if (!query && !confirmationToken) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'Query or confirmationToken is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'Query or confirmationToken is required.' },
+        });
         return;
       }
       const result = await conversationalAssetAssistantService.processQuery({
@@ -3183,7 +3338,14 @@ router.post(
       const isExpired = err.message?.startsWith('CONFIRMATION_EXPIRED');
       res.status(isPermission ? 403 : isExpired ? 400 : 500).json({
         success: false,
-        error: { code: isPermission ? 'PERMISSION_DENIED' : isExpired ? 'CONFIRMATION_EXPIRED' : 'ASSISTANT_QUERY_FAILED', message: err.message },
+        error: {
+          code: isPermission
+            ? 'PERMISSION_DENIED'
+            : isExpired
+              ? 'CONFIRMATION_EXPIRED'
+              : 'ASSISTANT_QUERY_FAILED',
+          message: err.message,
+        },
       });
     }
   }
@@ -3200,7 +3362,10 @@ router.post(
     try {
       const { confirmationToken, conversationId } = req.body || {};
       if (!confirmationToken) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'confirmationToken is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'confirmationToken is required.' },
+        });
         return;
       }
       const result = await conversationalAssetAssistantService.executeConfirmedAction(
@@ -3215,7 +3380,10 @@ router.post(
       const isPermission = err.message?.startsWith('PERMISSION_DENIED');
       res.status(isPermission ? 403 : 500).json({
         success: false,
-        error: { code: isPermission ? 'PERMISSION_DENIED' : 'CONFIRMATION_EXECUTION_FAILED', message: err.message },
+        error: {
+          code: isPermission ? 'PERMISSION_DENIED' : 'CONFIRMATION_EXECUTION_FAILED',
+          message: err.message,
+        },
       });
     }
   }
@@ -3230,10 +3398,15 @@ router.get(
   requireWorkspaceRole(['owner', 'admin', 'member', 'viewer']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const convs = await conversationalAssetAssistantService.listConversations(req.workspace!.workspaceId);
+      const convs = await conversationalAssetAssistantService.listConversations(
+        req.workspace!.workspaceId
+      );
       res.status(200).json({ success: true, data: convs });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'FETCH_CONVERSATIONS_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'FETCH_CONVERSATIONS_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -3252,12 +3425,18 @@ router.get(
         req.params.conversationId
       );
       if (!conv) {
-        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Conversation not found.' } });
+        res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Conversation not found.' },
+        });
         return;
       }
       res.status(200).json({ success: true, data: conv });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'FETCH_CONVERSATION_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'FETCH_CONVERSATION_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -3277,7 +3456,10 @@ router.post(
     try {
       const { productId, productName, sku, category, variants } = req.body || {};
       if (!productId) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'productId is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'productId is required.' },
+        });
         return;
       }
       const result = await assetEcosystemGatewayService.syncProductMetadata({
@@ -3290,7 +3472,9 @@ router.post(
       });
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'PRODUCT_SYNC_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'PRODUCT_SYNC_FAILED', message: err.message } });
     }
   }
 );
@@ -3349,7 +3533,10 @@ router.post(
       const isVideoForbidden = err.message?.includes('STRICT_VIDEO_EXCLUSION');
       res.status(isVideoForbidden ? 400 : 500).json({
         success: false,
-        error: { code: isVideoForbidden ? 'STRICT_VIDEO_EXCLUSION' : 'INGEST_FAILED', message: err.message },
+        error: {
+          code: isVideoForbidden ? 'STRICT_VIDEO_EXCLUSION' : 'INGEST_FAILED',
+          message: err.message,
+        },
       });
     }
   }
@@ -3380,7 +3567,9 @@ router.get(
 
       res.status(200).json({ success: true, data: assets });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'DISCOVERY_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'DISCOVERY_FAILED', message: err.message } });
     }
   }
 );
@@ -3394,11 +3583,15 @@ router.post(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { campaignId, campaignName, assetIds, createCollection, collectionName } = req.body || {};
+      const { campaignId, campaignName, assetIds, createCollection, collectionName } =
+        req.body || {};
       if (!campaignId || !assetIds || !Array.isArray(assetIds)) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'campaignId and assetIds array are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'campaignId and assetIds array are required.',
+          },
         });
         return;
       }
@@ -3415,7 +3608,9 @@ router.post(
 
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'BIND_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'BIND_FAILED', message: err.message } });
     }
   }
 );
@@ -3429,11 +3624,23 @@ router.post(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { campaignId, campaignName, creativeName, svgContent, dimensions, productIds, tags, section } = req.body || {};
+      const {
+        campaignId,
+        campaignName,
+        creativeName,
+        svgContent,
+        dimensions,
+        productIds,
+        tags,
+        section,
+      } = req.body || {};
       if (!campaignId || !creativeName || !svgContent) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'campaignId, creativeName, and svgContent are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'campaignId, creativeName, and svgContent are required.',
+          },
         });
         return;
       }
@@ -3456,7 +3663,10 @@ router.post(
       const isVideoForbidden = err.message?.includes('STRICT_VIDEO_EXCLUSION');
       res.status(isVideoForbidden ? 400 : 500).json({
         success: false,
-        error: { code: isVideoForbidden ? 'STRICT_VIDEO_EXCLUSION' : 'SAVE_CREATIVE_FAILED', message: err.message },
+        error: {
+          code: isVideoForbidden ? 'STRICT_VIDEO_EXCLUSION' : 'SAVE_CREATIVE_FAILED',
+          message: err.message,
+        },
       });
     }
   }
@@ -3471,11 +3681,22 @@ router.post(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { parentAssetId, targetFormat, dimensions, modifiedSvgContent, nameSuffix, tags, notes } = req.body || {};
+      const {
+        parentAssetId,
+        targetFormat,
+        dimensions,
+        modifiedSvgContent,
+        nameSuffix,
+        tags,
+        notes,
+      } = req.body || {};
       if (!parentAssetId || !targetFormat) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'parentAssetId and targetFormat are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'parentAssetId and targetFormat are required.',
+          },
         });
         return;
       }
@@ -3497,7 +3718,10 @@ router.post(
       const isVideoForbidden = err.message?.includes('STRICT_VIDEO_EXCLUSION');
       res.status(isVideoForbidden ? 400 : 500).json({
         success: false,
-        error: { code: isVideoForbidden ? 'STRICT_VIDEO_EXCLUSION' : 'DERIVATIVE_FAILED', message: err.message },
+        error: {
+          code: isVideoForbidden ? 'STRICT_VIDEO_EXCLUSION' : 'DERIVATIVE_FAILED',
+          message: err.message,
+        },
       });
     }
   }
@@ -3513,7 +3737,9 @@ router.get(
   async (req: Request, res: Response): Promise<void> => {
     try {
       const { category, competitorIds } = req.query;
-      const parsedCompetitors = competitorIds ? (competitorIds as string).split(',').map((c) => c.trim()) : undefined;
+      const parsedCompetitors = competitorIds
+        ? (competitorIds as string).split(',').map((c) => c.trim())
+        : undefined;
 
       const recommendations = await assetEcosystemGatewayService.getCreativeOpportunities({
         workspaceId: req.workspace!.workspaceId,
@@ -3523,7 +3749,9 @@ router.get(
 
       res.status(200).json({ success: true, data: recommendations });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'OPPORTUNITIES_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'OPPORTUNITIES_FAILED', message: err.message } });
     }
   }
 );
@@ -3537,11 +3765,15 @@ router.post(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { assetId, campaignId, channel, impressions, clicks, conversions, spend, revenue } = req.body || {};
+      const { assetId, campaignId, channel, impressions, clicks, conversions, spend, revenue } =
+        req.body || {};
       if (!assetId || impressions === undefined || clicks === undefined) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'assetId, impressions, and clicks are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'assetId, impressions, and clicks are required.',
+          },
         });
         return;
       }
@@ -3560,7 +3792,10 @@ router.post(
 
       res.status(200).json({ success: true, data: summary });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'PERFORMANCE_RECORD_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'PERFORMANCE_RECORD_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -3580,7 +3815,10 @@ router.get(
       );
       res.status(200).json({ success: true, data: summary });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'FETCH_PERFORMANCE_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'FETCH_PERFORMANCE_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -3603,7 +3841,10 @@ router.get(
       );
       res.status(200).json({ success: true, data: top });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'FETCH_TOP_PERFORMING_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'FETCH_TOP_PERFORMING_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -3626,7 +3867,9 @@ router.get(
       );
       res.status(200).json({ success: true, data: report });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'AUDIT_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'AUDIT_FAILED', message: err.message } });
     }
   }
 );
@@ -3643,7 +3886,9 @@ router.get(
       const summary = assetProductionHardeningService.getAiCostSummary(req.workspace!.workspaceId);
       res.status(200).json({ success: true, data: summary });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'COST_SUMMARY_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'COST_SUMMARY_FAILED', message: err.message } });
     }
   }
 );
@@ -3657,10 +3902,14 @@ router.get(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const health = await assetProductionHardeningService.getQueueHealth(req.workspace!.workspaceId);
+      const health = await assetProductionHardeningService.getQueueHealth(
+        req.workspace!.workspaceId
+      );
       res.status(200).json({ success: true, data: health });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'QUEUE_HEALTH_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'QUEUE_HEALTH_FAILED', message: err.message } });
     }
   }
 );
@@ -3687,7 +3936,9 @@ router.post(
         },
       });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'BENCHMARK_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'BENCHMARK_FAILED', message: err.message } });
     }
   }
 );
@@ -3706,7 +3957,9 @@ router.post(
       );
       res.status(201).json({ success: true, data: snapshot });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'SNAPSHOT_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'SNAPSHOT_FAILED', message: err.message } });
     }
   }
 );
@@ -3722,7 +3975,10 @@ router.post(
     try {
       const snapshot = req.body?.snapshot;
       if (!snapshot) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'snapshot is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'snapshot is required.' },
+        });
         return;
       }
       const result = await assetProductionHardeningService.restoreFromSnapshot(
@@ -3731,7 +3987,9 @@ router.post(
       );
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'RESTORE_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'RESTORE_FAILED', message: err.message } });
     }
   }
 );
@@ -3750,7 +4008,10 @@ router.post(
     try {
       const assetId = req.body?.assetId;
       if (!assetId) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' } });
+        res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_ARGUMENT', message: 'assetId is required.' },
+        });
         return;
       }
       const result = await assetIntelligenceExtensionsService.runAssetAutopilot(
@@ -3760,7 +4021,9 @@ router.post(
       );
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'AUTOPILOT_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'AUTOPILOT_FAILED', message: err.message } });
     }
   }
 );
@@ -3768,127 +4031,137 @@ router.post(
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/extensions/brand-drift
  */
-router.get(
-  '/extensions/brand-drift',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const result = await assetIntelligenceExtensionsService.scanBrandDrift(req.workspace!.workspaceId);
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'BRAND_DRIFT_SCAN_FAILED', message: err.message } });
-    }
+router.get('/extensions/brand-drift', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await assetIntelligenceExtensionsService.scanBrandDrift(
+      req.workspace!.workspaceId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'BRAND_DRIFT_SCAN_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/extensions/product-impact
  */
-router.post(
-  '/extensions/product-impact',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { productId, updatedData } = req.body || {};
-      if (!productId || !updatedData) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'productId and updatedData are required.' } });
-        return;
-      }
-      const result = await assetIntelligenceExtensionsService.evaluateProductChangeImpact({
-        workspaceId: req.workspace!.workspaceId,
-        productId,
-        updatedData,
+router.post('/extensions/product-impact', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { productId, updatedData } = req.body || {};
+    if (!productId || !updatedData) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: 'productId and updatedData are required.' },
       });
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'IMPACT_EVALUATION_FAILED', message: err.message } });
+      return;
     }
+    const result = await assetIntelligenceExtensionsService.evaluateProductChangeImpact({
+      workspaceId: req.workspace!.workspaceId,
+      productId,
+      updatedData,
+    });
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'IMPACT_EVALUATION_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/extensions/creative-dna
  */
-router.get(
-  '/extensions/creative-dna',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const result = await assetIntelligenceExtensionsService.extractCreativeDna(req.workspace!.workspaceId);
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'CREATIVE_DNA_FAILED', message: err.message } });
-    }
+router.get('/extensions/creative-dna', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await assetIntelligenceExtensionsService.extractCreativeDna(
+      req.workspace!.workspaceId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'CREATIVE_DNA_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/extensions/opportunity-finder
  */
-router.get(
-  '/extensions/opportunity-finder',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const result = await assetIntelligenceExtensionsService.findAssetOpportunities(req.workspace!.workspaceId);
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'OPPORTUNITY_FINDER_FAILED', message: err.message } });
-    }
+router.get('/extensions/opportunity-finder', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await assetIntelligenceExtensionsService.findAssetOpportunities(
+      req.workspace!.workspaceId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'OPPORTUNITY_FINDER_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/extensions/seasonal-calendar
  */
-router.get(
-  '/extensions/seasonal-calendar',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const month = req.query.month ? Number(req.query.month) : undefined;
-      const result = assetIntelligenceExtensionsService.generateSeasonalCalendar(req.workspace!.workspaceId, month);
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'SEASONAL_CALENDAR_FAILED', message: err.message } });
-    }
+router.get('/extensions/seasonal-calendar', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const month = req.query.month ? Number(req.query.month) : undefined;
+    const result = assetIntelligenceExtensionsService.generateSeasonalCalendar(
+      req.workspace!.workspaceId,
+      month
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'SEASONAL_CALENDAR_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/extensions/brief-generator
  */
-router.post(
-  '/extensions/brief-generator',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { objective, productId, targetChannel } = req.body || {};
-      if (!objective) {
-        res.status(400).json({ success: false, error: { code: 'INVALID_ARGUMENT', message: 'objective is required.' } });
-        return;
-      }
-      const result = await assetIntelligenceExtensionsService.generateCreativeBrief({
-        workspaceId: req.workspace!.workspaceId,
-        objective,
-        productId,
-        targetChannel,
+router.post('/extensions/brief-generator', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { objective, productId, targetChannel } = req.body || {};
+    if (!objective) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: 'objective is required.' },
       });
-      res.status(201).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'BRIEF_GENERATION_FAILED', message: err.message } });
+      return;
     }
+    const result = await assetIntelligenceExtensionsService.generateCreativeBrief({
+      workspaceId: req.workspace!.workspaceId,
+      objective,
+      productId,
+      targetChannel,
+    });
+    res.status(201).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'BRIEF_GENERATION_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/extensions/rights-monitor
  */
-router.get(
-  '/extensions/rights-monitor',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const result = await assetIntelligenceExtensionsService.auditRightsLicenses(req.workspace!.workspaceId);
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'RIGHTS_MONITOR_FAILED', message: err.message } });
-    }
+router.get('/extensions/rights-monitor', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await assetIntelligenceExtensionsService.auditRightsLicenses(
+      req.workspace!.workspaceId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'RIGHTS_MONITOR_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/extensions/localize
@@ -3903,7 +4176,10 @@ router.post(
       if (!parentAssetId || !targetLanguage) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'parentAssetId and targetLanguage are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'parentAssetId and targetLanguage are required.',
+          },
         });
         return;
       }
@@ -3917,7 +4193,9 @@ router.post(
       });
       res.status(201).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'LOCALIZATION_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'LOCALIZATION_FAILED', message: err.message } });
     }
   }
 );
@@ -3925,62 +4203,70 @@ router.post(
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/extensions/asset-waste
  */
-router.get(
-  '/extensions/asset-waste',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const result = await assetIntelligenceExtensionsService.auditAssetWaste(req.workspace!.workspaceId);
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'WASTE_AUDIT_FAILED', message: err.message } });
-    }
+router.get('/extensions/asset-waste', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await assetIntelligenceExtensionsService.auditAssetWaste(
+      req.workspace!.workspaceId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'WASTE_AUDIT_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/extensions/experiment-track
  */
-router.post(
-  '/extensions/experiment-track',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { experimentName, hypothesis, variantAId, variantBId, variantACtr, variantBCtr } = req.body || {};
-      if (!experimentName || !variantAId || !variantBId) {
-        res.status(400).json({
-          success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'experimentName, variantAId, and variantBId are required.' },
-        });
-        return;
-      }
-      const result = await assetIntelligenceExtensionsService.trackCreativeExperiment(req.workspace!.workspaceId, {
+router.post('/extensions/experiment-track', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { experimentName, hypothesis, variantAId, variantBId, variantACtr, variantBCtr } =
+      req.body || {};
+    if (!experimentName || !variantAId || !variantBId) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_ARGUMENT',
+          message: 'experimentName, variantAId, and variantBId are required.',
+        },
+      });
+      return;
+    }
+    const result = await assetIntelligenceExtensionsService.trackCreativeExperiment(
+      req.workspace!.workspaceId,
+      {
         experimentName,
         hypothesis: hypothesis || '',
         variantAId,
         variantBId,
         variantACtr: Number(variantACtr || 0),
         variantBCtr: Number(variantBCtr || 0),
-      });
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'EXPERIMENT_TRACK_FAILED', message: err.message } });
-    }
+      }
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'EXPERIMENT_TRACK_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/extensions/cross-brand-audit
  */
-router.get(
-  '/extensions/cross-brand-audit',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const result = await assetIntelligenceExtensionsService.auditMultiBrandIsolation(req.workspace!.workspaceId);
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'MULTI_BRAND_AUDIT_FAILED', message: err.message } });
-    }
+router.get('/extensions/cross-brand-audit', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await assetIntelligenceExtensionsService.auditMultiBrandIsolation(
+      req.workspace!.workspaceId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'MULTI_BRAND_AUDIT_FAILED', message: err.message } });
   }
-);
+});
 
 // =============================================================================
 // SOCIAL MEDIA ASSET INTELLIGENCE ROUTES (PHASE 5)
@@ -3990,19 +4276,21 @@ router.get(
  * GET /api/v1/workspaces/:workspaceId/assets/social/platforms
  * Get configurable platform format specifications
  */
-router.get(
-  '/social/platforms',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const platform = req.query.platform as any;
-      const contentType = req.query.contentType as any;
-      const specs = socialMediaIntelligenceService.getPlatformSpecifications({ platform, contentType });
-      res.status(200).json({ success: true, data: specs });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'PLATFORM_SPECS_FAILED', message: err.message } });
-    }
+router.get('/social/platforms', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const platform = req.query.platform as any;
+    const contentType = req.query.contentType as any;
+    const specs = socialMediaIntelligenceService.getPlatformSpecifications({
+      platform,
+      contentType,
+    });
+    res.status(200).json({ success: true, data: specs });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'PLATFORM_SPECS_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/social/adapt
@@ -4017,7 +4305,10 @@ router.post(
       if (!sourceAssetId || !Array.isArray(targetFormats) || targetFormats.length === 0) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'sourceAssetId and targetFormats array are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'sourceAssetId and targetFormats array are required.',
+          },
         });
         return;
       }
@@ -4031,7 +4322,10 @@ router.post(
       });
       res.status(201).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'PLATFORM_ADAPTATION_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'PLATFORM_ADAPTATION_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -4062,7 +4356,10 @@ router.post(
       if (!platform || !contentType || !promptHeadline) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'platform, contentType, and promptHeadline are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'platform, contentType, and promptHeadline are required.',
+          },
         });
         return;
       }
@@ -4085,7 +4382,10 @@ router.post(
 
       res.status(201).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'SOCIAL_GENERATION_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'SOCIAL_GENERATION_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -4103,7 +4403,10 @@ router.post(
       if (!campaignId || !campaignName || !Array.isArray(assetIds) || assetIds.length === 0) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'campaignId, campaignName, and assetIds are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'campaignId, campaignName, and assetIds are required.',
+          },
         });
         return;
       }
@@ -4118,7 +4421,9 @@ router.post(
 
       res.status(200).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'CAMPAIGN_BIND_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'CAMPAIGN_BIND_FAILED', message: err.message } });
     }
   }
 );
@@ -4127,48 +4432,50 @@ router.post(
  * POST /api/v1/workspaces/:workspaceId/assets/social/performance
  * Ingest social performance metrics with provenance
  */
-router.post(
-  '/social/performance',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const record = req.body;
-      if (!record?.assetId || !record?.platform || record?.impressions === undefined) {
-        res.status(400).json({
-          success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'assetId, platform, and impressions are required.' },
-        });
-        return;
-      }
-
-      const result = await socialMediaIntelligenceService.ingestPerformanceMetrics({
-        ...record,
-        workspaceId: req.workspace!.workspaceId,
+router.post('/social/performance', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const record = req.body;
+    if (!record?.assetId || !record?.platform || record?.impressions === undefined) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_ARGUMENT',
+          message: 'assetId, platform, and impressions are required.',
+        },
       });
-
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'PERFORMANCE_INGESTION_FAILED', message: err.message } });
+      return;
     }
+
+    const result = await socialMediaIntelligenceService.ingestPerformanceMetrics({
+      ...record,
+      workspaceId: req.workspace!.workspaceId,
+    });
+
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      error: { code: 'PERFORMANCE_INGESTION_FAILED', message: err.message },
+    });
   }
-);
+});
 
 /**
  * GET /api/v1/workspaces/:workspaceId/assets/social/performance-memory
  * Extract visual patterns and evidence-based recommendations
  */
-router.get(
-  '/social/performance-memory',
-  async (req: Request, res: Response): Promise<void> => {
-    try {
-      const result = await socialMediaIntelligenceService.extractCreativePerformanceMemory(
-        req.workspace!.workspaceId
-      );
-      res.status(200).json({ success: true, data: result });
-    } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'PERFORMANCE_MEMORY_FAILED', message: err.message } });
-    }
+router.get('/social/performance-memory', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await socialMediaIntelligenceService.extractCreativePerformanceMemory(
+      req.workspace!.workspaceId
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ success: false, error: { code: 'PERFORMANCE_MEMORY_FAILED', message: err.message } });
   }
-);
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/assets/social/repurpose
@@ -4183,7 +4490,10 @@ router.post(
       if (!sourceAssetId || !targetPlatform || !targetContentType) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'sourceAssetId, targetPlatform, and targetContentType are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'sourceAssetId, targetPlatform, and targetContentType are required.',
+          },
         });
         return;
       }
@@ -4198,7 +4508,9 @@ router.post(
 
       res.status(201).json({ success: true, data: result });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'REPURPOSE_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'REPURPOSE_FAILED', message: err.message } });
     }
   }
 );
@@ -4216,10 +4528,14 @@ router.get(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const policies = await enterpriseArchivalService.getOrSeedDefaultPolicies(req.workspace!.workspaceId);
+      const policies = await enterpriseArchivalService.getOrSeedDefaultPolicies(
+        req.workspace!.workspaceId
+      );
       res.json({ success: true, data: policies });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'LIST_POLICIES_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'LIST_POLICIES_FAILED', message: err.message } });
     }
   }
 );
@@ -4233,10 +4549,15 @@ router.post(
   requireWorkspaceRole(['owner', 'admin']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const policy = await enterpriseArchivalService.createRetentionPolicy(req.workspace!.workspaceId, req.body);
+      const policy = await enterpriseArchivalService.createRetentionPolicy(
+        req.workspace!.workspaceId,
+        req.body
+      );
       res.status(201).json({ success: true, data: policy });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'CREATE_POLICY_FAILED', message: err.message } });
+      res
+        .status(400)
+        .json({ success: false, error: { code: 'CREATE_POLICY_FAILED', message: err.message } });
     }
   }
 );
@@ -4266,7 +4587,9 @@ router.post(
       );
       res.json({ success: true, data: updated });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'ASSIGN_POLICY_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'ASSIGN_POLICY_FAILED', message: err.message } });
     }
   }
 );
@@ -4284,7 +4607,10 @@ router.post(
       if (!assetId || !reason || !matterReference) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'assetId, reason, and matterReference are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'assetId, reason, and matterReference are required.',
+          },
         });
         return;
       }
@@ -4298,7 +4624,9 @@ router.post(
       );
       res.status(201).json({ success: true, data: hold });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'APPLY_LEGAL_HOLD_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'APPLY_LEGAL_HOLD_FAILED', message: err.message } });
     }
   }
 );
@@ -4328,7 +4656,10 @@ router.post(
       );
       res.json({ success: true, data: released });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'RELEASE_LEGAL_HOLD_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'RELEASE_LEGAL_HOLD_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -4344,10 +4675,16 @@ router.get(
     try {
       const assetId = req.query.assetId as string | undefined;
       const status = req.query.status as 'ACTIVE' | 'RELEASED' | undefined;
-      const holds = await enterpriseArchivalService.listLegalHolds(req.workspace!.workspaceId, assetId, status);
+      const holds = await enterpriseArchivalService.listLegalHolds(
+        req.workspace!.workspaceId,
+        assetId,
+        status
+      );
       res.json({ success: true, data: holds });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'LIST_LEGAL_HOLDS_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'LIST_LEGAL_HOLDS_FAILED', message: err.message } });
     }
   }
 );
@@ -4367,7 +4704,9 @@ router.get(
       );
       res.json({ success: true, data: chain });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'GET_CUSTODY_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'GET_CUSTODY_FAILED', message: err.message } });
     }
   }
 );
@@ -4381,10 +4720,14 @@ router.get(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const summary = await enterpriseArchivalService.evaluateWorkspaceRetention(req.workspace!.workspaceId);
+      const summary = await enterpriseArchivalService.evaluateWorkspaceRetention(
+        req.workspace!.workspaceId
+      );
       res.json({ success: true, data: summary });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'AUDIT_RETENTION_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'AUDIT_RETENTION_FAILED', message: err.message } });
     }
   }
 );
@@ -4402,7 +4745,10 @@ router.post(
       if (!assetId || !targetStorageClass) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ARGUMENT', message: 'assetId and targetStorageClass are required.' },
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message: 'assetId and targetStorageClass are required.',
+          },
         });
         return;
       }
@@ -4414,7 +4760,9 @@ router.post(
       );
       res.json({ success: true, data: record });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'TIER_STORAGE_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'TIER_STORAGE_FAILED', message: err.message } });
     }
   }
 );
@@ -4448,7 +4796,9 @@ router.post(
       res.status(statusCode).json({
         success: false,
         error: {
-          code: err.message.includes('LITIGATION_HOLD_ACTIVE') ? 'LITIGATION_HOLD_ACTIVE' : 'PURGE_FAILED',
+          code: err.message.includes('LITIGATION_HOLD_ACTIVE')
+            ? 'LITIGATION_HOLD_ACTIVE'
+            : 'PURGE_FAILED',
           message: err.message,
         },
       });
@@ -4465,10 +4815,15 @@ router.get(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const certs = await enterpriseArchivalService.listDisposalCertificates(req.workspace!.workspaceId);
+      const certs = await enterpriseArchivalService.listDisposalCertificates(
+        req.workspace!.workspaceId
+      );
       res.json({ success: true, data: certs });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'LIST_CERTIFICATES_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'LIST_CERTIFICATES_FAILED', message: err.message },
+      });
     }
   }
 );
@@ -4487,12 +4842,17 @@ router.get(
         req.params.certificateId
       );
       if (!cert) {
-        res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Disposal certificate not found.' } });
+        res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Disposal certificate not found.' },
+        });
         return;
       }
       res.json({ success: true, data: cert });
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'GET_CERTIFICATE_FAILED', message: err.message } });
+      res
+        .status(500)
+        .json({ success: false, error: { code: 'GET_CERTIFICATE_FAILED', message: err.message } });
     }
   }
 );

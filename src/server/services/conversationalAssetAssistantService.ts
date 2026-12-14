@@ -27,14 +27,18 @@ export class ConversationalAssetAssistantService {
   private pendingConfirmations = new Map<string, ActionConfirmationRequest>();
 
   private convCol(workspaceId: string) {
-    return db.collection<AssetIntelligenceConversation>(`workspaces/${workspaceId}/assetAssistantConversations`);
+    return db.collection<AssetIntelligenceConversation>(
+      `workspaces/${workspaceId}/assetAssistantConversations`
+    );
   }
 
   // ===========================================================================
   // 1. MAIN ENTRY POINT: PROCESS CONVERSATIONAL QUERY
   // ===========================================================================
 
-  public async processQuery(request: ConversationalAssetQueryRequest): Promise<ConversationalAssetQueryResponse> {
+  public async processQuery(
+    request: ConversationalAssetQueryRequest
+  ): Promise<ConversationalAssetQueryResponse> {
     const { workspaceId, userId, userRole = 'member', query = '' } = request;
     const cleanQuery = query.trim();
     const now = new Date().toISOString();
@@ -56,7 +60,10 @@ export class ConversationalAssetAssistantService {
         conversationId,
         workspaceId,
         userId,
-        title: cleanQuery.length > 40 ? `${cleanQuery.slice(0, 40)}…` : cleanQuery || 'Asset Intelligence Chat',
+        title:
+          cleanQuery.length > 40
+            ? `${cleanQuery.slice(0, 40)}…`
+            : cleanQuery || 'Asset Intelligence Chat',
         messages: [],
         createdAt: now,
         updatedAt: now,
@@ -67,7 +74,13 @@ export class ConversationalAssetAssistantService {
 
     // 2. Check for Confirmation Token Execution (Two-Step Action Flow)
     if (request.confirmationToken) {
-      return await this.executeConfirmedAction(workspaceId, userId, userRole, effectiveConvId, request.confirmationToken);
+      return await this.executeConfirmedAction(
+        workspaceId,
+        userId,
+        userRole,
+        effectiveConvId,
+        request.confirmationToken
+      );
     }
 
     // Check if user is saying "confirm" or "yes" or "proceed" to an active pending confirmation in conversation
@@ -94,13 +107,19 @@ export class ConversationalAssetAssistantService {
     const productsReferenced: string[] = [];
 
     // Check if query matches any product
-    const targetProduct = products.find((p) => cleanQuery.toLowerCase().includes(p.name.toLowerCase()) || (p.sku && cleanQuery.toLowerCase().includes(p.sku.toLowerCase())));
+    const targetProduct = products.find(
+      (p) =>
+        cleanQuery.toLowerCase().includes(p.name.toLowerCase()) ||
+        (p.sku && cleanQuery.toLowerCase().includes(p.sku.toLowerCase()))
+    );
     if (targetProduct) {
       productsReferenced.push(targetProduct.name);
     }
 
     // 4. Strict Video Exclusion Guardrail
-    if (/\b(video|mp4|mov|webm|avi|render reel|video edit|ffmpeg|generate video)\b/i.test(cleanQuery)) {
+    if (
+      /\b(video|mp4|mov|webm|avi|render reel|video edit|ffmpeg|generate video)\b/i.test(cleanQuery)
+    ) {
       const videoRefusalMessage: AssistantMessage = {
         messageId: `msg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
         role: 'assistant',
@@ -108,10 +127,16 @@ export class ConversationalAssetAssistantService {
           `**Architectural Directive Notice:** BrainWise strictly excludes all AI video generation, video editing, reel generation, or video rendering pipelines in accordance with Master Architectural Directives.\n\n` +
           `BrainWise visual marketing outputs are strictly: **high-DPI SVG vector collateral** (stationery, flyers, packaging), **multi-frame static carousels**, and **print-ready artwork**. I can create a multi-slide Instagram carousel or print packaging dieline for you instead.`,
         explainability: {
-          facts: ['BrainWise strictly excludes all video processing by Master Architectural Directive.'],
+          facts: [
+            'BrainWise strictly excludes all video processing by Master Architectural Directive.',
+          ],
           extractedContent: [],
           assumptions: [],
-          suggestions: ['Generate a 5-slide SVG social carousel', 'Create a packaging dieline', 'Browse active print collateral'],
+          suggestions: [
+            'Generate a 5-slide SVG social carousel',
+            'Create a packaging dieline',
+            'Browse active print collateral',
+          ],
         },
         groundedIn: {
           businessName,
@@ -160,27 +185,42 @@ export class ConversationalAssetAssistantService {
 
     // Record Business Brain Facts
     explainability.facts.push(`Workspace: ${businessName}`);
-    if (identity?.brandName) explainability.facts.push(`Authoritative Brand Identity: ${identity.brandName} (v${identity.version})`);
-    if (products.length > 0) explainability.facts.push(`Active catalog contains ${products.length} registered products.`);
+    if (identity?.brandName)
+      explainability.facts.push(
+        `Authoritative Brand Identity: ${identity.brandName} (v${identity.version})`
+      );
+    if (products.length > 0)
+      explainability.facts.push(`Active catalog contains ${products.length} registered products.`);
 
     const qLower = cleanQuery.toLowerCase();
 
     // -------------------------------------------------------------------------
     // A. SENSITIVE ACTIONS (Requiring Two-Step Confirmation)
     // -------------------------------------------------------------------------
-    if (qLower.includes('archive all') || (qLower.includes('archive') && qLower.includes('draft'))) {
+    if (
+      qLower.includes('archive all') ||
+      (qLower.includes('archive') && qLower.includes('draft'))
+    ) {
       // Permission check
       if (userRole === 'viewer') {
-        throw new Error('PERMISSION_DENIED: Viewers are not authorized to perform archive actions.');
+        throw new Error(
+          'PERMISSION_DENIED: Viewers are not authorized to perform archive actions.'
+        );
       }
 
       const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
-      const candidates = allAssets.filter((a) => a.section !== 'Archived' && (a.status === 'draft' || qLower.includes(a.category.toLowerCase())));
+      const candidates = allAssets.filter(
+        (a) =>
+          a.section !== 'Archived' &&
+          (a.status === 'draft' || qLower.includes(a.category.toLowerCase()))
+      );
       const targetAssets = candidates.slice(0, 10);
 
       if (targetAssets.length === 0) {
         responseContent = `No matching active draft assets found to archive.`;
-        explainability.suggestions.push('Search for other active assets or check the Archived section.');
+        explainability.suggestions.push(
+          'Search for other active assets or check the Archived section.'
+        );
       } else {
         const token = `tok_arch_${crypto.randomBytes(8).toString('hex')}`;
         pendingConfirmation = {
@@ -203,18 +243,28 @@ export class ConversationalAssetAssistantService {
         this.pendingConfirmations.set(token, pendingConfirmation);
 
         responseContent = `I found **${targetAssets.length} asset(s)** matching your request. Archiving is a sensitive operation. Please review the preview below and confirm to proceed.`;
-        explainability.assumptions.push('Assumed user wants to declutter active asset views without permanent data loss.');
+        explainability.assumptions.push(
+          'Assumed user wants to declutter active asset views without permanent data loss.'
+        );
         explainability.suggestions.push('Confirm bulk archival', 'Cancel operation');
         suggestedQuickReplies.push('Confirm bulk archive', 'Cancel');
         referencedAssets = targetAssets;
       }
-    } else if (qLower.includes('delete') && (qLower.includes('permanent') || qLower.includes('forever') || qLower.includes('trash'))) {
+    } else if (
+      qLower.includes('delete') &&
+      (qLower.includes('permanent') || qLower.includes('forever') || qLower.includes('trash'))
+    ) {
       if (userRole !== 'owner' && userRole !== 'admin') {
-        throw new Error('PERMISSION_DENIED: Only Workspace Admins and Owners can permanently delete assets.');
+        throw new Error(
+          'PERMISSION_DENIED: Only Workspace Admins and Owners can permanently delete assets.'
+        );
       }
 
       const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
-      const target = allAssets.find((a) => qLower.includes(a.name.toLowerCase()) || qLower.includes(a.assetId.toLowerCase())) || allAssets[0];
+      const target =
+        allAssets.find(
+          (a) => qLower.includes(a.name.toLowerCase()) || qLower.includes(a.assetId.toLowerCase())
+        ) || allAssets[0];
 
       if (target) {
         const token = `tok_del_${crypto.randomBytes(8).toString('hex')}`;
@@ -222,14 +272,16 @@ export class ConversationalAssetAssistantService {
           confirmationToken: token,
           actionType: 'PERMANENT_DELETE',
           actionPayload: { assetIds: [target.assetId] },
-          affectedAssets: [{
-            assetId: target.assetId,
-            name: target.name,
-            section: target.section,
-            category: target.category,
-            status: target.status,
-            isApproved: target.approvalStatus === 'approved',
-          }],
+          affectedAssets: [
+            {
+              assetId: target.assetId,
+              name: target.name,
+              section: target.section,
+              category: target.category,
+              status: target.status,
+              isApproved: target.approvalStatus === 'approved',
+            },
+          ],
           summary: `Permanent deletion will irreversibly erase asset '${target.name}' and all associated versions from storage and Firestore.`,
           warningLevel: 'critical',
           requiredRole: ['owner', 'admin'],
@@ -239,7 +291,9 @@ export class ConversationalAssetAssistantService {
 
         responseContent = `⚠️ **Critical Action Confirmation Required**: Permanent deletion of **"${target.name}"** cannot be undone.`;
         explainability.facts.push(`Asset ID: ${target.assetId}`);
-        explainability.suggestions.push('Consider archiving instead of permanent deletion to preserve compliance audit trails.');
+        explainability.suggestions.push(
+          'Consider archiving instead of permanent deletion to preserve compliance audit trails.'
+        );
         suggestedQuickReplies.push('Confirm permanent deletion', 'Archive instead', 'Cancel');
         referencedAssets = [target];
       }
@@ -248,64 +302,137 @@ export class ConversationalAssetAssistantService {
     // -------------------------------------------------------------------------
     // B. SEARCH INTENTS
     // -------------------------------------------------------------------------
-    else if (qLower.includes('approved logo') || (qLower.includes('logo') && qLower.includes('approved'))) {
+    else if (
+      qLower.includes('approved logo') ||
+      (qLower.includes('logo') && qLower.includes('approved'))
+    ) {
       const assets = await brandAssetRepository.listByWorkspace(workspaceId, {
         category: 'Logo',
       });
-      referencedAssets = assets.filter((a) => a.approvalStatus === 'approved' || a.status === 'approved' || a.status === 'active');
+      referencedAssets = assets.filter(
+        (a) => a.approvalStatus === 'approved' || a.status === 'approved' || a.status === 'active'
+      );
       responseContent = `I found **${referencedAssets.length} approved logo asset(s)** in the Authoritative Identity system for **${businessName}**.`;
       explainability.facts.push(`Active brand identity version: v${identity?.version || 1}`);
-      explainability.suggestions.push('You can download logo SVGs or check Brand Guardian guidelines.');
-      suggestedQuickReplies.push('Inspect logo clear space rules', 'Download primary logo SVG', 'Check brand color tokens');
-    } else if (qLower.includes('old packaging') || qLower.includes('previous packaging') || (qLower.includes('packaging') && qLower.includes('old'))) {
+      explainability.suggestions.push(
+        'You can download logo SVGs or check Brand Guardian guidelines.'
+      );
+      suggestedQuickReplies.push(
+        'Inspect logo clear space rules',
+        'Download primary logo SVG',
+        'Check brand color tokens'
+      );
+    } else if (
+      qLower.includes('old packaging') ||
+      qLower.includes('previous packaging') ||
+      (qLower.includes('packaging') && qLower.includes('old'))
+    ) {
       const assets = await brandAssetRepository.listByWorkspace(workspaceId, {
         section: 'Print & Packaging',
         category: 'Packaging',
       });
-      referencedAssets = assets.filter((a) => a.version > 1 || a.status === 'superseded' || a.status === 'archived');
+      referencedAssets = assets.filter(
+        (a) => a.version > 1 || a.status === 'superseded' || a.status === 'archived'
+      );
       if (referencedAssets.length === 0) referencedAssets = assets.slice(0, 3);
       responseContent = `Retrieved **${referencedAssets.length} packaging design(s)** from historical and active versions.`;
       explainability.extractedContent.push(`Packaging assets associated with product line.`);
-      suggestedQuickReplies.push('Run pre-flight check on packaging', 'Check label OCR text', 'Generate new dieline');
+      suggestedQuickReplies.push(
+        'Run pre-flight check on packaging',
+        'Check label OCR text',
+        'Generate new dieline'
+      );
     } else if (targetProduct || qLower.includes('sku') || qLower.includes('product image')) {
       const prod = targetProduct || products[0];
       if (prod) {
         const assets = await brandAssetRepository.listByWorkspace(workspaceId);
-        referencedAssets = assets.filter((a) => a.productIds?.includes(prod.productId) || a.name.toLowerCase().includes(prod.name.toLowerCase()));
+        referencedAssets = assets.filter(
+          (a) =>
+            a.productIds?.includes(prod.productId) ||
+            a.name.toLowerCase().includes(prod.name.toLowerCase())
+        );
         responseContent = `Here are the assets associated with **${prod.name}** (SKU: \`${prod.sku || 'N/A'}\`). Found **${referencedAssets.length} matching collateral asset(s)**.`;
         explainability.facts.push(`Product retail price: ₹${prod.price}`);
         explainability.facts.push(`Product category: ${prod.category}`);
-        suggestedQuickReplies.push('Verify packaging label MRP', 'Create promotional carousel', 'View packaging dieline');
+        suggestedQuickReplies.push(
+          'Verify packaging label MRP',
+          'Create promotional carousel',
+          'View packaging dieline'
+        );
       }
-    } else if (qLower.includes('old brand color') || qLower.includes('deprecated color') || qLower.includes('drift')) {
+    } else if (
+      qLower.includes('old brand color') ||
+      qLower.includes('deprecated color') ||
+      qLower.includes('drift')
+    ) {
       const driftReport = await brandGuardianService.detectBrandDrift(workspaceId);
       const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
       const driftAssetIds = new Set(driftReport.driftItems.map((d: any) => d.assetId));
       referencedAssets = allAssets.filter((a) => driftAssetIds.has(a.assetId));
       responseContent = `Brand Guardian identified **${driftReport.driftedAssetsCount} asset(s)** exhibiting brand drift or using deprecated color tokens.`;
-      explainability.facts.push(`Authoritative palette: ${identity?.tokens?.colors?.primary?.hex || '#FF7417'}`);
-      explainability.extractedContent.push(`Drift rate: ${driftReport.driftPercentage}% (${driftReport.driftedAssetsCount}/${driftReport.totalAssetsScanned})`);
+      explainability.facts.push(
+        `Authoritative palette: ${identity?.tokens?.colors?.primary?.hex || '#FF7417'}`
+      );
+      explainability.extractedContent.push(
+        `Drift rate: ${driftReport.driftPercentage}% (${driftReport.driftedAssetsCount}/${driftReport.totalAssetsScanned})`
+      );
       explainability.suggestions.push('Auto-remediate off-brand colors using Brand Guardian.');
-      suggestedQuickReplies.push('Auto-remediate off-brand assets', 'View brand guidelines', 'Inspect color tokens');
+      suggestedQuickReplies.push(
+        'Auto-remediate off-brand assets',
+        'View brand guidelines',
+        'Inspect color tokens'
+      );
     } else if (qLower.includes('unused asset') || qLower.includes('unreferenced')) {
       const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
-      referencedAssets = allAssets.filter((a) => a.section !== 'Archived' && a.collectionIds.length === 0 && a.campaignIds.length === 0 && (!a.productIds || a.productIds.length === 0)).slice(0, 8);
+      referencedAssets = allAssets
+        .filter(
+          (a) =>
+            a.section !== 'Archived' &&
+            a.collectionIds.length === 0 &&
+            a.campaignIds.length === 0 &&
+            (!a.productIds || a.productIds.length === 0)
+        )
+        .slice(0, 8);
       responseContent = `Found **${referencedAssets.length} unreferenced asset(s)** with zero campaign or product bindings.`;
-      explainability.assumptions.push('Assets without campaign or collection tags may be candidates for archival.');
+      explainability.assumptions.push(
+        'Assets without campaign or collection tags may be candidates for archival.'
+      );
       explainability.suggestions.push('Tag or organize into a collection, or archive them.');
-      suggestedQuickReplies.push('Archive unreferenced assets', 'Tag as backlog', 'Create new collection');
-    } else if (qLower.includes('high-performing') || qLower.includes('social creative') || qLower.includes('best creative')) {
-      const allAssets = await brandAssetRepository.listByWorkspace(workspaceId, { section: 'Social Media' });
-      referencedAssets = allAssets.filter((a) => a.approvalStatus === 'approved' || a.category === 'Carousel').slice(0, 5);
+      suggestedQuickReplies.push(
+        'Archive unreferenced assets',
+        'Tag as backlog',
+        'Create new collection'
+      );
+    } else if (
+      qLower.includes('high-performing') ||
+      qLower.includes('social creative') ||
+      qLower.includes('best creative')
+    ) {
+      const allAssets = await brandAssetRepository.listByWorkspace(workspaceId, {
+        section: 'Social Media',
+      });
+      referencedAssets = allAssets
+        .filter((a) => a.approvalStatus === 'approved' || a.category === 'Carousel')
+        .slice(0, 5);
       responseContent = `Retrieved **${referencedAssets.length} approved social creative(s)** formatted for Instagram and multi-slide carousels.`;
-      explainability.facts.push('Social creatives follow the 1080x1080px and 1080x1350px artboard standards.');
-      suggestedQuickReplies.push('Remix top creative in Brand Studio', 'Schedule to Instagram', 'Generate fresh carousel');
+      explainability.facts.push(
+        'Social creatives follow the 1080x1080px and 1080x1350px artboard standards.'
+      );
+      suggestedQuickReplies.push(
+        'Remix top creative in Brand Studio',
+        'Schedule to Instagram',
+        'Generate fresh carousel'
+      );
     }
 
     // -------------------------------------------------------------------------
     // C. ANALYSIS INTENTS
     // -------------------------------------------------------------------------
-    else if (qLower.includes('compliance') || qLower.includes('guardian check') || qLower.includes('brand check')) {
+    else if (
+      qLower.includes('compliance') ||
+      qLower.includes('guardian check') ||
+      qLower.includes('brand check')
+    ) {
       const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
       const target = allAssets[0];
       if (target) {
@@ -316,14 +443,23 @@ export class ConversationalAssetAssistantService {
           svgMarkup: target.svgContent,
         });
         referencedAssets = [target];
-        responseContent = `**Brand Guardian Compliance Analysis for "${target.name}":**\n\n` +
+        responseContent =
+          `**Brand Guardian Compliance Analysis for "${target.name}":**\n\n` +
           `- Overall Compliance Score: **${compliance.overallScore}%**\n` +
           `- Status: **${compliance.status.toUpperCase()}**\n` +
           `- Off-Brand Colors: ${compliance.detectedOffBrandColors.length === 0 ? 'None detected' : compliance.detectedOffBrandColors.join(', ')}\n` +
           `- Prohibited Claims: ${compliance.detectedProhibitedClaims.length === 0 ? 'None detected' : compliance.detectedProhibitedClaims.join(', ')}`;
-        explainability.facts.push(`Evaluated against Brand Identity v${compliance.appliedIdentityVersion}`);
-        explainability.extractedContent.push(`Scanned ${compliance.checks.length} compliance rules.`);
-        suggestedQuickReplies.push('Auto-remediate asset', 'Check next asset', 'View guideline rules');
+        explainability.facts.push(
+          `Evaluated against Brand Identity v${compliance.appliedIdentityVersion}`
+        );
+        explainability.extractedContent.push(
+          `Scanned ${compliance.checks.length} compliance rules.`
+        );
+        suggestedQuickReplies.push(
+          'Auto-remediate asset',
+          'Check next asset',
+          'View guideline rules'
+        );
       }
     } else if (qLower.includes('compare') || qLower.includes('difference')) {
       const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
@@ -336,7 +472,8 @@ export class ConversationalAssetAssistantService {
         const similarity = Math.round((1.0 - distance / 64) * 100);
 
         referencedAssets = [a1, a2];
-        responseContent = `**Asset Comparison Analysis:**\n\n` +
+        responseContent =
+          `**Asset Comparison Analysis:**\n\n` +
           `1. **${a1.name}** (${a1.category} · ${a1.section})\n` +
           `2. **${a2.name}** (${a2.category} · ${a2.section})\n\n` +
           `- **Perceptual Visual Similarity:** ${similarity}% (Hamming distance: ${distance}/64)\n` +
@@ -356,12 +493,17 @@ export class ConversationalAssetAssistantService {
         excludeAssetId: target?.assetId,
       });
 
-      responseContent = `**Workspace Duplicate Analysis:**\n\n` +
+      responseContent =
+        `**Workspace Duplicate Analysis:**\n\n` +
         `- Duplicate Status: **${dupeResult.duplicateType}**\n` +
         `- Recommendation: **${dupeResult.recommendation}**\n` +
         `- Details: ${dupeResult.reason}`;
       explainability.facts.push(`Cryptographic check executed over ${allAssets.length} assets.`);
-      suggestedQuickReplies.push('Inspect near duplicates', 'Clean up versions', 'Run quality check');
+      suggestedQuickReplies.push(
+        'Inspect near duplicates',
+        'Clean up versions',
+        'Run quality check'
+      );
     }
 
     // -------------------------------------------------------------------------
@@ -373,7 +515,8 @@ export class ConversationalAssetAssistantService {
       }
       const allAssets = await brandAssetRepository.listByWorkspace(workspaceId);
       const targetIds = allAssets.slice(0, 3).map((a) => a.assetId);
-      const collName = cleanQuery.replace(/create collection|new collection/gi, '').trim() || 'Curated Highlights';
+      const collName =
+        cleanQuery.replace(/create collection|new collection/gi, '').trim() || 'Curated Highlights';
 
       const coll = await brandAssetRepository.createCollection({
         workspaceId,
@@ -395,7 +538,11 @@ export class ConversationalAssetAssistantService {
       responseContent = `✅ Successfully created collection **"${coll.name}"** containing **${targetIds.length} asset(s)**.`;
       explainability.facts.push(`Collection ID: ${coll.collectionId}`);
       explainability.suggestions.push('You can share this collection or add more assets anytime.');
-      suggestedQuickReplies.push('View collection assets', 'Add tags to collection', 'Generate collection report');
+      suggestedQuickReplies.push(
+        'View collection assets',
+        'Add tags to collection',
+        'Generate collection report'
+      );
       referencedAssets = allAssets.slice(0, 3);
     } else if (qLower.includes('add tag') || qLower.includes('tag asset')) {
       if (userRole === 'viewer') {
@@ -469,10 +616,22 @@ export class ConversationalAssetAssistantService {
         targetChannel: 'Instagram',
       });
       referencedAssets = recs.map((r) => r.asset);
-      responseContent = `**Asset Recommendation Analysis:**\n\n` +
-        recs.map((r, i) => `${i + 1}. **${r.asset.name}** — Score: **${r.recommendationScore}%**\n   *Rationale: ${r.rationale}*`).join('\n\n');
-      explainability.assumptions.push('Prioritized approved assets with optimal aspect ratios for digital channels.');
-      suggestedQuickReplies.push('Use top recommendation', 'Switch channel to Print', 'Create carousel');
+      responseContent =
+        `**Asset Recommendation Analysis:**\n\n` +
+        recs
+          .map(
+            (r, i) =>
+              `${i + 1}. **${r.asset.name}** — Score: **${r.recommendationScore}%**\n   *Rationale: ${r.rationale}*`
+          )
+          .join('\n\n');
+      explainability.assumptions.push(
+        'Prioritized approved assets with optimal aspect ratios for digital channels.'
+      );
+      suggestedQuickReplies.push(
+        'Use top recommendation',
+        'Switch channel to Print',
+        'Create carousel'
+      );
     }
 
     // -------------------------------------------------------------------------
@@ -487,15 +646,30 @@ export class ConversationalAssetAssistantService {
 
       if (searchResults.length > 0) {
         referencedAssets = searchResults.map((r) => r.asset);
-        responseContent = `I searched the Asset Operating System and found **${searchResults.length} relevant asset(s)**:\n\n` +
-          searchResults.map((r, i) => `${i + 1}. **${r.asset.name}** (${r.asset.category} · ${r.asset.section}) — Relevance: ${Math.round(r.relevanceScore * 100)}%\n   *Match details: ${r.matchReasons.join(', ')}*`).join('\n\n');
-        explainability.extractedContent.push(`Scanned full-text, OCR, tags, and conceptual embeddings.`);
+        responseContent =
+          `I searched the Asset Operating System and found **${searchResults.length} relevant asset(s)**:\n\n` +
+          searchResults
+            .map(
+              (r, i) =>
+                `${i + 1}. **${r.asset.name}** (${r.asset.category} · ${r.asset.section}) — Relevance: ${Math.round(r.relevanceScore * 100)}%\n   *Match details: ${r.matchReasons.join(', ')}*`
+            )
+            .join('\n\n');
+        explainability.extractedContent.push(
+          `Scanned full-text, OCR, tags, and conceptual embeddings.`
+        );
       } else {
         responseContent = `I understand you're asking about **"${cleanQuery}"**. I searched the entire Asset Registry across all five sections (Active, Identity, Print & Packaging, Social Media, Archived), but found no close matches. Would you like me to create a new asset or search by specific category?`;
-        explainability.suggestions.push('Try searching by category (e.g. "Show packaging", "Show logos")', 'Search by product name or SKU');
+        explainability.suggestions.push(
+          'Try searching by category (e.g. "Show packaging", "Show logos")',
+          'Search by product name or SKU'
+        );
       }
 
-      suggestedQuickReplies.push('Find all approved logos', 'Show packaging designs', 'Detect brand drift');
+      suggestedQuickReplies.push(
+        'Find all approved logos',
+        'Show packaging designs',
+        'Detect brand drift'
+      );
     }
 
     // 6. Assemble Assistant Message
@@ -561,7 +735,9 @@ export class ConversationalAssetAssistantService {
     }
 
     if (!confirmation.requiredRole.includes(userRole)) {
-      throw new Error(`PERMISSION_DENIED: User role '${userRole}' is not permitted to execute '${confirmation.actionType}'.`);
+      throw new Error(
+        `PERMISSION_DENIED: User role '${userRole}' is not permitted to execute '${confirmation.actionType}'.`
+      );
     }
 
     const now = new Date().toISOString();
@@ -614,7 +790,10 @@ export class ConversationalAssetAssistantService {
       role: 'assistant',
       content: `✅ **Action Confirmed and Executed**: ${actionExecuted.details}`,
       explainability: {
-        facts: [`Action type: ${confirmation.actionType}`, `Executed by authorized user (${userRole})`],
+        facts: [
+          `Action type: ${confirmation.actionType}`,
+          `Executed by authorized user (${userRole})`,
+        ],
         extractedContent: [],
         assumptions: [],
         suggestions: ['You can restore archived assets at any time from the Archived section.'],
@@ -645,7 +824,10 @@ export class ConversationalAssetAssistantService {
   // 3. THREAD RETRIEVAL & MANAGEMENT
   // ===========================================================================
 
-  public async getConversation(workspaceId: string, conversationId: string): Promise<AssetIntelligenceConversation | null> {
+  public async getConversation(
+    workspaceId: string,
+    conversationId: string
+  ): Promise<AssetIntelligenceConversation | null> {
     const snap = await this.convCol(workspaceId).doc(conversationId).get();
     return snap.exists && snap.data() ? (snap.data() as AssetIntelligenceConversation) : null;
   }

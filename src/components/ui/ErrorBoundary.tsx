@@ -45,7 +45,9 @@ export class ErrorBoundary extends Component<Props, State> {
       const now = Date.now();
       if (!lastReload || now - parseInt(lastReload, 10) > 15000) {
         sessionStorage.setItem(reloadKey, String(now));
-        console.warn('Stale build chunk detected. Automatically refreshing to latest application version...');
+        console.warn(
+          'Stale build chunk detected. Automatically refreshing to latest application version...'
+        );
         window.location.reload();
       }
     }
@@ -92,8 +94,8 @@ export class ErrorBoundary extends Component<Props, State> {
                 We ran into an unexpected view issue
               </h1>
               <p className="text-xs text-[#686864] leading-relaxed">
-                The workspace encountered an interrupted render. Your Business Brain data is preserved.
-                Click below to reload or recover the workspace session.
+                The workspace encountered an interrupted render. Your Business Brain data is
+                preserved. Click below to reload or recover the workspace session.
               </p>
             </div>
 

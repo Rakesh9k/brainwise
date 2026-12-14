@@ -15,7 +15,6 @@ import { growthAnalyticsEngine } from './services/growth/growthAnalyticsEngine';
 import type { AssembledGrowthContext } from './services/growth/growthTypes';
 
 describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
-
   // =========================================================================
   // SCENARIO A: Pre-Launch Artisan Chocolate Brand
   // Goal: Validate willingness-to-pay first, conduct discovery, block premature ads
@@ -24,12 +23,19 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
     const workspaceId = 'ws_prelaunch_chocolate';
 
     it('identifies PRE_LAUNCH_STARTUP model and strictly prohibits premature paid advertising', () => {
-      growthModelAdapterEngine.resolveModelType('Artisan bean-to-bar single origin craft chocolate');
+      growthModelAdapterEngine.resolveModelType(
+        'Artisan bean-to-bar single origin craft chocolate'
+      );
       // Bean-to-bar chocolate is D2C or Pre-Launch depending on stage
       const playbook = growthModelAdapterEngine.getPlaybook('PRE_LAUNCH_STARTUP');
 
-      assert.ok(playbook.prohibitedPractices.some((p) => p.toLowerCase().includes('paid marketing')));
-      assert.equal(playbook.primaryNorthStarMetric, 'Willingness-to-Pay Confirmation & Problem Resonance Rate');
+      assert.ok(
+        playbook.prohibitedPractices.some((p) => p.toLowerCase().includes('paid marketing'))
+      );
+      assert.equal(
+        playbook.primaryNorthStarMetric,
+        'Willingness-to-Pay Confirmation & Problem Resonance Rate'
+      );
     });
 
     it('formulates a demand validation strategy before any capital is spent on ads', async () => {
@@ -43,10 +49,31 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
         valueProposition: 'Bean-to-bar ethical chocolate',
         revenueModel: 'Direct pre-orders and gift boxes',
         channels: ['Direct Pre-Orders', 'Tasting Events'],
-        activeGoals: [{ goalId: 'g1', title: 'Validate 50 pre-orders before commercial batch production', category: 'revenue', currentValue: 0, targetValue: 50, unit: 'pre_orders', deadline: '2026-12-31', status: 'on_track' }],
+        activeGoals: [
+          {
+            goalId: 'g1',
+            title: 'Validate 50 pre-orders before commercial batch production',
+            category: 'revenue',
+            currentValue: 0,
+            targetValue: 50,
+            unit: 'pre_orders',
+            deadline: '2026-12-31',
+            status: 'on_track',
+          },
+        ],
         validatedFacts: [
-          { key: 'origin', value: 'Single-origin Idukki cocoa beans', provenance: 'USER_CONFIRMED', confidence: 1 },
-          { key: 'process', value: 'Small batch stone-ground', provenance: 'USER_CONFIRMED', confidence: 1 },
+          {
+            key: 'origin',
+            value: 'Single-origin Idukki cocoa beans',
+            provenance: 'USER_CONFIRMED',
+            confidence: 1,
+          },
+          {
+            key: 'process',
+            value: 'Small batch stone-ground',
+            provenance: 'USER_CONFIRMED',
+            confidence: 1,
+          },
         ],
         founderCapacityHoursWeekly: 10,
         marketingBudgetMonthly: 5000,
@@ -61,13 +88,18 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
           monthlyBurnRate: 0,
           currency: 'INR',
         },
-        freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 80, missingCriticalFields: [] },
+        freshness: {
+          lastSynchronizedAt: new Date().toISOString(),
+          completenessPercent: 80,
+          missingCriticalFields: [],
+        },
       };
 
       const strategy = await growthStrategyArchitect.formulateStrategy({
         context,
         executionApproach: 'OUTBOUND_LED',
-        customObjective: 'Conduct 20 tasting interviews and secure 50 pre-order deposit commitments',
+        customObjective:
+          'Conduct 20 tasting interviews and secure 50 pre-order deposit commitments',
       });
 
       assert.equal(strategy.executionApproach, 'OUTBOUND_LED');
@@ -82,7 +114,8 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       const mission = await growthMissionEngine.createMission({
         workspaceId,
         title: 'Artisan Tasting Flight & 50 Pre-Order Commitments',
-        strategicRationale: 'Validate consumer willingness to pay ₹750/box prior to commercial packaging run',
+        strategicRationale:
+          'Validate consumer willingness to pay ₹750/box prior to commercial packaging run',
         department: 'Marketing',
         targetAudience: 'Local Bangalore & Mumbai specialty coffee & chocolate connoisseurs',
         timeHorizon: '30_DAYS',
@@ -120,10 +153,31 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       valueProposition: '5-minute SDK setup with predictable pricing',
       revenueModel: 'Monthly SaaS subscription',
       channels: ['LinkedIn Outbound', 'Developer Docs'],
-      activeGoals: [{ goalId: 'g2', title: 'Acquire 100 paying accounts in 90 days', category: 'revenue', currentValue: 10, targetValue: 100, unit: 'accounts', deadline: '2026-12-31', status: 'on_track' }],
+      activeGoals: [
+        {
+          goalId: 'g2',
+          title: 'Acquire 100 paying accounts in 90 days',
+          category: 'revenue',
+          currentValue: 10,
+          targetValue: 100,
+          unit: 'accounts',
+          deadline: '2026-12-31',
+          status: 'on_track',
+        },
+      ],
       validatedFacts: [
-        { key: 'pricing', value: 'Zero log retention fees', provenance: 'USER_CONFIRMED', confidence: 1 },
-        { key: 'setup', value: '5-minute SDK installation', provenance: 'USER_CONFIRMED', confidence: 1 },
+        {
+          key: 'pricing',
+          value: 'Zero log retention fees',
+          provenance: 'USER_CONFIRMED',
+          confidence: 1,
+        },
+        {
+          key: 'setup',
+          value: '5-minute SDK installation',
+          provenance: 'USER_CONFIRMED',
+          confidence: 1,
+        },
       ],
       founderCapacityHoursWeekly: 20,
       marketingBudgetMonthly: 25000,
@@ -138,7 +192,11 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
         monthlyBurnRate: 0,
         currency: 'USD',
       },
-      freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 85, missingCriticalFields: [] },
+      freshness: {
+        lastSynchronizedAt: new Date().toISOString(),
+        completenessPercent: 85,
+        missingCriticalFields: [],
+      },
     };
 
     it('formulates an Outbound-Led contrast strategy against legacy competitor opacity', async () => {
@@ -153,7 +211,9 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       // Marketing produces 3-slide educational carousel briefs (strictly zero video)
       const campaign = growthDepartmentEngines.generateMarketingCampaign(context);
       assert.equal(campaign.format, 'STATIC_CAROUSEL');
-      assert.ok(campaign.creativeAssetBrief.keyPoints.some((p) => p.toLowerCase().includes('zero video')));
+      assert.ok(
+        campaign.creativeAssetBrief.keyPoints.some((p) => p.toLowerCase().includes('zero video'))
+      );
 
       // Sales produces 3-step personalized wedge sequence
       const sequence = growthDepartmentEngines.generateOutreachSequence(context);
@@ -177,12 +237,9 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       assert.equal(job.requiresApproval, true);
 
       // Attempted autonomous execution is strictly blocked
-      await assert.rejects(
-        async () => {
-          await growthExecutionQueueService.processJob(workspaceId, job.jobId);
-        },
-        /Security gate blocked job execution/
-      );
+      await assert.rejects(async () => {
+        await growthExecutionQueueService.processJob(workspaceId, job.jobId);
+      }, /Security gate blocked job execution/);
 
       // Founder reviews and approves
       const approved = await growthExecutionQueueService.approveJob({
@@ -197,7 +254,10 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       // Processing now succeeds with authentic Resend receipt
       const executed = await growthExecutionQueueService.processJob(workspaceId, job.jobId);
       assert.equal(executed.status, 'COMPLETED');
-      assert.ok(executed.executionReceipt?.providerName === 'Resend' || executed.executionReceipt?.providerName === 'Resend / EmailService');
+      assert.ok(
+        executed.executionReceipt?.providerName === 'Resend' ||
+          executed.executionReceipt?.providerName === 'Resend / EmailService'
+      );
     });
   });
 
@@ -209,16 +269,22 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
     const workspaceId = 'ws_restaurant_weekday';
 
     it('diagnoses local seating constraint and rejects nationwide digital advertising', () => {
-      const model = growthModelAdapterEngine.resolveModelType('Modern Italian Trattoria and sourdough bakery in Indiranagar');
+      const model = growthModelAdapterEngine.resolveModelType(
+        'Modern Italian Trattoria and sourdough bakery in Indiranagar'
+      );
       assert.equal(model, 'RESTAURANT_FOOD');
 
       const playbook = growthModelAdapterEngine.getPlaybook('RESTAURANT_FOOD');
       assert.ok(
-        playbook.prohibitedPractices.some((p) => p.toLowerCase().includes('nationwide brand campaigns')),
+        playbook.prohibitedPractices.some((p) =>
+          p.toLowerCase().includes('nationwide brand campaigns')
+        ),
         'Prohibits non-local advertising'
       );
       assert.ok(
-        playbook.recommendedAcquisitionChannels.some((c) => c.toLowerCase().includes('corporate lunch catering')),
+        playbook.recommendedAcquisitionChannels.some((c) =>
+          c.toLowerCase().includes('corporate lunch catering')
+        ),
         'Recommends local corporate catering'
       );
     });
@@ -227,9 +293,11 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       const mission = await growthMissionEngine.createMission({
         workspaceId,
         title: 'Fill Weekday Lunch Slump via Indiranagar Tech Parks Catering',
-        strategicRationale: 'Weekday lunch seat utilization is at 32% while weekends are 100%. Target 15 tech office hubs within 3km for corporate team lunches.',
+        strategicRationale:
+          'Weekday lunch seat utilization is at 32% while weekends are 100%. Target 15 tech office hubs within 3km for corporate team lunches.',
         department: 'Sales/Acquisition' as any,
-        targetAudience: 'HR Heads & Office Managers at Embassy GolfLinks & Indiranagar tech offices',
+        targetAudience:
+          'HR Heads & Office Managers at Embassy GolfLinks & Indiranagar tech offices',
         timeHorizon: '30_DAYS',
         budgetCap: 10000,
         approvalRequired: false,
@@ -261,12 +329,16 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
           'Weekly Recurring Office Catering Accounts': 11,
           'Tuesday-Thursday Lunch Covers': 86,
         },
-        summaryNotes: 'Closed 11 tech office contracts for Friday team pizzas and daily lunch trays.',
+        summaryNotes:
+          'Closed 11 tech office contracts for Friday team pizzas and daily lunch trays.',
         strategicLearnings: ['Direct WhatsApp tasting samples to HR heads converted at 42%'],
       });
 
       assert.equal(verified.status, 'VERIFIED');
-      assert.equal(verified.actualOutcomes?.metricsAchieved['Weekly Recurring Office Catering Accounts'], 11);
+      assert.equal(
+        verified.actualOutcomes?.metricsAchieved['Weekly Recurring Office Catering Accounts'],
+        11
+      );
     });
   });
 
@@ -279,9 +351,14 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
 
     it('tailors D2C playbook around Contribution Margin and Repeat Purchase rate', () => {
       const playbook = growthModelAdapterEngine.getPlaybook('D2C');
-      assert.equal(playbook.primaryNorthStarMetric, 'Net Contribution Margin & 60-Day Repeat Purchase Rate');
+      assert.equal(
+        playbook.primaryNorthStarMetric,
+        'Net Contribution Margin & 60-Day Repeat Purchase Rate'
+      );
       assert.ok(playbook.keyGrowthTactics.some((t) => t.toLowerCase().includes('tasting flights')));
-      assert.ok(playbook.keyGrowthTactics.some((t) => t.toLowerCase().includes('thermal packaging')));
+      assert.ok(
+        playbook.keyGrowthTactics.some((t) => t.toLowerCase().includes('thermal packaging'))
+      );
     });
 
     it('runs What-If simulation comparing single bar vs 3-bar flight packaging', async () => {
@@ -289,7 +366,8 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
         workspaceId,
         name: '3-Bar Tasting Flight Bundle Launch',
         description: 'Test bundling single ₹250 bars into curated ₹699 3-bar tasting flights',
-        hypothesis: 'Lifting AOV from ₹350 to ₹699 allows absorbing thermal shipping costs while maintaining 68% margin',
+        hypothesis:
+          'Lifting AOV from ₹350 to ₹699 allows absorbing thermal shipping costs while maintaining 68% margin',
         monthlyMarketingBudget: 35000,
         targetPrice: 699,
         expectedConversionRate: 4.2,
@@ -337,7 +415,7 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
         },
         currentMetrics: {
           monthlyVisitors: 7500, // 37.5% traffic collapse
-          blendedCac: 390,       // 116% CAC spike
+          blendedCac: 390, // 116% CAC spike
           conversionRatePercent: 1.4,
         },
       });
@@ -346,7 +424,9 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
       const cacAlert = telemetry.alerts.find((a) => a.metricName === 'Blended CAC');
       assert.ok(cacAlert);
       assert.equal(cacAlert.severity, 'CRITICAL');
-      assert.ok(cacAlert.changeDescription.includes('117%') || cacAlert.changeDescription.includes('spike'));
+      assert.ok(
+        cacAlert.changeDescription.includes('117%') || cacAlert.changeDescription.includes('spike')
+      );
     });
 
     it('pivots strategy to non-paid Partnership & Referral channels with zero credit waste', async () => {
@@ -360,9 +440,26 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
         valueProposition: 'Integrates with GitHub, GitLab, and Jira in 2 minutes',
         revenueModel: 'Annual SaaS seats',
         channels: ['Strategic Partnerships', 'GitHub Marketplace'],
-        activeGoals: [{ goalId: 'g3', title: 'Recover capital efficiency by replacing saturated Google Search ads with Strategic Partnerships', category: 'revenue', currentValue: 0, targetValue: 100, unit: 'percent', deadline: '2026-12-31', status: 'on_track' }],
+        activeGoals: [
+          {
+            goalId: 'g3',
+            title:
+              'Recover capital efficiency by replacing saturated Google Search ads with Strategic Partnerships',
+            category: 'revenue',
+            currentValue: 0,
+            targetValue: 100,
+            unit: 'percent',
+            deadline: '2026-12-31',
+            status: 'on_track',
+          },
+        ],
         validatedFacts: [
-          { key: 'integrations', value: 'Integrates with GitHub, GitLab, and Jira in 2 minutes', provenance: 'USER_CONFIRMED', confidence: 1 },
+          {
+            key: 'integrations',
+            value: 'Integrates with GitHub, GitLab, and Jira in 2 minutes',
+            provenance: 'USER_CONFIRMED',
+            confidence: 1,
+          },
         ],
         founderCapacityHoursWeekly: 15,
         marketingBudgetMonthly: 15000,
@@ -377,14 +474,19 @@ describe('BRAINWISE AI GROWTH AGENCY — 5 REALISTIC FOUNDER JOURNEYS', () => {
           monthlyBurnRate: 0,
           currency: 'USD',
         },
-        freshness: { lastSynchronizedAt: new Date().toISOString(), completenessPercent: 85, missingCriticalFields: [] },
+        freshness: {
+          lastSynchronizedAt: new Date().toISOString(),
+          completenessPercent: 85,
+          missingCriticalFields: [],
+        },
       };
 
       // Formulate pivot strategy to PARTNERSHIP_LED
       const pivotStrategy = await growthStrategyArchitect.formulateStrategy({
         context: recoveryContext,
         executionApproach: 'PARTNERSHIP_LED',
-        customObjective: 'Establish 3 co-marketing distribution integrations to acquire 50 customers at < $120 CAC',
+        customObjective:
+          'Establish 3 co-marketing distribution integrations to acquire 50 customers at < $120 CAC',
       });
 
       assert.equal(pivotStrategy.executionApproach, 'PARTNERSHIP_LED');

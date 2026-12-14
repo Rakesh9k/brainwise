@@ -25,12 +25,12 @@ As required by testing directives, a realistic multi-tier concurrent user stress
 
 | Workload Tier | Concurrency Level | Total Operations | Success Rate | P50 (ms) | P90 (ms) | P95 (ms) | P99 (ms) | Max (ms) | Throughput (ops/sec) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Dashboard Navigation** | 100 users | 100 | 100.0% | 0.02 | 0.08 | 0.12 | 0.32 | 1.31 | 16666.7 |
-| **Concurrent AI Analysis & Truth Check** | 25 users | 25 | 100.0% | 0.04 | 0.1 | 0.69 | 2.82 | 2.82 | 5000 |
-| **Deep Market Research & Scenario Engine** | 10 users | 10 | 100.0% | 0.02 | 0.06 | 0.27 | 0.27 | 0.27 | 10000 |
-| **Executive Report Compilation** | 15 users | 15 | 100.0% | 0.18 | 0.3 | 1.25 | 1.25 | 1.25 | 3750 |
-| **Concurrent Credit Reservations (Two-Phase Commit)** | 50 users | 50 | 100.0% | 10.52 | 14.92 | 15.45 | 15.64 | 15.64 | 2941.2 |
-| **Payment Webhook Signature Verification** | 20 users | 20 | 100.0% | 0.01 | 0.02 | 0.03 | 0.26 | 0.26 | 20000 |
+| **Dashboard Navigation** | 100 users | 100 | 100.0% | 0.02 | 0.06 | 0.13 | 1.18 | 1.4 | 14285.7 |
+| **Concurrent AI Analysis & Truth Check** | 25 users | 25 | 100.0% | 0.04 | 0.19 | 0.91 | 3.05 | 3.05 | 5000 |
+| **Deep Market Research & Scenario Engine** | 10 users | 10 | 100.0% | 0.02 | 0.05 | 0.28 | 0.28 | 0.28 | 10000 |
+| **Executive Report Compilation** | 15 users | 15 | 100.0% | 0.29 | 0.86 | 13.24 | 13.24 | 13.24 | 833.3 |
+| **Concurrent Credit Reservations (Two-Phase Commit)** | 50 users | 50 | 100.0% | 11.68 | 16.74 | 17.27 | 17.46 | 17.46 | 2777.8 |
+| **Payment Webhook Signature Verification** | 20 users | 20 | 100.0% | 0.02 | 0.04 | 0.05 | 0.3 | 0.3 | 20000 |
 
 ---
 

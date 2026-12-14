@@ -9,7 +9,7 @@ import { db } from './db/firestore';
 import { authService, workspaceService } from './services/authService';
 import { creditEngine } from './billing/creditEngine';
 import { subscriptionEngine } from './billing/subscriptionEngine';
-import { cashfreeProvider } from './billing/providers/cashfreeProvider';
+import { cashfreeProvider, CashfreeProvider } from './billing/providers/cashfreeProvider';
 import { invoiceService } from './billing/invoiceService';
 import { storageService } from './services/storageService';
 import { validateSafeExternalUrl } from './utils/ssrfValidator';
@@ -460,8 +460,13 @@ test('Phase 10 — Suite 4: Seven Realistic Customer Personas Validation', async
   // PERSONA 6: Customer with Failed Payment (Zero credits allocated on failure)
   const ws6Id = `ws_failed_pay_${Date.now()}`;
   await creditEngine.initializeAccount(ws6Id, 150);
-  // Create checkout session but simulate gateway cancellation
-  const checkout = await cashfreeProvider.createCheckoutSession({
+  // Create checkout session using deterministic test-mode CashfreeProvider (offline-safe)
+  const testCashfree = new CashfreeProvider({
+    appId: 'sandbox_app_brainwise',
+    secretKey: 'sandbox_secret_brainwise',
+    environment: 'sandbox',
+  });
+  const checkout = await testCashfree.createCheckoutSession({
     orderId: `ord_declined_${Date.now()}`,
     orderAmount: 6999,
     orderCurrency: 'INR',
@@ -571,18 +576,35 @@ test('Phase 10 — Suite 6: Failure & Recovery: 12 Real-World Fault Scenarios', 
     const urlStr = String(url);
     if (urlStr.includes('/payments')) {
       return new Response(
-        JSON.stringify([{ cf_payment_id: 'cf_pay_mock', payment_status: 'SUCCESS', payment_amount: 8258.82, payment_method: { upi: { channel: 'collect' } } }]),
+        JSON.stringify([
+          {
+            cf_payment_id: 'cf_pay_mock',
+            payment_status: 'SUCCESS',
+            payment_amount: 8258.82,
+            payment_currency: 'INR',
+            payment_method: { upi: { channel: 'collect' } },
+          },
+        ]),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
     }
     return new Response(
-      JSON.stringify({ cf_order_id: 'cf_ord_mock', order_id: 'order_mock', order_status: 'PAID', payment_session_id: 'sess_mock' }),
+      JSON.stringify({
+        cf_order_id: 'cf_ord_mock',
+        order_id: 'order_mock',
+        order_currency: 'INR',
+        order_amount: 8258.82,
+        order_status: 'PAID',
+        payment_session_id: 'sess_mock',
+      }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   });
   const verification = await cashfreeProvider.verifyPayment(`order_delayed_${Date.now()}`);
   assert.equal(verification.isPaid, true);
   assert.equal(verification.paymentStatus, 'successful');
+  assert.equal(verification.amountPaid, 8258.82);
+  assert.equal(verification.currency, 'INR');
 
   // SCENARIO 4: User Refreshes During AI Generation -> Status Remains Queryable
   const task = await taskRepository.create({
@@ -996,12 +1018,24 @@ test('Phase 10 — Suite 11: Production Acceptance: Complete 28-Step Customer Jo
     const urlStr = String(url);
     if (urlStr.includes('/payments')) {
       return new Response(
-        JSON.stringify([{ cf_payment_id: 'cf_pay_prod_mock', payment_status: 'SUCCESS', payment_amount: 8258.82, payment_method: { upi: { channel: 'collect' } } }]),
+        JSON.stringify([
+          {
+            cf_payment_id: 'cf_pay_prod_mock',
+            payment_status: 'SUCCESS',
+            payment_amount: 8258.82,
+            payment_method: { upi: { channel: 'collect' } },
+          },
+        ]),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
     }
     return new Response(
-      JSON.stringify({ cf_order_id: 'cf_ord_prod_mock', order_id: 'cf_ord_prod', order_status: 'PAID', payment_session_id: 'sess_prod_mock' }),
+      JSON.stringify({
+        cf_order_id: 'cf_ord_prod_mock',
+        order_id: 'cf_ord_prod',
+        order_status: 'PAID',
+        payment_session_id: 'sess_prod_mock',
+      }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   });

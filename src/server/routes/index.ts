@@ -16,7 +16,7 @@ import { experimentRoutes } from './v1/experimentRoutes';
 import { taskRoutes } from './v1/taskRoutes';
 import { assetRoutes } from './v1/assetRoutes';
 import { integrationRoutes } from './v1/integrationRoutes';
-import { billingRoutes, adminBillingRouter } from './v1/billingRoutes';
+import { billingRoutes, billingCatalogRouter, adminBillingRouter } from './v1/billingRoutes';
 import { billingWebhookRouter } from './v1/billingWebhookRoutes';
 import { internalWorkerRouter } from './v1/internalWorkerRoutes';
 import { supportRoutes } from './v1/supportRoutes';
@@ -88,154 +88,283 @@ export function createApiRouter(): Router {
   });
 
   // Top-level public idea understanding route (rate-limited, input-bounded, zero mutations/credits)
-  v1.post('/research/understand-idea', publicAiLimiter, async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { ideaPrompt, targetGeography, geography } = req.body || {};
-      if (!ideaPrompt || typeof ideaPrompt !== 'string' || !ideaPrompt.trim()) {
-        res.status(400).json({
-          success: false,
-          error: { code: 'MISSING_PROMPT', message: 'ideaPrompt is required.' },
+  v1.post(
+    '/research/understand-idea',
+    publicAiLimiter,
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const { ideaPrompt, targetGeography, geography } = req.body || {};
+        if (!ideaPrompt || typeof ideaPrompt !== 'string' || !ideaPrompt.trim()) {
+          res.status(400).json({
+            success: false,
+            error: { code: 'MISSING_PROMPT', message: 'ideaPrompt is required.' },
+          });
+          return;
+        }
+        if (ideaPrompt.trim().length > 1000) {
+          res.status(400).json({
+            success: false,
+            error: {
+              code: 'PROMPT_TOO_LONG',
+              message: 'ideaPrompt must be 1000 characters or fewer.',
+            },
+          });
+          return;
+        }
+        const { ideaIntelligenceService } = await import('../services/ideaIntelligenceService');
+        const resolvedTargetGeo =
+          typeof targetGeography === 'string' && targetGeography.trim()
+            ? targetGeography.trim()
+            : typeof geography === 'string' && geography.trim()
+              ? geography.trim()
+              : undefined;
+        const understanding = await ideaIntelligenceService.understandIdea(
+          ideaPrompt.trim(),
+          undefined,
+          resolvedTargetGeo
+        );
+        res.json({
+          success: true,
+          data: understanding,
         });
-        return;
-      }
-      if (ideaPrompt.trim().length > 1000) {
-        res.status(400).json({
+      } catch (err: any) {
+        res.status(500).json({
           success: false,
-          error: { code: 'PROMPT_TOO_LONG', message: 'ideaPrompt must be 1000 characters or fewer.' },
+          error: { code: 'IDEA_UNDERSTANDING_FAILED', message: err.message },
         });
-        return;
       }
-      const { ideaIntelligenceService } = await import('../services/ideaIntelligenceService');
-      const resolvedTargetGeo =
-        typeof targetGeography === 'string' && targetGeography.trim()
-          ? targetGeography.trim()
-          : typeof geography === 'string' && geography.trim()
-            ? geography.trim()
-            : undefined;
-      const understanding = await ideaIntelligenceService.understandIdea(
-        ideaPrompt.trim(),
-        undefined,
-        resolvedTargetGeo
-      );
-      res.json({
-        success: true,
-        data: understanding,
-      });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'IDEA_UNDERSTANDING_FAILED', message: err.message },
-      });
     }
-  });
+  );
 
   // Top-level public trending startup ideas from forums (rate-limited, zero mutations/credits)
-  v1.get('/research/trending-ideas', publicReadLimiter, async (req: Request, res: Response): Promise<void> => {
-    try {
-      const isAuthenticatedCaller = Boolean(req.headers.authorization?.startsWith('Bearer '));
-      const forceRefresh =
-        isAuthenticatedCaller && (req.query.refresh === 'true' || req.query.refresh === '1');
-      const { trendingIdeasService } = await import('../services/trendingIdeasService');
-      const result = await trendingIdeasService.getTrendingStartupIdeas({ forceRefresh });
-      res.json({
-        success: true,
-        data: result,
-      });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'TRENDING_IDEAS_FETCH_FAILED', message: err.message },
-      });
+  v1.get(
+    '/research/trending-ideas',
+    publicReadLimiter,
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const isAuthenticatedCaller = Boolean(req.headers.authorization?.startsWith('Bearer '));
+        const forceRefresh =
+          isAuthenticatedCaller && (req.query.refresh === 'true' || req.query.refresh === '1');
+        const { trendingIdeasService } = await import('../services/trendingIdeasService');
+        const result = await trendingIdeasService.getTrendingStartupIdeas({ forceRefresh });
+        res.json({
+          success: true,
+          data: result,
+        });
+      } catch (err: any) {
+        res.status(500).json({
+          success: false,
+          error: { code: 'TRENDING_IDEAS_FETCH_FAILED', message: err.message },
+        });
+      }
     }
-  });
+  );
 
   // Top-level public pre-login idea validation generator (returns gated teaser + claimToken; full report unlocks on login)
-  v1.post('/research/public-validate', publicAiLimiter, async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { ideaSummary, geography, targetAudience, budgetConstraint } = req.body || {};
-      if (!ideaSummary || typeof ideaSummary !== 'string' || !ideaSummary.trim()) {
-        res.status(400).json({
-          success: false,
-          error: { code: 'MISSING_IDEA_SUMMARY', message: 'ideaSummary is required.' },
-        });
-        return;
-      }
-      if (ideaSummary.trim().length > 1000) {
-        res.status(400).json({
-          success: false,
-          error: { code: 'IDEA_TOO_LONG', message: 'ideaSummary must be 1000 characters or fewer.' },
-        });
-        return;
-      }
+  v1.post(
+    '/research/public-validate',
+    publicAiLimiter,
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const { ideaSummary, geography, targetAudience, budgetConstraint } = req.body || {};
+        if (!ideaSummary || typeof ideaSummary !== 'string' || !ideaSummary.trim()) {
+          res.status(400).json({
+            success: false,
+            error: { code: 'MISSING_IDEA_SUMMARY', message: 'ideaSummary is required.' },
+          });
+          return;
+        }
+        if (ideaSummary.trim().length > 1000) {
+          res.status(400).json({
+            success: false,
+            error: {
+              code: 'IDEA_TOO_LONG',
+              message: 'ideaSummary must be 1000 characters or fewer.',
+            },
+          });
+          return;
+        }
 
-      const { publicValidationService } = await import('../services/publicValidationService');
-      const preview = await publicValidationService.generatePublicPreview({
-        ideaSummary: ideaSummary.trim(),
-        geography: typeof geography === 'string' ? geography : undefined,
-        targetAudience: typeof targetAudience === 'string' ? targetAudience : undefined,
-        budgetConstraint: typeof budgetConstraint === 'string' ? budgetConstraint : undefined,
-      });
+        const { publicValidationService } = await import('../services/publicValidationService');
+        const preview = await publicValidationService.generatePublicPreview({
+          ideaSummary: ideaSummary.trim(),
+          geography: typeof geography === 'string' ? geography : undefined,
+          targetAudience: typeof targetAudience === 'string' ? targetAudience : undefined,
+          budgetConstraint: typeof budgetConstraint === 'string' ? budgetConstraint : undefined,
+        });
 
-      res.status(201).json({
-        success: true,
-        data: preview,
-      });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'PUBLIC_VALIDATION_FAILED', message: err.message },
-      });
+        res.status(201).json({
+          success: true,
+          data: preview,
+        });
+      } catch (err: any) {
+        res.status(500).json({
+          success: false,
+          error: { code: 'PUBLIC_VALIDATION_FAILED', message: err.message },
+        });
+      }
     }
-  });
+  );
 
   // Top-level demo/ephemeral full-dossier AI research route (rate-limited, zero DB/credit mutations)
-  v1.post('/research/demo-validate', publicAiLimiter, async (req: Request, res: Response): Promise<void> => {
-    try {
-      const { ideaSummary, industry, targetMarket, geography, depth, budgetConstraint } =
-        req.body || {};
-      if (!ideaSummary || typeof ideaSummary !== 'string' || !ideaSummary.trim()) {
-        res.status(400).json({
-          success: false,
-          error: { code: 'MISSING_IDEA_SUMMARY', message: 'ideaSummary is required.' },
+  v1.post(
+    '/research/demo-validate',
+    publicAiLimiter,
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const { ideaSummary, industry, targetMarket, geography, depth, budgetConstraint } =
+          req.body || {};
+        if (!ideaSummary || typeof ideaSummary !== 'string' || !ideaSummary.trim()) {
+          res.status(400).json({
+            success: false,
+            error: { code: 'MISSING_IDEA_SUMMARY', message: 'ideaSummary is required.' },
+          });
+          return;
+        }
+
+        const { ideaIntelligenceService } = await import('../services/ideaIntelligenceService');
+        const result = await ideaIntelligenceService.orchestrateDemoResearch({
+          ideaSummary: ideaSummary.trim().slice(0, 1000),
+          industry: typeof industry === 'string' ? industry : undefined,
+          targetMarket: typeof targetMarket === 'string' ? targetMarket : undefined,
+          geography: typeof geography === 'string' ? geography : undefined,
+          depth:
+            depth === 'Rapid Pulse' ||
+            depth === 'Standard Validation' ||
+            depth === 'Deep Market Dossier'
+              ? depth
+              : 'Deep Market Dossier',
+          budgetConstraint: typeof budgetConstraint === 'string' ? budgetConstraint : undefined,
         });
+
+        res.json({
+          success: true,
+          data: result.report,
+          meta: {
+            modelUsed: result.modelUsed,
+            truthScore: result.truthScore,
+            liveSourcesCount: result.liveSourcesCount,
+          },
+        });
+      } catch (err: any) {
+        res.status(500).json({
+          success: false,
+          error: { code: 'DEMO_VALIDATION_FAILED', message: err.message },
+        });
+      }
+    }
+  );
+
+  v1.use('/billing/webhook', billingWebhookRouter);
+  v1.use('/billing', billingCatalogRouter);
+  v1.use('/admin/billing', adminBillingRouter);
+  v1.use('/internal', internalWorkerRouter);
+
+  // Public OAuth 2.0 callback for external integration redirects (CSRF/state-validated, single-use)
+  v1.get('/integrations/oauth/callback', async (req: Request, res: Response): Promise<void> => {
+    const rawAppUrl = (process.env.VITE_APP_URL || 'http://localhost:5173').trim();
+    const safeAppBase = /^https?:\/\/[a-zA-Z0-9.-]+(:\d+)?$/.test(rawAppUrl)
+      ? rawAppUrl.replace(/\/+$/, '')
+      : 'http://localhost:5173';
+
+    const stateParam = typeof req.query.state === 'string' ? req.query.state.trim() : '';
+    const codeParam = typeof req.query.code === 'string' ? req.query.code.trim() : '';
+    const errorParam = typeof req.query.error === 'string' ? req.query.error.trim() : '';
+
+    if (!stateParam) {
+      res.redirect(302, `${safeAppBase}/?oauth_status=error&reason=missing_state`);
+      return;
+    }
+
+    try {
+      const { oauthService } = await import('../integrations/oauthService');
+      const { integrationManager } = await import('../integrations/integrationManager');
+      const { entitlementEngine } = await import('../billing/entitlementEngine');
+
+      const stateRecord = await oauthService.validateStateAsync(stateParam);
+      if (!stateRecord) {
+        res.redirect(302, `${safeAppBase}/?oauth_status=error&reason=invalid_or_expired_state`);
         return;
       }
 
-      const { ideaIntelligenceService } = await import('../services/ideaIntelligenceService');
-      const result = await ideaIntelligenceService.orchestrateDemoResearch({
-        ideaSummary: ideaSummary.trim().slice(0, 1000),
-        industry: typeof industry === 'string' ? industry : undefined,
-        targetMarket: typeof targetMarket === 'string' ? targetMarket : undefined,
-        geography: typeof geography === 'string' ? geography : undefined,
-        depth:
-          depth === 'Rapid Pulse' ||
-          depth === 'Standard Validation' ||
-          depth === 'Deep Market Dossier'
-            ? depth
-            : 'Deep Market Dossier',
-        budgetConstraint: typeof budgetConstraint === 'string' ? budgetConstraint : undefined,
+      if (errorParam || !codeParam) {
+        if (stateRecord.reservationId) {
+          await entitlementEngine
+            .releaseQuotaSlot({
+              workspaceId: stateRecord.workspaceId,
+              featureKey: 'integrationsMax',
+              reservationId: stateRecord.reservationId,
+              reason: errorParam || 'missing_authorization_code',
+            })
+            .catch(() => {});
+        }
+        res.redirect(
+          302,
+          `${safeAppBase}/?oauth_status=error&provider=${encodeURIComponent(stateRecord.providerId)}&reason=${encodeURIComponent(errorParam || 'missing_code')}`
+        );
+        return;
+      }
+
+      // Verify workspace exists and initiating actor is still an active member
+      const wsSnap = await db
+        .doc<{ ownerUserId?: string; workspaceStatus?: string }>(
+          `workspaces/${stateRecord.workspaceId}`
+        )
+        .get();
+      if (!wsSnap.exists || !wsSnap.data() || wsSnap.data()?.workspaceStatus === 'archived') {
+        res.redirect(302, `${safeAppBase}/?oauth_status=error&reason=workspace_unavailable`);
+        return;
+      }
+      if (stateRecord.actorId && stateRecord.actorId !== 'system') {
+        const isOwner = wsSnap.data()?.ownerUserId === stateRecord.actorId;
+        if (!isOwner) {
+          const memberSnap = await db
+            .doc<{ membershipStatus?: string }>(
+              `workspaces/${stateRecord.workspaceId}/members/${stateRecord.actorId}`
+            )
+            .get();
+          const rootMemberSnap = await db
+            .collection<{ membershipStatus?: string }>('workspaceMembers')
+            .where('workspaceId', '==', stateRecord.workspaceId)
+            .where('userId', '==', stateRecord.actorId)
+            .where('membershipStatus', '==', 'active')
+            .limit(1)
+            .get();
+          const isMember =
+            (memberSnap.exists && memberSnap.data()?.membershipStatus === 'active') ||
+            !rootMemberSnap.empty;
+          if (!isMember) {
+            res.redirect(
+              302,
+              `${safeAppBase}/?oauth_status=error&reason=unauthorized_workspace_actor`
+            );
+            return;
+          }
+        }
+      }
+
+      await integrationManager.completeOAuthConnection({
+        workspaceId: stateRecord.workspaceId,
+        providerId: stateRecord.providerId,
+        code: codeParam,
+        state: stateParam,
+        redirectUri: stateRecord.redirectUri,
+        actorId: stateRecord.actorId || 'system',
+        preValidatedState: stateRecord,
       });
 
-      res.json({
-        success: true,
-        data: result.report,
-        meta: {
-          modelUsed: result.modelUsed,
-          truthScore: result.truthScore,
-          liveSourcesCount: result.liveSourcesCount,
-        },
-      });
-    } catch (err: any) {
-      res.status(500).json({
-        success: false,
-        error: { code: 'DEMO_VALIDATION_FAILED', message: err.message },
-      });
+      res.redirect(
+        302,
+        `${safeAppBase}/?oauth_status=connected&provider=${encodeURIComponent(stateRecord.providerId)}&workspaceId=${encodeURIComponent(stateRecord.workspaceId)}`
+      );
+    } catch (err: unknown) {
+      const reason = err instanceof Error ? err.message : 'oauth_callback_failed';
+      res.redirect(
+        302,
+        `${safeAppBase}/?oauth_status=error&reason=${encodeURIComponent(reason.slice(0, 120))}`
+      );
     }
   });
-
-  v1.use('/billing/webhook', billingWebhookRouter);
-  v1.use('/admin/billing', adminBillingRouter);
-  v1.use('/internal', internalWorkerRouter);
 
   // Specific workspace sub-resources MUST be mounted BEFORE generic /workspaces router
   v1.use('/workspaces/:workspaceId/research', researchRoutes);
@@ -274,6 +403,19 @@ export function createApiRouter(): Router {
 
   // Backward compatibility aliases for existing AI routes
   router.use('/ai', aiRoutes);
+
+  // Explicit 404 JSON handler for any unmatched /api/* route (prevents SPA HTML fallback)
+  router.use((req: Request, res: Response) => {
+    res.status(404).json({
+      success: false,
+      error: {
+        code: 'API_ENDPOINT_NOT_FOUND',
+        message: `API route not found: ${req.method} /api${req.path}`,
+        category: 'NOT_FOUND_ERROR',
+        retryable: false,
+      },
+    });
+  });
 
   return router;
 }

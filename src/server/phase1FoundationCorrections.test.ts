@@ -40,7 +40,10 @@ describe('PHASE 1 — INTELLIGENCE FOUNDATION 1.0 VERIFICATION SUITE', () => {
     });
 
     const execSnap = await db.collection(`workspaces/${wsId}/aiExecutions`).get();
-    assert.ok(execSnap.docs.length >= 2, `Expected >= 2 AiExecution records, got ${execSnap.docs.length}`);
+    assert.ok(
+      execSnap.docs.length >= 2,
+      `Expected >= 2 AiExecution records, got ${execSnap.docs.length}`
+    );
   });
 
   it('2. Evidence-driven market sizing derives Top-Down from verified EvidenceFinding and includes provenance & scenario ranges', async () => {
@@ -59,8 +62,12 @@ describe('PHASE 1 — INTELLIGENCE FOUNDATION 1.0 VERIFICATION SUITE', () => {
     assert.equal(unbacked.topDown.tam.isVerified, false);
     assert.equal(unbacked.topDown.tam.confidenceLabel, 'ESTIMATED');
     assert.ok(unbacked.topDown.tam.scenarioRanges);
-    assert.ok(unbacked.topDown.tam.scenarioRanges.conservative < unbacked.topDown.tam.scenarioRanges.base);
-    assert.ok(unbacked.topDown.tam.scenarioRanges.base < unbacked.topDown.tam.scenarioRanges.upside);
+    assert.ok(
+      unbacked.topDown.tam.scenarioRanges.conservative < unbacked.topDown.tam.scenarioRanges.base
+    );
+    assert.ok(
+      unbacked.topDown.tam.scenarioRanges.base < unbacked.topDown.tam.scenarioRanges.upside
+    );
     assert.equal(unbacked.topDown.tam.calcVersion, '2.0.0-evidence-driven');
 
     // Backed by primary verified EvidenceFinding (₹500 Cr)
@@ -70,7 +77,8 @@ describe('PHASE 1 — INTELLIGENCE FOUNDATION 1.0 VERIFICATION SUITE', () => {
       sourceTitle: 'Ministry of Corporate Affairs Digital Compliance Report',
       sourceUrl: 'https://mca.gov.in/reports/compliance-saas-2026',
       sourceType: 'GOVERNMENT_PUBLICATION',
-      extractedEvidence: 'Total addressable market for SME compliance software in India reached ₹500 Cr in FY26.',
+      extractedEvidence:
+        'Total addressable market for SME compliance software in India reached ₹500 Cr in FY26.',
       quoteOrSummary: 'SME compliance software market size is ₹500 Cr.',
       evidenceConfidence: 0.92,
       relatedDepartment: 'MARKET',

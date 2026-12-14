@@ -158,19 +158,24 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
 
   // Phase 4 Autonomous Intelligence & Advisor States
   const [autonomousPrompt, setAutonomousPrompt] = useState(
-    state.brain.overviewSummary || (state.brain.industry ? `Premium ${state.brain.industry} brand in ${state.brain.location || 'India'}` : '')
+    state.brain.overviewSummary ||
+      (state.brain.industry
+        ? `Premium ${state.brain.industry} brand in ${state.brain.location || 'India'}`
+        : '')
   );
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [fullReportData, setFullReportData] = useState<any | null>(null);
   const [advisorInput, setAdvisorInput] = useState('');
-  const [advisorMessages, setAdvisorMessages] = useState<Array<{
-    sender: 'user' | 'advisor';
-    text: string;
-    citedEvidence?: any[];
-    factProvenance?: any;
-    suggestedFollowUps?: string[];
-  }>>([
+  const [advisorMessages, setAdvisorMessages] = useState<
+    Array<{
+      sender: 'user' | 'advisor';
+      text: string;
+      citedEvidence?: any[];
+      factProvenance?: any;
+      suggestedFollowUps?: string[];
+    }>
+  >([
     {
       sender: 'advisor',
       text: `Hello! I am your AI Competitive Intelligence Advisor. Ask me anything about your competitor landscape, pricing bands, customer complaints, or differentiation opportunities.`,
@@ -214,7 +219,11 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     const businessName = state.brain.businessName || 'Your Brand';
     const location = state.brain.location || 'Target Region';
     const topPeers = cleanCompetitors.slice(0, 4);
-    const peerNames = topPeers.map((c) => c.name).filter(Boolean).join(', ') || 'category incumbents';
+    const peerNames =
+      topPeers
+        .map((c) => c.name)
+        .filter(Boolean)
+        .join(', ') || 'category incumbents';
     const allWeaknesses = cleanCompetitors
       .flatMap((c) => (c.weaknesses || []).map((w: string) => ({ comp: c.name, text: w })))
       .slice(0, 3);
@@ -276,7 +285,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
       });
     }
     return gaps;
-  }, [state.gapAnalysis, state.competitors, state.brain]);
+  }, [state.gapAnalysis, state.competitors, state.brain, cleanCompetitors]);
 
   // Dynamically derive Competitive Strategy Blueprint from tracked competitors + Business Brain
   const effectiveStrategy = useMemo(() => {
@@ -286,7 +295,10 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     const topPeers = cleanCompetitors.slice(0, 3);
     const peerNames =
       topPeers.length > 0
-        ? topPeers.map((c) => c.name).filter(Boolean).join(', ')
+        ? topPeers
+            .map((c) => c.name)
+            .filter(Boolean)
+            .join(', ')
         : 'category incumbents';
     const leadPeer = topPeers[0]?.name || 'category incumbents';
     const topWeakness = topPeers.find((c) => (c.weaknesses || []).length > 0)?.weaknesses?.[0];
@@ -294,8 +306,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     const base = state.competitiveStrategy;
     const hasSaved = Boolean(
       base?.whereToCompete?.trim() ||
-        base?.whereToDifferentiate?.trim() ||
-        base?.potentialMoat?.trim()
+      base?.whereToDifferentiate?.trim() ||
+      base?.potentialMoat?.trim()
     );
     if (hasSaved && base) {
       // Sanitize any legacy saved strings that captured empty ", , " or "undefined" peer names
@@ -303,7 +315,10 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         (txt || '')
           .replace(/where\s+(?:,\s*)+leave/gi, `where ${peerNames} leave`)
           .replace(/against\s+undefined\b/gi, `against ${leadPeer}`)
-          .replace(/against\s+\d+\s+tracked\s+peers\s*\((?:[,\s]|undefined)*\)/gi, `against ${cleanCompetitors.length} tracked peers (${peerNames})`)
+          .replace(
+            /against\s+\d+\s+tracked\s+peers\s*\((?:[,\s]|undefined)*\)/gi,
+            `against ${cleanCompetitors.length} tracked peers (${peerNames})`
+          )
           .replace(/\(\s*(?:,\s*)+\s*\)/g, `(${peerNames})`);
       return {
         ...base,
@@ -347,7 +362,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     const promptToUse =
       autonomousPrompt.trim() ||
       state.brain.overviewSummary ||
-      (state.brain.industry ? `Premium ${state.brain.industry} brand in ${state.brain.location || 'India'}` : 'Premium specialty brand in India');
+      (state.brain.industry
+        ? `Premium ${state.brain.industry} brand in ${state.brain.location || 'India'}`
+        : 'Premium specialty brand in India');
 
     setIsDiscovering(true);
     let successfullyLoaded = false;
@@ -355,7 +372,10 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
       if (!apiClient.getAuthTokenSync()) {
         throw new Error('Authentication required. Please sign in to continue.');
       }
-      const res = await apiClient.discoverCompetitors(state.activeWorkspaceId || 'default', promptToUse);
+      const res = await apiClient.discoverCompetitors(
+        state.activeWorkspaceId || 'default',
+        promptToUse
+      );
       if (res && res.data) {
         const { competitors: newProfiles, report } = res.data;
         if (Array.isArray(newProfiles) && newProfiles.length > 0) {
@@ -371,21 +391,35 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
               researchStatus: 'Complete',
               lastResearched: (p.lastResearched || new Date().toISOString()).slice(0, 10),
               threatLevel: p.threatLevel || (p.classification === 'DIRECT' ? 'high' : 'medium'),
-              marketShareBand: p.marketShareBand || (p.classification === 'DIRECT' ? '12% – 18%' : '5% – 10%'),
+              marketShareBand:
+                p.marketShareBand || (p.classification === 'DIRECT' ? '12% – 18%' : '5% – 10%'),
               xValueScore: typeof p.xValueScore === 'number' ? p.xValueScore : 55,
               yDiffScore: typeof p.yDiffScore === 'number' ? p.yDiffScore : 68,
-              overview: p.positioning || p.overview || `${p.companyName || p.name} operates in target sector.`,
+              overview:
+                p.positioning ||
+                p.overview ||
+                `${p.companyName || p.name} operates in target sector.`,
               productsAndServices: Array.isArray(p.productsAndServices)
                 ? p.productsAndServices.map((prod: any) => ({
                     name: prod.name,
                     price: prod.price || 'Market rate',
                     notes: prod.description || prod.notes || '',
                   }))
-                : [{ name: 'Flagship Offer', price: p.priceRange || '₹450 – ₹1,200', notes: 'Core offering' }],
+                : [
+                    {
+                      name: 'Flagship Offer',
+                      price: p.priceRange || '₹450 – ₹1,200',
+                      notes: 'Core offering',
+                    },
+                  ],
               pricingModel: {
                 summary: p.priceRange || 'Direct pricing',
-                entryPrice: p.pricingTiers?.[0]?.tierName ? `${p.pricingTiers[0].tierName} (₹${p.pricingTiers[0].price})` : 'Entry tier',
-                flagshipPrice: p.pricingTiers?.[p.pricingTiers.length - 1]?.tierName ? `${p.pricingTiers[p.pricingTiers.length - 1].tierName} (₹${p.pricingTiers[p.pricingTiers.length - 1].price})` : 'Flagship tier',
+                entryPrice: p.pricingTiers?.[0]?.tierName
+                  ? `${p.pricingTiers[0].tierName} (₹${p.pricingTiers[0].price})`
+                  : 'Entry tier',
+                flagshipPrice: p.pricingTiers?.[p.pricingTiers.length - 1]?.tierName
+                  ? `${p.pricingTiers[p.pricingTiers.length - 1].tierName} (₹${p.pricingTiers[p.pricingTiers.length - 1].price})`
+                  : 'Flagship tier',
                 discounts: 'Volume and recurring discounts',
               },
               brandPositioningDetail: {
@@ -401,15 +435,24 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                 conversionGaps: p.weaknesses || [],
               },
               marketingStrategy: {
-                channels: p.digitalPresence?.socialFootprint?.map((s: any) => s.channel) || ['Instagram', 'Search'],
+                channels: p.digitalPresence?.socialFootprint?.map((s: any) => s.channel) || [
+                  'Instagram',
+                  'Search',
+                ],
                 contentCadence: '4-5 posts/week',
                 paidSignals: 'Active commercial ads',
               },
               customerReviews: {
                 averageRating: p.customerSentiment?.ratingSummary || '4.3 / 5.0',
                 reviewCount: '150+ verified reviews',
-                praisedFor: p.customerSentiment?.commonPraises || ['Product quality', 'Craft presentation'],
-                complaints: p.customerSentiment?.topComplaints || ['Shipping delays', 'Warm-weather transit'],
+                praisedFor: p.customerSentiment?.commonPraises || [
+                  'Product quality',
+                  'Craft presentation',
+                ],
+                complaints: p.customerSentiment?.topComplaints || [
+                  'Shipping delays',
+                  'Warm-weather transit',
+                ],
               },
               strengths: p.strengths || [],
               weaknesses: p.weaknesses || [],
@@ -428,12 +471,17 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
           if (report) {
             setFullReportData(report);
           }
-          showToast(`Discovered and profiled ${newProfiles.length} competitors across Direct, Emerging, and Benchmark tiers.`);
+          showToast(
+            `Discovered and profiled ${newProfiles.length} competitors across Direct, Emerging, and Benchmark tiers.`
+          );
           successfullyLoaded = true;
         }
       }
     } catch (err: any) {
-      console.warn('Backend discovery query encountered network/service issue, switching to dynamic sector synthesis:', err);
+      console.warn(
+        'Backend discovery query encountered network/service issue, switching to dynamic sector synthesis:',
+        err
+      );
     }
 
     if (!successfullyLoaded) {
@@ -498,7 +546,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
           monitoredCategories: ['Pricing changes', 'Product launches', 'Website changes'],
         });
       }
-      showToast(`Discovered and profiled ${synthesized.length} competitors across Direct, Emerging, and Benchmark tiers.`);
+      showToast(
+        `Discovered and profiled ${synthesized.length} competitors across Direct, Emerging, and Benchmark tiers.`
+      );
     }
     setIsDiscovering(false);
   };
@@ -528,7 +578,10 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         return;
       }
     } catch (err: any) {
-      console.warn('Backend advisor query encountered network/service issue, synthesizing grounded answer:', err);
+      console.warn(
+        'Backend advisor query encountered network/service issue, synthesizing grounded answer:',
+        err
+      );
     }
 
     // Dynamic grounded fallback advisor answer
@@ -542,7 +595,11 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         : `Your top competitor commands significant market awareness. Focus on transparent origin stories and bespoke gifting to carve out market share.`;
     } else if (qLower.includes('price') || qLower.includes('pricing') || qLower.includes('cost')) {
       fallbackText += `Competitor price points span from ₹350 for entry bars up to ₹8,000 for luxury hampers. The most underserved whitespace is the **₹1,250 – ₹3,500 curated corporate tasting tier**, where buyers demand artisanal provenance without enterprise lock-in.`;
-    } else if (qLower.includes('complaint') || qLower.includes('weakness') || qLower.includes('negative')) {
+    } else if (
+      qLower.includes('complaint') ||
+      qLower.includes('weakness') ||
+      qLower.includes('negative')
+    ) {
       fallbackText += `The most frequent customer complaint across incumbent rivals is **warm-weather shipping transit degradation (melting / bloom)** and impersonal customer service during festive rushes. Offering temperature-controlled thermal packaging and custom gift notes gives you an immediate competitive advantage.`;
     } else {
       fallbackText += `We recommend establishing your distinct wedge in single-origin provenance and corporate gifting kits. Incumbents are optimized for mass retail; your agile small-batch model allows higher freshness and personalized tasting flights.`;
@@ -618,7 +675,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         .toLowerCase()
         .trim();
       const domainRoot = extractDomainRoot(c.website) || extractDomainRoot(c.name);
-      const nameSlug = String(c.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const nameSlug = String(c.name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
       const key =
         domainHost ||
         (domainRoot && nameSlug.startsWith(domainRoot) ? domainRoot : nameSlug) ||
@@ -656,13 +715,21 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
   const ownPos = state.ownPositionScore ?? { x: 58, y: 80 };
   const proximity = findNearestCompetitors(ownPos.x, ownPos.y, uniqueCompetitors);
 
-  const classifyComplaintTopic = (text: string, fallbackTopic?: string): Exclude<ComplaintClusterTopic, 'All'> => {
+  const classifyComplaintTopic = (
+    text: string,
+    fallbackTopic?: string
+  ): Exclude<ComplaintClusterTopic, 'All'> => {
     const t = text.toLowerCase();
     if (/pric|expensive|cost|margin|value|mrp|overpriced|unit pricing/.test(t)) return 'Pricing';
-    if (/transit|ship|deliver|cold-chain|melt|hot month|packaging|courier|delay/.test(t)) return 'Delivery';
+    if (/transit|ship|deliver|cold-chain|melt|hot month|packaging|courier|delay/.test(t))
+      return 'Delivery';
     if (/fresh|stale|batch|roast|expiry|shelf|quality|taste|melted/.test(t)) return 'Freshness';
     if (/onboard|checkout|support|ui|order|wait|friction|website/.test(t)) return 'Onboarding';
-    if (fallbackTopic === 'Pricing' || fallbackTopic === 'Delivery' || fallbackTopic === 'Freshness') {
+    if (
+      fallbackTopic === 'Pricing' ||
+      fallbackTopic === 'Delivery' ||
+      fallbackTopic === 'Freshness'
+    ) {
       return fallbackTopic;
     }
     return 'Onboarding';
@@ -676,9 +743,12 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
   };
 
   const buildCounterPlay = (topic: Exclude<ComplaintClusterTopic, 'All'>): string => {
-    if (topic === 'Pricing') return 'Offer a transparent starter tasting pack or smaller entry SKU.';
-    if (topic === 'Delivery') return 'Guarantee insulated dispatch & 48-hour metro cold-chain delivery.';
-    if (topic === 'Freshness') return 'Stamp batch-roast/make dates on every pack for instant trust.';
+    if (topic === 'Pricing')
+      return 'Offer a transparent starter tasting pack or smaller entry SKU.';
+    if (topic === 'Delivery')
+      return 'Guarantee insulated dispatch & 48-hour metro cold-chain delivery.';
+    if (topic === 'Freshness')
+      return 'Stamp batch-roast/make dates on every pack for instant trust.';
     return 'Streamline 1-click checkout & WhatsApp order tracking.';
   };
 
@@ -710,7 +780,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
       rows.push({
         competitorId: r.competitorId,
         competitorName: compName,
-        competitorDomain: String(comp?.website || '').replace(/^https?:\/\/(www\.)?/i, '').split('/')[0],
+        competitorDomain: String(comp?.website || '')
+          .replace(/^https?:\/\/(www\.)?/i, '')
+          .split('/')[0],
         platform: comp ? inferPlatform(comp, idx) : 'Verified Reviews',
         topic,
         complaint: complaintText,
@@ -748,7 +820,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
       }
     }
     updateOwnPosition(bestX, bestY);
-    showToast(`Snapped to highest white-space clearance (${Math.round(bestMinDist)} pts) at X:${bestX}, Y:${bestY}.`);
+    showToast(
+      `Snapped to highest white-space clearance (${Math.round(bestMinDist)} pts) at X:${bestX}, Y:${bestY}.`
+    );
   };
 
   const applyMapPosition = (clientX: number, clientY: number) => {
@@ -797,9 +871,15 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
     const q = search.toLowerCase();
     return (
       !q ||
-      String(c.name || '').toLowerCase().includes(q) ||
-      String(c.category || '').toLowerCase().includes(q) ||
-      String(c.positioning || '').toLowerCase().includes(q)
+      String(c.name || '')
+        .toLowerCase()
+        .includes(q) ||
+      String(c.category || '')
+        .toLowerCase()
+        .includes(q) ||
+      String(c.positioning || '')
+        .toLowerCase()
+        .includes(q)
     );
   });
 
@@ -823,9 +903,16 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
             <button
               type="button"
               onClick={async () => {
-                if (!fullReportData && !state.isDemoWorkspace && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
+                if (
+                  !fullReportData &&
+                  !state.isDemoWorkspace &&
+                  !state.isExampleWorkspace &&
+                  apiClient.getAuthTokenSync()
+                ) {
                   try {
-                    const r = await apiClient.getLatestCompetitiveReport(state.activeWorkspaceId || 'default');
+                    const r = await apiClient.getLatestCompetitiveReport(
+                      state.activeWorkspaceId || 'default'
+                    );
                     if (r && r.data) setFullReportData(r.data);
                   } catch {
                     // Ignore report load error if report does not exist yet
@@ -908,9 +995,16 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
         secondaryAction={{
           label: '24-Section Intelligence Dossier',
           onClick: async () => {
-            if (!fullReportData && !state.isDemoWorkspace && !state.isExampleWorkspace && apiClient.getAuthTokenSync()) {
+            if (
+              !fullReportData &&
+              !state.isDemoWorkspace &&
+              !state.isExampleWorkspace &&
+              apiClient.getAuthTokenSync()
+            ) {
               try {
-                const r = await apiClient.getLatestCompetitiveReport(state.activeWorkspaceId || 'default');
+                const r = await apiClient.getLatestCompetitiveReport(
+                  state.activeWorkspaceId || 'default'
+                );
                 if (r && r.data) setFullReportData(r.data);
               } catch {
                 // Ignore report load error if report does not exist yet
@@ -1018,9 +1112,12 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   <Sparkles className="w-4 h-4" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-bold text-[#171717]">Autonomous Competitor Discovery & Intelligence</h3>
+                  <h3 className="text-sm font-bold text-[#171717]">
+                    Autonomous Competitor Discovery & Intelligence
+                  </h3>
                   <p className="text-xs text-[#5C5C58]">
-                    Enter any business idea — BrainWise extracts context, discovers 10 competitor tiers, normalizes pricing, and identifies whitespace.
+                    Enter any business idea — BrainWise extracts context, discovers 10 competitor
+                    tiers, normalizes pricing, and identifies whitespace.
                   </p>
                 </div>
               </div>
@@ -1029,7 +1126,10 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
               </span>
             </div>
 
-            <form onSubmit={handleAutonomousDiscovery} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+            <form
+              onSubmit={handleAutonomousDiscovery}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1"
+            >
               <input
                 type="text"
                 value={autonomousPrompt}
@@ -1110,7 +1210,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-[#686864]">
-              Showing <strong className="text-[#171717]">{filteredCompetitors.length}</strong> unique tracked rivals
+              Showing <strong className="text-[#171717]">{filteredCompetitors.length}</strong>{' '}
+              unique tracked rivals
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -1120,7 +1221,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   setIsSyncingRivals(true);
                   try {
                     await refreshWorkspace();
-                    showToast('Synced latest rival pricing, positioning, and Market Watch signals.');
+                    showToast(
+                      'Synced latest rival pricing, positioning, and Market Watch signals.'
+                    );
                   } catch {
                     showToast('Unable to sync rival updates right now.', { tone: 'error' });
                   } finally {
@@ -1129,30 +1232,32 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#E6E6E2] bg-[#FFFFFF] hover:border-[#FF7417] text-xs font-medium text-[#171717] cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-[#FF7417] ${isSyncingRivals ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-[#FF7417] ${isSyncingRivals ? 'animate-spin' : ''}`}
+                />
                 <span>{isSyncingRivals ? 'Syncing…' : 'Sync Rival Updates'}</span>
               </button>
               <div className="flex items-center gap-1 bg-[#FAFAF9] p-1 rounded-[9px] border border-[#E6E6E2] text-xs">
-              <button
-                type="button"
-                onClick={() => setOverviewViewMode('deck')}
-                className={`px-3 py-1 rounded-[7px] font-semibold cursor-pointer transition-colors ${
-                  overviewViewMode === 'deck' ? 'bg-[#171717] text-white' : 'text-[#5C5C58]'
-                }`}
-              >
-                Visual Deck
-              </button>
-              <button
-                type="button"
-                onClick={() => setOverviewViewMode('table')}
-                className={`px-3 py-1 rounded-[7px] font-semibold cursor-pointer transition-colors ${
-                  overviewViewMode === 'table' ? 'bg-[#171717] text-white' : 'text-[#5C5C58]'
-                }`}
-              >
-                Compact Table
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setOverviewViewMode('deck')}
+                  className={`px-3 py-1 rounded-[7px] font-semibold cursor-pointer transition-colors ${
+                    overviewViewMode === 'deck' ? 'bg-[#171717] text-white' : 'text-[#5C5C58]'
+                  }`}
+                >
+                  Visual Deck
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOverviewViewMode('table')}
+                  className={`px-3 py-1 rounded-[7px] font-semibold cursor-pointer transition-colors ${
+                    overviewViewMode === 'table' ? 'bg-[#171717] text-white' : 'text-[#5C5C58]'
+                  }`}
+                >
+                  Compact Table
+                </button>
+              </div>
             </div>
-          </div>
           </div>
 
           {overviewViewMode === 'deck' ? (
@@ -1181,7 +1286,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                         {c.name}
                       </h3>
                       <div className="text-[11px] font-mono-num text-[#858585] mt-0.5">
-                        {String(c.website || '').replace(/^https?:\/\/(www\.)?/i, '').split('/')[0] || 'Direct Competitor'}
+                        {String(c.website || '')
+                          .replace(/^https?:\/\/(www\.)?/i, '')
+                          .split('/')[0] || 'Direct Competitor'}
                       </div>
                     </div>
 
@@ -1284,8 +1391,13 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   <MessageSquare className="w-3.5 h-3.5 text-[#FF7417]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#171717]">AI Competitive Intelligence Advisor</h3>
-                  <p className="text-xs text-[#686864]">Ask interactive research questions with verified evidence citations and fact provenance</p>
+                  <h3 className="text-sm font-bold text-[#171717]">
+                    AI Competitive Intelligence Advisor
+                  </h3>
+                  <p className="text-xs text-[#686864]">
+                    Ask interactive research questions with verified evidence citations and fact
+                    provenance
+                  </p>
                 </div>
               </div>
               <span className="text-[11px] font-semibold text-[#171717] bg-[#F5F5F4] px-2.5 py-1 rounded-full border border-[#E6E6E2]">
@@ -1332,9 +1444,14 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   {/* Cited Evidence Cards */}
                   {m.citedEvidence && m.citedEvidence.length > 0 && (
                     <div className="mt-2.5 pt-2 border-t border-[#E6E6E2] space-y-1.5">
-                      <div className="text-[11px] font-semibold text-[#686864]">Cited Ground Truth Evidence:</div>
+                      <div className="text-[11px] font-semibold text-[#686864]">
+                        Cited Ground Truth Evidence:
+                      </div>
                       {m.citedEvidence.map((ev, eIdx) => (
-                        <div key={eIdx} className="p-2 rounded-[8px] bg-white border border-[#E6E6E2] text-[11px] flex items-center justify-between gap-2">
+                        <div
+                          key={eIdx}
+                          className="p-2 rounded-[8px] bg-white border border-[#E6E6E2] text-[11px] flex items-center justify-between gap-2"
+                        >
                           <span className="font-medium text-[#242424] truncate">{ev.claim}</span>
                           <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#EBF5EE] text-[#24724E] font-semibold text-[10px]">
                             {ev.verificationStatus || 'VERIFIED'}
@@ -1414,8 +1531,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
             <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#E6E6E2]">
               <div>
                 <div className="text-xs text-[#686864]">
-                  {activeComp.category || 'Competitor'} · {activeComp.geography || 'Regional'} · Discovered via{' '}
-                  {activeComp.discoveryMethod || 'AI Market Scan'}
+                  {activeComp.category || 'Competitor'} · {activeComp.geography || 'Regional'} ·
+                  Discovered via {activeComp.discoveryMethod || 'AI Market Scan'}
                 </div>
                 <h2 className={`${typeClass.h3} font-bold text-[#171717] mt-1`}>
                   {activeComp.name}
@@ -1495,11 +1612,17 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
               <div className="md:col-span-8 text-sm text-[#242424] leading-relaxed">
                 {profileSubTab === 'overview' && (
                   <div className="space-y-4">
-                    <p>{activeComp.overview || activeComp.positioning || 'Competitor profile summary pending deeper scan.'}</p>
+                    <p>
+                      {activeComp.overview ||
+                        activeComp.positioning ||
+                        'Competitor profile summary pending deeper scan.'}
+                    </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="p-3.5 rounded-[10px] bg-[#F5F5F4] text-xs">
                         <div className="text-[#686864]">Estimated Share Band</div>
-                        <div className="font-semibold mt-0.5">{activeComp.marketShareBand || 'Emerging / Regional'}</div>
+                        <div className="font-semibold mt-0.5">
+                          {activeComp.marketShareBand || 'Emerging / Regional'}
+                        </div>
                       </div>
                       <div className="p-3.5 rounded-[10px] bg-[#F5F5F4] text-xs">
                         <div className="text-[#686864]">Retail Price Range</div>
@@ -1533,7 +1656,11 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
 
                 {profileSubTab === 'pricing' && (
                   <div className="space-y-3">
-                    <p>{activeComp.pricingModel?.summary || activeComp.priceRange || 'Pricing structure pending analysis.'}</p>
+                    <p>
+                      {activeComp.pricingModel?.summary ||
+                        activeComp.priceRange ||
+                        'Pricing structure pending analysis.'}
+                    </p>
                     <div className="grid grid-cols-3 gap-3 text-xs">
                       <div className="p-3 rounded-[10px] bg-[#F5F5F4]">
                         <div className="text-[#686864]">Entry Price</div>
@@ -1549,7 +1676,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                       </div>
                       <div className="p-3 rounded-[10px] bg-[#F5F5F4]">
                         <div className="text-[#686864]">Discounts</div>
-                        <div className="font-medium mt-1">{activeComp.pricingModel?.discounts || 'Standard retail'}</div>
+                        <div className="font-medium mt-1">
+                          {activeComp.pricingModel?.discounts || 'Standard retail'}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1560,22 +1689,31 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                     <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
                       <div className="text-[#686864]">Archetype</div>
                       <div className="font-semibold text-sm mt-0.5">
-                        {activeComp.brandPositioningDetail?.archetype || activeComp.category || 'Category Competitor'}
+                        {activeComp.brandPositioningDetail?.archetype ||
+                          activeComp.category ||
+                          'Category Competitor'}
                       </div>
                     </div>
                     <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
                       <div className="text-[#686864]">Core Tagline</div>
                       <div className="font-semibold text-sm mt-0.5">
-                        {activeComp.brandPositioningDetail?.tagline || activeComp.positioning || '—'}
+                        {activeComp.brandPositioningDetail?.tagline ||
+                          activeComp.positioning ||
+                          '—'}
                       </div>
                     </div>
                     <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
                       <div className="text-[#686864]">Target Buyer</div>
-                      <div className="mt-0.5">{activeComp.brandPositioningDetail?.targetBuyer || 'General category buyers'}</div>
+                      <div className="mt-0.5">
+                        {activeComp.brandPositioningDetail?.targetBuyer ||
+                          'General category buyers'}
+                      </div>
                     </div>
                     <div className="p-4 rounded-[10px] bg-[#F5F5F4]">
                       <div className="text-[#686864]">Visual Tone</div>
-                      <div className="mt-0.5">{activeComp.brandPositioningDetail?.visualTone || 'Standard storefront'}</div>
+                      <div className="mt-0.5">
+                        {activeComp.brandPositioningDetail?.visualTone || 'Standard storefront'}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1585,14 +1723,20 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                     <div className="flex flex-wrap gap-4 p-3.5 rounded-[10px] bg-[#F5F5F4]">
                       <div>
                         <span className="text-[#686864]">Clarity:</span>{' '}
-                        <strong>{activeComp.websiteAnalysis?.clarityScore || 'Pending scan'}</strong>
+                        <strong>
+                          {activeComp.websiteAnalysis?.clarityScore || 'Pending scan'}
+                        </strong>
                       </div>
                       <div>
                         <span className="text-[#686864]">Primary CTA:</span>{' '}
-                        <strong>{activeComp.websiteAnalysis?.primaryCTA || 'Shop / Learn More'}</strong>
+                        <strong>
+                          {activeComp.websiteAnalysis?.primaryCTA || 'Shop / Learn More'}
+                        </strong>
                       </div>
                     </div>
-                    <p className="text-sm">{activeComp.websiteAnalysis?.speedNote || 'Storefront audit pending.'}</p>
+                    <p className="text-sm">
+                      {activeComp.websiteAnalysis?.speedNote || 'Storefront audit pending.'}
+                    </p>
                     <div>
                       <div className="font-semibold mb-1.5">Observed Conversion Gaps</div>
                       <ul className="space-y-1 text-[#686864]">
@@ -1620,11 +1764,15 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                     </div>
                     <div>
                       <span className="text-[#686864]">Content Cadence:</span>{' '}
-                      <strong>{activeComp.marketingStrategy?.contentCadence || 'Not tracked'}</strong>
+                      <strong>
+                        {activeComp.marketingStrategy?.contentCadence || 'Not tracked'}
+                      </strong>
                     </div>
                     <div>
                       <span className="text-[#686864]">Paid Signals:</span>{' '}
-                      <strong>{activeComp.marketingStrategy?.paidSignals || 'None detected'}</strong>
+                      <strong>
+                        {activeComp.marketingStrategy?.paidSignals || 'None detected'}
+                      </strong>
                     </div>
                   </div>
                 )}
@@ -1908,7 +2056,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                         whereToCompete: `${proximity.ownQuadrant} (X:${ownPos.x}, Y:${ownPos.y})`,
                         whereToDifferentiate: `Maintain ${proximity.whiteSpaceClearance} pts white-space separation from ${proximity.nearest[0]?.competitor.name || 'incumbents'}`,
                         whatToAvoid: 'Head-on price discounting in crowded category tiers',
-                        targetSegment: state.brain.targetAudience || 'Underserved craft & value buyers',
+                        targetSegment:
+                          state.brain.targetAudience || 'Underserved craft & value buyers',
                         potentialMoat:
                           state.competitiveStrategy?.potentialMoat ||
                           'Transparent provenance, faster fulfillment, and community trust',
@@ -1960,7 +2109,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   How {state.brain.businessName || 'Your Venture'} Compares
                 </h3>
                 <p className="text-xs text-[#686864] mt-0.5">
-                  Minimalist hairline comparison across pricing, core offering, digital UX, differentiation, and rival vulnerabilities.
+                  Minimalist hairline comparison across pricing, core offering, digital UX,
+                  differentiation, and rival vulnerabilities.
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -1988,7 +2138,10 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                         .replace(/^https?:\/\/(www\.)?/i, '')
                         .split('/')[0];
                       return (
-                        <th key={c.id} className="py-3 px-4 font-heading text-xs font-bold text-[#171717]">
+                        <th
+                          key={c.id}
+                          className="py-3 px-4 font-heading text-xs font-bold text-[#171717]"
+                        >
                           <div>{c.name || (c as any).companyName || host || 'Competitor'}</div>
                           {host && (
                             <div className="text-[10px] font-mono-num font-normal text-[#858585]">
@@ -2019,11 +2172,16 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                       Core Offering
                     </td>
                     <td className="py-4 px-4 text-[#171717] font-medium">
-                      {state.brain.products?.[0]?.name || state.brain.valueProposition || 'Flagship Offer'}
+                      {state.brain.products?.[0]?.name ||
+                        state.brain.valueProposition ||
+                        'Flagship Offer'}
                     </td>
                     {uniqueCompetitors.slice(0, 3).map((c) => (
                       <td key={c.id} className="py-4 px-4 text-[#5C5C58] leading-relaxed">
-                        {c.productsAndServices?.[0]?.name || c.positioning || c.category || 'Category Offer'}
+                        {c.productsAndServices?.[0]?.name ||
+                          c.positioning ||
+                          c.category ||
+                          'Category Offer'}
                       </td>
                     ))}
                   </tr>
@@ -2037,7 +2195,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                     {uniqueCompetitors.slice(0, 3).map((c) => (
                       <td key={c.id} className="py-4 px-4 text-[#252525]">
                         <span className="font-mono-num font-semibold">
-                          {c.websiteAnalysis?.clarityScore ? `${c.websiteAnalysis.clarityScore}/10` : '7.5/10'}
+                          {c.websiteAnalysis?.clarityScore
+                            ? `${c.websiteAnalysis.clarityScore}/10`
+                            : '7.5/10'}
                         </span>
                         <span className="text-[#858585] ml-1.5">
                           · {c.websiteAnalysis?.primaryCTA || c.category || 'Storefront'}
@@ -2120,9 +2280,12 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                           {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
                         </span>
                         <div>
-                          <div className="text-xs font-bold text-[#171717]">{row.competitorName}</div>
+                          <div className="text-xs font-bold text-[#171717]">
+                            {row.competitorName}
+                          </div>
                           <div className="text-[10px] font-mono-num text-[#858585]">
-                            {row.platform}{row.competitorDomain ? ` · ${row.competitorDomain}` : ''}
+                            {row.platform}
+                            {row.competitorDomain ? ` · ${row.competitorDomain}` : ''}
                           </div>
                         </div>
                       </div>
@@ -2197,7 +2360,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                     </div>
                     <h3 className="font-heading text-base font-bold text-[#242424]">{gap.title}</h3>
                     <div className="text-xs text-[#686864] leading-relaxed">
-                      <strong className="text-[#242424]">Market Observation:</strong> {gap.observation}
+                      <strong className="text-[#242424]">Market Observation:</strong>{' '}
+                      {gap.observation}
                     </div>
                     <div className="p-3 rounded-[8px] bg-[#F5F5F4] text-xs text-[#242424] leading-relaxed">
                       <strong className="text-[#24724E]">Our Opportunity:</strong> {gap.opportunity}
@@ -2333,11 +2497,14 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   <span>Double Proof &amp; Verified Sources</span>
                 </div>
                 <span className="text-[11px] text-[#A8A8A2]">
-                  Grounded in {cleanCompetitors.length} tracked rival{cleanCompetitors.length === 1 ? '' : 's'} &amp; Business Brain facts
+                  Grounded in {cleanCompetitors.length} tracked rival
+                  {cleanCompetitors.length === 1 ? '' : 's'} &amp; Business Brain facts
                 </span>
               </div>
               <p className="text-xs text-[#C8C8C2] leading-relaxed">
-                Every recommendation above is cross-checked against your Business Brain (<strong className="text-white">{state.brain.businessName || 'Workspace'}</strong>) and live competitor profiles—never invented metrics or unverified claims.
+                Every recommendation above is cross-checked against your Business Brain (
+                <strong className="text-white">{state.brain.businessName || 'Workspace'}</strong>)
+                and live competitor profiles—never invented metrics or unverified claims.
               </p>
               {(() => {
                 const competitorLinks = cleanCompetitors
@@ -2412,10 +2579,12 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
             {/* Roadmap vs. Experiment Distinction */}
             <div className="text-[11px] text-[#B8B8B2] bg-[#222222] border border-[#303030] rounded-[8px] px-3 py-2 flex flex-wrap gap-x-5 gap-y-1">
               <span>
-                <strong className="text-white">Growth Roadmap:</strong> Adds concrete 30-day execution tasks to your sprint checklist.
+                <strong className="text-white">Growth Roadmap:</strong> Adds concrete 30-day
+                execution tasks to your sprint checklist.
               </span>
               <span>
-                <strong className="text-white">Create Experiment:</strong> Launches a time-boxed hypothesis test with a pass/fail metric before scaling.
+                <strong className="text-white">Create Experiment:</strong> Launches a time-boxed
+                hypothesis test with a pass/fail metric before scaling.
               </span>
             </div>
 
@@ -2514,7 +2683,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
       <JourneyNextStep
         currentRoute={sectionTab === 'watch' ? 'market-watch' : 'competitive-intelligence'}
         onBeforeNavigate={
-          sectionTab !== 'watch' ? () => saveCompetitiveStrategyToBrain(effectiveStrategy) : undefined
+          sectionTab !== 'watch'
+            ? () => saveCompetitiveStrategyToBrain(effectiveStrategy)
+            : undefined
         }
       />
 
@@ -2555,9 +2726,13 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                     industry: state.brain.industry || 'Consumer & B2B',
                     category: uniqueCompetitors[0]?.category || 'Direct & Benchmark Rivals',
                     targetGeography: state.brain.location || 'Pan-India',
-                    pricePositioning: state.brain.brandPositioning || 'Differentiated Craft & Value',
+                    pricePositioning:
+                      state.brain.brandPositioning || 'Differentiated Craft & Value',
                   },
-                  s3_marketLandscape: `Tracked rivals include ${uniqueCompetitors.slice(0, 5).map((c) => c.name).join(', ')}. ${uniqueCompetitors[0]?.positioning || ''}`,
+                  s3_marketLandscape: `Tracked rivals include ${uniqueCompetitors
+                    .slice(0, 5)
+                    .map((c) => c.name)
+                    .join(', ')}. ${uniqueCompetitors[0]?.positioning || ''}`,
                   s8_pricingAnalysis: {
                     priceBands: uniqueCompetitors.slice(0, 5).map((c, idx) => ({
                       bandName: `${c.name} (${c.category})`,
@@ -2568,7 +2743,8 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   s11_customerVoice: {
                     painPointThemes: enrichedComplaintRows.slice(0, 4).map((r) => ({
                       title: `${r.competitorName} · ${r.topic}`,
-                      severityLevel: r.topic === 'Pricing' || r.topic === 'Delivery' ? 'HIGH' : 'MEDIUM',
+                      severityLevel:
+                        r.topic === 'Pricing' || r.topic === 'Delivery' ? 'HIGH' : 'MEDIUM',
                       description: `Reported on ${r.platform}: “${r.complaint}” (Avg ★ ${r.averageRating})`,
                       exploitableOpportunity: r.counterPlay,
                     })),
@@ -2610,7 +2786,9 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
             onClose={() => setReportModalOpen(false)}
             title="24-Section Competitive Intelligence Report"
             eyebrow="Evidence-Grounded Commercial Dossier"
-            subtitle={effectiveReportData?.businessIdeaInput || 'Autonomous Market & Competitor Teardown'}
+            subtitle={
+              effectiveReportData?.businessIdeaInput || 'Autonomous Market & Competitor Teardown'
+            }
             maxWidth="56rem"
           >
             <div className="space-y-6 max-h-[75vh] overflow-y-auto pr-2 text-xs sm:text-sm text-[#242424] leading-relaxed">
@@ -2619,122 +2797,186 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
                   {/* Executive Summary Card */}
                   <div className="p-4 rounded-[12px] bg-[#FFF8F2] border border-[#FFD3B3] space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-[#C44D00] uppercase tracking-wider">Section 01 · Executive Summary</span>
+                      <span className="text-[11px] font-bold text-[#C44D00] uppercase tracking-wider">
+                        Section 01 · Executive Summary
+                      </span>
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EBF5EE] text-[#24724E]">
-                        Confidence: {effectiveReportData.sections?.s24_researchConfidence?.overallScore || 92}%
+                        Confidence:{' '}
+                        {effectiveReportData.sections?.s24_researchConfidence?.overallScore || 92}%
                       </span>
                     </div>
-                    <p className="text-sm font-medium text-[#171717]">{effectiveReportData.sections?.s1_executiveSummary}</p>
+                    <p className="text-sm font-medium text-[#171717]">
+                      {effectiveReportData.sections?.s1_executiveSummary}
+                    </p>
                   </div>
 
                   {/* Business Context & Landscape */}
                   <div className="p-4 rounded-[12px] bg-[#F9F9F8] border border-[#E6E6E2] space-y-2">
-                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">Section 02 & 03 · Context & Landscape</div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                      <div><span className="text-[#686864]">Industry:</span> <strong className="text-[#171717]">{effectiveReportData.sections?.s2_businessContext?.industry}</strong></div>
-                      <div><span className="text-[#686864]">Category:</span> <strong className="text-[#171717]">{effectiveReportData.sections?.s2_businessContext?.category}</strong></div>
-                      <div><span className="text-[#686864]">Geography:</span> <strong className="text-[#171717]">{effectiveReportData.sections?.s2_businessContext?.targetGeography}</strong></div>
-                      <div><span className="text-[#686864]">Positioning:</span> <strong className="text-[#171717]">{effectiveReportData.sections?.s2_businessContext?.pricePositioning}</strong></div>
+                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">
+                      Section 02 & 03 · Context & Landscape
                     </div>
-                    <p className="mt-2 text-xs text-[#5C5C58]">{effectiveReportData.sections?.s3_marketLandscape}</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      <div>
+                        <span className="text-[#686864]">Industry:</span>{' '}
+                        <strong className="text-[#171717]">
+                          {effectiveReportData.sections?.s2_businessContext?.industry}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-[#686864]">Category:</span>{' '}
+                        <strong className="text-[#171717]">
+                          {effectiveReportData.sections?.s2_businessContext?.category}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-[#686864]">Geography:</span>{' '}
+                        <strong className="text-[#171717]">
+                          {effectiveReportData.sections?.s2_businessContext?.targetGeography}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-[#686864]">Positioning:</span>{' '}
+                        <strong className="text-[#171717]">
+                          {effectiveReportData.sections?.s2_businessContext?.pricePositioning}
+                        </strong>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-xs text-[#5C5C58]">
+                      {effectiveReportData.sections?.s3_marketLandscape}
+                    </p>
                   </div>
 
                   {/* Pricing Ladder & Crowding */}
                   <div className="p-4 rounded-[12px] bg-white border border-[#E6E6E2] space-y-3">
-                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">Section 08 · Pricing Analysis & Price Bands</div>
+                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">
+                      Section 08 · Pricing Analysis & Price Bands
+                    </div>
                     <div className="space-y-2">
-                      {effectiveReportData.sections?.s8_pricingAnalysis?.priceBands?.map((b: any, bIdx: number) => (
-                        <div key={bIdx} className="flex items-center justify-between p-2.5 rounded-[8px] bg-[#F5F5F4] text-xs">
-                          <div>
-                            <span className="font-semibold text-[#171717]">{b.bandName}</span>
-                            <span className="text-[#686864] ml-2 font-mono-num">({b.range})</span>
+                      {effectiveReportData.sections?.s8_pricingAnalysis?.priceBands?.map(
+                        (b: any, bIdx: number) => (
+                          <div
+                            key={bIdx}
+                            className="flex items-center justify-between p-2.5 rounded-[8px] bg-[#F5F5F4] text-xs"
+                          >
+                            <div>
+                              <span className="font-semibold text-[#171717]">{b.bandName}</span>
+                              <span className="text-[#686864] ml-2 font-mono-num">({b.range})</span>
+                            </div>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${b.crowding === 'UNCONTESTED' ? 'bg-[#EBF5EE] text-[#24724E]' : 'bg-[#E6E6E2] text-[#5C5C58]'}`}
+                            >
+                              {b.crowding}
+                            </span>
                           </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${b.crowding === 'UNCONTESTED' ? 'bg-[#EBF5EE] text-[#24724E]' : 'bg-[#E6E6E2] text-[#5C5C58]'}`}>
-                            {b.crowding}
-                          </span>
-                        </div>
-                      ))}
+                        )
+                      )}
                     </div>
                   </div>
 
                   {/* Customer Voice Themes */}
                   <div className="p-4 rounded-[12px] bg-white border border-[#E6E6E2] space-y-3">
-                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">Section 11 · Customer Voice & Pain-Point Map</div>
+                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">
+                      Section 11 · Customer Voice & Pain-Point Map
+                    </div>
                     <div className="space-y-2.5">
-                      {effectiveReportData.sections?.s11_customerVoice?.painPointThemes?.map((th: any, tIdx: number) => (
-                        <div key={tIdx} className="p-3 rounded-[8px] border border-[#E6E6E2] bg-[#FDFDFD] space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-[#171717]">{th.title}</span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF0E5] text-[#C44D00]">
-                              {th.severityLevel} SEVERITY
-                            </span>
+                      {effectiveReportData.sections?.s11_customerVoice?.painPointThemes?.map(
+                        (th: any, tIdx: number) => (
+                          <div
+                            key={tIdx}
+                            className="p-3 rounded-[8px] border border-[#E6E6E2] bg-[#FDFDFD] space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold text-[#171717]">{th.title}</span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF0E5] text-[#C44D00]">
+                                {th.severityLevel} SEVERITY
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#5C5C58]">{th.description}</p>
+                            <div className="text-[11px] text-[#24724E] font-medium">
+                              <strong>Exploitable Opportunity:</strong> {th.exploitableOpportunity}
+                            </div>
                           </div>
-                          <p className="text-xs text-[#5C5C58]">{th.description}</p>
-                          <div className="text-[11px] text-[#24724E] font-medium">
-                            <strong>Exploitable Opportunity:</strong> {th.exploitableOpportunity}
-                          </div>
-                        </div>
-                      ))}
+                        )
+                      )}
                     </div>
                   </div>
 
                   {/* Market Opportunities */}
                   <div className="p-4 rounded-[12px] bg-white border border-[#E6E6E2] space-y-3">
-                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">Section 18 · Market Opportunities (12-Factor Models)</div>
+                    <div className="text-[11px] font-bold text-[#686864] uppercase tracking-wider">
+                      Section 18 · Market Opportunities (12-Factor Models)
+                    </div>
                     <div className="space-y-2.5">
-                      {effectiveReportData.sections?.s18_marketOpportunities?.map((opp: any, oIdx: number) => (
-                        <div key={oIdx} className="p-3.5 rounded-[10px] bg-[#FFF8F2] border border-[#FFD3B3] space-y-2">
-                          <div className="flex items-center justify-between">
-                            <h4 className="font-bold text-sm text-[#171717]">{opp.name}</h4>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF7417] text-white">
-                              PRIORITY #{opp.priorityRank}
-                            </span>
+                      {effectiveReportData.sections?.s18_marketOpportunities?.map(
+                        (opp: any, oIdx: number) => (
+                          <div
+                            key={oIdx}
+                            className="p-3.5 rounded-[10px] bg-[#FFF8F2] border border-[#FFD3B3] space-y-2"
+                          >
+                            <div className="flex items-center justify-between">
+                              <h4 className="font-bold text-sm text-[#171717]">{opp.name}</h4>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF7417] text-white">
+                                PRIORITY #{opp.priorityRank}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#242424]">{opp.description}</p>
+                            <div className="text-[11px] text-[#5C5C58]">
+                              <strong>Target ICP:</strong> {opp.targetCustomer}
+                            </div>
+                            <div className="text-[11px] text-[#24724E] font-medium">
+                              <strong>Validation Method:</strong> {opp.validationMethod}
+                            </div>
                           </div>
-                          <p className="text-xs text-[#242424]">{opp.description}</p>
-                          <div className="text-[11px] text-[#5C5C58]">
-                            <strong>Target ICP:</strong> {opp.targetCustomer}
-                          </div>
-                          <div className="text-[11px] text-[#24724E] font-medium">
-                            <strong>Validation Method:</strong> {opp.validationMethod}
-                          </div>
-                        </div>
-                      ))}
+                        )
+                      )}
                     </div>
                   </div>
 
                   {/* Strategic Recommendations */}
                   <div className="p-4 rounded-[12px] bg-[#171717] text-white space-y-3">
-                    <div className="text-[11px] font-bold text-[#FF8A36] uppercase tracking-wider">Section 20 · Strategic Action Recommendations</div>
+                    <div className="text-[11px] font-bold text-[#FF8A36] uppercase tracking-wider">
+                      Section 20 · Strategic Action Recommendations
+                    </div>
                     <div className="space-y-3">
-                      {effectiveReportData.sections?.s20_strategicRecommendations?.map((rec: any, rIdx: number) => (
-                        <div key={rIdx} className="p-3 rounded-[8px] bg-[#242424] border border-[#3C3C3C] space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-sm text-white">{rec.title}</span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF7417] text-white">
-                              {rec.category}
-                            </span>
+                      {effectiveReportData.sections?.s20_strategicRecommendations?.map(
+                        (rec: any, rIdx: number) => (
+                          <div
+                            key={rIdx}
+                            className="p-3 rounded-[8px] bg-[#242424] border border-[#3C3C3C] space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold text-sm text-white">{rec.title}</span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF7417] text-white">
+                                {rec.category}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#ECECE9] leading-relaxed">{rec.whatToDo}</p>
+                            <div className="text-[11px] text-[#FF8A36]">
+                              <strong>Immediate Next Action:</strong> {rec.immediateNextAction}
+                            </div>
                           </div>
-                          <p className="text-xs text-[#ECECE9] leading-relaxed">{rec.whatToDo}</p>
-                          <div className="text-[11px] text-[#FF8A36]">
-                            <strong>Immediate Next Action:</strong> {rec.immediateNextAction}
-                          </div>
-                        </div>
-                      ))}
+                        )
+                      )}
                     </div>
                   </div>
 
                   {/* Actions & Export */}
                   <div className="flex items-center justify-between pt-3 border-t border-[#E6E6E2]">
-                    <span className="text-xs text-[#686864]">Report ID: {effectiveReportData.reportId}</span>
+                    <span className="text-xs text-[#686864]">
+                      Report ID: {effectiveReportData.reportId}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
-                        const md = `# ${effectiveReportData.businessIdeaInput} — Competitive Intelligence Dossier\n\n` +
+                        const md =
+                          `# ${effectiveReportData.businessIdeaInput} — Competitive Intelligence Dossier\n\n` +
                           `## Executive Summary\n${effectiveReportData.sections?.s1_executiveSummary}\n\n` +
                           `## Strategic Gaps\n${effectiveReportData.sections?.s18_marketOpportunities?.map((o: any) => `- **${o.name}**: ${o.description}`).join('\n')}\n\n` +
                           `## Recommendations\n${effectiveReportData.sections?.s20_strategicRecommendations?.map((r: any) => `### ${r.title}\n${r.whatToDo}\n**Next Action:** ${r.immediateNextAction}`).join('\n\n')}`;
                         void navigator.clipboard?.writeText(md);
-                        showToast('Full 24-section competitive intelligence dossier copied to clipboard!');
+                        showToast(
+                          'Full 24-section competitive intelligence dossier copied to clipboard!'
+                        );
                       }}
                       className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#FF7417] hover:bg-[#E55F08] rounded-[8px] cursor-pointer"
                     >
@@ -2746,9 +2988,12 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
               ) : (
                 <div className="p-8 text-center space-y-3">
                   <FileText className="w-10 h-10 text-[#8E8E88] mx-auto" />
-                  <div className="font-semibold text-sm text-[#171717]">No Generated Report Found Yet</div>
+                  <div className="font-semibold text-sm text-[#171717]">
+                    No Generated Report Found Yet
+                  </div>
                   <p className="text-xs text-[#686864] max-w-sm mx-auto">
-                    Trigger autonomous competitor discovery from the Overview tab to generate your complete 24-section intelligence dossier.
+                    Trigger autonomous competitor discovery from the Overview tab to generate your
+                    complete 24-section intelligence dossier.
                   </p>
                   <button
                     type="button"

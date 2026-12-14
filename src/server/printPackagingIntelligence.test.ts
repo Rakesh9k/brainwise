@@ -62,17 +62,32 @@ describe('BRAINWISE PRINT & PACKAGING INTELLIGENCE — PHASE 4 ACCEPTANCE TEST S
     assert.equal(pkg.productAssociation.sku, 'SKU-BOT-001');
 
     // Verify dieline generation
-    assert.ok(pkg.productionMetadata.dieline.dielineSvg!.includes('<svg'), 'Dieline SVG must be generated');
-    assert.ok(pkg.productionMetadata.dieline.dielineSvg!.includes('#FF0000'), 'Dieline must contain red cut line');
-    assert.ok(pkg.productionMetadata.dieline.dielineSvg!.includes('#00FF00'), 'Dieline must contain green crease line');
-    assert.ok(pkg.productionMetadata.dieline.dielineSvg!.includes('#FF00FF'), 'Dieline must contain magenta bleed line');
+    assert.ok(
+      pkg.productionMetadata.dieline.dielineSvg!.includes('<svg'),
+      'Dieline SVG must be generated'
+    );
+    assert.ok(
+      pkg.productionMetadata.dieline.dielineSvg!.includes('#FF0000'),
+      'Dieline must contain red cut line'
+    );
+    assert.ok(
+      pkg.productionMetadata.dieline.dielineSvg!.includes('#00FF00'),
+      'Dieline must contain green crease line'
+    );
+    assert.ok(
+      pkg.productionMetadata.dieline.dielineSvg!.includes('#FF00FF'),
+      'Dieline must contain magenta bleed line'
+    );
 
     // 3. Verify cross-registration in brandAssetRepository
     const damAsset = await brandAssetRepository.getById(wsId, pkg.assetId);
     assert.ok(damAsset, 'Packaging asset must be cross-registered in unified BrandAssetRepository');
     assert.equal(damAsset.section, 'Print & Packaging');
     assert.equal(damAsset.category, 'Packaging');
-    assert.ok(damAsset.productIds?.includes(productId), 'Product association must persist in DAM registry');
+    assert.ok(
+      damAsset.productIds?.includes(productId),
+      'Product association must persist in DAM registry'
+    );
   });
 
   // ===========================================================================
@@ -125,7 +140,10 @@ describe('BRAINWISE PRINT & PACKAGING INTELLIGENCE — PHASE 4 ACCEPTANCE TEST S
     assert.ok(checkIds.includes('check_safe_margin'), 'Must verify safe inner margin');
     assert.ok(checkIds.includes('check_color_space'), 'Must verify CMYK process color space');
     assert.ok(checkIds.includes('check_tac_limit'), 'Must verify Total Area Coverage limit');
-    assert.ok(checkIds.includes('check_dieline'), 'Must verify vector dieline cut and crease lines');
+    assert.ok(
+      checkIds.includes('check_dieline'),
+      'Must verify vector dieline cut and crease lines'
+    );
 
     // Create a sub-optimal / invalid asset (e.g. RGB, insufficient bleed 1.0mm, low DPI 120)
     const badPkg = await printPackagingService.createPackagingAsset({
@@ -181,8 +199,14 @@ describe('BRAINWISE PRINT & PACKAGING INTELLIGENCE — PHASE 4 ACCEPTANCE TEST S
     assert.ok(report.extractedContent.ingredients?.includes('Aqua'));
     assert.equal(report.extractedContent.barcodeText, '8901234567890');
     assert.equal(report.extractedContent.batchInfo, 'B-2026-X');
-    assert.ok(report.extractedContent.regulatoryDeclarations?.includes('FSSAI License Declaration Present'));
-    assert.ok(report.extractedContent.regulatoryDeclarations?.includes('Recyclable Packaging Symbol Present'));
+    assert.ok(
+      report.extractedContent.regulatoryDeclarations?.includes('FSSAI License Declaration Present')
+    );
+    assert.ok(
+      report.extractedContent.regulatoryDeclarations?.includes(
+        'Recyclable Packaging Symbol Present'
+      )
+    );
 
     // Business Brain check
     assert.equal(report.businessBrainComparison.productMatched, true);

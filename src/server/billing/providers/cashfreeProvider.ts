@@ -45,7 +45,7 @@ export interface CashfreeRefundResponse {
   entity: string;
   refund_currency: string;
   refund_amount: number;
-  refund_status: 'SUCCESS' | 'PENDING' | 'ONHOLD' | 'FAILED';
+  refund_status: 'SUCCESS' | 'PENDING' | 'ONHOLD' | 'FAILED' | 'CANCELLED';
   refund_note?: string;
 }
 
@@ -69,9 +69,8 @@ export class CashfreeProvider implements IBillingProvider {
     this.secretKey =
       config.secretKey || process.env.CASHFREE_SECRET_KEY || 'sandbox_secret_brainwise';
     this.webhookSecret =
-      (!config.secretKey ? process.env.CASHFREE_WEBHOOK_SECRET?.trim() : '') ||
-      this.secretKey;
-    this.apiVersion = config.apiVersion || process.env.CASHFREE_API_VERSION || '2023-08-01';
+      (!config.secretKey ? process.env.CASHFREE_WEBHOOK_SECRET?.trim() : '') || this.secretKey;
+    this.apiVersion = config.apiVersion || process.env.CASHFREE_API_VERSION || '2026-01-01';
     this.environment =
       config.environment || (process.env.CASHFREE_ENV === 'production' ? 'production' : 'sandbox');
 
@@ -131,7 +130,9 @@ export class CashfreeProvider implements IBillingProvider {
       throw new Error('CASHFREE_VALIDATION_ERROR: orderId is required');
     }
     if (typeof params.orderAmount !== 'number' || params.orderAmount <= 0) {
-      throw new Error(`CASHFREE_VALIDATION_ERROR: orderAmount must be greater than 0, got ${params.orderAmount}`);
+      throw new Error(
+        `CASHFREE_VALIDATION_ERROR: orderAmount must be greater than 0, got ${params.orderAmount}`
+      );
     }
 
     const sanitizedPhone =
@@ -141,7 +142,11 @@ export class CashfreeProvider implements IBillingProvider {
 
     const customerId =
       (params.metadata?.userId as string) ||
-      `cust_${crypto.createHash('sha256').update(params.customerEmail || params.orderId).digest('hex').substring(0, 16)}`;
+      `cust_${crypto
+        .createHash('sha256')
+        .update(params.customerEmail || params.orderId)
+        .digest('hex')
+        .substring(0, 16)}`;
 
     const tags: Record<string, string> = {};
     if (params.metadata) {
@@ -180,7 +185,7 @@ export class CashfreeProvider implements IBillingProvider {
         let errorBody: any = {};
         try {
           errorBody = await response.json();
-        } catch {
+        } catch (err: unknown) {
           errorBody = { message: await response.text() };
         }
 
@@ -197,7 +202,9 @@ export class CashfreeProvider implements IBillingProvider {
       const orderData = (await response.json()) as CashfreeOrderResponse;
 
       if (!orderData.payment_session_id) {
-        throw new Error('CASHFREE_ERROR: Missing payment_session_id in Cashfree API order response');
+        throw new Error(
+          'CASHFREE_ERROR: Missing payment_session_id in Cashfree API order response'
+        );
       }
 
       const checkoutUrl = `${this.hostedUrl}/${orderData.payment_session_id}`;
@@ -226,6 +233,7 @@ export class CashfreeProvider implements IBillingProvider {
     providerReference: string;
     paymentMethod: string;
     amountPaid: number;
+    currency: string;
   }> {
     if (!orderId || orderId.trim().length === 0) {
       return {
@@ -234,6 +242,7 @@ export class CashfreeProvider implements IBillingProvider {
         providerReference: '',
         paymentMethod: '',
         amountPaid: 0,
+        currency: '',
       };
     }
 
@@ -254,6 +263,7 @@ export class CashfreeProvider implements IBillingProvider {
           providerReference: '',
           paymentMethod: '',
           amountPaid: 0,
+          currency: '',
         };
       }
 
@@ -264,6 +274,7 @@ export class CashfreeProvider implements IBillingProvider {
         let providerReference = String(orderData.cf_order_id || orderId);
         let paymentMethod = 'UPI';
         let amountPaid = orderData.order_amount;
+        let currency = orderData.order_currency;
 
         try {
           const paymentsRes = await this.fetch(
@@ -281,6 +292,7 @@ export class CashfreeProvider implements IBillingProvider {
               providerReference = String(successPayment.cf_payment_id || providerReference);
               paymentMethod = this.formatPaymentMethod(successPayment.payment_method);
               amountPaid = successPayment.payment_amount || amountPaid;
+              currency = successPayment.payment_currency || currency;
             }
           }
         } catch {
@@ -293,6 +305,7 @@ export class CashfreeProvider implements IBillingProvider {
           providerReference,
           paymentMethod,
           amountPaid,
+          currency,
         };
       }
 
@@ -303,6 +316,7 @@ export class CashfreeProvider implements IBillingProvider {
           providerReference: '',
           paymentMethod: '',
           amountPaid: 0,
+          currency: orderData.order_currency,
         };
       }
 
@@ -313,6 +327,7 @@ export class CashfreeProvider implements IBillingProvider {
           providerReference: '',
           paymentMethod: '',
           amountPaid: 0,
+          currency: orderData.order_currency,
         };
       }
 
@@ -322,6 +337,7 @@ export class CashfreeProvider implements IBillingProvider {
         providerReference: '',
         paymentMethod: '',
         amountPaid: 0,
+        currency: orderData.order_currency,
       };
     } catch (err: unknown) {
       if (this.shouldUseTestFallback()) {
@@ -333,6 +349,7 @@ export class CashfreeProvider implements IBillingProvider {
         providerReference: '',
         paymentMethod: '',
         amountPaid: 0,
+        currency: '',
       };
     }
   }
@@ -434,7 +451,10 @@ export class CashfreeProvider implements IBillingProvider {
 
       const resData = (await response.json()) as CashfreeRefundResponse;
       return {
-        success: resData.refund_status === 'SUCCESS' || resData.refund_status === 'PENDING',
+        success:
+          resData.refund_status === 'SUCCESS' ||
+          resData.refund_status === 'PENDING' ||
+          resData.refund_status === 'ONHOLD',
         providerRefundId: String(resData.cf_refund_id || params.refundId),
         status: resData.refund_status || 'SUCCESS',
       };
@@ -458,7 +478,8 @@ export class CashfreeProvider implements IBillingProvider {
     if (!methodObj) return 'UPI';
     if (methodObj.upi) return 'UPI';
     if (methodObj.card) return `Card (${methodObj.card.card_network || 'Card'})`;
-    if (methodObj.netbanking) return `Netbanking (${methodObj.netbanking.netbanking_bank_name || 'Bank'})`;
+    if (methodObj.netbanking)
+      return `Netbanking (${methodObj.netbanking.netbanking_bank_name || 'Bank'})`;
     if (methodObj.app) return `Wallet (${methodObj.app.channel || 'Wallet'})`;
     return 'ONLINE';
   }
@@ -490,10 +511,7 @@ export class CashfreeProvider implements IBillingProvider {
     return isTest && isDummyKey;
   }
 
-  private generateSimulatedCheckoutSession(params: {
-    orderId: string;
-    returnUrl: string;
-  }): {
+  private generateSimulatedCheckoutSession(params: { orderId: string; returnUrl: string }): {
     paymentSessionId: string;
     checkoutUrl: string;
     orderId: string;
@@ -515,6 +533,7 @@ export class CashfreeProvider implements IBillingProvider {
     providerReference: string;
     paymentMethod: string;
     amountPaid: number;
+    currency: string;
   } {
     return {
       isPaid: true,
@@ -522,6 +541,7 @@ export class CashfreeProvider implements IBillingProvider {
       providerReference: `cf_ref_${orderId}`,
       paymentMethod: 'UPI',
       amountPaid: 0,
+      currency: '',
     };
   }
 }

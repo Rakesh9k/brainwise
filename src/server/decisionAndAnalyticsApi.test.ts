@@ -14,7 +14,8 @@ describe('PHASE 11 & 12 — DECISION INTELLIGENCE & AI PERFORMANCE ASSISTANT', (
     const decision = await decisionIntelligenceEngine.createDecision({
       workspaceId: 'ws_test_dec',
       problemStatement: 'Trial to paid subscription conversion rate plateaued at 36%',
-      hypothesis: 'One-click checkout and social proof reduces drop-off and increases conversion to 42%',
+      hypothesis:
+        'One-click checkout and social proof reduces drop-off and increases conversion to 42%',
       recommendedAction: 'Deploy streamlined checkout flow across organic traffic',
       supportingMetricIds: ['MKT_CVR', 'REV_NET'],
       expectedImpact: '+$4,200 Net Revenue per month',

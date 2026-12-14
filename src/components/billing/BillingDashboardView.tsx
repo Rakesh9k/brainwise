@@ -12,6 +12,7 @@ import {
   isSubscriptionCancelEligible,
   useBillingCatalog,
 } from '../../hooks/useBillingCatalog';
+import { openCashfreeCheckout } from '../../utils/cashfreeClient';
 import { Button, IntelligenceOrb, StatusBadge } from '../ui/DesignSystem';
 import { ConfirmationDialog, Modal } from '../ui/Overlay';
 
@@ -41,7 +42,9 @@ export const BillingDashboardView: React.FC = () => {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const isDemoMode = Boolean(state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync());
+  const isDemoMode = Boolean(
+    state.isDemoWorkspace || state.isExampleWorkspace || !apiClient.getAuthTokenSync()
+  );
 
   // Load billing data
   const loadBillingData = async () => {
@@ -91,7 +94,9 @@ export const BillingDashboardView: React.FC = () => {
           setActionLoading(true);
           const verifyResult = await apiClient.verifyPayment(workspaceId, orderIdParam);
           if (verifyResult?.status === 'pending') {
-            showToast('Payment is pending confirmation from Cashfree. It will reflect once settled.');
+            showToast(
+              'Payment is pending confirmation from Cashfree. It will reflect once settled.'
+            );
           } else {
             showToast('Payment verified successfully! Your subscription/credits are now active.');
           }
@@ -113,7 +118,9 @@ export const BillingDashboardView: React.FC = () => {
   // Handle plan upgrade or change
   const handleSelectPlan = async (plan: any) => {
     if (isDemoMode) {
-      showToast('Sample Showcase is read-only. Sign in to manage subscriptions or billing.', { tone: 'info' });
+      showToast('Sample Showcase is read-only. Sign in to manage subscriptions or billing.', {
+        tone: 'info',
+      });
       return;
     }
     if (subscription?.planId === plan.planId) return;
@@ -127,10 +134,26 @@ export const BillingDashboardView: React.FC = () => {
         currency: 'INR',
         customerEmail: state.user?.email || 'founder@workspace.com',
         customerName,
-        returnUrl: window.location.href,
+        returnUrl: `${window.location.origin}/settings?tab=subscription-billing&order_id={order_id}`,
       });
 
-      // Verify payment with backend gateway reconciliation
+      const outcome = await openCashfreeCheckout({
+        paymentSessionId: checkoutRes.paymentSessionId,
+        checkoutUrl: checkoutRes.checkoutUrl,
+        mode: checkoutRes.environment === 'production' ? 'production' : 'sandbox',
+      });
+
+      if (outcome.status === 'dismissed') {
+        showToast(outcome.message || 'Payment window closed. No charges were made.', {
+          tone: 'info',
+        });
+        return;
+      }
+      if (outcome.status === 'redirected') {
+        return;
+      }
+
+      // Verify payment with backend gateway reconciliation (backend GET /pg/orders/{id} is source of truth)
       const verifyRes = await apiClient.verifyPayment(workspaceId, checkoutRes.orderId);
       if (verifyRes?.status === 'pending') {
         showToast('Cashfree checkout order created. Awaiting payment completion.');
@@ -160,8 +183,24 @@ export const BillingDashboardView: React.FC = () => {
         currency: 'INR',
         customerEmail: state.user?.email || 'founder@workspace.com',
         customerName,
-        returnUrl: window.location.href,
+        returnUrl: `${window.location.origin}/settings?tab=subscription-billing&order_id={order_id}`,
       });
+
+      const outcome = await openCashfreeCheckout({
+        paymentSessionId: checkoutRes.paymentSessionId,
+        checkoutUrl: checkoutRes.checkoutUrl,
+        mode: checkoutRes.environment === 'production' ? 'production' : 'sandbox',
+      });
+
+      if (outcome.status === 'dismissed') {
+        showToast(outcome.message || 'Payment window closed. No charges were made.', {
+          tone: 'info',
+        });
+        return;
+      }
+      if (outcome.status === 'redirected') {
+        return;
+      }
 
       // Complete pack purchase with backend gateway reconciliation
       const verifyRes = await apiClient.verifyPayment(workspaceId, checkoutRes.orderId);
@@ -420,7 +459,9 @@ export const BillingDashboardView: React.FC = () => {
                         / month
                       </span>
                     </div>
-                    <div className={`text-[11px] mt-1 ${isHero ? 'text-[#A8A8A2]' : 'text-[#686864]'}`}>
+                    <div
+                      className={`text-[11px] mt-1 ${isHero ? 'text-[#A8A8A2]' : 'text-[#686864]'}`}
+                    >
                       {billingCycle === 'annual'
                         ? formatAnnualBillingLabel(plan, 'INR')
                         : 'Billed monthly (+ 18% GST)'}
@@ -513,7 +554,9 @@ export const BillingDashboardView: React.FC = () => {
               Total Available
             </div>
             <div className="text-2xl font-bold font-heading text-[#171717] mt-1 tabular-nums">
-              {typeof creditAccount?.balance === 'number' ? creditAccount.balance.toLocaleString() : '—'}
+              {typeof creditAccount?.balance === 'number'
+                ? creditAccount.balance.toLocaleString()
+                : '—'}
             </div>
             <div className="text-[11px] text-[#24724E] mt-0.5">
               {isDemoMode ? 'Sign in for live balance' : 'Available for deduction'}
@@ -711,46 +754,47 @@ export const BillingDashboardView: React.FC = () => {
               </div>
             ) : (
               creditPacks.map((pack) => (
-              <div
-                key={pack.packId}
-                className={`p-4 rounded-[12px] border flex flex-col justify-between transition-all ${
-                  pack.isPopular
-                    ? 'border-[#FF7417] bg-[#FFF8F2] shadow-xs'
-                    : 'border-[#E6E6E2] bg-white hover:border-[#CCCCCC]'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-heading font-bold text-sm text-[#171717]">
-                      {pack.name}
-                    </span>
-                    {pack.isPopular && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF7417] bg-[#FFEADA] px-2 py-0.5 rounded-full">
-                        Popular
+                <div
+                  key={pack.packId}
+                  className={`p-4 rounded-[12px] border flex flex-col justify-between transition-all ${
+                    pack.isPopular
+                      ? 'border-[#FF7417] bg-[#FFF8F2] shadow-xs'
+                      : 'border-[#E6E6E2] bg-white hover:border-[#CCCCCC]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-heading font-bold text-sm text-[#171717]">
+                        {pack.name}
                       </span>
-                    )}
+                      {pack.isPopular && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF7417] bg-[#FFEADA] px-2 py-0.5 rounded-full">
+                          Popular
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2 text-2xl font-extrabold font-heading text-[#171717]">
+                      +{pack.creditQuantity?.toLocaleString()} credits
+                    </div>
+                    <p className="text-xs text-[#686864] mt-1">{pack.tagline}</p>
                   </div>
-                  <div className="mt-2 text-2xl font-extrabold font-heading text-[#171717]">
-                    +{pack.creditQuantity?.toLocaleString()} credits
-                  </div>
-                  <p className="text-xs text-[#686864] mt-1">{pack.tagline}</p>
-                </div>
 
-                <div className="mt-4 pt-3 border-t border-[#E6E6E2]/50 flex items-center justify-between">
-                  <div className="font-heading font-bold text-base text-[#171717]">
-                    ₹{pack.price?.toLocaleString()}
+                  <div className="mt-4 pt-3 border-t border-[#E6E6E2]/50 flex items-center justify-between">
+                    <div className="font-heading font-bold text-base text-[#171717]">
+                      ₹{pack.price?.toLocaleString()}
+                    </div>
+                    <Button
+                      variant={pack.isPopular ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => handleBuyCreditPack(pack)}
+                      disabled={actionLoading}
+                    >
+                      Buy Pack
+                    </Button>
                   </div>
-                  <Button
-                    variant={pack.isPopular ? 'primary' : 'secondary'}
-                    size="sm"
-                    onClick={() => handleBuyCreditPack(pack)}
-                    disabled={actionLoading}
-                  >
-                    Buy Pack
-                  </Button>
                 </div>
-              </div>
-            )))}
+              ))
+            )}
           </div>
         </Modal>
       )}

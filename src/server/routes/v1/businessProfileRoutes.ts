@@ -524,11 +524,19 @@ router.post(
 );
 
 function parseProductCsv(csvText: string): Array<Record<string, string>> {
-  const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   if (lines.length < 2) return [];
 
   // Parse header
-  const headers = lines[0].split(',').map((h) => h.replace(/^["']|["']$/g, '').trim().toLowerCase());
+  const headers = lines[0].split(',').map((h) =>
+    h
+      .replace(/^["']|["']$/g, '')
+      .trim()
+      .toLowerCase()
+  );
   const rows: Array<Record<string, string>> = [];
 
   for (let i = 1; i < lines.length; i++) {
@@ -564,11 +572,26 @@ function parseProductCsv(csvText: string): Array<Record<string, string>> {
  * deduplication by name & SKU, atomic vs partial options, and audit trail logging.
  */
 router.post(
-  ['/products/import', '/products/bulk', '/products/bulk-import', '/import', '/bulk', '/bulk-import'],
+  [
+    '/products/import',
+    '/products/bulk',
+    '/products/bulk-import',
+    '/import',
+    '/bulk',
+    '/bulk-import',
+  ],
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     const workspaceId = req.workspace!.workspaceId;
-    const { csv, rawCsv, productsCsv, products, items, atomic = false, updateExisting = false } = req.body;
+    const {
+      csv,
+      rawCsv,
+      productsCsv,
+      products,
+      items,
+      atomic = false,
+      updateExisting = false,
+    } = req.body;
 
     let rawItems: any[];
     if (typeof csv === 'string' && csv.trim()) {
@@ -617,14 +640,23 @@ router.post(
 
       // Validate price
       const rawPrice = item.price !== undefined ? item.price : item.priceAmount;
-      const parsedPrice = typeof rawPrice === 'number' ? rawPrice : Number(String(rawPrice || '').replace(/[^0-9.]/g, ''));
+      const parsedPrice =
+        typeof rawPrice === 'number'
+          ? rawPrice
+          : Number(String(rawPrice || '').replace(/[^0-9.]/g, ''));
       if (isNaN(parsedPrice) || parsedPrice < 0) {
-        rejected.push({ row: rowNum, name, reason: `Invalid price '${rawPrice}': Price must be a non-negative number` });
+        rejected.push({
+          row: rowNum,
+          name,
+          reason: `Invalid price '${rawPrice}': Price must be a non-negative number`,
+        });
         continue;
       }
 
       // Validate currency
-      const rawCurrency = String(item.currency || 'USD').trim().toUpperCase();
+      const rawCurrency = String(item.currency || 'USD')
+        .trim()
+        .toUpperCase();
       const currency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : 'USD';
 
       const sku = item.sku ? String(item.sku).trim() : undefined;
@@ -632,7 +664,11 @@ router.post(
 
       // Intra-batch deduplication
       if (seenNames.has(normName)) {
-        const dup = { name, sku, reason: `Duplicate product name '${name}' within current import batch` };
+        const dup = {
+          name,
+          sku,
+          reason: `Duplicate product name '${name}' within current import batch`,
+        };
         duplicates.push(dup);
         rejected.push({ row: rowNum, name, reason: dup.reason });
         continue;
@@ -654,9 +690,10 @@ router.post(
       const existing = await productRepository.findByNameOrSku(workspaceId, name, sku);
       if (existing) {
         if (!updateExisting) {
-          const reason = sku && existing.sku === sku
-            ? `Product with matching SKU '${sku}' already exists`
-            : `Product with matching name '${name}' already exists`;
+          const reason =
+            sku && existing.sku === sku
+              ? `Product with matching SKU '${sku}' already exists`
+              : `Product with matching name '${name}' already exists`;
           duplicates.push({ name, sku, reason });
           rejected.push({ row: rowNum, name, reason });
           continue;
@@ -668,7 +705,10 @@ router.post(
             currency,
             category: item.category ? String(item.category).trim() : existing.category,
             sku: sku || existing.sku,
-            description: item.description !== undefined ? String(item.description).trim() : existing.description,
+            description:
+              item.description !== undefined
+                ? String(item.description).trim()
+                : existing.description,
             cost: item.cost !== undefined ? Number(item.cost) : existing.cost,
             updatedAt: now,
           });
@@ -962,7 +1002,11 @@ router.post(
   requireWorkspaceRole(['owner', 'admin', 'member']),
   async (req: Request, res: Response): Promise<void> => {
     const workspaceId = req.workspace!.workspaceId;
-    const result = await businessBrainService.updateBrandIntelligence(workspaceId, req.body, req.user?.uid);
+    const result = await businessBrainService.updateBrandIntelligence(
+      workspaceId,
+      req.body,
+      req.user?.uid
+    );
     res.json({ success: true, data: result });
   }
 );
@@ -1003,7 +1047,7 @@ router.get('/graph/traverse', async (req: Request, res: Response): Promise<void>
   const workspaceId = req.workspace!.workspaceId;
   const startNodeId = req.query.startNodeId as string;
   const maxDepth = req.query.maxDepth ? parseInt(req.query.maxDepth as string, 10) : 2;
-  const depth = (maxDepth === 1 || maxDepth === 2) ? maxDepth : 1;
+  const depth = maxDepth === 1 || maxDepth === 2 ? maxDepth : 1;
   const result = await knowledgeGraphService.traverse(workspaceId, startNodeId, depth);
   res.json({ success: true, data: result });
 });
@@ -1044,10 +1088,13 @@ router.get('/memory/working', async (req: Request, res: Response): Promise<void>
 /**
  * GET /api/v1/workspaces/:workspaceId/business-profile/documents
  */
-router.get(['/documents', '/documents/list'], async (req: Request, res: Response): Promise<void> => {
-  const docs = await documentRepository.listDocuments(req.workspace!.workspaceId);
-  res.json({ success: true, data: docs });
-});
+router.get(
+  ['/documents', '/documents/list'],
+  async (req: Request, res: Response): Promise<void> => {
+    const docs = await documentRepository.listDocuments(req.workspace!.workspaceId);
+    res.json({ success: true, data: docs });
+  }
+);
 
 /**
  * GET /api/v1/workspaces/:workspaceId/business-profile/documents/:docId
@@ -1055,7 +1102,9 @@ router.get(['/documents', '/documents/list'], async (req: Request, res: Response
 router.get('/documents/:docId', async (req: Request, res: Response): Promise<void> => {
   const doc = await documentRepository.getDocument(req.workspace!.workspaceId, req.params.docId);
   if (!doc) {
-    res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Document not found' } });
+    res
+      .status(404)
+      .json({ success: false, error: { code: 'NOT_FOUND', message: 'Document not found' } });
     return;
   }
   res.json({ success: true, data: doc });
@@ -1141,8 +1190,18 @@ Output valid JSON only with keys:
           .map((l) => l.trim())
           .filter(Boolean);
         const nameGuess = lines[0]?.slice(0, 50) || 'Analyzed Business';
-        const detectedProducts: Array<{ name: string; price?: number; description?: string; category?: string }> = [];
-        const detectedServices: Array<{ name: string; price?: number; duration?: string; description?: string }> = [];
+        const detectedProducts: Array<{
+          name: string;
+          price?: number;
+          description?: string;
+          category?: string;
+        }> = [];
+        const detectedServices: Array<{
+          name: string;
+          price?: number;
+          duration?: string;
+          description?: string;
+        }> = [];
 
         let currentCategory = 'General';
         for (let i = 1; i < lines.length; i++) {
@@ -1162,12 +1221,17 @@ Output valid JSON only with keys:
             const price = parseFloat(priceMatch[1]);
             let name = line.split(/[:\-–—]/)[0].trim();
             name = name.replace(/(?:[$₹€£]|Rs\.?|INR\s?|USD\s?)\s*\d+.*$/i, '').trim();
-            const afterPrice = line.slice(line.indexOf(priceMatch[0]) + priceMatch[0].length).replace(/^[\s\-–—:]+/, '').trim();
+            const afterPrice = line
+              .slice(line.indexOf(priceMatch[0]) + priceMatch[0].length)
+              .replace(/^[\s\-–—:]+/, '')
+              .trim();
             const description = afterPrice || undefined;
 
             const isService =
               Boolean(durationMatch) ||
-              /haircut|facial|massage|therapy|styling|color|treatment|spa|salon|wellness|masterclass|workshop|class|course|session|consulting|lesson/i.test(line);
+              /haircut|facial|massage|therapy|styling|color|treatment|spa|salon|wellness|masterclass|workshop|class|course|session|consulting|lesson/i.test(
+                line
+              );
 
             if (isService) {
               detectedServices.push({
@@ -1345,7 +1409,9 @@ Output valid JSON only with keys:
         services,
         identity: {
           ...identity,
-          industry: (identity as any).industry || (services.length > 0 ? 'Wellness & Personal Care' : 'Specialty Food & Beverage'),
+          industry:
+            (identity as any).industry ||
+            (services.length > 0 ? 'Wellness & Personal Care' : 'Specialty Food & Beverage'),
         },
       };
 
@@ -1492,33 +1558,30 @@ router.post(
 /**
  * GET /api/v1/workspaces/:workspaceId/business-profile/missing-info
  */
-router.get(
-  ['/missing-info', '/gaps'],
-  async (req: Request, res: Response): Promise<void> => {
-    const workspaceId = req.workspace!.workspaceId;
-    const missingInfo = await businessBrainService.getMissingInformation(workspaceId);
+router.get(['/missing-info', '/gaps'], async (req: Request, res: Response): Promise<void> => {
+  const workspaceId = req.workspace!.workspaceId;
+  const missingInfo = await businessBrainService.getMissingInformation(workspaceId);
 
-    const gaps = (missingInfo.missingItems || []).map((item, idx) => ({
-      domain: item.domain,
-      missingFields: [item.field],
-      followUpQuestion:
-        missingInfo.followUpQuestions[idx] ||
-        `Please provide additional details regarding your business ${item.domain}.`,
-    }));
+  const gaps = (missingInfo.missingItems || []).map((item, idx) => ({
+    domain: item.domain,
+    missingFields: [item.field],
+    followUpQuestion:
+      missingInfo.followUpQuestions[idx] ||
+      `Please provide additional details regarding your business ${item.domain}.`,
+  }));
 
-    res.json({
-      success: true,
-      data: {
-        completenessScore: missingInfo.completenessPercentage,
-        completenessPercentage: missingInfo.completenessPercentage,
-        completedDomains: missingInfo.completedDomains,
-        missingItems: missingInfo.missingItems,
-        followUpQuestions: missingInfo.followUpQuestions,
-        gaps,
-      },
-    });
-  }
-);
+  res.json({
+    success: true,
+    data: {
+      completenessScore: missingInfo.completenessPercentage,
+      completenessPercentage: missingInfo.completenessPercentage,
+      completedDomains: missingInfo.completedDomains,
+      missingItems: missingInfo.missingItems,
+      followUpQuestions: missingInfo.followUpQuestions,
+      gaps,
+    },
+  });
+});
 
 /**
  * POST /api/v1/workspaces/:workspaceId/business-profile/documents/:docId/reprocess
@@ -1585,21 +1648,17 @@ router.patch(
  * GET /api/v1/workspaces/:workspaceId/business-brain/facts
  * Lists current and historical canonical Business Brain facts.
  */
-router.get(
-  '/facts',
-  requireWorkspaceMember,
-  async (req: Request, res: Response): Promise<void> => {
-    const workspaceId = req.workspace!.workspaceId;
-    const includeHistorical = req.query.includeHistorical === 'true';
-    const facts = await businessBrainService.listFacts(workspaceId, {
-      includeHistorical,
-    });
-    res.json({
-      success: true,
-      data: facts,
-    });
-  }
-);
+router.get('/facts', requireWorkspaceMember, async (req: Request, res: Response): Promise<void> => {
+  const workspaceId = req.workspace!.workspaceId;
+  const includeHistorical = req.query.includeHistorical === 'true';
+  const facts = await businessBrainService.listFacts(workspaceId, {
+    includeHistorical,
+  });
+  res.json({
+    success: true,
+    data: facts,
+  });
+});
 
 /**
  * PATCH /api/v1/workspaces/:workspaceId/business-brain/facts/:factId/status

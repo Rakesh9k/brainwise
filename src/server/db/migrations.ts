@@ -24,7 +24,10 @@ export class MigrationManager {
     }
   }
 
-  public static async applyMigrations(db: IDatabaseService, migrations: MigrationStep[]): Promise<void> {
+  public static async applyMigrations(
+    db: IDatabaseService,
+    migrations: MigrationStep[]
+  ): Promise<void> {
     const applied = new Set(await this.getAppliedVersions(db));
 
     for (const step of migrations) {

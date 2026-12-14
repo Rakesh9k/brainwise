@@ -9,7 +9,10 @@ import { campaignPerformanceRepository } from '../repositories/campaignPerforman
 import { experimentRepository } from '../repositories/experimentRepository';
 import { businessProfileRepository } from '../repositories/businessProfileRepository';
 import { structuredInsightRepository } from '../repositories/structuredInsightRepository';
-import { growthExperimentEngine, type EvaluateExperimentOutcomeParams } from './growth/growthExperimentEngine';
+import {
+  growthExperimentEngine,
+  type EvaluateExperimentOutcomeParams,
+} from './growth/growthExperimentEngine';
 import { memoryService } from './memoryService';
 import { businessBrainService } from './businessBrainService';
 import { departmentEventBus } from '../events/eventBus';
@@ -62,7 +65,11 @@ export class LearningEngineService {
           conversions: Number(anyExp.conversions ?? anyExp.results?.conversions ?? 0),
           outcome:
             anyExp.outcome ||
-            (st === 'completed' ? 'SUCCESS' : st === 'failed' || st === 'abandoned' ? 'FAILURE' : 'INCONCLUSIVE'),
+            (st === 'completed'
+              ? 'SUCCESS'
+              : st === 'failed' || st === 'abandoned'
+                ? 'FAILURE'
+                : 'INCONCLUSIVE'),
           results: anyExp.results || {},
           conversionMetrics: anyExp.conversionMetrics || {},
           executionDate: anyExp.executionDate || exp.createdAt,
@@ -856,10 +863,9 @@ export class LearningEngineService {
     const budget = Math.max(0, Number(params.budget || 2000));
     const audience = params.targetAudience || profile?.targetAudience || 'Target Audience';
     const product = params.product || 'Core Product';
-    const isB2B =
-      /b2b|saas|enterprise|agency|office|founder|cto|devops|wholesale/i.test(
-        `${profile?.businessModel || ''} ${audience} ${params.objective}`
-      );
+    const isB2B = /b2b|saas|enterprise|agency|office|founder|cto|devops|wholesale/i.test(
+      `${profile?.businessModel || ''} ${audience} ${params.objective}`
+    );
 
     // 1. Synthesize a neutral baseline without unsupported channel assumptions.
     const baselineChannel = isB2B ? 'LinkedIn' : 'Search / Content';
@@ -948,8 +954,7 @@ export class LearningEngineService {
       if (chMatch && chMatch[1]) {
         primaryChannel = chMatch[1].trim();
       }
-      evidenceStatus =
-        chosenChannelInsight.confidenceBand === 'CONFIRMED' ? 'VERIFIED' : 'LIKELY';
+      evidenceStatus = chosenChannelInsight.confidenceBand === 'CONFIRMED' ? 'VERIFIED' : 'LIKELY';
     } else if (totalExperimentsCount > 0) {
       evidenceStatus = 'LIKELY';
     }
@@ -1051,8 +1056,7 @@ export class LearningEngineService {
   }> {
     const now = new Date().toISOString();
     const outcomeId = `out_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
-    const requiresHumanConfirmation =
-      params.attributionType !== 'CAUSAL_CONTROLLED_TEST';
+    const requiresHumanConfirmation = params.attributionType !== 'CAUSAL_CONTROLLED_TEST';
     const confirmationStatus = requiresHumanConfirmation ? 'PENDING_CONFIRMATION' : 'CONFIRMED';
 
     const record = {
@@ -1171,7 +1175,12 @@ export class LearningEngineService {
   }
 
   public async getChannelAndSegmentPerformance(workspaceId: string): Promise<{
-    channels: Array<{ channel: string; outcomesCount: number; causalWins: number; avgActualValue: number }>;
+    channels: Array<{
+      channel: string;
+      outcomesCount: number;
+      causalWins: number;
+      avgActualValue: number;
+    }>;
     segments: Array<{ segment: string; outcomesCount: number; causalWins: number }>;
   }> {
     const snap = await db.collection(`workspaces/${workspaceId}/outcomeEvents`).get();

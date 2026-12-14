@@ -14,9 +14,7 @@ import type {
 } from '../types/competitiveIntelligence';
 
 const isOfflineOrTest = (): boolean =>
-  process.env.NODE_ENV === 'test' ||
-  serverConfig.isTest ||
-  !serverConfig.geminiApiKey;
+  process.env.NODE_ENV === 'test' || serverConfig.isTest || !serverConfig.geminiApiKey;
 
 export class CompetitorDiscoveryEngine {
   /**
@@ -27,7 +25,10 @@ export class CompetitorDiscoveryEngine {
       .toLowerCase()
       .replace(/&/g, 'and')
       .replace(/\b(farm to bar|farm-to-bar|craft chocolate)\b/gi, '')
-      .replace(/\b(inc|corp|corporation|ltd|pvt|private|llc|co|company|brand|technologies|gmbh)\b/gi, '')
+      .replace(
+        /\b(inc|corp|corporation|ltd|pvt|private|llc|co|company|brand|technologies|gmbh)\b/gi,
+        ''
+      )
       .replace(/[^a-z0-9]/g, '')
       .trim();
   }
@@ -49,11 +50,11 @@ export class CompetitorDiscoveryEngine {
     // Product: 25%, Customer: 20%, Geo: 20%, Model: 15%, Pricing: 10%, Threat: 10%
     const overallScore = Math.round(
       params.productSimilarity * 0.25 +
-      params.customerOverlap * 0.20 +
-      params.geographicOverlap * 0.20 +
-      params.businessModelSimilarity * 0.15 +
-      params.pricingOverlap * 0.10 +
-      params.competitiveThreat * 0.10
+        params.customerOverlap * 0.2 +
+        params.geographicOverlap * 0.2 +
+        params.businessModelSimilarity * 0.15 +
+        params.pricingOverlap * 0.1 +
+        params.competitiveThreat * 0.1
     );
 
     return {
@@ -133,43 +134,50 @@ Schema for each competitor object:
             ? JSON.parse(jsonMatch[0])
             : null;
         if (!managed.fallbackUsed && Array.isArray(parsed) && parsed.length > 0) {
-            for (const item of parsed) {
-              const canonical = this.canonicalizeCompanyName(item.name);
-              const relevance = this.calculateRelevanceScore({
-                context,
-                productSimilarity: Number(item.productSimilarity) || 75,
-                customerOverlap: Number(item.customerOverlap) || 70,
-                geographicOverlap: Number(item.geographicOverlap) || 80,
-                businessModelSimilarity: Number(item.businessModelSimilarity) || 70,
-                pricingOverlap: Number(item.pricingOverlap) || 65,
-                competitiveThreat: Number(item.competitiveThreat) || 75,
-                reasoning: item.reasonForInclusion || 'Identified as a direct or indirect competitor in category.',
-              });
+          for (const item of parsed) {
+            const canonical = this.canonicalizeCompanyName(item.name);
+            const relevance = this.calculateRelevanceScore({
+              context,
+              productSimilarity: Number(item.productSimilarity) || 75,
+              customerOverlap: Number(item.customerOverlap) || 70,
+              geographicOverlap: Number(item.geographicOverlap) || 80,
+              businessModelSimilarity: Number(item.businessModelSimilarity) || 70,
+              pricingOverlap: Number(item.pricingOverlap) || 65,
+              competitiveThreat: Number(item.competitiveThreat) || 75,
+              reasoning:
+                item.reasonForInclusion ||
+                'Identified as a direct or indirect competitor in category.',
+            });
 
-              discoveredList.push({
-                competitorId: `comp_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
-                name: item.name,
-                canonicalName: canonical,
-                aliases: Array.isArray(item.aliases) ? item.aliases : [],
-                website: item.website || `https://${canonical}.com`,
-                headquarters: item.headquarters || context.targetGeography,
-                geography: item.geography || context.targetGeography,
-                businessCategory: item.businessCategory || context.category,
-                productCategory: item.productCategory || context.subIndustry,
-                businessModel: item.businessModel || 'Direct Commercial',
-                targetAudience: item.targetAudience || 'Target category buyers',
-                marketPositioning: item.marketPositioning || `${item.name} operates in ${context.category}.`,
-                classification: (item.classification as CompetitorClassification) || 'DIRECT',
-                relevanceScore: relevance,
-                reasonForInclusion: item.reasonForInclusion || 'Established player in target geography',
-                discoverySource: item.discoverySource || 'AI Market Intelligence',
-                evidenceIds: [],
-                confidence: item.confidence ? Math.min(Number(item.confidence) || 0.85, 0.95) : 0.85,
-              });
-            }
+            discoveredList.push({
+              competitorId: `comp_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+              name: item.name,
+              canonicalName: canonical,
+              aliases: Array.isArray(item.aliases) ? item.aliases : [],
+              website: item.website || `https://${canonical}.com`,
+              headquarters: item.headquarters || context.targetGeography,
+              geography: item.geography || context.targetGeography,
+              businessCategory: item.businessCategory || context.category,
+              productCategory: item.productCategory || context.subIndustry,
+              businessModel: item.businessModel || 'Direct Commercial',
+              targetAudience: item.targetAudience || 'Target category buyers',
+              marketPositioning:
+                item.marketPositioning || `${item.name} operates in ${context.category}.`,
+              classification: (item.classification as CompetitorClassification) || 'DIRECT',
+              relevanceScore: relevance,
+              reasonForInclusion:
+                item.reasonForInclusion || 'Established player in target geography',
+              discoverySource: item.discoverySource || 'AI Market Intelligence',
+              evidenceIds: [],
+              confidence: item.confidence ? Math.min(Number(item.confidence) || 0.85, 0.95) : 0.85,
+            });
           }
+        }
       } catch (err) {
-        console.warn('Gemini competitor discovery failed, falling back to deterministic discovery:', err);
+        console.warn(
+          'Gemini competitor discovery failed, falling back to deterministic discovery:',
+          err
+        );
       }
     }
 
@@ -218,7 +226,11 @@ Schema for each competitor object:
     const indLower = context.industry.toLowerCase();
 
     // CHOCOLATE & CONFECTIONERY IN INDIA
-    if (ideaLower.includes('chocolate') || indLower.includes('confectionery') || ideaLower.includes('cacao')) {
+    if (
+      ideaLower.includes('chocolate') ||
+      indLower.includes('confectionery') ||
+      ideaLower.includes('cacao')
+    ) {
       return [
         {
           competitorId: 'comp_paul_and_mike',
@@ -232,7 +244,8 @@ Schema for each competitor object:
           productCategory: 'Farm-to-Bar Craft Chocolate',
           businessModel: 'D2C + Gourmet Retail + Luxury Gifting',
           targetAudience: 'Discerning foodies, dark chocolate enthusiasts, and premium gifters',
-          marketPositioning: 'India’s premier farm-to-bar chocolate maker winning International Chocolate Awards.',
+          marketPositioning:
+            'India’s premier farm-to-bar chocolate maker winning International Chocolate Awards.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -242,9 +255,11 @@ Schema for each competitor object:
             businessModelSimilarity: 88,
             pricingOverlap: 85,
             competitiveThreat: 92,
-            reasoning: 'Direct peer in premium Indian bean-to-bar chocolate with strong brand equity.',
+            reasoning:
+              'Direct peer in premium Indian bean-to-bar chocolate with strong brand equity.',
           }),
-          reasonForInclusion: 'Direct benchmark and primary conversion competitor in artisan craft chocolate.',
+          reasonForInclusion:
+            'Direct benchmark and primary conversion competitor in artisan craft chocolate.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_pm_01', 'ev_pm_02'],
           confidence: 0.98,
@@ -260,8 +275,10 @@ Schema for each competitor object:
           businessCategory: 'Luxury Confectionery & Experiential Retail',
           productCategory: 'Single-Estate West Godavari Cacao',
           businessModel: 'Experiential Flagship Karkhana + D2C Luxury Gifting',
-          targetAudience: 'Affluent urban professionals, culinary tourists, and luxury wedding planners',
-          marketPositioning: 'World-class experiential Indian craft chocolate showcasing West Godavari terroir.',
+          targetAudience:
+            'Affluent urban professionals, culinary tourists, and luxury wedding planners',
+          marketPositioning:
+            'World-class experiential Indian craft chocolate showcasing West Godavari terroir.',
           classification: 'EMERGING',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -271,9 +288,11 @@ Schema for each competitor object:
             businessModelSimilarity: 80,
             pricingOverlap: 90,
             competitiveThreat: 88,
-            reasoning: 'Rapidly emerging luxury benchmark setting new aesthetic standards in Indian chocolate.',
+            reasoning:
+              'Rapidly emerging luxury benchmark setting new aesthetic standards in Indian chocolate.',
           }),
-          reasonForInclusion: 'High-growth emerging brand commanding premium pricing and luxury gifting volume.',
+          reasonForInclusion:
+            'High-growth emerging brand commanding premium pricing and luxury gifting volume.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_mn_01'],
           confidence: 0.96,
@@ -289,8 +308,10 @@ Schema for each competitor object:
           businessCategory: 'Specialty Coffee & Cacao House',
           productCategory: 'Micro-Batch Bean-to-Bar Bars & Cacao Pod Pastries',
           businessModel: 'Third-Wave Roastery/Bakery + High-End D2C',
-          targetAudience: 'Third-wave coffee connoisseurs, creative designers, and cultural tastemakers',
-          marketPositioning: 'Design-led Subcontinent craft showcase pairing single-origin coffee and regional cacao.',
+          targetAudience:
+            'Third-wave coffee connoisseurs, creative designers, and cultural tastemakers',
+          marketPositioning:
+            'Design-led Subcontinent craft showcase pairing single-origin coffee and regional cacao.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -319,7 +340,8 @@ Schema for each competitor object:
           productCategory: 'Vegan Organic Single-Origin Dark Chocolate',
           businessModel: 'Organic Retail Distribution + D2C',
           targetAudience: 'Vegan, clean-label, and organic lifestyle consumers',
-          marketPositioning: 'The original pioneer of bean-to-bar organic vegan dark chocolate in India.',
+          marketPositioning:
+            'The original pioneer of bean-to-bar organic vegan dark chocolate in India.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -348,7 +370,8 @@ Schema for each competitor object:
           productCategory: 'Premium-Tier Commercial Chocolate Bars',
           businessModel: 'Mass Modern Trade, Kirana Distribution, Festival Gifting Packs',
           targetAudience: 'Mainstream Indian households, celebratory gifters, mass consumers',
-          marketPositioning: 'Dominant market incumbent with ubiquitous distribution and massive ad budgets.',
+          marketPositioning:
+            'Dominant market incumbent with ubiquitous distribution and massive ad budgets.',
           classification: 'INDIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -360,7 +383,8 @@ Schema for each competitor object:
             competitiveThreat: 85,
             reasoning: 'Huge distribution moat and festive gift pack dominance (Celebrations).',
           }),
-          reasonForInclusion: 'Incumbent commercial giant defining consumer price ceilings and retail shelf space.',
+          reasonForInclusion:
+            'Incumbent commercial giant defining consumer price ceilings and retail shelf space.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_cb_01'],
           confidence: 0.99,
@@ -377,7 +401,8 @@ Schema for each competitor object:
           productCategory: 'Handcrafted Pralines, Gianduja & Luxury Boxed Hampers',
           businessModel: 'Luxury Hotel Boutiques + Corporate B2B Gifting + Online D2C',
           targetAudience: 'Corporate executives, luxury hotel guests, high-ticket wedding hosts',
-          marketPositioning: 'ITC’s ultra-luxury chocolate brand competing with European imported chocolatiers.',
+          marketPositioning:
+            'ITC’s ultra-luxury chocolate brand competing with European imported chocolatiers.',
           classification: 'ASPIRATIONAL_BENCHMARK',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -387,9 +412,11 @@ Schema for each competitor object:
             businessModelSimilarity: 72,
             pricingOverlap: 75,
             competitiveThreat: 80,
-            reasoning: 'Dominates corporate festive luxury gifting and institutional B2B procurement.',
+            reasoning:
+              'Dominates corporate festive luxury gifting and institutional B2B procurement.',
           }),
-          reasonForInclusion: 'Benchmark for high-ticket corporate gifting and institutional packaging.',
+          reasonForInclusion:
+            'Benchmark for high-ticket corporate gifting and institutional packaging.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_fb_01'],
           confidence: 0.95,
@@ -405,8 +432,10 @@ Schema for each competitor object:
           businessCategory: 'Artisanal Indian Sweets & Gifting',
           productCategory: 'Contemporary Indian Mithai & Fusion Confectionery',
           businessModel: 'Festive Gifting + Boutique Storefronts + D2C',
-          targetAudience: 'Traditional families celebrating Diwali/weddings with modern aesthetic sensibilities',
-          marketPositioning: 'Reimagining classic Indian sweets with contemporary storytelling and luxury gifting.',
+          targetAudience:
+            'Traditional families celebrating Diwali/weddings with modern aesthetic sensibilities',
+          marketPositioning:
+            'Reimagining classic Indian sweets with contemporary storytelling and luxury gifting.',
           classification: 'SUBSTITUTE',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -416,9 +445,11 @@ Schema for each competitor object:
             businessModelSimilarity: 82,
             pricingOverlap: 85,
             competitiveThreat: 88,
-            reasoning: 'Primary cultural substitute for festive gifting budgets during Diwali, Rakhi, and weddings.',
+            reasoning:
+              'Primary cultural substitute for festive gifting budgets during Diwali, Rakhi, and weddings.',
           }),
-          reasonForInclusion: 'Key substitute competitor directly competing for seasonal festival gifting wallets.',
+          reasonForInclusion:
+            'Key substitute competitor directly competing for seasonal festival gifting wallets.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_bss_01'],
           confidence: 0.93,
@@ -434,8 +465,10 @@ Schema for each competitor object:
           businessCategory: 'Luxury Confectionery & Experiential Retail',
           productCategory: 'Single-Estate West Godavari Cacao',
           businessModel: 'Experiential Flagship Karkhana + D2C Luxury Gifting',
-          targetAudience: 'Affluent urban professionals, culinary tourists, and luxury wedding planners',
-          marketPositioning: 'World-class experiential Indian craft chocolate showcasing West Godavari terroir.',
+          targetAudience:
+            'Affluent urban professionals, culinary tourists, and luxury wedding planners',
+          marketPositioning:
+            'World-class experiential Indian craft chocolate showcasing West Godavari terroir.',
           classification: 'EMERGING',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -445,9 +478,11 @@ Schema for each competitor object:
             businessModelSimilarity: 80,
             pricingOverlap: 90,
             competitiveThreat: 88,
-            reasoning: 'Rapidly emerging luxury benchmark setting new aesthetic standards in Indian chocolate.',
+            reasoning:
+              'Rapidly emerging luxury benchmark setting new aesthetic standards in Indian chocolate.',
           }),
-          reasonForInclusion: 'High-growth emerging brand commanding premium pricing and luxury gifting volume.',
+          reasonForInclusion:
+            'High-growth emerging brand commanding premium pricing and luxury gifting volume.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_mn_01'],
           confidence: 0.96,
@@ -476,7 +511,8 @@ Schema for each competitor object:
             competitiveThreat: 78,
             reasoning: 'Widespread quick-commerce presence capturing impulse and gifting buyers.',
           }),
-          reasonForInclusion: 'Major retail rival in Tier-1 cities with fast delivery availability.',
+          reasonForInclusion:
+            'Major retail rival in Tier-1 cities with fast delivery availability.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_sm_01'],
           confidence: 0.92,
@@ -485,7 +521,12 @@ Schema for each competitor object:
     }
 
     // SPECIALTY COFFEE & BEVERAGE
-    if (ideaLower.includes('coffee') || indLower.includes('coffee') || ideaLower.includes('roast') || indLower.includes('beverage')) {
+    if (
+      ideaLower.includes('coffee') ||
+      indLower.includes('coffee') ||
+      ideaLower.includes('roast') ||
+      indLower.includes('beverage')
+    ) {
       return [
         {
           competitorId: 'comp_blue_tokai',
@@ -499,7 +540,8 @@ Schema for each competitor object:
           productCategory: 'Single-Estate Arabica Whole Bean & Grounds',
           businessModel: 'Company-Owned Cafes + D2C Subscriptions + B2B Office Roasts',
           targetAudience: 'Specialty coffee enthusiasts, home brewers, urban remote workers',
-          marketPositioning: 'India’s largest specialty coffee roaster sourcing direct from single estates.',
+          marketPositioning:
+            'India’s largest specialty coffee roaster sourcing direct from single estates.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -511,7 +553,8 @@ Schema for each competitor object:
             competitiveThreat: 90,
             reasoning: 'Primary market leader in Indian third-wave specialty coffee.',
           }),
-          reasonForInclusion: 'Dominant benchmark defining farm-to-cup traceability and cafe experience.',
+          reasonForInclusion:
+            'Dominant benchmark defining farm-to-cup traceability and cafe experience.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_bt_01'],
           confidence: 0.98,
@@ -528,7 +571,8 @@ Schema for each competitor object:
           productCategory: 'Cafe Beverages, Specialty Beans, Quick Bites',
           businessModel: 'VC-backed High-Street Cafe Footprint + Mobile Order App',
           targetAudience: 'Urban youth, remote workers, casual specialty coffee drinkers',
-          marketPositioning: 'High-energy contemporary cafe spaces paired with specialty roast quality.',
+          marketPositioning:
+            'High-energy contemporary cafe spaces paired with specialty roast quality.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -569,7 +613,8 @@ Schema for each competitor object:
             competitiveThreat: 75,
             reasoning: 'Dominates convenient at-home coffee without requiring espresso equipment.',
           }),
-          reasonForInclusion: 'Leading packaged coffee rival capturing everyday convenient home consumption.',
+          reasonForInclusion:
+            'Leading packaged coffee rival capturing everyday convenient home consumption.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_so_01'],
           confidence: 0.93,
@@ -578,7 +623,12 @@ Schema for each competitor object:
     }
 
     // SOFTWARE / SAAS / AI / ACCOUNTING
-    if (ideaLower.includes('saas') || ideaLower.includes('software') || ideaLower.includes('ai') || ideaLower.includes('accounting')) {
+    if (
+      ideaLower.includes('saas') ||
+      ideaLower.includes('software') ||
+      ideaLower.includes('ai') ||
+      ideaLower.includes('accounting')
+    ) {
       return [
         {
           competitorId: 'comp_zoho_books',
@@ -591,8 +641,10 @@ Schema for each competitor object:
           businessCategory: 'Cloud Financial Accounting & GST Compliance',
           productCategory: 'Multi-Tier Cloud Accounting Platform',
           businessModel: 'Freemium + Tiered Monthly/Annual SaaS',
-          targetAudience: 'Small and medium business owners, finance teams, and chartered accountants',
-          marketPositioning: 'Comprehensive, affordable, GST-compliant cloud accounting operating system for SMEs.',
+          targetAudience:
+            'Small and medium business owners, finance teams, and chartered accountants',
+          marketPositioning:
+            'Comprehensive, affordable, GST-compliant cloud accounting operating system for SMEs.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -602,9 +654,11 @@ Schema for each competitor object:
             businessModelSimilarity: 94,
             pricingOverlap: 85,
             competitiveThreat: 94,
-            reasoning: 'The undisputed cloud accounting leader for modern Indian SMEs with integrated ecosystem.',
+            reasoning:
+              'The undisputed cloud accounting leader for modern Indian SMEs with integrated ecosystem.',
           }),
-          reasonForInclusion: 'Primary market incumbent with high brand trust and deep feature breadth.',
+          reasonForInclusion:
+            'Primary market incumbent with high brand trust and deep feature breadth.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_zh_01'],
           confidence: 0.98,
@@ -620,8 +674,10 @@ Schema for each competitor object:
           businessCategory: 'Desktop Enterprise ERP & Accounting',
           productCategory: 'Desktop Accounting Software with Connected Cloud Services',
           businessModel: 'Perpetual License + Annual TSS Renewal Subscription',
-          targetAudience: 'Traditional trading enterprises, distributors, manufacturers, and legacy CAs',
-          marketPositioning: 'The gold-standard accounting software deeply ingrained in Indian business commerce.',
+          targetAudience:
+            'Traditional trading enterprises, distributors, manufacturers, and legacy CAs',
+          marketPositioning:
+            'The gold-standard accounting software deeply ingrained in Indian business commerce.',
           classification: 'INDIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -650,7 +706,8 @@ Schema for each competitor object:
           productCategory: 'Simplified Invoice & Stock Management for Micro-Enterprises',
           businessModel: 'Subscription SaaS (Desktop & Android Bundles)',
           targetAudience: 'Small retailers, traders, wholesalers, and micro-business proprietors',
-          marketPositioning: 'Simple, fast, no-accounting-knowledge-required billing software for Indian retailers.',
+          marketPositioning:
+            'Simple, fast, no-accounting-knowledge-required billing software for Indian retailers.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -660,7 +717,8 @@ Schema for each competitor object:
             businessModelSimilarity: 90,
             pricingOverlap: 88,
             competitiveThreat: 84,
-            reasoning: 'Fast onboarding and zero-training simplicity for shopkeepers and small traders.',
+            reasoning:
+              'Fast onboarding and zero-training simplicity for shopkeepers and small traders.',
           }),
           reasonForInclusion: 'Key challenger winning on radical ease-of-use for non-accountants.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
@@ -679,7 +737,8 @@ Schema for each competitor object:
           productCategory: 'Automated GST Filing, E-Way Bill & Vendor Reconciliation',
           businessModel: 'B2B Cloud SaaS + Consumption Credits',
           targetAudience: 'CFOs, tax managers, mid-to-large enterprises, and tax practitioners',
-          marketPositioning: 'India’s largest automated tax compliance and e-invoicing infrastructure platform.',
+          marketPositioning:
+            'India’s largest automated tax compliance and e-invoicing infrastructure platform.',
           classification: 'INDIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -700,7 +759,12 @@ Schema for each competitor object:
     }
 
     // RESTAURANT / CLOUD KITCHEN / FOOD DELIVERY
-    if (ideaLower.includes('cloud kitchen') || ideaLower.includes('restaurant') || ideaLower.includes('kitchen') || ideaLower.includes('qsr')) {
+    if (
+      ideaLower.includes('cloud kitchen') ||
+      ideaLower.includes('restaurant') ||
+      ideaLower.includes('kitchen') ||
+      ideaLower.includes('qsr')
+    ) {
       return [
         {
           competitorId: 'comp_rebel_foods',
@@ -713,8 +777,10 @@ Schema for each competitor object:
           businessCategory: 'Internet Restaurant & Cloud Kitchen Conglomerate',
           productCategory: 'Multi-Brand Delivery-Only Virtual Kitchens',
           businessModel: 'Cloud Kitchen Operations + Aggregator Marketplace Distribution',
-          targetAudience: 'Digital-first urban meal orderers, young professionals, late-night diners',
-          marketPositioning: 'The world’s largest internet restaurant company operating dozens of virtual brands.',
+          targetAudience:
+            'Digital-first urban meal orderers, young professionals, late-night diners',
+          marketPositioning:
+            'The world’s largest internet restaurant company operating dozens of virtual brands.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -724,9 +790,11 @@ Schema for each competitor object:
             businessModelSimilarity: 94,
             pricingOverlap: 88,
             competitiveThreat: 92,
-            reasoning: 'Unrivaled kitchen footprint, commissary supply chain, and aggregator rank dominance.',
+            reasoning:
+              'Unrivaled kitchen footprint, commissary supply chain, and aggregator rank dominance.',
           }),
-          reasonForInclusion: 'Category creator and operational benchmark for multi-brand cloud kitchens.',
+          reasonForInclusion:
+            'Category creator and operational benchmark for multi-brand cloud kitchens.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
           evidenceIds: ['ev_rf_01'],
           confidence: 0.98,
@@ -742,8 +810,10 @@ Schema for each competitor object:
           businessCategory: 'Direct-Delivery Internet Food Network',
           productCategory: 'Meal Boxes, Desi Bowls, Curated Virtual Brands',
           businessModel: 'Direct App Delivery (EatClub Membership) + Swiggy/Zomato',
-          targetAudience: 'Value-conscious daily lunch and dinner orderers wanting zero delivery fee memberships',
-          marketPositioning: 'Affordable, reliable daily meal delivery powered by EatClub membership savings.',
+          targetAudience:
+            'Value-conscious daily lunch and dinner orderers wanting zero delivery fee memberships',
+          marketPositioning:
+            'Affordable, reliable daily meal delivery powered by EatClub membership savings.',
           classification: 'DIRECT',
           relevanceScore: this.calculateRelevanceScore({
             context,
@@ -753,7 +823,8 @@ Schema for each competitor object:
             businessModelSimilarity: 90,
             pricingOverlap: 92,
             competitiveThreat: 85,
-            reasoning: 'Successfully drives direct app ordering through EatClub loyalty memberships.',
+            reasoning:
+              'Successfully drives direct app ordering through EatClub loyalty memberships.',
           }),
           reasonForInclusion: 'Pioneer in bypassing aggregator commissions via direct membership.',
           discoverySource: 'BrainWise Industry Knowledge Graph',
@@ -778,63 +849,71 @@ Schema for each competitor object:
         {
           competitorId: 'comp_shopify',
           name: 'Shopify',
-        canonicalName: 'shopify',
-        aliases: ['Shopify Inc', 'Shopify Commerce'],
-        website: 'https://shopify.com',
-        headquarters: 'Ottawa, Ontario, Canada (Global Operations)',
-        geography: 'Global / Multi-market',
-        businessCategory: 'Commerce & Retail Enablement Platform',
-        productCategory: 'Online Storefronts, Point of Sale, Checkout Automation',
-        businessModel: 'Subscription SaaS + Payment Processing Take-Rate',
-        targetAudience: 'Entrepreneurs, independent founders, and expanding direct-to-consumer brands',
-        marketPositioning: 'Leading turnkey infrastructure for starting and scaling independent commercial enterprises.',
-        classification: 'INDIRECT',
-        relevanceScore: this.calculateRelevanceScore({
-          context,
-          productSimilarity: 70,
-          customerOverlap: 75,
-          geographicOverlap: 80,
-          businessModelSimilarity: 75,
-          pricingOverlap: 70,
-          competitiveThreat: 65,
-          reasoning: 'Primary digital infrastructure alternative for early-stage business ventures.',
-        }),
-        reasonForInclusion: 'Global benchmark platform enabling independent commercial ventures to sell directly.',
-        discoverySource: 'BrainWise Industry Knowledge Graph',
-        evidenceIds: ['ev_benchmark_01'],
-        confidence: 0.92,
-      },
-      {
-        competitorId: 'comp_square',
-        name: 'Square (Block)',
-        canonicalName: 'square',
-        aliases: ['Block Inc', 'Square POS'],
-        website: 'https://squareup.com',
-        headquarters: 'San Francisco, California, USA (Global Operations)',
-        geography: 'Global / Multi-market',
-        businessCategory: 'Omnichannel Point-of-Sale & Business Management Platform',
-        productCategory: 'Hardware POS, Invoicing, Inventory Tracking, Payments',
-        businessModel: 'Transaction Processing Fees + Software Subscriptions',
-        targetAudience: 'Local service providers, physical merchants, and hybrid retail businesses',
-        marketPositioning: 'Unified commerce and financial tools built for local and emerging businesses.',
-        classification: 'INDIRECT',
-        relevanceScore: this.calculateRelevanceScore({
-          context,
-          productSimilarity: 68,
-          customerOverlap: 72,
-          geographicOverlap: 78,
-          businessModelSimilarity: 72,
-          pricingOverlap: 68,
-          competitiveThreat: 62,
-          reasoning: 'Standard operational POS and merchant software for new retail and service businesses.',
-        }),
-        reasonForInclusion: 'Pervasive operational benchmark for small business commerce and transaction processing.',
-        discoverySource: 'BrainWise Industry Knowledge Graph',
-        evidenceIds: ['ev_benchmark_02'],
-        confidence: 0.9,
-      },
-    ];
-  }
+          canonicalName: 'shopify',
+          aliases: ['Shopify Inc', 'Shopify Commerce'],
+          website: 'https://shopify.com',
+          headquarters: 'Ottawa, Ontario, Canada (Global Operations)',
+          geography: 'Global / Multi-market',
+          businessCategory: 'Commerce & Retail Enablement Platform',
+          productCategory: 'Online Storefronts, Point of Sale, Checkout Automation',
+          businessModel: 'Subscription SaaS + Payment Processing Take-Rate',
+          targetAudience:
+            'Entrepreneurs, independent founders, and expanding direct-to-consumer brands',
+          marketPositioning:
+            'Leading turnkey infrastructure for starting and scaling independent commercial enterprises.',
+          classification: 'INDIRECT',
+          relevanceScore: this.calculateRelevanceScore({
+            context,
+            productSimilarity: 70,
+            customerOverlap: 75,
+            geographicOverlap: 80,
+            businessModelSimilarity: 75,
+            pricingOverlap: 70,
+            competitiveThreat: 65,
+            reasoning:
+              'Primary digital infrastructure alternative for early-stage business ventures.',
+          }),
+          reasonForInclusion:
+            'Global benchmark platform enabling independent commercial ventures to sell directly.',
+          discoverySource: 'BrainWise Industry Knowledge Graph',
+          evidenceIds: ['ev_benchmark_01'],
+          confidence: 0.92,
+        },
+        {
+          competitorId: 'comp_square',
+          name: 'Square (Block)',
+          canonicalName: 'square',
+          aliases: ['Block Inc', 'Square POS'],
+          website: 'https://squareup.com',
+          headquarters: 'San Francisco, California, USA (Global Operations)',
+          geography: 'Global / Multi-market',
+          businessCategory: 'Omnichannel Point-of-Sale & Business Management Platform',
+          productCategory: 'Hardware POS, Invoicing, Inventory Tracking, Payments',
+          businessModel: 'Transaction Processing Fees + Software Subscriptions',
+          targetAudience:
+            'Local service providers, physical merchants, and hybrid retail businesses',
+          marketPositioning:
+            'Unified commerce and financial tools built for local and emerging businesses.',
+          classification: 'INDIRECT',
+          relevanceScore: this.calculateRelevanceScore({
+            context,
+            productSimilarity: 68,
+            customerOverlap: 72,
+            geographicOverlap: 78,
+            businessModelSimilarity: 72,
+            pricingOverlap: 68,
+            competitiveThreat: 62,
+            reasoning:
+              'Standard operational POS and merchant software for new retail and service businesses.',
+          }),
+          reasonForInclusion:
+            'Pervasive operational benchmark for small business commerce and transaction processing.',
+          discoverySource: 'BrainWise Industry Knowledge Graph',
+          evidenceIds: ['ev_benchmark_02'],
+          confidence: 0.9,
+        },
+      ];
+    }
 
     // Unlisted, deep-tech or unique sectors return an empty list without inventing fake incumbents
     return [];

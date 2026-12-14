@@ -24,13 +24,20 @@ export interface SupportTicketEntity {
 export class SupportTicketRepository {
   public async createTicket(ticket: SupportTicketEntity): Promise<SupportTicketEntity> {
     await db
-      .doc<SupportTicketEntity>(`workspaces/${ticket.workspaceId}/supportTickets/${ticket.ticketId}`)
+      .doc<SupportTicketEntity>(
+        `workspaces/${ticket.workspaceId}/supportTickets/${ticket.ticketId}`
+      )
       .set(ticket);
     return ticket;
   }
 
-  public async getTicket(workspaceId: string, ticketId: string): Promise<SupportTicketEntity | null> {
-    const snap = await db.doc<SupportTicketEntity>(`workspaces/${workspaceId}/supportTickets/${ticketId}`).get();
+  public async getTicket(
+    workspaceId: string,
+    ticketId: string
+  ): Promise<SupportTicketEntity | null> {
+    const snap = await db
+      .doc<SupportTicketEntity>(`workspaces/${workspaceId}/supportTickets/${ticketId}`)
+      .get();
     return snap.exists && snap.data() ? (snap.data() as SupportTicketEntity) : null;
   }
 

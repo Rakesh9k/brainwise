@@ -47,16 +47,25 @@ describe('PHASE 4 — RESEARCH WORKFLOW INTELLIGENCE & 10-SCENARIO BENCHMARK SUI
       allowMockInTest: true,
     });
 
-    assert.ok(dossier.subQueriesExecuted.length >= 5, `Expected Stage 2 follow-up query, got ${dossier.subQueriesExecuted.length}`);
+    assert.ok(
+      dossier.subQueriesExecuted.length >= 5,
+      `Expected Stage 2 follow-up query, got ${dossier.subQueriesExecuted.length}`
+    );
     assert.ok(dossier.sources.length >= 2);
   });
 
   it('3. Executes the 10-Scenario Research Quality Benchmark Suite with 100% pass rate', async () => {
     db.resetForTesting();
-    const summary = await researchBenchmarkRunner.runTenScenarioBenchmark(`ws_p4_bench_${Date.now()}`);
+    const summary = await researchBenchmarkRunner.runTenScenarioBenchmark(
+      `ws_p4_bench_${Date.now()}`
+    );
 
     assert.equal(summary.totalScenarios, 10);
-    assert.equal(summary.passedScenarios, 10, `Failed scenarios: ${JSON.stringify(summary.results.filter((r) => !r.passed))}`);
+    assert.equal(
+      summary.passedScenarios,
+      10,
+      `Failed scenarios: ${JSON.stringify(summary.results.filter((r) => !r.passed))}`
+    );
     assert.ok(summary.avgAccuracyScore >= 85);
     assert.ok(summary.avgProvenanceScore >= 85);
     assert.ok(summary.avgCompletenessScore >= 85);
