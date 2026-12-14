@@ -7,6 +7,11 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { serverConfig } from '../config/index';
 import { aiOrchestrator } from '../ai/orchestrator';
+import {
+  parseAndValidateAiJson,
+  IdeaCoreScorecardSchema,
+  IdeaSectionsEnrichmentSchema,
+} from '../ai/structuredOutput';
 import { creditService } from './creditService';
 import { sharedBusinessContextService } from './sharedBusinessContextService';
 import { evidenceEngineService } from './evidenceEngineService';
@@ -2231,20 +2236,27 @@ Use ${isIndiaGeo ? 'INR (₹)' : 'USD ($)'}. Return strict JSON:
         return null;
       }
 
-      const stripFences = (txt: string) =>
-        txt
-          .replace(/^```json\s*/i, '')
-          .replace(/^```\s*/i, '')
-          .replace(/\s*```$/i, '')
-          .trim();
+      const coreValidation = parseAndValidateAiJson(rawCore, IdeaCoreScorecardSchema);
+      if (!coreValidation.ok) {
+        console.warn(
+          `[IdeaIntelligenceService] Rejecting invalid core scorecard JSON (${coreValidation.stage}): ${coreValidation.error}`
+        );
+        return null;
+      }
+      const coreParsed = coreValidation.data;
 
-      const coreParsed = JSON.parse(stripFences(rawCore)) as Record<string, any>;
-      let sectionsParsed: Record<string, any> = {};
+      let sectionsParsed: z.infer<typeof IdeaSectionsEnrichmentSchema> = {};
       if (sectionsResult.status === 'fulfilled' && sectionsResult.value) {
-        try {
-          sectionsParsed = JSON.parse(stripFences(sectionsResult.value)) as Record<string, any>;
-        } catch {
-          // Optional detail enrichment
+        const sectionsValidation = parseAndValidateAiJson(
+          sectionsResult.value,
+          IdeaSectionsEnrichmentSchema
+        );
+        if (sectionsValidation.ok) {
+          sectionsParsed = sectionsValidation.data;
+        } else {
+          console.warn(
+            `[IdeaIntelligenceService] Ignoring invalid optional sections JSON (${sectionsValidation.stage}): ${sectionsValidation.error}`
+          );
         }
       }
 

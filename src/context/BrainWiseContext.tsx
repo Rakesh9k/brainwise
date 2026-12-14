@@ -751,7 +751,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       return claimedReport;
     },
-    [pendingValidationPreview, state.activeWorkspaceId]
+    [pendingValidationPreview, state.activeWorkspaceId, state.isDemoWorkspace, state.isExampleWorkspace]
   );
 
   const dismissToast = () => {
@@ -1015,7 +1015,7 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         console.warn('Workspace state hydration completed with fallbacks:', err);
       }
     },
-    [state.activeWorkspaceId]
+    [state.activeWorkspaceId, state.isDemoWorkspace, state.isExampleWorkspace]
   );
 
   const loginWithGoogle: BrainWiseContextValue['loginWithGoogle'] = async () => {

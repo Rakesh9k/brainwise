@@ -285,7 +285,7 @@ export const CompetitiveIntelligencePage: React.FC<{ initialTab?: CompetitiveTab
       });
     }
     return gaps;
-  }, [state.gapAnalysis, state.competitors, state.brain, cleanCompetitors]);
+  }, [state.gapAnalysis, state.brain, cleanCompetitors]);
 
   // Dynamically derive Competitive Strategy Blueprint from tracked competitors + Business Brain
   const effectiveStrategy = useMemo(() => {

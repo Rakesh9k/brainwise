@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
@@ -79,7 +79,7 @@ export const IntegrationManagerView: React.FC = () => {
   );
 
   // Load integration data
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       if (isDemoMode) {
@@ -108,11 +108,11 @@ export const IntegrationManagerView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isDemoMode, workspaceId]);
 
   useEffect(() => {
     loadData();
-  }, [workspaceId]);
+  }, [loadData]);
 
   // Connect Flow
   const handleOpenConnect = (provider: any) => {
