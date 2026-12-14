@@ -17,6 +17,39 @@ env:
     value: production
   - variable: VITE_APP_URL
     value: https://brain-wise.com
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: VITE_FIREBASE_API_KEY
+    value: AIzaSyB4faySp9fYnSjkGW0TFt4y_9eFzn28SNE
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: VITE_FIREBASE_AUTH_DOMAIN
+    value: brainwise-ai-marketing-engine.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: VITE_FIREBASE_PROJECT_ID
+    value: brainwise-ai-marketing-engine
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: VITE_FIREBASE_STORAGE_BUCKET
+    value: brainwise-ai-marketing-engine.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: VITE_FIREBASE_MESSAGING_SENDER_ID
+    value: "691254604957"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: VITE_FIREBASE_APP_ID
+    value: "1:691254604957:web:caf76181c86efb6a7b5074"
+    availability:
+      - BUILD
+      - RUNTIME
   - variable: CLOUD_RUN_CRAWLER_URL
     value: https://brainwise-competitor-crawler-242928977092.asia-south1.run.app
   - variable: GEMINI_API_KEY
