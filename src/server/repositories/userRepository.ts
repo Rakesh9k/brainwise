@@ -26,9 +26,10 @@ export class UserRepository {
   public async upsert(user: UserEntity): Promise<UserEntity> {
     const now = db.serverTimestamp();
     const existing = await this.findById(user.uid);
+    const rawEmail = typeof user.email === 'string' ? user.email : existing?.email || '';
     const entity: UserEntity = {
       ...user,
-      email: user.email.toLowerCase().trim(),
+      email: rawEmail.toLowerCase().trim(),
       createdAt: existing ? existing.createdAt : now,
       updatedAt: now,
     };

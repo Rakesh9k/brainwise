@@ -267,17 +267,21 @@ router.post(
  * GET /me
  * Retrieves authenticated user profile, active workspace, and workspace memberships
  */
-router.get('/me', authenticateToken, async (req: Request, res: Response): Promise<void> => {
-  const result = await authService.getOrCreateUser(req.user!);
-  const sanitizedData = {
-    ...result,
-    user: sanitizeUserForApi(result.user),
-  };
-  const response: StandardApiResponse<typeof sanitizedData> = {
-    success: true,
-    data: sanitizedData,
-  };
-  res.json(response);
+router.get('/me', authenticateToken, async (req: Request, res: Response, next): Promise<void> => {
+  try {
+    const result = await authService.getOrCreateUser(req.user!);
+    const sanitizedData = {
+      ...result,
+      user: sanitizeUserForApi(result.user),
+    };
+    const response: StandardApiResponse<typeof sanitizedData> = {
+      success: true,
+      data: sanitizedData,
+    };
+    res.json(response);
+  } catch (err) {
+    next(err);
+  }
 });
 
 /**

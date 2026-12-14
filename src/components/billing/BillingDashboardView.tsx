@@ -25,7 +25,30 @@ export const BillingDashboardView: React.FC = () => {
     error: catalogError,
     reload: reloadCatalog,
   } = useBillingCatalog();
-  const workspaceId = state.activeWorkspaceId || state.workspaceId || '';
+  const workspaceId =
+    state.activeWorkspaceId || state.workspaceId || apiClient.getActiveWorkspaceId() || '';
+  const resolveWorkspaceId = async (): Promise<string> => {
+    if (workspaceId) return workspaceId;
+    if (isDemoMode) return '';
+    try {
+      const me = await apiClient.getCurrentUser();
+      let resolved = me?.activeWorkspace?.workspaceId || me?.workspaces?.[0]?.workspaceId || '';
+      if (!resolved && me?.user) {
+        const created = await apiClient.createWorkspace({
+          workspaceName: `${me.user.displayName || me.user.email?.split('@')[0] || 'My'}'s Venture`,
+          industry: 'Technology & Consumer Goods',
+          country: 'Global',
+        });
+        resolved = created?.workspace?.workspaceId || '';
+      }
+      if (resolved) {
+        apiClient.setActiveWorkspaceId(resolved);
+      }
+      return resolved;
+    } catch {
+      return '';
+    }
+  };
   const customerName = state.user?.firstName
     ? `${state.user.firstName} ${state.user.lastName || ''}`.trim()
     : 'Founder';
@@ -127,7 +150,11 @@ export const BillingDashboardView: React.FC = () => {
 
     try {
       setActionLoading(true);
-      const checkoutRes = await apiClient.createCheckoutSession(workspaceId, {
+      const activeWsId = await resolveWorkspaceId();
+      if (!activeWsId) {
+        throw new Error('No active workspace found. Please refresh or complete onboarding.');
+      }
+      const checkoutRes = await apiClient.createCheckoutSession(activeWsId, {
         type: 'subscription',
         planId: plan.planId,
         billingCycle,
@@ -154,7 +181,7 @@ export const BillingDashboardView: React.FC = () => {
       }
 
       // Verify payment with backend gateway reconciliation (backend GET /pg/orders/{id} is source of truth)
-      const verifyRes = await apiClient.verifyPayment(workspaceId, checkoutRes.orderId);
+      const verifyRes = await apiClient.verifyPayment(activeWsId, checkoutRes.orderId);
       if (verifyRes?.status === 'pending') {
         showToast('Cashfree checkout order created. Awaiting payment completion.');
       } else {
@@ -177,7 +204,11 @@ export const BillingDashboardView: React.FC = () => {
     }
     try {
       setActionLoading(true);
-      const checkoutRes = await apiClient.createCheckoutSession(workspaceId, {
+      const activeWsId = await resolveWorkspaceId();
+      if (!activeWsId) {
+        throw new Error('No active workspace found. Please refresh or complete onboarding.');
+      }
+      const checkoutRes = await apiClient.createCheckoutSession(activeWsId, {
         type: 'credit_pack',
         packId: pack.packId,
         currency: 'INR',
@@ -203,7 +234,7 @@ export const BillingDashboardView: React.FC = () => {
       }
 
       // Complete pack purchase with backend gateway reconciliation
-      const verifyRes = await apiClient.verifyPayment(workspaceId, checkoutRes.orderId);
+      const verifyRes = await apiClient.verifyPayment(activeWsId, checkoutRes.orderId);
       if (verifyRes?.status === 'pending') {
         showToast('Cashfree checkout order created. Awaiting payment completion.');
       } else {

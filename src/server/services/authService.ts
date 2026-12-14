@@ -52,6 +52,9 @@ export class AuthService {
     } else {
       user = await userRepository.upsert({
         ...user,
+        uid: user.uid || authUser.uid,
+        email: user.email || authUser.email || '',
+        displayName: user.displayName || authUser.displayName || authUser.email?.split('@')[0] || 'Founder',
         lastLoginAt: new Date().toISOString(),
       });
     }

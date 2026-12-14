@@ -1177,9 +1177,21 @@ export const BrainWiseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         apiClient.setAuthToken(savedToken);
         apiClient
           .getCurrentUser()
-          .then(({ user, workspaces, activeWorkspace }) => {
+          .then(async ({ user, workspaces, activeWorkspace }) => {
             if (user) {
-              const wsId = activeWorkspace?.workspaceId || workspaces?.[0]?.workspaceId;
+              let wsId = activeWorkspace?.workspaceId || workspaces?.[0]?.workspaceId;
+              if (!wsId) {
+                try {
+                  const created = await apiClient.createWorkspace({
+                    workspaceName: `${user.displayName || user.email?.split('@')[0] || 'My'}'s Venture`,
+                    industry: 'Technology & Consumer Goods',
+                    country: 'Global',
+                  });
+                  wsId = created?.workspace?.workspaceId;
+                } catch {
+                  // Ignore auto-provision error if offline
+                }
+              }
               if (wsId) {
                 apiClient.setActiveWorkspaceId(wsId);
                 void hydrateWorkspaceState(wsId);
